@@ -1,0 +1,471 @@
+import { useState, useEffect } from 'react'
+import TryOn from './TryOn.jsx'
+
+function Brand({ small }) {
+  return (
+    <span className={small ? 'footer__brand-mark' : 'nav__brand'} style={{ display: 'inline-flex' }}>
+      <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
+        <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <circle cx="11" cy="11" r="3" fill="currentColor" />
+      </svg>
+      <span>SureFit</span>
+      <span className={small ? 'footer__brand-han' : 'nav__brand-han'}>슈어핏</span>
+    </span>
+  )
+}
+
+export function Nav({ onSignIn, onSignUp }) {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12)
+    window.addEventListener('scroll', onScroll)
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return (
+    <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
+      <a href="#top" className="nav__brand">
+        <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
+          <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="11" cy="11" r="3" fill="currentColor" />
+        </svg>
+        <span>SureFit</span>
+      </a>
+      <div className="nav__links">
+        <a href="#how">How it works</a>
+        <a href="#catalog">Catalog</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div className="nav__auth">
+        <button className="btn btn--ghost" onClick={onSignIn}>Sign in</button>
+        <button className="btn btn--solid" onClick={onSignUp}>
+          Get started
+          <span className="btn__arrow">→</span>
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+export function Hero({ onSignUp }) {
+  return (
+    <section className="hero" id="top">
+      <div className="hero__top-meta">
+        <span>SS / 26</span>
+        <span className="hero__top-meta-dot" />
+        <span>VIRTUAL TRY-ON</span>
+      </div>
+
+      <div className="hero__inner">
+        <div className="hero__copy">
+          <div className="hero__eyebrow">
+            <span>NEW · REAL-TIME FIT AI</span>
+          </div>
+          <h1 className="hero__title">
+            <span>See the fit</span>
+            <span className="hero__title-italic">before</span>
+            <span>you buy it.</span>
+          </h1>
+          <p className="hero__lede">
+            SureFit puts any garment on a model that matches your body — in seconds.
+            Returns drop. Confidence climbs. Closet, sorted.
+          </p>
+          <div className="hero__cta">
+            <button className="btn btn--solid btn--lg" onClick={onSignUp}>
+              Try it free
+              <span className="btn__arrow">→</span>
+            </button>
+            <a href="#how" className="btn btn--link btn--lg">
+              How it works
+            </a>
+          </div>
+          <div className="hero__metrics">
+            <div>
+              <div className="hero__metric-num">2.4M</div>
+              <div className="hero__metric-lbl">Try-ons rendered</div>
+            </div>
+            <div>
+              <div className="hero__metric-num">−38%</div>
+              <div className="hero__metric-lbl">Avg. return rate</div>
+            </div>
+            <div>
+              <div className="hero__metric-num">120+</div>
+              <div className="hero__metric-lbl">Partner labels</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="hero__widget">
+          <TryOn />
+        </div>
+      </div>
+
+      <div className="hero__marquee" aria-hidden="true">
+        <div className="hero__marquee-track">
+          {Array.from({ length: 2 }).map((_, k) => (
+            <div className="hero__marquee-group" key={k}>
+              <span>Maison Aera</span><span>·</span>
+              <span>Holt &amp; Vale</span><span>·</span>
+              <span>Studio Noir</span><span>·</span>
+              <span>Petra Wool</span><span>·</span>
+              <span>North Atelier</span><span>·</span>
+              <span>Linen Society</span><span>·</span>
+              <span>Hara Knitwear</span><span>·</span>
+              <span>Field &amp; Form</span><span>·</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function HowItWorks() {
+  const steps = [
+    { n: '01', t: 'Build your twin', d: 'Snap two photos or enter four measurements. We generate a private body model — yours, never shared.' },
+    { n: '02', t: 'Drop in any garment', d: 'Browse partner catalogs or paste a product link. SureFit reads the spec sheet and renders the drape in real time.' },
+    { n: '03', t: 'Read the fit', d: 'Length, ease, stretch, shoulder slope. Get an objective fit score and the size most likely to land — before checkout.' },
+  ]
+  return (
+    <section className="how" id="how">
+      <div className="section__head">
+        <div className="section__kicker">
+          <span>HOW IT WORKS</span>
+        </div>
+        <h2 className="section__title">
+          <span>Three steps.</span>
+          <span className="section__title-italic">No guesswork.</span>
+        </h2>
+      </div>
+      <div className="how__grid">
+        {steps.map(s => (
+          <div className="how__card" key={s.n}>
+            <div className="how__num">{s.n}</div>
+            <div className="how__visual" aria-hidden="true">
+              <StepVisual which={s.n} />
+            </div>
+            <h3 className="how__title">{s.t}</h3>
+            <p className="how__desc">{s.d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function StepVisual({ which }) {
+  if (which === '01') {
+    return (
+      <svg viewBox="0 0 200 150" width="100%" height="100%">
+        <rect x="0" y="0" width="200" height="150" fill="var(--surface-2)" />
+        <g transform="translate(60 18)">
+          <ellipse cx="40" cy="22" rx="14" ry="16" fill="var(--ink)" opacity="0.85" />
+          <path d="M 22 42 Q 22 38 28 38 L 52 38 Q 58 38 58 42 L 62 116 L 18 116 Z" fill="var(--ink)" opacity="0.85" />
+        </g>
+        <g stroke="var(--ink-3)" strokeWidth="0.6" strokeDasharray="2 3" fill="none">
+          <line x1="20" y1="20" x2="80" y2="20" />
+          <line x1="20" y1="20" x2="20" y2="130" />
+          <line x1="20" y1="130" x2="180" y2="130" />
+          <line x1="180" y1="20" x2="180" y2="130" />
+        </g>
+        <text x="14" y="14" fontSize="7" fontFamily="ui-monospace, monospace" fill="var(--ink-3)" letterSpacing="0.1em">170CM</text>
+        <text x="146" y="142" fontSize="7" fontFamily="ui-monospace, monospace" fill="var(--ink-3)" letterSpacing="0.1em">71CM</text>
+      </svg>
+    )
+  }
+  if (which === '02') {
+    return (
+      <svg viewBox="0 0 200 150" width="100%" height="100%">
+        <rect x="0" y="0" width="200" height="150" fill="var(--surface-2)" />
+        <g transform="translate(40 22)">
+          <path d="M 60 8 Q 60 0 70 0 Q 80 0 80 8" fill="none" stroke="var(--ink)" strokeWidth="1.2" />
+          <path d="M 30 16 L 110 16 L 100 100 L 40 100 Z" fill="var(--ink)" opacity="0.85" />
+          <path d="M 50 16 Q 70 32 90 16" fill="var(--surface-2)" />
+        </g>
+        <g transform="translate(110 84)">
+          <rect width="78" height="46" fill="var(--surface-3)" stroke="var(--ink)" strokeWidth="0.4" />
+          <line x1="6" y1="10" x2="60" y2="10" stroke="var(--ink-3)" strokeWidth="0.5" />
+          <line x1="6" y1="18" x2="50" y2="18" stroke="var(--ink-3)" strokeWidth="0.5" />
+          <line x1="6" y1="26" x2="58" y2="26" stroke="var(--ink-3)" strokeWidth="0.5" />
+          <rect x="6" y="34" width="20" height="8" fill="var(--accent)" />
+        </g>
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 200 150" width="100%" height="100%">
+      <rect x="0" y="0" width="200" height="150" fill="var(--surface-2)" />
+      <g transform="translate(70 16)">
+        <path d="M 30 0 L 30 116 M 30 0 L 0 30 L 0 86 L 30 116 L 60 116 L 60 86 L 60 30 Z"
+              fill="var(--ink)" opacity="0.85" />
+        <path d="M -4 -4 L -4 120 L 64 120 L 64 -4 Z" fill="none" stroke="var(--ink-3)" strokeWidth="0.6" strokeDasharray="2 3" />
+      </g>
+      <g transform="translate(20 96)" fontFamily="ui-monospace, monospace" fontSize="7" fill="var(--ink-3)" letterSpacing="0.1em">
+        <text>FIT</text>
+        <text y="14" fill="var(--ink)" fontSize="18" fontWeight="500" fontFamily="var(--display)" letterSpacing="-0.04em">94</text>
+      </g>
+      <g transform="translate(160 96)" fontFamily="ui-monospace, monospace" fontSize="7" fill="var(--ink-3)" textAnchor="end" letterSpacing="0.1em">
+        <text>SIZE</text>
+        <text y="14" fill="var(--ink)" fontSize="18" fontWeight="500" fontFamily="var(--display)" letterSpacing="-0.04em" textAnchor="end">M</text>
+      </g>
+    </svg>
+  )
+}
+
+export function Catalog() {
+  const cats = [
+    { n: '01', name: 'Outerwear', count: 312, tone: '#2a2622' },
+    { n: '02', name: 'Knitwear',  count: 248, tone: '#a98c5e' },
+    { n: '03', name: 'Dresses',   count: 196, tone: '#7a1f24' },
+    { n: '04', name: 'Shirting',  count: 274, tone: '#9c8f6f' },
+    { n: '05', name: 'Denim',     count: 182, tone: '#5a7493' },
+    { n: '06', name: 'Suiting',   count: 141, tone: '#3d3128' },
+  ]
+  return (
+    <section className="cat" id="catalog">
+      <div className="section__head section__head--split">
+        <div>
+          <div className="section__kicker">
+            <span>CATALOG</span>
+          </div>
+          <h2 className="section__title">
+            <span>Twelve hundred pieces.</span>
+            <span className="section__title-italic">All on you.</span>
+          </h2>
+        </div>
+        <p className="section__sub">
+          Curated from independent labels and major houses. New drops every Thursday.
+        </p>
+      </div>
+      <div className="cat__grid">
+        {cats.map(c => (
+          <a className="cat__card" key={c.n} href="#" style={{ '--cat-tone': c.tone }}>
+            <div className="cat__num">{c.n}</div>
+            <div className="cat__visual">
+              <div className="cat__visual-inner" />
+              <span className="cat__placeholder">model · {c.name.toLowerCase()}</span>
+            </div>
+            <div className="cat__meta">
+              <span className="cat__name">{c.name}</span>
+              <span className="cat__count">{c.count} styles →</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function Quote() {
+  return (
+    <section className="quote">
+      <div className="quote__inner">
+        <div className="quote__mark">"</div>
+        <blockquote className="quote__text">
+          The first try-on tool that didn't lie to me. I sized down once, and the
+          coat arrived cut exactly the way the preview said it would.
+        </blockquote>
+        <div className="quote__by">
+          <div className="quote__avatar" />
+          <div>
+            <div className="quote__name">Iris Mehta</div>
+            <div className="quote__role">EDITOR · FOLIO QUARTERLY · MEMBER '24</div>
+          </div>
+        </div>
+      </div>
+      <div className="quote__stats">
+        <div className="quote__stat">
+          <div className="quote__stat-num">94<span>%</span></div>
+          <div className="quote__stat-lbl">Would not buy without it</div>
+        </div>
+        <div className="quote__stat">
+          <div className="quote__stat-num">4.9<span>/5</span></div>
+          <div className="quote__stat-lbl">App Store · 18,400 reviews</div>
+        </div>
+        <div className="quote__stat">
+          <div className="quote__stat-num">12s</div>
+          <div className="quote__stat-lbl">Average render time</div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function Pricing({ onSignUp }) {
+  const tiers = [
+    {
+      name: 'Free',
+      price: '$0', cadence: 'forever',
+      blurb: 'For the curious closet.',
+      feats: ['10 try-ons / month', '1 body twin', 'Public catalog access', 'Standard fit score'],
+      cta: 'Create free account',
+      highlight: false,
+    },
+    {
+      name: 'Member',
+      price: '$9', cadence: '/ month',
+      blurb: 'For the serial swiper.',
+      feats: ['Unlimited try-ons', '3 body twins', 'Paste-any-link import', 'Detailed fit map + alterations', 'Early access to drops'],
+      cta: 'Start 14-day trial',
+      highlight: true,
+    },
+    {
+      name: 'Studio',
+      price: 'Talk', cadence: 'to us',
+      blurb: 'For brands and stylists.',
+      feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics', 'Dedicated success lead'],
+      cta: 'Book a call',
+      highlight: false,
+    },
+  ]
+  return (
+    <section className="pricing" id="pricing">
+      <div className="section__head">
+        <div className="section__kicker">
+          <span>PRICING</span>
+        </div>
+        <h2 className="section__title">
+          <span>Three plans.</span>
+          <span className="section__title-italic">Pick yours.</span>
+        </h2>
+      </div>
+      <div className="pricing__grid">
+        {tiers.map(t => (
+          <div key={t.name} className={'pricing__card' + (t.highlight ? ' pricing__card--hi' : '')}>
+            {t.highlight && <div className="pricing__flag">Most picked</div>}
+            <div className="pricing__name">{t.name}</div>
+            <div className="pricing__price">
+              <span className="pricing__price-num">{t.price}</span>
+              <span className="pricing__price-cad">{t.cadence}</span>
+            </div>
+            <div className="pricing__blurb">{t.blurb}</div>
+            <ul className="pricing__feats">
+              {t.feats.map(f => (
+                <li key={f}>
+                  <span className="pricing__check">✓</span>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            <button
+              className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full'}
+              onClick={onSignUp}
+            >
+              {t.cta}
+              <span className="btn__arrow">→</span>
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function FAQ() {
+  const items = [
+    { q: 'Do my photos leave my device?', a: "No. Your body twin is built locally and stored encrypted under your account. We never share photos with brands, and you can wipe your twin at any time from settings." },
+    { q: 'How accurate is the fit score?', a: "Across our 50,000-garment dataset, SureFit predicts the size you'll keep with 92% accuracy. We benchmark against actual return data from partner labels and recalibrate weekly." },
+    { q: 'Which retailers are supported?', a: "120+ partner labels render natively, and any product page with structured size data can be imported via paste-link. Members get a Chrome extension that detects supported pages automatically." },
+    { q: 'What about non-binary and plus sizes?', a: "Body twins are built from your measurements, not assumptions. We support sizes XS–6X across every category, and the fit map adapts garment ease accordingly." },
+    { q: 'Can I cancel anytime?', a: "Yes — Member is monthly, no contract. Studio plans are quarterly with a 30-day exit clause." },
+  ]
+  const [open, setOpen] = useState(0)
+  return (
+    <section className="faq" id="faq">
+      <div className="section__head">
+        <div className="section__kicker">
+          <span>FAQ</span>
+        </div>
+        <h2 className="section__title">
+          <span>Asked &amp;</span>
+          <span className="section__title-italic">answered.</span>
+        </h2>
+      </div>
+      <div className="faq__list">
+        {items.map((it, i) => (
+          <div className={'faq__item' + (open === i ? ' is-open' : '')} key={i}>
+            <button className="faq__q" onClick={() => setOpen(open === i ? -1 : i)}>
+              <span className="faq__q-num">Q.{String(i + 1).padStart(2, '0')}</span>
+              <span className="faq__q-text">{it.q}</span>
+              <span className="faq__q-icon" aria-hidden="true">{open === i ? '−' : '+'}</span>
+            </button>
+            <div className="faq__a">
+              <p>{it.a}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function CTA({ onSignUp }) {
+  return (
+    <section className="cta">
+      <div className="cta__inner">
+        <div className="cta__kicker">FINAL FITTING</div>
+        <h2 className="cta__title">
+          <span>Stop guessing.</span>
+          <span className="cta__title-italic">Start wearing.</span>
+        </h2>
+        <p className="cta__lede">
+          Build your body twin in 90 seconds. First ten try-ons on the house.
+        </p>
+        <button className="btn btn--solid btn--lg" onClick={onSignUp}>
+          Create your twin
+          <span className="btn__arrow">→</span>
+        </button>
+        <div className="cta__fine">NO CARD · WIPE YOUR DATA ANYTIME</div>
+      </div>
+    </section>
+  )
+}
+
+export function Footer() {
+  return (
+    <footer className="footer">
+      <div className="footer__top">
+        <div className="footer__brand">
+          <div className="footer__brand-mark">
+            <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
+              <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <circle cx="11" cy="11" r="3" fill="currentColor" />
+            </svg>
+            <span>SureFit</span>
+          </div>
+          <p>Fit-aware shopping for the next decade of online fashion.</p>
+          <div className="footer__locale">
+            EN · USD · NEW YORK
+          </div>
+        </div>
+        <div className="footer__cols">
+          <div>
+            <div className="footer__col-h">PRODUCT</div>
+            <a href="#">Try-on widget</a>
+            <a href="#">Body twin</a>
+            <a href="#">Fit score</a>
+            <a href="#">Browser extension</a>
+          </div>
+          <div>
+            <div className="footer__col-h">COMPANY</div>
+            <a href="#">About</a>
+            <a href="#">Press</a>
+            <a href="#">Careers</a>
+            <a href="#">Studio (for brands)</a>
+          </div>
+          <div>
+            <div className="footer__col-h">RESOURCES</div>
+            <a href="#">Help center</a>
+            <a href="#">Sizing guide</a>
+            <a href="#">Privacy &amp; data</a>
+            <a href="#">Terms</a>
+          </div>
+        </div>
+      </div>
+      <div className="footer__bottom">
+        <span>© SUREFIT LABS, INC.</span>
+        <span className="footer__bottom-mark">— MADE WITH CARE</span>
+      </div>
+    </footer>
+  )
+}

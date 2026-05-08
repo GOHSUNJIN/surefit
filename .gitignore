@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Vite
+*.local
+.vite/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Image slot sidecar (local prototype state)
+.image-slots.state.json
+
+# Claude Code internal files
+.claude/
+
+# Legacy prototype files (superseded by src/)
+SureFit Landing.html
+app.jsx
+authmodal.jsx
+sections.jsx
+tryon.jsx
+tweaks-panel.jsx
+image-slot.js
+styles.css

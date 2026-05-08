@@ -1,0 +1,190 @@
+import { useState, useEffect } from 'react'
+
+export default function AuthModal({ open, mode, onClose, onSwitch }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [success, setSuccess] = useState(false)
+
+  useEffect(() => {
+    if (!open) {
+      setSuccess(false)
+      setLoading(false)
+    }
+  }, [open, mode])
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && open) onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  const isSignup = mode === 'signup'
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    setLoading(true)
+    setTimeout(() => {
+      setLoading(false)
+      setSuccess(true)
+    }, 900)
+  }
+
+  return (
+    <div className="modal" role="dialog" aria-modal="true">
+      <div className="modal__scrim" onClick={onClose} />
+      <div className="modal__panel">
+        <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
+
+        <aside className="modal__aside">
+          <div className="modal__aside-han" aria-hidden="true"></div>
+          <div className="modal__aside-mark">
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+              <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor" />
+            </svg>
+            <span>SureFit</span>
+          </div>
+          <div className="modal__aside-quote">
+            <span className="modal__aside-italic">"It just fits."</span>
+            <span className="modal__aside-by">— what 94% of members tell us in week one.</span>
+          </div>
+          <div className="modal__aside-meta">
+            <div>
+              <div className="modal__aside-meta-num">2.4M</div>
+              <div className="modal__aside-meta-lbl">try-ons</div>
+            </div>
+            <div>
+              <div className="modal__aside-meta-num">120+</div>
+              <div className="modal__aside-meta-lbl">labels</div>
+            </div>
+            <div>
+              <div className="modal__aside-meta-num">−38%</div>
+              <div className="modal__aside-meta-lbl">returns</div>
+            </div>
+          </div>
+        </aside>
+
+        <div className="modal__main">
+          {success ? (
+            <div className="modal__success">
+              <div className="modal__success-glyph">
+                <svg viewBox="0 0 60 60" width="60" height="60">
+                  <circle cx="30" cy="30" r="28" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
+                  <path d="M 18 31 L 27 39 L 43 22" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <h3 className="modal__title">{isSignup ? 'Welcome to SureFit.' : 'Signed in.'}</h3>
+              <p className="modal__sub">
+                {isSignup
+                  ? "Next stop: build your body twin. We'll walk you through it in under two minutes."
+                  : 'Picking up where you left off — your closet is loading.'}
+              </p>
+              <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
+                {isSignup ? 'Build my twin' : 'Continue'}
+                <span className="btn__arrow">→</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="modal__kicker">— {isSignup ? 'Create account' : 'Welcome back'}</div>
+              <h3 className="modal__title">
+                {isSignup ? (
+                  <>Start your <span className="modal__title-italic">closet.</span></>
+                ) : (
+                  <>Sign <span className="modal__title-italic">in.</span></>
+                )}
+              </h3>
+
+              <div className="modal__socials">
+                <button className="social social--g" type="button">
+                  <span className="social__mark">G</span>
+                  <span>Continue with Google</span>
+                </button>
+                <button className="social social--a" type="button">
+                  <span className="social__mark">⌘</span>
+                  <span>Continue with Apple</span>
+                </button>
+                <button className="social social--e" type="button">
+                  <span className="social__mark">@</span>
+                  <span>Continue with email link</span>
+                </button>
+              </div>
+
+              <div className="modal__or"><span>or with password</span></div>
+
+              <form className="modal__form" onSubmit={handleSubmit}>
+                {isSignup && (
+                  <label className="field">
+                    <span className="field__lbl">Name</span>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                      placeholder="Iris Mehta"
+                      autoComplete="name"
+                    />
+                  </label>
+                )}
+                <label className="field">
+                  <span className="field__lbl">Email</span>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="you@yours.com"
+                    autoComplete="email"
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span className="field__lbl">
+                    Password
+                    {!isSignup && <a href="#" className="field__lbl-aux">forgot?</a>}
+                  </span>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete={isSignup ? 'new-password' : 'current-password'}
+                    minLength={6}
+                    required
+                  />
+                </label>
+
+                {isSignup && (
+                  <label className="check">
+                    <input type="checkbox" defaultChecked />
+                    <span>Send me drop alerts and the weekly fit memo. Unsubscribe anytime.</span>
+                  </label>
+                )}
+
+                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
+                  {loading ? 'One moment…' : (isSignup ? 'Create account' : 'Sign in')}
+                  {!loading && <span className="btn__arrow">→</span>}
+                </button>
+              </form>
+
+              <div className="modal__switch">
+                {isSignup ? 'Already with us?' : 'First time here?'}{' '}
+                <button onClick={onSwitch} className="modal__switch-btn">
+                  {isSignup ? 'Sign in' : 'Create an account'}
+                </button>
+              </div>
+
+              {isSignup && (
+                <div className="modal__legal">
+                  By creating an account you agree to the <a href="#">Terms</a> and our <a href="#">Privacy</a> approach to body data.
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
