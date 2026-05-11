@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react'
+import { supabase } from '../lib/supabase.js'
 
-export default function AuthModal({ open, mode, onClose, onSwitch }) {
+export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (!open) {
       setSuccess(false)
       setLoading(false)
+      setError('')
     }
   }, [open, mode])
 
@@ -24,13 +27,38 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
 
   const isSignup = mode === 'signup'
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      setSuccess(true)
-    }, 900)
+    setError('')
+
+    let result
+    if (isSignup) {
+      result = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: name } },
+      })
+    } else {
+      result = await supabase.auth.signInWithPassword({ email, password })
+    }
+
+    setLoading(false)
+
+    if (result.error) {
+      setError(result.error.message)
+      return
+    }
+
+    setSuccess(true)
+    onAuth?.(result.data.user)
+  }
+
+  async function handleGoogle() {
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    })
   }
 
   return (
@@ -80,11 +108,11 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
               <h3 className="modal__title">{isSignup ? 'Welcome to SureFit.' : 'Signed in.'}</h3>
               <p className="modal__sub">
                 {isSignup
-                  ? "Next stop: build your body twin. We'll walk you through it in under two minutes."
+                  ? "Check your email to confirm your account, then build your body twin."
                   : 'Picking up where you left off — your closet is loading.'}
               </p>
               <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
-                {isSignup ? 'Build my twin' : 'Continue'}
+                {isSignup ? 'Got it' : 'Continue'}
                 <span className="btn__arrow">→</span>
               </button>
             </div>
@@ -100,7 +128,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
               </h3>
 
               <div className="modal__socials">
-                <button className="social social--g" type="button">
+                <button className="social social--g" type="button" onClick={handleGoogle}>
                   <span className="social__mark">G</span>
                   <span>Continue with Google</span>
                 </button>
@@ -161,6 +189,12 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
                     <input type="checkbox" defaultChecked />
                     <span>Send me drop alerts and the weekly fit memo. Unsubscribe anytime.</span>
                   </label>
+                )}
+
+                {error && (
+                  <div style={{ color: 'var(--accent)', fontSize: 13, marginTop: -4 }}>
+                    {error}
+                  </div>
                 )}
 
                 <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>

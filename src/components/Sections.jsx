@@ -14,13 +14,14 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut }) {
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
     window.addEventListener('scroll', onScroll)
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
   return (
     <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
       <a href="#top" className="nav__brand">
@@ -37,11 +38,20 @@ export function Nav({ onSignIn, onSignUp }) {
         <a href="#faq">FAQ</a>
       </div>
       <div className="nav__auth">
-        <button className="btn btn--ghost" onClick={onSignIn}>Sign in</button>
-        <button className="btn btn--solid" onClick={onSignUp}>
-          Get started
-          <span className="btn__arrow">→</span>
-        </button>
+        {user ? (
+          <>
+            <span className="btn btn--ghost" style={{ cursor: 'default' }}>{displayName}</span>
+            <button className="btn btn--outline" onClick={onSignOut}>Sign out</button>
+          </>
+        ) : (
+          <>
+            <button className="btn btn--ghost" onClick={onSignIn}>Sign in</button>
+            <button className="btn btn--solid" onClick={onSignUp}>
+              Get started
+              <span className="btn__arrow">→</span>
+            </button>
+          </>
+        )}
       </div>
     </nav>
   )

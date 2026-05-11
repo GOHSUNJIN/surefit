@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
@@ -14,6 +15,17 @@ export default function App() {
   const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS)
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = tweaks.theme || 'studio-k'
@@ -26,10 +38,11 @@ export default function App() {
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
+  const handleSignOut = () => supabase.auth.signOut()
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} />
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} />
       <main>
         <Hero onSignUp={openSignUp} />
         <HowItWorks />
@@ -46,6 +59,7 @@ export default function App() {
         mode={authMode}
         onClose={() => setAuthOpen(false)}
         onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
+        onAuth={() => setAuthOpen(false)}
       />
 
       <TweaksPanel title="Tweaks">
