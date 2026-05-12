@@ -390,7 +390,7 @@ export function Quote() {
   )
 }
 
-export function Pricing({ onSignUp, onUpgrade, plan }) {
+export function Pricing({ onSignUp, onUpgrade, plan, user }) {
   const tiers = [
     {
       name: 'Free',
@@ -417,6 +417,8 @@ export function Pricing({ onSignUp, onUpgrade, plan }) {
       highlight: false,
     },
   ]
+  const visibleTiers = user ? tiers.filter(t => t.name !== 'Free') : tiers
+
   return (
     <section className="pricing" id="pricing">
       <div className="section__head">
@@ -424,12 +426,12 @@ export function Pricing({ onSignUp, onUpgrade, plan }) {
           <span>PRICING</span>
         </div>
         <h2 className="section__title">
-          <span>Three plans.</span>
+          <span>{user ? 'Two plans.' : 'Three plans.'}</span>
           <span className="section__title-italic">Pick yours.</span>
         </h2>
       </div>
       <div className="pricing__grid">
-        {tiers.map(t => (
+        {visibleTiers.map(t => (
           <div key={t.name} className={'pricing__card' + (t.highlight ? ' pricing__card--hi' : '')}>
             {t.highlight && <div className="pricing__flag">Most picked</div>}
             <div className="pricing__name">{t.name}</div>

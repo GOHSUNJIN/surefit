@@ -94,7 +94,7 @@ export default function App() {
         <HowItWorks />
         <Catalog />
         <Quote />
-        <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} />
+        <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
         <FAQ />
         <CTA onSignUp={openSignUp} />
       </main>
