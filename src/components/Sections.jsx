@@ -417,8 +417,6 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
       highlight: false,
     },
   ]
-  const visibleTiers = user ? tiers.filter(t => t.name !== 'Free') : tiers
-
   return (
     <section className="pricing" id="pricing">
       <div className="section__head">
@@ -426,12 +424,12 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
           <span>PRICING</span>
         </div>
         <h2 className="section__title">
-          <span>{user ? 'Two plans.' : 'Three plans.'}</span>
+          <span>Three plans.</span>
           <span className="section__title-italic">Pick yours.</span>
         </h2>
       </div>
       <div className="pricing__grid">
-        {visibleTiers.map(t => (
+        {tiers.map(t => (
           <div key={t.name} className={'pricing__card' + (t.highlight ? ' pricing__card--hi' : '')}>
             {t.highlight && <div className="pricing__flag">Most picked</div>}
             <div className="pricing__name">{t.name}</div>
@@ -448,13 +446,23 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
                 </li>
               ))}
             </ul>
-            <button
-              className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full'}
-              onClick={t.highlight ? onUpgrade : onSignUp}
-            >
-              {t.highlight && plan === 'member' ? 'Current plan ✓' : t.cta}
-              <span className="btn__arrow">{plan === 'member' && t.highlight ? '' : '→'}</span>
-            </button>
+            {(() => {
+              const isCurrent = user && (
+                (t.name === 'Free' && plan === 'free') ||
+                (t.name === 'Member' && plan === 'member')
+              )
+              return (
+                <button
+                  className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full'}
+                  onClick={isCurrent ? undefined : (t.highlight ? onUpgrade : onSignUp)}
+                  disabled={isCurrent}
+                  style={isCurrent ? { opacity: 0.6, cursor: 'default' } : {}}
+                >
+                  {isCurrent ? 'Current plan ✓' : t.cta}
+                  {!isCurrent && <span className="btn__arrow">→</span>}
+                </button>
+              )
+            })()}
           </div>
         ))}
       </div>
