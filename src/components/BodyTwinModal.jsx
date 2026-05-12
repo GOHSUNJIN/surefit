@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
 const CM_TO_IN = 0.393701
@@ -20,13 +20,30 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const [unit, setUnit] = useState('imperial')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [existingId, setExistingId] = useState(null)
 
   const [feet, setFeet] = useState(5)
   const [inches, setInches] = useState(7)
   const [heightCm, setHeightCm] = useState(170)
-  const [chest, setChest] = useState(unit === 'imperial' ? 36 : 91)
-  const [waist, setWaist] = useState(unit === 'imperial' ? 28 : 71)
-  const [hip, setHip] = useState(unit === 'imperial' ? 38 : 97)
+  const [chest, setChest] = useState(36)
+  const [waist, setWaist] = useState(28)
+  const [hip, setHip] = useState(38)
+
+  useEffect(() => {
+    if (!open || !user) return
+    supabase.from('body_twins').select('*').eq('user_id', user.id).limit(1).then(({ data }) => {
+      if (!data || data.length === 0) return
+      const twin = data[0]
+      setExistingId(twin.id)
+      const fi = cmToFeetInches(twin.height_cm)
+      setFeet(fi.feet)
+      setInches(fi.inches)
+      setHeightCm(twin.height_cm)
+      setChest(Math.round(twin.chest_cm * CM_TO_IN))
+      setWaist(Math.round(twin.waist_cm * CM_TO_IN))
+      setHip(Math.round(twin.hip_cm * CM_TO_IN))
+    })
+  }, [open, user])
 
   if (!open) return null
 
@@ -64,14 +81,18 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin`
       : 'My Twin'
 
-    const { error: dbError } = await supabase.from('body_twins').insert({
+    const payload = {
       user_id: user.id,
       name,
       height_cm: heightFinal,
       chest_cm: chestFinal,
       waist_cm: waistFinal,
       hip_cm: hipFinal,
-    })
+    }
+
+    const { error: dbError } = existingId
+      ? await supabase.from('body_twins').update(payload).eq('id', existingId)
+      : await supabase.from('body_twins').insert(payload)
 
     setLoading(false)
 

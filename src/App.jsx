@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
+import AccountModal from './components/AccountModal.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -20,6 +21,9 @@ export default function App() {
   const [plan, setPlan] = useState('free')
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
+  const [bodyTwin, setBodyTwin] = useState(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const pollRef = useRef(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -50,9 +54,30 @@ export default function App() {
   }, [authOpen])
 
   useEffect(() => {
-    if (!user) { setPlan('free'); return }
+    if (!user) { setPlan('free'); setBodyTwin(null); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => setPlan(data?.plan || 'free'))
+    supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
+      .then(({ data }) => setBodyTwin(data || null))
+  }, [user])
+
+  // Poll for membership update after returning from Stripe checkout
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (!params.has('checkout') || !user) return
+    window.history.replaceState({}, '', window.location.pathname)
+    let attempts = 0
+    pollRef.current = setInterval(async () => {
+      attempts++
+      const { data } = await supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
+      if (data?.plan === 'member') {
+        setPlan('member')
+        clearInterval(pollRef.current)
+      } else if (attempts >= 15) {
+        clearInterval(pollRef.current)
+      }
+    }, 2000)
+    return () => clearInterval(pollRef.current)
   }, [user])
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
@@ -91,7 +116,7 @@ export default function App() {
       <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} />
       {user ? (
         <main>
-          <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} />
+          <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} />
           <Catalog />
           <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
         </main>
@@ -120,7 +145,16 @@ export default function App() {
         open={twinOpen}
         user={twinUser}
         onClose={() => setTwinOpen(false)}
-        onSaved={() => setTwinOpen(false)}
+        onSaved={() => {
+          setTwinOpen(false)
+          if (user) supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single().then(({ data }) => setBodyTwin(data || null))
+        }}
+      />
+
+      <AccountModal
+        open={accountOpen}
+        user={user}
+        onClose={() => setAccountOpen(false)}
       />
 
       <TweaksPanel title="Tweaks">

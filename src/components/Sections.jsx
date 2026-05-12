@@ -597,7 +597,16 @@ export function Footer() {
   )
 }
 
-export function Dashboard({ user, plan, onUpgrade, onEditTwin }) {
+const CM_TO_IN = 0.393701
+
+function formatHeight(cm) {
+  const totalInches = cm * CM_TO_IN
+  const ft = Math.floor(totalInches / 12)
+  const inches = Math.round(totalInches % 12)
+  return `${ft}'${inches}"`
+}
+
+export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount }) {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
   const firstName = displayName?.split(' ')[0]
 
@@ -614,26 +623,41 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin }) {
             {firstName}<span style={{ fontWeight: 500 }}>.</span>
           </h1>
         </div>
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 16,
-          padding: '16px 24px',
-          border: '1px solid var(--hairline)',
-          background: 'var(--surface-2)',
-        }}>
-          <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Current plan</div>
-            <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4, textTransform: 'capitalize' }}>{plan}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <button
+            onClick={onOpenAccount}
+            style={{
+              padding: '12px 20px',
+              border: '1px solid var(--hairline)',
+              fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase',
+              color: 'var(--ink-2)', background: 'transparent', cursor: 'pointer', transition: 'background 160ms',
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+          >
+            Account settings
+          </button>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 16,
+            padding: '16px 24px',
+            border: '1px solid var(--hairline)',
+            background: 'var(--surface-2)',
+          }}>
+            <div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Current plan</div>
+              <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4, textTransform: 'capitalize' }}>{plan}</div>
+            </div>
+            {plan === 'free' && (
+              <button className="btn btn--solid" onClick={onUpgrade}>
+                Upgrade →
+              </button>
+            )}
           </div>
-          {plan === 'free' && (
-            <button className="btn btn--solid" onClick={onUpgrade}>
-              Upgrade →
-            </button>
-          )}
         </div>
       </div>
 
       {/* Quick actions */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 2, marginBottom: 80 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 2, marginBottom: 2 }}>
         <div style={{ background: 'var(--ink)', color: 'var(--surface)', padding: '36px 32px' }}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.5, marginBottom: 16 }}>Try-on</div>
           <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 200, letterSpacing: '-0.02em', marginBottom: 24, lineHeight: 1.2 }}>
@@ -651,10 +675,28 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin }) {
           onMouseLeave={e => e.currentTarget.style.background = 'var(--surface-2)'}
         >
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>Body twin</div>
-          <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 200, letterSpacing: '-0.02em', marginBottom: 24, lineHeight: 1.2 }}>
-            Your measurements.<br />Always ready.
+          {bodyTwin ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 24px', marginBottom: 24 }}>
+              {[
+                { label: 'Height', value: formatHeight(bodyTwin.height_cm) },
+                { label: 'Chest', value: `${Math.round(bodyTwin.chest_cm * CM_TO_IN)}"` },
+                { label: 'Waist', value: `${Math.round(bodyTwin.waist_cm * CM_TO_IN)}"` },
+                { label: 'Hip', value: `${Math.round(bodyTwin.hip_cm * CM_TO_IN)}"` },
+              ].map(m => (
+                <div key={m.label}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 4 }}>{m.label}</div>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 200, letterSpacing: '-0.02em' }}>{m.value}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 200, letterSpacing: '-0.02em', marginBottom: 24, lineHeight: 1.2 }}>
+              Your measurements.<br />Always ready.
+            </div>
+          )}
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--accent)', letterSpacing: '0.08em' }}>
+            {bodyTwin ? 'Edit twin →' : 'Set up twin →'}
           </div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--accent)', letterSpacing: '0.08em' }}>Edit twin →</div>
         </div>
 
         <div style={{ background: 'var(--surface-2)', padding: '36px 32px' }}>
@@ -663,6 +705,36 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin }) {
             Know before<br />you buy.
           </div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>92% accuracy</div>
+        </div>
+      </div>
+
+      {/* Try-on history */}
+      <div style={{ marginTop: 2, background: 'var(--surface-2)', padding: '36px 32px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Try-on history</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>0 this month</div>
+        </div>
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          height: 120, border: '1px dashed var(--line)',
+          color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.08em',
+        }}>
+          Your try-ons will appear here
+        </div>
+      </div>
+
+      {/* Saved items */}
+      <div style={{ marginTop: 2, marginBottom: 80, background: 'var(--surface-2)', padding: '36px 32px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Saved items</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>0 saved</div>
+        </div>
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          height: 120, border: '1px dashed var(--line)',
+          color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.08em',
+        }}>
+          Items you save from the catalog will appear here
         </div>
       </div>
 
