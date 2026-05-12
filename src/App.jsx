@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
-import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer } from './components/Sections.jsx'
+import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 
@@ -88,16 +88,24 @@ export default function App() {
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} />
-      <main>
-        <Hero onSignUp={openSignUp} />
-        <HowItWorks />
-        <Catalog />
-        <Quote />
-        <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
-        <FAQ />
-        <CTA onSignUp={openSignUp} />
-      </main>
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} />
+      {user ? (
+        <main>
+          <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} />
+          <Catalog />
+          <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
+        </main>
+      ) : (
+        <main>
+          <Hero onSignUp={openSignUp} />
+          <HowItWorks />
+          <Catalog />
+          <Quote />
+          <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
+          <FAQ />
+          <CTA onSignUp={openSignUp} />
+        </main>
+      )}
       <Footer />
 
       <AuthModal

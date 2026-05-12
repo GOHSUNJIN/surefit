@@ -14,7 +14,7 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -75,6 +75,12 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin }) {
                 {displayName?.[0]?.toUpperCase()}
               </span>
               <span style={{ fontSize: 17, fontWeight: 500 }}>{displayName}</span>
+              <span style={{
+                fontSize: 10, fontFamily: 'var(--mono)', letterSpacing: '0.1em',
+                textTransform: 'uppercase', padding: '2px 7px',
+                background: plan === 'member' ? 'var(--accent)' : 'var(--surface-2)',
+                color: plan === 'member' ? 'var(--surface)' : 'var(--ink-3)',
+              }}>{plan === 'member' ? 'Member' : 'Free'}</span>
               <span style={{ fontSize: 11, opacity: 0.4 }}>▾</span>
             </button>
             {menuOpen && (
@@ -588,5 +594,78 @@ export function Footer() {
         <span className="footer__bottom-mark">— MADE WITH CARE</span>
       </div>
     </footer>
+  )
+}
+
+export function Dashboard({ user, plan, onUpgrade, onEditTwin }) {
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
+  const firstName = displayName?.split(' ')[0]
+
+  return (
+    <section style={{ padding: '140px 48px 80px', maxWidth: 1480, margin: '0 auto' }}>
+
+      {/* Welcome row */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 64, flexWrap: 'wrap', gap: 24 }}>
+        <div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 13, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>
+            — Welcome back
+          </div>
+          <h1 style={{ fontFamily: 'var(--display)', fontWeight: 200, fontSize: 'clamp(48px, 6vw, 96px)', letterSpacing: '-0.04em', lineHeight: 1, margin: 0 }}>
+            {firstName}<span style={{ fontWeight: 500 }}>.</span>
+          </h1>
+        </div>
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: 16,
+          padding: '16px 24px',
+          border: '1px solid var(--hairline)',
+          background: 'var(--surface-2)',
+        }}>
+          <div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Current plan</div>
+            <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4, textTransform: 'capitalize' }}>{plan}</div>
+          </div>
+          {plan === 'free' && (
+            <button className="btn btn--solid" onClick={onUpgrade}>
+              Upgrade →
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Quick actions */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 2, marginBottom: 80 }}>
+        <div style={{ background: 'var(--ink)', color: 'var(--surface)', padding: '36px 32px' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.5, marginBottom: 16 }}>Try-on</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 200, letterSpacing: '-0.02em', marginBottom: 24, lineHeight: 1.2 }}>
+            Drop a garment.<br />See the fit.
+          </div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+            {plan === 'free' ? '10 try-ons / month' : 'Unlimited'}
+          </div>
+        </div>
+
+        <div
+          onClick={onEditTwin}
+          style={{ background: 'var(--surface-2)', padding: '36px 32px', cursor: 'pointer', transition: 'background 160ms' }}
+          onMouseEnter={e => e.currentTarget.style.background = 'var(--line)'}
+          onMouseLeave={e => e.currentTarget.style.background = 'var(--surface-2)'}
+        >
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>Body twin</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 200, letterSpacing: '-0.02em', marginBottom: 24, lineHeight: 1.2 }}>
+            Your measurements.<br />Always ready.
+          </div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--accent)', letterSpacing: '0.08em' }}>Edit twin →</div>
+        </div>
+
+        <div style={{ background: 'var(--surface-2)', padding: '36px 32px' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>Fit score</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 28, fontWeight: 200, letterSpacing: '-0.02em', marginBottom: 24, lineHeight: 1.2 }}>
+            Know before<br />you buy.
+          </div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>92% accuracy</div>
+        </div>
+      </div>
+
+    </section>
   )
 }
