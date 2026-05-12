@@ -17,6 +17,7 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
+  const [plan, setPlan] = useState('free')
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
 
@@ -48,8 +49,27 @@ export default function App() {
     document.body.style.overflow = authOpen ? 'hidden' : ''
   }, [authOpen])
 
+  useEffect(() => {
+    if (!user) { setPlan('free'); return }
+    supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
+      .then(({ data }) => setPlan(data?.plan || 'free'))
+  }, [user])
+
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
+
+  const handleUpgrade = async () => {
+    if (!user) { openSignUp(); return }
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id, email: user.email }),
+    })
+    const { url, error } = await res.json()
+    if (url) window.location.href = url
+    else console.error('Checkout error:', error)
+  }
+
   const handleSignOut = () => {
     setUser(null)
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
@@ -74,7 +94,7 @@ export default function App() {
         <HowItWorks />
         <Catalog />
         <Quote />
-        <Pricing onSignUp={openSignUp} />
+        <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} />
         <FAQ />
         <CTA onSignUp={openSignUp} />
       </main>

@@ -390,7 +390,7 @@ export function Quote() {
   )
 }
 
-export function Pricing({ onSignUp }) {
+export function Pricing({ onSignUp, onUpgrade, plan }) {
   const tiers = [
     {
       name: 'Free',
@@ -448,10 +448,10 @@ export function Pricing({ onSignUp }) {
             </ul>
             <button
               className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full'}
-              onClick={onSignUp}
+              onClick={t.highlight ? onUpgrade : onSignUp}
             >
-              {t.cta}
-              <span className="btn__arrow">→</span>
+              {t.highlight && plan === 'member' ? 'Current plan ✓' : t.cta}
+              <span className="btn__arrow">{plan === 'member' && t.highlight ? '' : '→'}</span>
             </button>
           </div>
         ))}
