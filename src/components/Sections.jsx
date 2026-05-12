@@ -14,14 +14,27 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin }) {
   const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
     window.addEventListener('scroll', onScroll)
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e) => {
+      if (!e.target.closest('.nav__user')) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [menuOpen])
+
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
+
   return (
     <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
       <a href="#top" className="nav__brand">
@@ -39,10 +52,86 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut }) {
       </div>
       <div className="nav__auth">
         {user ? (
-          <>
-            <span className="btn btn--ghost" style={{ cursor: 'default' }}>{displayName}</span>
-            <button className="btn btn--outline" onClick={onSignOut}>Sign out</button>
-          </>
+          <div className="nav__user" style={{ position: 'relative' }}>
+            <button
+              onClick={() => setMenuOpen(v => !v)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 10,
+                padding: '6px 12px 6px 6px',
+                border: '1px solid var(--hairline)',
+                background: menuOpen ? 'var(--surface-2)' : 'var(--surface)',
+                cursor: 'pointer',
+                transition: 'background 160ms',
+              }}
+            >
+              <span style={{
+                width: 34, height: 34,
+                borderRadius: '50%',
+                background: 'var(--ink)',
+                color: 'var(--surface)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 15, fontWeight: 600, flexShrink: 0,
+              }}>
+                {displayName?.[0]?.toUpperCase()}
+              </span>
+              <span style={{ fontSize: 17, fontWeight: 500 }}>{displayName}</span>
+              <span style={{ fontSize: 11, opacity: 0.4 }}>▾</span>
+            </button>
+            {menuOpen && (
+              <div style={{
+                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                background: 'var(--surface)',
+                border: '1px solid var(--hairline)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                minWidth: 220,
+                zIndex: 100,
+              }}>
+                <div style={{
+                  padding: '14px 18px 12px',
+                  fontFamily: 'var(--mono)', fontSize: 14,
+                  color: 'var(--ink-3)', borderBottom: '1px solid var(--hairline)',
+                }}>
+                  {user.email}
+                </div>
+                <button
+                  onClick={() => { setMenuOpen(false); onEditTwin?.() }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    width: '100%', textAlign: 'left',
+                    padding: '16px 18px', fontSize: 15,
+                    borderBottom: '1px solid var(--hairline)',
+                    color: 'var(--ink)',
+                    transition: 'background 120ms',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <span style={{ fontSize: 20 }}>⟳</span>
+                  <div>
+                    <div style={{ fontWeight: 500 }}>Edit body twin</div>
+                    <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2 }}>Update your measurements</div>
+                  </div>
+                </button>
+                <button
+                  onClick={() => { setMenuOpen(false); onSignOut() }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    width: '100%', textAlign: 'left',
+                    padding: '16px 18px', fontSize: 15,
+                    color: 'var(--ink-2)',
+                    transition: 'background 120ms',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <span style={{ fontSize: 20 }}>→</span>
+                  <div>
+                    <div>Sign out</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <>
             <button className="btn btn--ghost" onClick={onSignIn}>Sign in</button>

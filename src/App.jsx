@@ -48,7 +48,10 @@ export default function App() {
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
-  const handleSignOut = () => supabase.auth.signOut()
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    setUser(null)
+  }
 
   const handleAuth = async (authUser) => {
     setAuthOpen(false)
@@ -63,7 +66,7 @@ export default function App() {
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} />
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} />
       <main>
         <Hero onSignUp={openSignUp} />
         <HowItWorks />
