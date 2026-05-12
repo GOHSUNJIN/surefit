@@ -49,7 +49,7 @@ export default function App() {
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
   const handleSignOut = async () => {
-    await supabase.auth.signOut()
+    try { await supabase.auth.signOut({ scope: 'local' }) } catch (_) {}
     setUser(null)
   }
 
