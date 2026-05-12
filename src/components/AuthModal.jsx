@@ -34,18 +34,18 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
 
     let result
     try {
-      if (isSignup) {
-        result = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: name } },
-        })
-      } else {
-        result = await supabase.auth.signInWithPassword({ email, password })
-      }
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('timeout')), 10000)
+      )
+      const authCall = isSignup
+        ? supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
+        : supabase.auth.signInWithPassword({ email, password })
+      result = await Promise.race([authCall, timeout])
     } catch (err) {
       setLoading(false)
-      setError('Something went wrong. Please check your connection and try again.')
+      setError(err.message === 'timeout'
+        ? 'Request timed out — check your connection and try again.'
+        : 'Something went wrong. Please try again.')
       return
     }
 
