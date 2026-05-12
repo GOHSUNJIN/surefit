@@ -415,6 +415,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
       feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics', 'Dedicated success lead'],
       cta: 'Book a call',
       highlight: false,
+      href: 'https://calendly.com/gohsunjin/30min',
     },
   ]
   return (
@@ -450,6 +451,17 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
               const isCurrent = user && (
                 (t.name === 'Free' && plan === 'free') ||
                 (t.name === 'Member' && plan === 'member')
+              )
+              if (t.href) return (
+                <a
+                  href={t.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={'btn btn--outline btn--full'}
+                >
+                  {t.cta}
+                  <span className="btn__arrow">→</span>
+                </a>
               )
               return (
                 <button
