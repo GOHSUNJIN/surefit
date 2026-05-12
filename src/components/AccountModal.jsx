@@ -1,16 +1,16 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-export default function AccountModal({ open, user, onClose, onUpdate }) {
+export default function AccountModal({ open, user, displayName, onClose, onUpdate }) {
   const [tab, setTab] = useState('profile')
-  const [name, setName] = useState(user?.user_metadata?.full_name || '')
+  const [name, setName] = useState(displayName || '')
   const [newPassword, setNewPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (open) setName(user?.user_metadata?.full_name || '')
+    if (open) { setName(displayName || ''); setMessage(''); setError('') }
   }, [open])
 
   if (!open) return null
@@ -20,19 +20,14 @@ export default function AccountModal({ open, user, onClose, onUpdate }) {
   async function handleSaveName(e) {
     e.preventDefault()
     setLoading(true); reset()
-    let result
-    try {
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
-      result = await Promise.race([supabase.auth.updateUser({ data: { full_name: name } }), timeout])
-    } catch (err) {
-      setLoading(false)
-      setError(err.message === 'timeout' ? 'Request timed out — try again.' : 'Something went wrong.')
-      return
-    }
+    const { error: err } = await supabase.from('profiles').upsert(
+      { user_id: user.id, display_name: name, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' }
+    )
     setLoading(false)
-    if (result.error) { setError(result.error.message); return }
+    if (err) { setError(err.message); return }
     setMessage('Name updated.')
-    onUpdate?.(result.data.user)
+    onUpdate?.(name)
   }
 
   async function handleChangePassword(e) {

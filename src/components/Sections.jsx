@@ -14,7 +14,7 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, displayName }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -32,8 +32,6 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan }) {
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [menuOpen])
-
-  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
 
   return (
     <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
@@ -606,9 +604,7 @@ function formatHeight(cm) {
   return `${ft}'${inches}"`
 }
 
-export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount }) {
-  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
-
+export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount, displayName }) {
   return (
     <section style={{ padding: '140px 48px 80px', maxWidth: 1480, margin: '0 auto' }}>
 

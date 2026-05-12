@@ -22,6 +22,7 @@ export default function App() {
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
   const [bodyTwin, setBodyTwin] = useState(null)
+  const [displayName, setDisplayName] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const pollRef = useRef(null)
 
@@ -54,11 +55,13 @@ export default function App() {
   }, [authOpen])
 
   useEffect(() => {
-    if (!user) { setPlan('free'); setBodyTwin(null); return }
+    if (!user) { setPlan('free'); setBodyTwin(null); setDisplayName(''); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => setPlan(data?.plan || 'free'))
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
       .then(({ data }) => setBodyTwin(data || null))
+    supabase.from('profiles').select('display_name').eq('user_id', user.id).single()
+      .then(({ data }) => setDisplayName(data?.display_name || user.email?.split('@')[0] || ''))
   }, [user])
 
   // Poll for membership update after returning from Stripe checkout
@@ -113,10 +116,10 @@ export default function App() {
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} />
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} />
       {user ? (
         <main>
-          <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} />
+          <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
           <Catalog />
           <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
         </main>
@@ -154,8 +157,9 @@ export default function App() {
       <AccountModal
         open={accountOpen}
         user={user}
+        displayName={displayName}
         onClose={() => setAccountOpen(false)}
-        onUpdate={(freshUser) => setUser(freshUser)}
+        onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
       />
 
       <TweaksPanel title="Tweaks">
