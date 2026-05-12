@@ -28,6 +28,7 @@ export default function App() {
       if (event === 'SIGNED_OUT') { setUser(null); return }
       setUser(session?.user ?? null)
       if (event === 'SIGNED_IN' && session?.user) {
+        setAuthOpen(false)
         const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
         if (!data || data.length === 0) {
           setTwinUser(session.user)

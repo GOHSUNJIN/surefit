@@ -35,7 +35,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
     let result
     try {
       const timeout = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('timeout')), 10000)
+        setTimeout(() => reject(new Error('timeout')), 30000)
       )
       const authCall = isSignup
         ? supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
