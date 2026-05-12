@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-export default function AccountModal({ open, user, onClose }) {
+export default function AccountModal({ open, user, onClose, onUpdate }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(user?.user_metadata?.full_name || '')
-  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (open) setName(user?.user_metadata?.full_name || '')
+  }, [open])
 
   if (!open) return null
 
@@ -17,19 +20,37 @@ export default function AccountModal({ open, user, onClose }) {
   async function handleSaveName(e) {
     e.preventDefault()
     setLoading(true); reset()
-    const { error: err } = await supabase.auth.updateUser({ data: { full_name: name } })
+    let result
+    try {
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
+      result = await Promise.race([supabase.auth.updateUser({ data: { full_name: name } }), timeout])
+    } catch (err) {
+      setLoading(false)
+      setError(err.message === 'timeout' ? 'Request timed out — try again.' : 'Something went wrong.')
+      return
+    }
     setLoading(false)
-    if (err) setError(err.message)
-    else setMessage('Name updated.')
+    if (result.error) { setError(result.error.message); return }
+    setMessage('Name updated.')
+    onUpdate?.(result.data.user)
   }
 
   async function handleChangePassword(e) {
     e.preventDefault()
     setLoading(true); reset()
-    const { error: err } = await supabase.auth.updateUser({ password: newPassword })
+    let result
+    try {
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
+      result = await Promise.race([supabase.auth.updateUser({ password: newPassword }), timeout])
+    } catch (err) {
+      setLoading(false)
+      setError(err.message === 'timeout' ? 'Request timed out — try again.' : 'Something went wrong.')
+      return
+    }
     setLoading(false)
-    if (err) setError(err.message)
-    else { setMessage('Password updated.'); setCurrentPassword(''); setNewPassword('') }
+    if (result.error) { setError(result.error.message); return }
+    setMessage('Password updated.')
+    setNewPassword('')
   }
 
   return (
@@ -42,7 +63,6 @@ export default function AccountModal({ open, user, onClose }) {
           <div className="modal__kicker">— Account settings</div>
           <h3 className="modal__title">Your <span className="modal__title-italic">account.</span></h3>
 
-          {/* Tabs */}
           <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--hairline)', marginBottom: 28 }}>
             {['profile', 'password'].map(t => (
               <button

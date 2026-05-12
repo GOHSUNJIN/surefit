@@ -608,7 +608,6 @@ function formatHeight(cm) {
 
 export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount }) {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0]
-  const firstName = displayName?.split(' ')[0]
 
   return (
     <section style={{ padding: '140px 48px 80px', maxWidth: 1480, margin: '0 auto' }}>
@@ -620,7 +619,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
             — Welcome back
           </div>
           <h1 style={{ fontFamily: 'var(--display)', fontWeight: 200, fontSize: 'clamp(48px, 6vw, 96px)', letterSpacing: '-0.04em', lineHeight: 1, margin: 0 }}>
-            {firstName}<span style={{ fontWeight: 500 }}>.</span>
+            {displayName}<span style={{ fontWeight: 500 }}>.</span>
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

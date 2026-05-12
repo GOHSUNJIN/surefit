@@ -155,6 +155,7 @@ export default function App() {
         open={accountOpen}
         user={user}
         onClose={() => setAccountOpen(false)}
+        onUpdate={(freshUser) => setUser(freshUser)}
       />
 
       <TweaksPanel title="Tweaks">
