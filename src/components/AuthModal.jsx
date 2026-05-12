@@ -50,9 +50,12 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
       return
     }
 
-    if (isSignup && result.data.user?.identities?.length === 0) {
-      setError('An account with this email already exists. Try signing in instead.')
-      return
+    if (isSignup && result.data.user) {
+      const identities = result.data.user.identities
+      if (!identities || identities.length === 0) {
+        setError('An account with this email already exists. Try signing in instead.')
+        return
+      }
     }
 
     setSuccess(true)
