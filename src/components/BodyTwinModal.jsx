@@ -1,0 +1,281 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase.js'
+
+const CM_TO_IN = 0.393701
+const IN_TO_CM = 2.54
+const CM_TO_FT = 0.0328084
+
+function cmToFeetInches(cm) {
+  const totalInches = cm * CM_TO_IN
+  const feet = Math.floor(totalInches / 12)
+  const inches = Math.round(totalInches % 12)
+  return { feet, inches }
+}
+
+function feetInchesToCm(feet, inches) {
+  return Math.round((feet * 12 + inches) * IN_TO_CM)
+}
+
+export default function BodyTwinModal({ open, user, onClose, onSaved }) {
+  const [unit, setUnit] = useState('imperial')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const [feet, setFeet] = useState(5)
+  const [inches, setInches] = useState(7)
+  const [heightCm, setHeightCm] = useState(170)
+  const [chest, setChest] = useState(unit === 'imperial' ? 36 : 91)
+  const [waist, setWaist] = useState(unit === 'imperial' ? 28 : 71)
+  const [hip, setHip] = useState(unit === 'imperial' ? 38 : 97)
+
+  if (!open) return null
+
+  const switchUnit = (u) => {
+    if (u === unit) return
+    if (u === 'metric') {
+      setHeightCm(feetInchesToCm(feet, inches))
+      setChest(Math.round(chest * IN_TO_CM))
+      setWaist(Math.round(waist * IN_TO_CM))
+      setHip(Math.round(hip * IN_TO_CM))
+    } else {
+      const fi = cmToFeetInches(heightCm)
+      setFeet(fi.feet)
+      setInches(fi.inches)
+      setChest(Math.round(chest * CM_TO_IN))
+      setWaist(Math.round(waist * CM_TO_IN))
+      setHip(Math.round(hip * CM_TO_IN))
+    }
+    setUnit(u)
+  }
+
+  const toDisplayHeight = () =>
+    unit === 'imperial' ? `${feet}'${inches}"` : `${heightCm} cm`
+
+  async function handleSave() {
+    setLoading(true)
+    setError('')
+
+    const heightFinal = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
+    const chestFinal  = unit === 'imperial' ? Math.round(chest * IN_TO_CM) : chest
+    const waistFinal  = unit === 'imperial' ? Math.round(waist * IN_TO_CM) : waist
+    const hipFinal    = unit === 'imperial' ? Math.round(hip   * IN_TO_CM) : hip
+
+    const name = user?.user_metadata?.full_name
+      ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin`
+      : 'My Twin'
+
+    const { error: dbError } = await supabase.from('body_twins').insert({
+      user_id: user.id,
+      name,
+      height_cm: heightFinal,
+      chest_cm: chestFinal,
+      waist_cm: waistFinal,
+      hip_cm: hipFinal,
+    })
+
+    setLoading(false)
+
+    if (dbError) {
+      setError('Could not save your twin. Please try again.')
+      return
+    }
+
+    onSaved?.()
+  }
+
+  return (
+    <div className="modal" role="dialog" aria-modal="true">
+      <div className="modal__scrim" onClick={onClose} />
+      <div className="modal__panel">
+        <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
+
+        <aside className="modal__aside">
+          <div className="modal__aside-mark">
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+              <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor" />
+            </svg>
+            <span>SureFit</span>
+          </div>
+          <div className="modal__aside-quote" style={{ marginTop: 'auto' }}>
+            <span className="modal__aside-italic" style={{ fontSize: 22 }}>Your twin.</span>
+            <span className="modal__aside-by" style={{ marginTop: 12, display: 'block', lineHeight: 1.6 }}>
+              Four measurements. Built once. Used every time you try something on.
+            </span>
+          </div>
+          <div className="modal__aside-meta">
+            <div>
+              <div className="modal__aside-meta-num">92%</div>
+              <div className="modal__aside-meta-lbl">fit accuracy</div>
+            </div>
+            <div>
+              <div className="modal__aside-meta-num">90s</div>
+              <div className="modal__aside-meta-lbl">to set up</div>
+            </div>
+            <div>
+              <div className="modal__aside-meta-num">XS–6X</div>
+              <div className="modal__aside-meta-lbl">supported</div>
+            </div>
+          </div>
+        </aside>
+
+        <div className="modal__main">
+          <div className="modal__kicker">— Step 1 of 1</div>
+          <h3 className="modal__title">
+            Build your <span className="modal__title-italic">twin.</span>
+          </h3>
+
+          {/* Unit toggle */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+            {['imperial', 'metric'].map(u => (
+              <button
+                key={u}
+                type="button"
+                onClick={() => switchUnit(u)}
+                style={{
+                  padding: '6px 16px',
+                  fontSize: 12,
+                  fontFamily: 'var(--mono)',
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  border: '1px solid',
+                  borderColor: unit === u ? 'var(--ink)' : 'var(--line)',
+                  background: unit === u ? 'var(--ink)' : 'transparent',
+                  color: unit === u ? 'var(--surface)' : 'var(--ink-2)',
+                  cursor: 'pointer',
+                  transition: 'all 160ms',
+                }}
+              >
+                {u === 'imperial' ? 'in / ft' : 'cm'}
+              </button>
+            ))}
+          </div>
+
+          <div className="modal__form" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+            {/* Height */}
+            <div className="field">
+              <span className="field__lbl">Height</span>
+              {unit === 'imperial' ? (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="number" min={3} max={8}
+                      value={feet}
+                      onChange={e => setFeet(Number(e.target.value))}
+                      style={{ width: '100%', paddingRight: 32 }}
+                    />
+                    <span style={unitLabel}>ft</span>
+                  </div>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="number" min={0} max={11}
+                      value={inches}
+                      onChange={e => setInches(Number(e.target.value))}
+                      style={{ width: '100%', paddingRight: 32 }}
+                    />
+                    <span style={unitLabel}>in</span>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="number" min={100} max={250}
+                    value={heightCm}
+                    onChange={e => setHeightCm(Number(e.target.value))}
+                    style={{ width: '100%', paddingRight: 40 }}
+                  />
+                  <span style={unitLabel}>cm</span>
+                </div>
+              )}
+            </div>
+
+            {/* Chest */}
+            <MeasureField
+              label="Chest" hint="Fullest part of your chest"
+              value={chest} onChange={setChest}
+              unit={unit === 'imperial' ? 'in' : 'cm'}
+              min={unit === 'imperial' ? 24 : 60}
+              max={unit === 'imperial' ? 72 : 180}
+            />
+
+            {/* Waist */}
+            <MeasureField
+              label="Waist" hint="Natural waist, not hips"
+              value={waist} onChange={setWaist}
+              unit={unit === 'imperial' ? 'in' : 'cm'}
+              min={unit === 'imperial' ? 20 : 50}
+              max={unit === 'imperial' ? 60 : 150}
+            />
+
+            {/* Hip */}
+            <MeasureField
+              label="Hip" hint="Fullest part of your hips"
+              value={hip} onChange={setHip}
+              unit={unit === 'imperial' ? 'in' : 'cm'}
+              min={unit === 'imperial' ? 28 : 70}
+              max={unit === 'imperial' ? 72 : 180}
+            />
+
+            {error && (
+              <div style={{ color: 'var(--accent)', fontSize: 13 }}>{error}</div>
+            )}
+
+            <button
+              type="button"
+              className="btn btn--solid btn--full btn--lg"
+              onClick={handleSave}
+              disabled={loading}
+              style={{ marginTop: 8 }}
+            >
+              {loading ? 'Saving…' : 'Save my twin'}
+              {!loading && <span className="btn__arrow">→</span>}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={onClose}
+              style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink-3)' }}
+            >
+              Skip for now
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MeasureField({ label, hint, value, onChange, unit, min, max }) {
+  return (
+    <div className="field">
+      <span className="field__lbl">
+        {label}
+        <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11 }}>
+          {hint}
+        </span>
+      </span>
+      <div style={{ position: 'relative' }}>
+        <input
+          type="number" min={min} max={max}
+          value={value}
+          onChange={e => onChange(Number(e.target.value))}
+          style={{ width: '100%', paddingRight: 40 }}
+        />
+        <span style={unitLabel}>{unit}</span>
+      </div>
+    </div>
+  )
+}
+
+const unitLabel = {
+  position: 'absolute',
+  right: 12,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  fontFamily: 'var(--mono)',
+  fontSize: 11,
+  color: 'var(--ink-3)',
+  pointerEvents: 'none',
+}

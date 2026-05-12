@@ -107,22 +107,62 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
         <div className="modal__main">
           {success ? (
             <div className="modal__success">
-              <div className="modal__success-glyph">
-                <svg viewBox="0 0 60 60" width="60" height="60">
-                  <circle cx="30" cy="30" r="28" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
-                  <path d="M 18 31 L 27 39 L 43 22" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <h3 className="modal__title">{isSignup ? 'Welcome to SureFit.' : 'Signed in.'}</h3>
-              <p className="modal__sub">
-                {isSignup
-                  ? "Check your email to confirm your account, then build your body twin."
-                  : 'Picking up where you left off — your closet is loading.'}
-              </p>
-              <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
-                {isSignup ? 'Got it' : 'Continue'}
-                <span className="btn__arrow">→</span>
-              </button>
+              {isSignup ? (
+                <>
+                  <div className="modal__success-glyph">
+                    <svg viewBox="0 0 60 60" width="60" height="60">
+                      <circle cx="30" cy="30" r="28" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
+                      <path d="M11 30 L22 30 M38 30 L49 30 M30 11 L30 22 M30 38 L30 49"
+                        stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </div>
+                  <h3 className="modal__title">Check your <span className="modal__title-italic">email.</span></h3>
+                  <p className="modal__sub">
+                    We sent a confirmation link to <strong>{email}</strong>. Click it to activate your account — then come back to build your body twin.
+                  </p>
+                  <div style={{
+                    border: '1px solid var(--hairline)',
+                    padding: '16px 20px',
+                    marginBottom: 20,
+                    fontSize: 13,
+                    color: 'var(--ink-2)',
+                    lineHeight: 1.6,
+                  }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 8 }}>What happens next</div>
+                    <div>① Check your inbox for an email from SureFit</div>
+                    <div>② Click the confirmation link</div>
+                    <div>③ You'll be brought back here to build your twin</div>
+                  </div>
+                  <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
+                    Got it
+                    <span className="btn__arrow">→</span>
+                  </button>
+                  <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink-3)', marginTop: 16 }}>
+                    Didn't get it? Check your spam folder or{' '}
+                    <button
+                      onClick={() => setSuccess(false)}
+                      style={{ color: 'var(--ink-2)', borderBottom: '1px solid var(--hairline)', fontSize: 12 }}
+                    >
+                      try again
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="modal__success-glyph">
+                    <svg viewBox="0 0 60 60" width="60" height="60">
+                      <circle cx="30" cy="30" r="28" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
+                      <path d="M 18 31 L 27 39 L 43 22" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <h3 className="modal__title">Signed <span className="modal__title-italic">in.</span></h3>
+                  <p className="modal__sub">Picking up where you left off — your closet is loading.</p>
+                  <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
+                    Continue
+                    <span className="btn__arrow">→</span>
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             <>

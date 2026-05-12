@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
+import BodyTwinModal from './components/BodyTwinModal.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -16,13 +17,22 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
+  const [twinOpen, setTwinOpen] = useState(false)
+  const [twinUser, setTwinUser] = useState(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       setUser(session?.user ?? null)
+      if (event === 'SIGNED_IN' && session?.user) {
+        const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
+        if (!data || data.length === 0) {
+          setTwinUser(session.user)
+          setTwinOpen(true)
+        }
+      }
     })
     return () => subscription.unsubscribe()
   }, [])
@@ -39,6 +49,17 @@ export default function App() {
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
   const handleSignOut = () => supabase.auth.signOut()
+
+  const handleAuth = async (authUser) => {
+    setAuthOpen(false)
+    if (authMode === 'signup' && authUser) {
+      const { data } = await supabase.from('body_twins').select('id').eq('user_id', authUser.id).limit(1)
+      if (!data || data.length === 0) {
+        setTwinUser(authUser)
+        setTwinOpen(true)
+      }
+    }
+  }
 
   return (
     <>
@@ -59,7 +80,14 @@ export default function App() {
         mode={authMode}
         onClose={() => setAuthOpen(false)}
         onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
-        onAuth={() => setAuthOpen(false)}
+        onAuth={handleAuth}
+      />
+
+      <BodyTwinModal
+        open={twinOpen}
+        user={twinUser}
+        onClose={() => setTwinOpen(false)}
+        onSaved={() => setTwinOpen(false)}
       />
 
       <TweaksPanel title="Tweaks">
