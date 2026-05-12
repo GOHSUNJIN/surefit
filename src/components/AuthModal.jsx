@@ -33,14 +33,20 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
     setError('')
 
     let result
-    if (isSignup) {
-      result = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: name } },
-      })
-    } else {
-      result = await supabase.auth.signInWithPassword({ email, password })
+    try {
+      if (isSignup) {
+        result = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name } },
+        })
+      } else {
+        result = await supabase.auth.signInWithPassword({ email, password })
+      }
+    } catch (err) {
+      setLoading(false)
+      setError('Something went wrong. Please check your connection and try again.')
+      return
     }
 
     setLoading(false)
