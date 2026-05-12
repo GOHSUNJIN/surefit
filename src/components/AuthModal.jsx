@@ -186,14 +186,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
                   <span className="social__mark">G</span>
                   <span>Continue with Google</span>
                 </button>
-                <button className="social social--a" type="button">
-                  <span className="social__mark">⌘</span>
-                  <span>Continue with Apple</span>
-                </button>
-                <button className="social social--e" type="button">
-                  <span className="social__mark">@</span>
-                  <span>Continue with email link</span>
-                </button>
               </div>
 
               <div className="modal__or"><span>or with password</span></div>
