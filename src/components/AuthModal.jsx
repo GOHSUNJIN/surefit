@@ -230,12 +230,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
                   />
                 </label>
 
-                {isSignup && (
-                  <label className="check">
-                    <input type="checkbox" defaultChecked />
-                    <span>Send me drop alerts and the weekly fit memo. Unsubscribe anytime.</span>
-                  </label>
-                )}
 
                 {error && (
                   <div style={{ color: 'var(--accent)', fontSize: 13, marginTop: -4 }}>
