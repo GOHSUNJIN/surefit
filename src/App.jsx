@@ -25,6 +25,7 @@ export default function App() {
       setUser(session?.user ?? null)
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_OUT') { setUser(null); return }
       setUser(session?.user ?? null)
       if (event === 'SIGNED_IN' && session?.user) {
         const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
@@ -48,9 +49,9 @@ export default function App() {
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
-  const handleSignOut = async () => {
-    try { await supabase.auth.signOut({ scope: 'local' }) } catch (_) {}
+  const handleSignOut = () => {
     setUser(null)
+    supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
 
   const handleAuth = async (authUser) => {
