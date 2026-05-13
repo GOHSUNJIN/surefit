@@ -90,17 +90,23 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       hip_cm: hipFinal,
     }
 
-    const { error: dbError } = existingId
-      ? await supabase.from('body_twins').update(payload).eq('id', existingId)
-      : await supabase.from('body_twins').insert(payload)
-
-    setLoading(false)
-
-    if (dbError) {
-      setError('Could not save your twin. Please try again.')
+    let result
+    try {
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
+      result = await Promise.race([
+        existingId
+          ? supabase.from('body_twins').update(payload).eq('id', existingId)
+          : supabase.from('body_twins').insert(payload),
+        timeout
+      ])
+    } catch (err) {
+      setLoading(false)
+      setError(err.message === 'timeout' ? 'Request timed out — try again.' : 'Could not save your twin.')
       return
     }
 
+    setLoading(false)
+    if (result.error) { setError('Could not save your twin. Please try again.'); return }
     onSaved?.()
   }
 
