@@ -199,7 +199,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         user={user}
         plan={plan}
         onSignUp={onSignUp}
-        onEdit={canEdit(plan, selected, user) ? handleEdit : null}
+        onEdit={selected && canEdit(plan, selected, user) ? handleEdit : null}
       />
     </div>
   )
