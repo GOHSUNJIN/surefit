@@ -251,7 +251,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [deleting, setDeleting] = useState(null)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const PAGE_SIZE = 20
+  const PAGE_SIZE = 10
   const [success, setSuccess] = useState(null)
   const [searchParams] = useSearchParams()
   const location = useLocation()
