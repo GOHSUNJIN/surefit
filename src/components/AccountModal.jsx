@@ -142,34 +142,57 @@ export default function AccountModal({ open, user, displayName, onClose, onUpdat
           )}
 
           <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--hairline)' }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Danger zone</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 14 }}>Danger zone</div>
+
             {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                style={{ fontSize: 13, color: '#c0392b', borderBottom: '1px solid #c0392b', paddingBottom: 1 }}
-              >
-                Delete my account
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
+                <div>
+                  <div style={{ fontSize: 13, color: 'var(--ink)' }}>Delete account</div>
+                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 3 }}>Permanently remove your account and all data</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  style={{
+                    flexShrink: 0, marginLeft: 20,
+                    fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                    padding: '7px 16px', border: '1px solid #b83232', color: '#b83232',
+                    background: 'transparent', cursor: 'pointer',
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.6, margin: 0 }}>
-                  This permanently deletes your account and all data. There is no undo.
+              <div style={{ padding: '20px 20px 18px', border: '1px solid #b83232' }}>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#b83232', marginBottom: 10 }}>Confirm deletion</div>
+                <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.65, margin: '0 0 16px' }}>
+                  This permanently deletes your account, body twin, and all saved data. There is no undo.
                 </p>
-                {error && <div style={{ color: '#c0392b', fontSize: 13 }}>{error}</div>}
-                <div style={{ display: 'flex', gap: 10 }}>
+                {error && <div style={{ fontSize: 12, color: '#b83232', marginBottom: 12 }}>{error}</div>}
+                <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
                     onClick={handleDeleteAccount}
                     disabled={deleteLoading}
-                    style={{ padding: '8px 18px', fontSize: 13, background: '#c0392b', color: '#fff', border: 'none', cursor: deleteLoading ? 'not-allowed' : 'pointer', opacity: deleteLoading ? 0.6 : 1 }}
+                    style={{
+                      flex: 1,
+                      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                      padding: '9px 0', background: '#b83232', color: '#fff', border: 'none',
+                      cursor: deleteLoading ? 'not-allowed' : 'pointer', opacity: deleteLoading ? 0.6 : 1,
+                    }}
                   >
-                    {deleteLoading ? 'Deleting…' : 'Yes, delete'}
+                    {deleteLoading ? 'Deleting…' : 'Yes, delete everything'}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setConfirmDelete(false); setError('') }}
-                    style={{ padding: '8px 18px', fontSize: 13, border: '1px solid var(--line)', background: 'transparent', color: 'var(--ink-2)', cursor: 'pointer' }}
+                    style={{
+                      flex: 1,
+                      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                      padding: '9px 0', border: '1px solid var(--line)', background: 'transparent',
+                      color: 'var(--ink-2)', cursor: 'pointer',
+                    }}
                   >
                     Cancel
                   </button>
