@@ -34,25 +34,23 @@ export default function TryOn({ onSignUp }) {
         >
           <div
             className="tryon__slot"
-            style={{ background: 'var(--ink)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 40px', textAlign: 'center', cursor: 'pointer' }}
+            style={{ background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 40px', textAlign: 'center', cursor: 'pointer' }}
             onMouseEnter={() => setSlotHovered(true)}
             onMouseLeave={() => setSlotHovered(false)}
           >
-            {/* Vertical stems — always visible */}
-            <div style={{ width: 1, flexShrink: 0, height: 72, background: 'rgba(255,255,255,0.12)', marginBottom: 32, transition: 'opacity 400ms', opacity: slotHovered ? 1 : 0.5 }} />
+            <div style={{ width: 1, flexShrink: 0, height: 72, background: 'var(--hairline)', marginBottom: 32, transition: 'opacity 400ms', opacity: slotHovered ? 1 : 0.4 }} />
 
-            {/* Content — fades in on hover */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0, opacity: slotHovered ? 1 : 0, transform: slotHovered ? 'translateY(0)' : 'translateY(10px)', transition: 'opacity 350ms ease, transform 350ms ease' }}>
-              <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true" style={{ marginBottom: 24, opacity: 0.35 }}>
-                <circle cx="11" cy="11" r="10" fill="none" stroke="white" strokeWidth="1.2" />
-                <circle cx="11" cy="11" r="3" fill="white" />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: slotHovered ? 1 : 0, transform: slotHovered ? 'translateY(0)' : 'translateY(10px)', transition: 'opacity 350ms ease, transform 350ms ease' }}>
+              <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true" style={{ marginBottom: 24, opacity: 0.3 }}>
+                <circle cx="11" cy="11" r="10" fill="none" stroke="var(--ink)" strokeWidth="1.2" />
+                <circle cx="11" cy="11" r="3" fill="var(--ink)" />
               </svg>
 
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', marginBottom: 16 }}>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>
                 Your fit preview
               </div>
 
-              <div style={{ fontFamily: 'var(--display)', fontSize: 'clamp(28px, 2.6vw, 40px)', fontWeight: 200, color: 'var(--surface)', letterSpacing: '-0.04em', lineHeight: 1.1, marginBottom: 32 }}>
+              <div style={{ fontFamily: 'var(--display)', fontSize: 'clamp(28px, 2.6vw, 40px)', fontWeight: 200, color: 'var(--ink)', letterSpacing: '-0.04em', lineHeight: 1.1, marginBottom: 32 }}>
                 See the fit<br /><em>before</em> you buy.
               </div>
 
@@ -60,24 +58,24 @@ export default function TryOn({ onSignUp }) {
                 onClick={onSignUp}
                 style={{
                   padding: '11px 28px', marginBottom: 16,
-                  background: 'transparent',
-                  border: '1px solid rgba(255,255,255,0.3)',
-                  color: 'rgba(255,255,255,0.85)',
+                  background: 'var(--ink)',
+                  border: '1px solid var(--ink)',
+                  color: 'var(--surface)',
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase',
-                  cursor: 'pointer', transition: 'border-color 180ms, color 180ms',
+                  cursor: 'pointer', transition: 'opacity 180ms',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.7)'; e.currentTarget.style.color = '#fff' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)'; e.currentTarget.style.color = 'rgba(255,255,255,0.85)' }}
+                onMouseEnter={e => e.currentTarget.style.opacity = '0.8'}
+                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
               >
                 Create free account
               </button>
 
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.2)', textTransform: 'uppercase' }}>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em', color: 'var(--ink-3)', textTransform: 'uppercase' }}>
                 10 try-ons · no card needed
               </div>
             </div>
 
-            <div style={{ width: 1, flexShrink: 0, height: 72, background: 'rgba(255,255,255,0.12)', marginTop: 32, transition: 'opacity 400ms', opacity: slotHovered ? 1 : 0.5 }} />
+            <div style={{ width: 1, flexShrink: 0, height: 72, background: 'var(--hairline)', marginTop: 32, transition: 'opacity 400ms', opacity: slotHovered ? 1 : 0.4 }} />
           </div>
 
           {showFit && (
