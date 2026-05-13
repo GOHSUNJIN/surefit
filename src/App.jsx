@@ -284,6 +284,12 @@ export default function App() {
             <AdminPage user={user} plan={plan} />
           </main>
         } />
+        <Route path="/settings" element={
+          !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 72 }}>
+            <AdminPage user={user} plan={plan} />
+          </main>
+        } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 72 }}>

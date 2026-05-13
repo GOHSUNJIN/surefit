@@ -341,8 +341,10 @@ export default function AdminPage({ user, plan }) {
   const location = useLocation()
   const adminNavigate = useNavigate()
   const isUsersRoute = location.pathname === '/users'
+  const isSettingsRoute = location.pathname === '/settings'
   const [view, setView] = useState(() => {
     if (location.pathname === '/users') return 'users'
+    if (location.pathname === '/settings') return 'settings'
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
@@ -351,6 +353,7 @@ export default function AdminPage({ user, plan }) {
 
   useEffect(() => {
     if (location.pathname === '/users') { setView('users'); return }
+    if (location.pathname === '/settings') { setView('settings'); return }
     const v = searchParams.get('view')
     setView(VIEWS.includes(v) ? v : 'home')
   }, [searchParams, location.pathname])
@@ -389,6 +392,7 @@ export default function AdminPage({ user, plan }) {
   const navigate = (v) => {
     if (v === 'products') { adminNavigate('/products'); return }
     if (v === 'users')    { adminNavigate('/users'); return }
+    if (v === 'settings') { adminNavigate('/settings'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
 
@@ -397,7 +401,7 @@ export default function AdminPage({ user, plan }) {
       {view !== 'home' && (
         <div className="biz-page__toolbar" style={{ marginBottom: 40 }}>
           <button
-            onClick={() => isUsersRoute ? adminNavigate('/admin') : navigate('home')}
+            onClick={() => (isUsersRoute || isSettingsRoute) ? adminNavigate('/admin') : navigate('home')}
             style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
           >← Dashboard</button>
           {view === 'users' && (
