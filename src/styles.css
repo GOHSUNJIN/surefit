@@ -755,7 +755,7 @@ img, svg { max-width: 100%; }
 }
 
 /* ─────────── FAQ ─────────── */
-.faq { padding: 160px 32px; max-width: 980px; margin: 0 auto; }
+.faq { padding: 120px 32px 160px; max-width: 980px; margin: 0 auto; }
 .faq__list { display: flex; flex-direction: column; }
 .faq__item { border-top: 1px solid var(--hairline); }
 .faq__item:last-child { border-bottom: 1px solid var(--hairline); }
