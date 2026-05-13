@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
+import ProductModal from '../components/ProductModal.jsx'
 
 export default function SavedPage({ savedItems = [], onToggleSave, user }) {
   const { products } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
+  const [selected, setSelected] = useState(null)
 
   return (
     <div className="catalog-page">
@@ -54,14 +57,14 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
             const tone = TONE_MAP[product.category] || '#2a2622'
             return (
               <div key={product.id} className="cproduct">
-                <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
+                <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(product)}>
                   <div className="cproduct__visual-inner" />
                   <GarmentSilhouette type={product.category} />
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
                   <button
                     className="cproduct__save is-saved"
-                    onClick={() => onToggleSave?.(product.id)}
+                    onClick={e => { e.stopPropagation(); onToggleSave?.(product.id) }}
                     aria-label="Remove from saved"
                   >
                     <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -72,7 +75,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
                 </div>
                 <div className="cproduct__meta">
                   <div className="cproduct__brand">{product.brand}</div>
-                  <div className="cproduct__name">{product.name}</div>
+                  <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">${product.price}</span>
                     <span className="cproduct__cat">{product.category}</span>
@@ -83,6 +86,14 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
           })}
         </div>
       )}
+
+      <ProductModal
+        product={selected}
+        isSaved={savedItems.includes(selected?.id)}
+        onToggleSave={onToggleSave}
+        onClose={() => setSelected(null)}
+        user={user}
+      />
     </div>
   )
 }

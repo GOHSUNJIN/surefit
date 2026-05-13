@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
+import ProductModal from '../components/ProductModal.jsx'
 
 function groupByDate(items) {
   const groups = {}
@@ -13,8 +15,9 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
-export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory }) {
+export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, user }) {
   const groups = groupByDate(historyItems)
+  const [selected, setSelected] = useState(null)
 
   return (
     <div className="catalog-page">
@@ -79,13 +82,13 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                   const isSaved = savedItems.includes(item.id)
                   return (
                     <div key={item.id + '-' + i} className="cproduct">
-                      <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
+                      <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(item)}>
                         <div className="cproduct__visual-inner" />
                         <GarmentSilhouette type={item.category} />
                         <span className="cproduct__han">{item.han}</span>
                         <button
                           className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-                          onClick={() => onToggleSave?.(item.id, item)}
+                          onClick={e => { e.stopPropagation(); onToggleSave?.(item.id, item) }}
                           aria-label={isSaved ? 'Remove from saved' : 'Save'}
                         >
                           <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -97,7 +100,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                       </div>
                       <div className="cproduct__meta">
                         <div className="cproduct__brand">{item.brand}</div>
-                        <div className="cproduct__name">{item.name}</div>
+                        <div className="cproduct__name" onClick={() => setSelected(item)}>{item.name}</div>
                         <div className="cproduct__footer">
                           <span className="cproduct__price">${item.price}</span>
                           <span className="cproduct__cat">{item.category}</span>
@@ -111,6 +114,14 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
           ))}
         </div>
       )}
+
+      <ProductModal
+        product={selected}
+        isSaved={savedItems.includes(selected?.id)}
+        onToggleSave={onToggleSave}
+        onClose={() => setSelected(null)}
+        user={user}
+      />
     </div>
   )
 }

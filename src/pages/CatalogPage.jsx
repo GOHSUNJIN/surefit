@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
+import ProductModal from '../components/ProductModal.jsx'
 
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 
@@ -18,6 +19,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('All')
   const [sort, setSort] = useState('featured')
+  const [selected, setSelected] = useState(null)
 
   const filtered = useMemo(() => {
     let list = products
@@ -123,14 +125,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const isSaved = savedItems.includes(product.id)
             return (
               <div key={product.id} className="cproduct">
-                <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
+                <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(product)}>
                   <div className="cproduct__visual-inner" />
                   <GarmentSilhouette type={product.category} />
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
                   <button
                     className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-                    onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
+                    onClick={e => { e.stopPropagation(); user ? onToggleSave?.(product.id, product) : onSignUp?.() }}
                     aria-label={isSaved ? 'Remove from saved' : 'Save'}
                   >
                     <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -143,7 +145,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 </div>
                 <div className="cproduct__meta">
                   <div className="cproduct__brand">{product.brand}</div>
-                  <div className="cproduct__name">{product.name}</div>
+                  <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">${product.price}</span>
                     <span className="cproduct__cat">{product.category}</span>
@@ -154,6 +156,15 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           })}
         </div>
       )}
+
+      <ProductModal
+        product={selected}
+        isSaved={savedItems.includes(selected?.id)}
+        onToggleSave={onToggleSave}
+        onClose={() => setSelected(null)}
+        user={user}
+        onSignUp={onSignUp}
+      />
     </div>
   )
 }
