@@ -43,7 +43,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
         <div className="plans-card">
           <div className="plans-card__tier">Free</div>
           <div className="plans-card__price">
-            <span className="plans-card__amount">$0</span>
+            <span className="plans-card__amount">S$0</span>
             <span className="plans-card__per">/ forever</span>
           </div>
           <p className="plans-card__desc">
@@ -77,7 +77,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
           <div className="plans-card__badge">Most popular</div>
           <div className="plans-card__tier">Member</div>
           <div className="plans-card__price">
-            <span className="plans-card__amount">$9</span>
+            <span className="plans-card__amount">S$9</span>
             <span className="plans-card__per">/ month</span>
           </div>
           <p className="plans-card__desc">

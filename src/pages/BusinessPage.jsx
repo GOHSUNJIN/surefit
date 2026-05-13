@@ -399,7 +399,7 @@ export default function BusinessPage({ user, plan }) {
                     <td>{p.name}</td>
                     <td style={{ color: 'var(--ink-2)' }}>{p.brand}</td>
                     <td><span className="biz-badge">{p.category}</span></td>
-                    <td>${p.price}</td>
+                    <td>S${p.price}</td>
                     <td>{p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px' }}>New</span>}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

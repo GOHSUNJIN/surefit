@@ -43,7 +43,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
         <div className="pmodal__body">
           <div className="pmodal__kicker">{product.category} · {product.brand}</div>
           <h2 className="pmodal__name">{product.name}</h2>
-          <div className="pmodal__price">${product.price}</div>
+          <div className="pmodal__price">S${product.price}</div>
 
           <p className="pmodal__desc">{desc}</p>
 

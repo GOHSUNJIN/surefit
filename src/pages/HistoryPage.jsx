@@ -105,7 +105,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         <div className="cproduct__brand">{item.brand}</div>
                         <div className="cproduct__name" onClick={() => setSelected(item)}>{item.name}</div>
                         <div className="cproduct__footer">
-                          <span className="cproduct__price">${item.price}</span>
+                          <span className="cproduct__price">S${item.price}</span>
                           <span className="cproduct__cat">{item.category}</span>
                         </div>
                       </div>

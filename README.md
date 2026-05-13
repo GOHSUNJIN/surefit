@@ -2,7 +2,8 @@
 
 Virtual try-on for the way you actually shop. Browse a curated catalog, save pieces you love, and try them on with your body twin — before you buy.
 
-**Live:** https://surefit-nine.vercel.app
+**Live:** https://surefit-nine.vercel.app  
+**Based in:** Singapore
 
 ## Stack
 

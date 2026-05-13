@@ -440,7 +440,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
   const tiers = [
     {
       name: 'Free',
-      price: '$0', cadence: 'forever',
+      price: 'S$0', cadence: 'forever',
       blurb: 'For the curious closet.',
       feats: ['10 try-ons / month', '1 body twin', 'Public catalog access', 'Standard fit score'],
       cta: 'Create free account',
@@ -448,7 +448,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
     },
     {
       name: 'Member',
-      price: '$9', cadence: '/ month',
+      price: 'S$9', cadence: '/ month',
       blurb: 'For the serial swiper.',
       feats: ['Unlimited try-ons', '3 body twins', 'Paste-any-link import', 'Detailed fit map + alterations', 'Early access to drops'],
       cta: 'Start 14-day trial',
@@ -602,7 +602,7 @@ export function Footer() {
           </div>
           <p>Fit-aware shopping for the next decade of online fashion.</p>
           <div className="footer__locale">
-            EN · USD · NEW YORK
+            EN · SGD · SINGAPORE
           </div>
         </div>
         <div className="footer__cols">
@@ -630,7 +630,7 @@ export function Footer() {
         </div>
       </div>
       <div className="footer__bottom">
-        <span>© SUREFIT LABS, INC.</span>
+        <span>© SUREFIT PTE. LTD. · SINGAPORE</span>
         <span className="footer__bottom-mark">— MADE WITH CARE</span>
       </div>
     </footer>

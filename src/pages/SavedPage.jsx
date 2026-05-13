@@ -80,7 +80,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
                   <div className="cproduct__brand">{product.brand}</div>
                   <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
                   <div className="cproduct__footer">
-                    <span className="cproduct__price">${product.price}</span>
+                    <span className="cproduct__price">S${product.price}</span>
                     <span className="cproduct__cat">{product.category}</span>
                   </div>
                 </div>
