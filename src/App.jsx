@@ -33,10 +33,10 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') { setUser(null); return }
       if (event === 'SIGNED_IN' && session?.user) {
-        // Seed profile name BEFORE setUser so the user effect fetch finds the row
+        // Fire-and-forget — do NOT await, or a slow DB call freezes the whole page
         const metaName = session.user.user_metadata?.full_name
         if (metaName) {
-          await supabase.from('profiles').upsert(
+          supabase.from('profiles').upsert(
             { user_id: session.user.id, display_name: metaName, updated_at: new Date().toISOString() },
             { onConflict: 'user_id', ignoreDuplicates: true }
           )
@@ -73,7 +73,12 @@ export default function App() {
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
       .then(({ data }) => setBodyTwin(data || null))
     supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
-      .then(({ data }) => setDisplayName(data?.display_name || user.email?.split('@')[0] || ''))
+      .then(({ data }) => setDisplayName(
+        data?.display_name ||
+        user.user_metadata?.full_name ||
+        user.email?.split('@')[0] ||
+        ''
+      ))
   }, [user])
 
   // Poll for membership update after returning from Stripe checkout
