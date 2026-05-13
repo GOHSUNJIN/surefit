@@ -14,7 +14,8 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
-const canEdit = (plan) => plan === 'business' || plan === 'admin'
+const canEdit = (plan, product, user) =>
+  plan === 'admin' || (plan === 'business' && product.owner_id === user?.id)
 
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan }) {
   const { products } = useProducts()
@@ -138,7 +139,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   }
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
-                  {canEdit(plan) && (
+                  {canEdit(plan, product, user) && (
                     <button
                       className="cproduct__edit"
                       onClick={e => { e.stopPropagation(); handleEdit(product) }}
@@ -198,7 +199,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         user={user}
         plan={plan}
         onSignUp={onSignUp}
-        onEdit={canEdit(plan) ? handleEdit : null}
+        onEdit={canEdit(plan, selected, user) ? handleEdit : null}
       />
     </div>
   )
