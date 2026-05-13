@@ -370,7 +370,7 @@ export default function BusinessPage({ user, plan, displayName }) {
         <div className="biz-home">
           <div className="biz-home__greeting">
             <div className="section__kicker"><span>BUSINESS PORTAL</span></div>
-            <h1 className="biz-home__title">Welcome back,<br/><em>{user?.email?.split('@')[0]}.</em></h1>
+            <h1 className="biz-home__title">Welcome back,<br/><em>{displayName || user?.email?.split('@')[0]}.</em></h1>
           </div>
 
           <div className="biz-home__stats">
