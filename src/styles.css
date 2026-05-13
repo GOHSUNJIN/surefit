@@ -840,7 +840,7 @@ img, svg { max-width: 100%; }
 }
 
 /* ─────────── Footer ─────────── */
-.footer { padding: 100px 32px 36px; max-width: 1480px; margin: 0 auto; }
+.footer { padding: 56px 32px 36px; max-width: 1480px; margin: 0 auto; }
 .footer__top {
   display: grid; grid-template-columns: 1.2fr 2fr; gap: 60px;
   border-top: 1px solid var(--hairline);
@@ -1069,7 +1069,7 @@ img, svg { max-width: 100%; }
 }
 
 /* ─────────── Catalog page ─────────── */
-.catalog-page { max-width: 1280px; margin: 0 auto; padding: 48px 40px 120px; }
+.catalog-page { max-width: 1280px; margin: 0 auto; padding: 48px 40px 72px; }
 
 .catalog-page__head { margin-bottom: 52px; }
 
@@ -1214,7 +1214,7 @@ img, svg { max-width: 100%; }
 }
 
 /* ─────────── Plans page ─────────── */
-.plans-page { max-width: 960px; margin: 0 auto; padding: 64px 40px 120px; }
+.plans-page { max-width: 960px; margin: 0 auto; padding: 64px 40px 72px; }
 
 .plans-page__head { text-align: center; margin-bottom: 64px; }
 .plans-page__title {

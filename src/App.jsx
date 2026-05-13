@@ -176,7 +176,7 @@ export default function App() {
         } />
         <Route path="/history" element={
           <main style={{ paddingTop: 72 }}>
-            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} />
           </main>
         } />
         <Route path="/plans" element={

@@ -13,7 +13,7 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
-export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [] }) {
+export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory }) {
   const groups = groupByDate(historyItems)
 
   return (
@@ -35,9 +35,21 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
             <h1 className="catalog-page__title">Recently<br/><em>added.</em></h1>
           </div>
           {historyItems.length > 0 && (
-            <p className="catalog-page__sub">
-              {historyItems.length} {historyItems.length === 1 ? 'item' : 'items'} in your history.
-            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
+              <p className="catalog-page__sub" style={{ textAlign: 'right', margin: 0 }}>
+                {historyItems.length} {historyItems.length === 1 ? 'item' : 'items'} in your history.
+              </p>
+              <button
+                onClick={onClearHistory}
+                style={{
+                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase',
+                  color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)',
+                  padding: '7px 14px', cursor: 'pointer', transition: 'all 150ms',
+                }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--ink-3)'; e.currentTarget.style.color = 'var(--ink)' }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--hairline)'; e.currentTarget.style.color = 'var(--ink-3)' }}
+              >Clear history</button>
+            </div>
           )}
         </div>
       </div>
