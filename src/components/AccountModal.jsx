@@ -139,11 +139,13 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
           {tab === 'profile' && (
             <form onSubmit={handleSaveName} className="modal__form">
               <label className="field">
-                <span className="field__lbl">Display name</span>
+                <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
                 <input
                   type="text" value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="Your name"
+                  disabled={plan === 'business'}
+                  style={plan === 'business' ? { opacity: 0.5 } : {}}
                 />
               </label>
               <label className="field">
@@ -152,10 +154,12 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
               </label>
               {message && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{message}</div>}
               {error && <div style={{ color: 'red', fontSize: 13 }}>{error}</div>}
-              <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
-                {loading ? 'Saving…' : 'Save changes'}
-                {!loading && <span className="btn__arrow">→</span>}
-              </button>
+              {plan !== 'business' && (
+                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
+                  {loading ? 'Saving…' : 'Save changes'}
+                  {!loading && <span className="btn__arrow">→</span>}
+                </button>
+              )}
             </form>
           )}
 

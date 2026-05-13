@@ -149,7 +149,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       </svg>
                     </button>
                   )}
-                  {plan !== 'admin' && (
+                  {plan !== 'admin' && plan !== 'business' && (
                     <button
                       className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
                       onClick={e => { e.stopPropagation(); user ? onToggleSave?.(product.id, product) : onSignUp?.() }}

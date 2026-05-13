@@ -200,7 +200,7 @@ export default function App() {
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 72 }}>
-            <BusinessPage user={user} plan={plan} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/admin" element={

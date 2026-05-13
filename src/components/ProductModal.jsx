@@ -102,7 +102,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                 Edit
               </button>
             )}
-            {plan !== 'admin' && (
+            {plan !== 'admin' && plan !== 'business' && (
               <button
                 className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
                 onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}

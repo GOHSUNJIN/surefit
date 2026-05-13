@@ -124,11 +124,17 @@ function VariantManager({ variants, onChange }) {
   )
 }
 
-function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
+function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving, brandName, isBusiness }) {
   const initVariants = initial.variants?.length
     ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
     : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '', sizes: [...ALL_SIZES] })) : [])
-  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [], variants: initVariants })
+  const autoId = initial.id || `p${Math.random().toString(36).slice(2, 7)}`
+  const [form, setForm] = useState({
+    ...EMPTY_FORM, ...initial,
+    id: isBusiness ? autoId : (initial.id || ''),
+    brand: isBusiness ? (brandName || initial.brand || '') : (initial.brand || ''),
+    tags: initial.tags || [], variants: initVariants,
+  })
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
@@ -152,7 +158,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
         <div className="biz-form__field">
           <label className="biz-form__label">ID *</label>
           <input className="biz-form__input" value={form.id} onChange={e => set('id', e.target.value)}
-            placeholder="p19" required disabled={!!initial.id && initial.id !== ''} />
+            placeholder="p19" required disabled={isBusiness || (!!initial.id && initial.id !== '')} />
         </div>
         <div className="biz-form__field">
           <label className="biz-form__label">Name *</label>
@@ -162,7 +168,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
         <div className="biz-form__field">
           <label className="biz-form__label">Brand *</label>
           <input className="biz-form__input" value={form.brand} onChange={e => set('brand', e.target.value)}
-            placeholder="Maison K." required />
+            placeholder="Maison K." required disabled={isBusiness} />
         </div>
         <div className="biz-form__field">
           <label className="biz-form__label">Price (SGD) *</label>
@@ -213,7 +219,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
   )
 }
 
-export default function BusinessPage({ user, plan }) {
+export default function BusinessPage({ user, plan, displayName }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState(null)
@@ -433,14 +439,14 @@ export default function BusinessPage({ user, plan }) {
       {mode === 'add' && (
         <div className="biz-section">
           <div className="biz-section__title">Add new product</div>
-          <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} />
+          <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
         </div>
       )}
 
       {mode?.edit && (
         <div className="biz-section">
           <div className="biz-section__title">Editing: {mode.edit.name}</div>
-          <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} saving={saving} />
+          <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
         </div>
       )}
 
