@@ -1,10 +1,56 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
+const COUNTRY_CODES = [
+  { dial: '+1',   code: 'US', name: 'United States' },
+  { dial: '+1',   code: 'CA', name: 'Canada' },
+  { dial: '+44',  code: 'GB', name: 'United Kingdom' },
+  { dial: '+61',  code: 'AU', name: 'Australia' },
+  { dial: '+64',  code: 'NZ', name: 'New Zealand' },
+  { dial: '+65',  code: 'SG', name: 'Singapore' },
+  { dial: '+60',  code: 'MY', name: 'Malaysia' },
+  { dial: '+63',  code: 'PH', name: 'Philippines' },
+  { dial: '+62',  code: 'ID', name: 'Indonesia' },
+  { dial: '+66',  code: 'TH', name: 'Thailand' },
+  { dial: '+84',  code: 'VN', name: 'Vietnam' },
+  { dial: '+81',  code: 'JP', name: 'Japan' },
+  { dial: '+82',  code: 'KR', name: 'South Korea' },
+  { dial: '+86',  code: 'CN', name: 'China' },
+  { dial: '+852', code: 'HK', name: 'Hong Kong' },
+  { dial: '+886', code: 'TW', name: 'Taiwan' },
+  { dial: '+91',  code: 'IN', name: 'India' },
+  { dial: '+92',  code: 'PK', name: 'Pakistan' },
+  { dial: '+880', code: 'BD', name: 'Bangladesh' },
+  { dial: '+94',  code: 'LK', name: 'Sri Lanka' },
+  { dial: '+971', code: 'AE', name: 'UAE' },
+  { dial: '+966', code: 'SA', name: 'Saudi Arabia' },
+  { dial: '+974', code: 'QA', name: 'Qatar' },
+  { dial: '+20',  code: 'EG', name: 'Egypt' },
+  { dial: '+27',  code: 'ZA', name: 'South Africa' },
+  { dial: '+234', code: 'NG', name: 'Nigeria' },
+  { dial: '+254', code: 'KE', name: 'Kenya' },
+  { dial: '+49',  code: 'DE', name: 'Germany' },
+  { dial: '+33',  code: 'FR', name: 'France' },
+  { dial: '+39',  code: 'IT', name: 'Italy' },
+  { dial: '+34',  code: 'ES', name: 'Spain' },
+  { dial: '+31',  code: 'NL', name: 'Netherlands' },
+  { dial: '+46',  code: 'SE', name: 'Sweden' },
+  { dial: '+47',  code: 'NO', name: 'Norway' },
+  { dial: '+45',  code: 'DK', name: 'Denmark' },
+  { dial: '+358', code: 'FI', name: 'Finland' },
+  { dial: '+41',  code: 'CH', name: 'Switzerland' },
+  { dial: '+55',  code: 'BR', name: 'Brazil' },
+  { dial: '+52',  code: 'MX', name: 'Mexico' },
+  { dial: '+54',  code: 'AR', name: 'Argentina' },
+  { dial: '+57',  code: 'CO', name: 'Colombia' },
+]
+
 export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [dialCode, setDialCode] = useState('+1')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
@@ -14,6 +60,8 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
       setSuccess(false)
       setLoading(false)
       setError('')
+      setPhone('')
+      setDialCode('+1')
     }
   }, [open, mode])
 
@@ -37,8 +85,9 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
       const timeout = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('timeout')), 30000)
       )
+      const fullPhone = phone.trim() ? `${dialCode}${phone.trim().replace(/\s/g, '')}` : undefined
       const authCall = isSignup
-        ? supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
+        ? supabase.auth.signUp({ email, password, options: { data: { full_name: name, ...(fullPhone && { phone: fullPhone }) } } })
         : supabase.auth.signInWithPassword({ email, password })
       result = await Promise.race([authCall, timeout])
     } catch (err) {
@@ -230,6 +279,46 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
                   />
                 </label>
 
+                {isSignup && (
+                  <div className="field">
+                    <span className="field__lbl">
+                      Phone
+                      <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11, marginLeft: 6 }}>optional</span>
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }}>
+                      <select
+                        value={dialCode}
+                        onChange={e => setDialCode(e.target.value)}
+                        style={{
+                          fontFamily: 'var(--mono)',
+                          fontSize: 12,
+                          letterSpacing: '0.04em',
+                          padding: '0 10px',
+                          border: '1px solid var(--line)',
+                          borderRight: 'none',
+                          background: 'var(--surface)',
+                          color: 'var(--ink-2)',
+                          cursor: 'pointer',
+                          minWidth: 72,
+                        }}
+                      >
+                        {COUNTRY_CODES.map(c => (
+                          <option key={`${c.code}-${c.dial}`} value={c.dial}>
+                            {c.dial} {c.code}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={e => setPhone(e.target.value)}
+                        placeholder="8123 4567"
+                        autoComplete="tel-national"
+                        style={{ borderLeft: 'none' }}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {error && (
                   <div style={{ color: 'var(--accent)', fontSize: 13, marginTop: -4 }}>
