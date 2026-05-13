@@ -1441,6 +1441,32 @@ img, svg { max-width: 100%; }
 /* ─────────── Business portal ─────────── */
 .biz-page { max-width: 1100px; margin: 0 auto; padding: 48px 40px 80px; }
 
+.biz-gate {
+  min-height: calc(100vh - 72px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 60px 24px;
+}
+.biz-gate__inner {
+  max-width: 440px; width: 100%; text-align: center;
+}
+.biz-gate__icon {
+  width: 80px; height: 80px; margin: 0 auto 32px;
+  border: 1px solid var(--hairline);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-3);
+}
+.biz-gate__title {
+  font-family: var(--display); font-size: clamp(36px, 6vw, 52px);
+  font-weight: 200; line-height: 1.15; letter-spacing: -0.02em;
+  color: var(--ink); margin: 0 0 20px;
+}
+.biz-gate__title em { font-style: italic; }
+.biz-gate__sub {
+  font-size: 15px; color: var(--ink-2); line-height: 1.7;
+  margin: 0 0 36px;
+}
+.biz-gate__actions { display: flex; justify-content: center; gap: 12px; }
+
 .biz-page__head { margin-bottom: 48px; }
 
 .biz-section { margin-bottom: 40px; }

@@ -291,14 +291,30 @@ export default function BusinessPage({ user, plan }) {
 
   if (!user || (plan !== null && plan !== 'business' && plan !== 'admin')) {
     return (
-      <div className="catalog-page" style={{ textAlign: 'center', paddingTop: 120 }}>
-        <div className="catalog-page__empty-title">Access restricted.</div>
-        <div className="catalog-page__empty-sub" style={{ marginBottom: 28 }}>
-          This portal is only available to Business accounts.
+      <div className="biz-gate">
+        <div className="biz-gate__inner">
+          <div className="biz-gate__icon" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <rect x="8" y="20" width="32" height="24" rx="2" stroke="currentColor" strokeWidth="1.4"/>
+              <path d="M16 20v-6a8 8 0 0116 0v6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              <circle cx="24" cy="32" r="2.5" fill="currentColor"/>
+              <line x1="24" y1="34.5" x2="24" y2="38" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+          </div>
+          <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 16 }}>
+            <span>Business Portal</span>
+          </div>
+          <h1 className="biz-gate__title">Restricted<br/><em>access.</em></h1>
+          <p className="biz-gate__sub">
+            This area is reserved for Business accounts.<br/>
+            Contact us to upgrade or sign in with a Business account.
+          </p>
+          <div className="biz-gate__actions">
+            <Link to="/" style={{ textDecoration: 'none' }} className="btn btn--ghost">
+              ← Back to home
+            </Link>
+          </div>
         </div>
-        <Link to="/" className="btn btn--solid" style={{ display: 'inline-flex', textDecoration: 'none' }}>
-          Back to home
-        </Link>
       </div>
     )
   }
