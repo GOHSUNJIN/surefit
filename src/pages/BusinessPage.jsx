@@ -217,6 +217,7 @@ export default function BusinessPage({ user, plan }) {
 
   useEffect(() => {
     setView(searchParams.get('view') === 'products' ? 'products' : 'home')
+    setMode(null)
   }, [searchParams])
 
   const fetchProducts = async () => {
