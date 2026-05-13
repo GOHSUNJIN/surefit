@@ -1,16 +1,7 @@
 import { useState, useEffect } from 'react'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
-const DESCRIPTIONS = {
-  Outerwear: 'A refined outer layer built for transitional weather. Crafted for ease and proportion — substantial enough for occasion, effortless enough for everyday.',
-  Knitwear:  'Soft construction with structured ease. Designed to move with the body while holding its shape across seasons.',
-  Dresses:   'Clean lines, considered silhouette. Works across dress codes with minimal effort — the kind of piece that earns its place in a tight wardrobe.',
-  Shirting:  'Precision-cut shirting with a relaxed finish. The most-reached-for piece in the wardrobe, worn tucked or loose.',
-  Denim:     'Selvedge construction, worn-in character. Built to outlast the trend cycle and improve with every wear.',
-  Suiting:   'Tailored for modern proportions — slim through the chest, relaxed through the leg. Substantial enough for occasion, easy enough for daily wear.',
-}
-
-const SIZES = ['XS', 'S', 'M', 'L', 'XL']
+const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
 export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, onSignUp }) {
   const [size, setSize] = useState('M')
@@ -31,7 +22,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   if (!product) return null
 
-  const desc = DESCRIPTIONS[product.category] || ''
+  const desc = product.description || ''
+  const sizes = product.sizes?.length ? product.sizes : FALLBACK_SIZES
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
@@ -55,7 +47,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           <div className="pmodal__section">
             <div className="pmodal__label">Size</div>
             <div className="pmodal__sizes">
-              {SIZES.map(s => (
+              {sizes.map(s => (
                 <button
                   key={s}
                   className={'pmodal__size' + (s === size ? ' is-on' : '')}

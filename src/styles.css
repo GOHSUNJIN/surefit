@@ -1431,3 +1431,109 @@ img, svg { max-width: 100%; }
 
 /* ─────────── Tweaks panel overrides ─────────── */
 .tweaks-panel { font-family: var(--sans); }
+
+/* ─────────── Business portal ─────────── */
+.biz-page { max-width: 1100px; margin: 0 auto; padding: 48px 40px 80px; }
+
+.biz-page__head { margin-bottom: 48px; }
+
+.biz-section { margin-bottom: 40px; }
+.biz-section__title {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 20px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--hairline);
+}
+
+.biz-table-wrap { overflow-x: auto; }
+.biz-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 14px; color: var(--ink);
+}
+.biz-table th {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+  text-align: left; padding: 8px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.biz-table td {
+  padding: 12px 12px; border-bottom: 1px solid var(--hairline);
+  vertical-align: middle;
+}
+.biz-table tr.is-editing td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.biz-table tr:hover td { background: var(--surface-2, #f8f7f4); }
+.biz-table tr.is-editing:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+.biz-badge {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3);
+  background: var(--surface-2, #f0ede8);
+  padding: 3px 8px; border-radius: 2px;
+}
+
+.biz-btn-edit, .biz-btn-delete, .biz-btn-cancel {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; padding: 5px 10px; cursor: pointer;
+  border-radius: 2px; transition: all 120ms;
+}
+.biz-btn-edit {
+  background: none; border: 1px solid var(--hairline); color: var(--ink-2);
+}
+.biz-btn-edit:hover:not(:disabled) { border-color: var(--ink-3); color: var(--ink); }
+.biz-btn-edit:disabled { opacity: 0.4; cursor: default; }
+.biz-btn-delete {
+  background: none; border: 1px solid var(--hairline); color: var(--ink-3);
+}
+.biz-btn-delete:hover { border-color: #c0392b; color: #c0392b; }
+.biz-btn-delete.is-confirm { border-color: #c0392b; color: #c0392b; font-weight: 600; }
+.biz-btn-cancel {
+  background: none; border: 1px solid var(--hairline); color: var(--ink-3);
+  padding: 5px 8px;
+}
+.biz-btn-cancel:hover { border-color: var(--ink-3); color: var(--ink); }
+
+.biz-form { margin-top: 4px; }
+.biz-form__grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  margin-bottom: 24px;
+}
+.biz-form__field { display: flex; flex-direction: column; gap: 6px; }
+.biz-form__field--full { grid-column: 1 / -1; }
+.biz-form__label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.biz-form__input {
+  font-family: var(--sans); font-size: 14px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--hairline);
+  padding: 9px 12px; outline: none; transition: border-color 120ms;
+  width: 100%; box-sizing: border-box;
+}
+.biz-form__input:focus { border-color: var(--ink-3); }
+.biz-form__textarea { resize: vertical; min-height: 80px; }
+.biz-form__actions { display: flex; gap: 12px; justify-content: flex-end; }
+
+.biz-toast {
+  position: fixed; bottom: 28px; right: 32px;
+  background: var(--ink); color: var(--surface);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em;
+  padding: 12px 20px; z-index: 9999; animation: slideUp 200ms ease;
+}
+.biz-error {
+  background: #fff5f5; border: 1px solid #fca5a5; color: #b91c1c;
+  font-size: 13px; padding: 12px 16px; margin-bottom: 20px;
+  display: flex; align-items: center;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .biz-page { padding: 32px 20px 60px; }
+  .biz-form__grid { grid-template-columns: 1fr; }
+  .biz-table th:nth-child(5),
+  .biz-table td:nth-child(5),
+  .biz-table th:nth-child(6),
+  .biz-table td:nth-child(6) { display: none; }
+}
