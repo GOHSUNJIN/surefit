@@ -45,12 +45,26 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
         <span>SureFit</span>
       </Link>
       {user ? (
-        <div className="nav__links">
-          <Link to="/catalog">Catalog</Link>
-          <Link to="/saved">Saved</Link>
-          <Link to="/history">History</Link>
-          <Link to="/plans">Plans</Link>
-        </div>
+        plan === 'business' ? (
+          <div className="nav__links">
+            <Link to="/business">Business Portal</Link>
+          </div>
+        ) : plan === 'admin' ? (
+          <div className="nav__links">
+            <Link to="/catalog">Catalog</Link>
+            <Link to="/saved">Saved</Link>
+            <Link to="/history">History</Link>
+            <Link to="/plans">Plans</Link>
+            <Link to="/business">Business</Link>
+          </div>
+        ) : (
+          <div className="nav__links">
+            <Link to="/catalog">Catalog</Link>
+            <Link to="/saved">Saved</Link>
+            <Link to="/history">History</Link>
+            <Link to="/plans">Plans</Link>
+          </div>
+        )
       ) : (
         <div className="nav__links">
           <a href="#how">How it works</a>
@@ -87,9 +101,17 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
               <span style={{
                 fontSize: 10, fontFamily: 'var(--mono)', letterSpacing: '0.1em',
                 textTransform: 'uppercase', padding: '2px 7px',
-                background: plan === 'member' ? 'var(--accent)' : 'var(--surface-2)',
-                color: plan === 'member' ? 'var(--surface)' : 'var(--ink-3)',
-              }}>{plan === 'member' ? 'Member' : 'Free'}</span>
+                background: plan === 'member' ? 'var(--accent)'
+                  : plan === 'business' ? '#1a3a5c'
+                  : plan === 'admin' ? 'var(--ink)'
+                  : 'var(--surface-2)',
+                color: plan === 'free' || plan === null ? 'var(--ink-3)' : 'var(--surface)',
+              }}>
+                {plan === 'member' ? 'Member'
+                  : plan === 'business' ? 'Business'
+                  : plan === 'admin' ? 'Admin'
+                  : 'Free'}
+              </span>
               <span style={{ fontSize: 11, opacity: 0.4 }}>▾</span>
             </button>
             {menuOpen && (
@@ -108,25 +130,27 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
                 }}>
                   {user.email}
                 </div>
-                <button
-                  onClick={() => { setMenuOpen(false); onEditTwin?.() }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    width: '100%', textAlign: 'left',
-                    padding: '16px 18px', fontSize: 15,
-                    borderBottom: '1px solid var(--hairline)',
-                    color: 'var(--ink)',
-                    transition: 'background 120ms',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <span style={{ fontSize: 20 }}>⟳</span>
-                  <div>
-                    <div style={{ fontWeight: 500 }}>Edit body twin</div>
-                    <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2 }}>Update your measurements</div>
-                  </div>
-                </button>
+                {plan !== 'business' && (
+                  <button
+                    onClick={() => { setMenuOpen(false); onEditTwin?.() }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 12,
+                      width: '100%', textAlign: 'left',
+                      padding: '16px 18px', fontSize: 15,
+                      borderBottom: '1px solid var(--hairline)',
+                      color: 'var(--ink)',
+                      transition: 'background 120ms',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <span style={{ fontSize: 20 }}>⟳</span>
+                    <div>
+                      <div style={{ fontWeight: 500 }}>Edit body twin</div>
+                      <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2 }}>Update your measurements</div>
+                    </div>
+                  </button>
+                )}
                 <button
                   onClick={() => { setMenuOpen(false); onSignOut() }}
                   style={{

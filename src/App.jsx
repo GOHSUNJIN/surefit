@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Routes, Route, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
@@ -25,7 +25,7 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
-  const [plan, setPlan] = useState('free')
+  const [plan, setPlan] = useState(null)
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
   const [bodyTwin, setBodyTwin] = useState(null)
@@ -89,9 +89,10 @@ export default function App() {
   }, [authOpen])
 
   useEffect(() => {
-    if (!user) { setPlan('free'); setBodyTwin(null); setDisplayName(''); setSavedItems([]); return }
+    if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setSavedItems([]); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => setPlan(data?.plan || 'free'))
+
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => {
         setBodyTwin(data || null)
@@ -175,32 +176,38 @@ export default function App() {
       <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} />
       <Routes>
         <Route path="/catalog" element={
+          plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 72 }}>
             <CatalogPage user={user} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
           </main>
         } />
         <Route path="/saved" element={
+          plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 72 }}>
             <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} />
           </main>
         } />
         <Route path="/history" element={
+          plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 72 }}>
             <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} user={user} />
           </main>
         } />
         <Route path="/plans" element={
+          plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 72 }}>
             <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} />
           </main>
         } />
         <Route path="/business" element={
+          plan !== null && plan !== 'business' && plan !== 'admin' ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 72 }}>
-            <BusinessPage user={user} />
+            <BusinessPage user={user} plan={plan} />
           </main>
         } />
         <Route path="*" element={
           user ? (
+            plan === 'business' ? <Navigate to="/business" replace /> :
             <main>
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>

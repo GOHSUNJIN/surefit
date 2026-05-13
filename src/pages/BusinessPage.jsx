@@ -203,7 +203,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
   )
 }
 
-export default function BusinessPage({ user }) {
+export default function BusinessPage({ user, plan }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState(null)
@@ -289,11 +289,14 @@ export default function BusinessPage({ user }) {
       )
     : products
 
-  if (!user) {
+  if (!user || (plan !== null && plan !== 'business' && plan !== 'admin')) {
     return (
       <div className="catalog-page" style={{ textAlign: 'center', paddingTop: 120 }}>
-        <div className="catalog-page__empty-title">Sign in to access the business portal.</div>
-        <Link to="/" className="btn btn--solid" style={{ display: 'inline-flex', marginTop: 24, textDecoration: 'none' }}>
+        <div className="catalog-page__empty-title">Access restricted.</div>
+        <div className="catalog-page__empty-sub" style={{ marginBottom: 28 }}>
+          This portal is only available to Business accounts.
+        </div>
+        <Link to="/" className="btn btn--solid" style={{ display: 'inline-flex', textDecoration: 'none' }}>
           Back to home
         </Link>
       </div>
