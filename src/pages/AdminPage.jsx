@@ -280,15 +280,6 @@ function SettingsView() {
     <form onSubmit={handleSave} className="biz-form" style={{ maxWidth: 560 }}>
 
       <div style={{ marginBottom: 36 }}>
-        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>General</div>
-        <div className="biz-form__field">
-          <label className="biz-form__label">Platform name</label>
-          <input className="biz-form__input" value={settings.platform_name}
-            onChange={e => set('platform_name', e.target.value)} style={{ maxWidth: 280 }} />
-        </div>
-      </div>
-
-      <div style={{ marginBottom: 36 }}>
         <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Catalog</div>
         <div className="biz-form__field">
           <label className="biz-form__label">"New" badge threshold (days)</label>

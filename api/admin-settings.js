@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PATCH') {
-    const allowed = ['platform_name', 'new_badge_days', 'maintenance_mode', 'business_signups_open']
+    const allowed = ['new_badge_days', 'maintenance_mode', 'business_signups_open']
     const updates = Object.fromEntries(
       Object.entries(req.body).filter(([k]) => allowed.includes(k))
     )
