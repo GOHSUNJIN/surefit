@@ -117,13 +117,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
     onAuth?.(result.data.user)
   }
 
-  async function handleGoogle() {
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    })
-  }
-
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
@@ -230,14 +223,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
                 )}
               </h3>
 
-              <div className="modal__socials">
-                <button className="social social--g" type="button" onClick={handleGoogle}>
-                  <span className="social__mark">G</span>
-                  <span>Continue with Google</span>
-                </button>
-              </div>
-
-              <div className="modal__or"><span>or with password</span></div>
 
               <form className="modal__form" onSubmit={handleSubmit}>
                 {isSignup && (
