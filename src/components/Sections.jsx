@@ -55,7 +55,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
         <div className="nav__links">
           <a href="#how">How it works</a>
           <a href="#catalog">Catalog</a>
-          <Link to="/plans">Plans</Link>
+          <a href="#pricing">Plans</a>
           <a href="#faq">FAQ</a>
         </div>
       )}
