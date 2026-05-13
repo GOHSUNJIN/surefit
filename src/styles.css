@@ -1529,6 +1529,30 @@ img, svg { max-width: 100%; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+.biz-upload__zone {
+  border: 1.5px dashed var(--hairline); padding: 36px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  cursor: pointer; transition: border-color 150ms, background 150ms;
+  color: var(--ink-3);
+}
+.biz-upload__zone:hover, .biz-upload__zone.is-dragging {
+  border-color: var(--ink-3); background: var(--surface-2, #f5f3ef);
+}
+.biz-upload__hint { font-size: 14px; color: var(--ink-2); }
+.biz-upload__hint span { color: var(--ink); font-weight: 500; }
+.biz-upload__sub { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.biz-upload__preview { display: flex; gap: 16px; align-items: flex-start; }
+.biz-upload__img { width: 120px; height: 140px; object-fit: cover; border: 1px solid var(--hairline); }
+.biz-upload__preview-actions { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+
+.biz-table__thumb {
+  width: 36px; height: 42px; object-fit: cover;
+  border: 1px solid var(--hairline); display: block;
+}
+.biz-table__thumb--empty {
+  background: var(--surface-2, #f0ede8);
+}
+
 @media (max-width: 640px) {
   .biz-page { padding: 32px 20px 60px; }
   .biz-form__grid { grid-template-columns: 1fr; }

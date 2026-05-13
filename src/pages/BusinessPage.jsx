@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 const GENDERS = ['unisex', 'women', 'men']
 const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL']
+const BUCKET = 'product-images'
 
 const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
@@ -13,8 +14,76 @@ const EMPTY_FORM = {
   garment_image_url: '',
 }
 
+function ImageUpload({ currentUrl, onChange }) {
+  const [preview, setPreview] = useState(currentUrl || null)
+  const [dragging, setDragging] = useState(false)
+  const inputRef = useRef(null)
+
+  const handleFile = (file) => {
+    if (!file || !file.type.startsWith('image/')) return
+    setPreview(URL.createObjectURL(file))
+    onChange(file)
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    setDragging(false)
+    handleFile(e.dataTransfer.files[0])
+  }
+
+  const handleRemove = () => {
+    setPreview(null)
+    onChange(null)
+    if (inputRef.current) inputRef.current.value = ''
+  }
+
+  return (
+    <div className="biz-upload">
+      {preview ? (
+        <div className="biz-upload__preview">
+          <img src={preview} alt="Product preview" className="biz-upload__img" />
+          <div className="biz-upload__preview-actions">
+            <button type="button" className="biz-btn-edit" onClick={() => inputRef.current?.click()}>
+              Replace
+            </button>
+            <button type="button" className="biz-btn-delete" onClick={handleRemove}>
+              Remove
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          className={'biz-upload__zone' + (dragging ? ' is-dragging' : '')}
+          onClick={() => inputRef.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+        >
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <div className="biz-upload__hint">
+            <span>Click to upload</span> or drag and drop
+          </div>
+          <div className="biz-upload__sub">PNG, JPG, WebP</div>
+        </div>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={e => handleFile(e.target.files[0])}
+      />
+    </div>
+  )
+}
+
 function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: (initial.tags || []).join(', ') })
+  const [imageFile, setImageFile] = useState(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
@@ -29,6 +98,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
       ...form,
       price: parseInt(form.price, 10),
       tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
+      _imageFile: imageFile,
     })
   }
 
@@ -93,10 +163,14 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
             placeholder="A refined outer layer built for transitional weather…" rows={3} />
         </div>
         <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">Garment image URL</label>
-          <input className="biz-form__input" value={form.garment_image_url}
-            onChange={e => set('garment_image_url', e.target.value)}
-            placeholder="https://…" />
+          <label className="biz-form__label">Garment image</label>
+          <ImageUpload
+            currentUrl={form.garment_image_url}
+            onChange={(file) => {
+              setImageFile(file)
+              if (!file) set('garment_image_url', '')
+            }}
+          />
         </div>
         <div className="biz-form__field biz-form__field--full">
           <label className="biz-form__label">Available sizes</label>
@@ -122,7 +196,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
       <div className="biz-form__actions">
         <button type="button" onClick={onCancel} className="btn btn--ghost" disabled={saving}>Cancel</button>
         <button type="submit" className="btn btn--solid" disabled={saving}>
-          {saving ? 'Saving…' : 'Save product'}
+          {saving ? 'Uploading…' : 'Save product'}
         </button>
       </div>
     </form>
@@ -132,7 +206,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
 export default function BusinessPage({ user }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
-  const [mode, setMode] = useState(null) // null | 'add' | { edit: product }
+  const [mode, setMode] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -157,12 +231,30 @@ export default function BusinessPage({ user }) {
     setSaving(true)
     setError(null)
     const isEdit = mode?.edit
+    const { _imageFile, ...rest } = form
+
+    let garment_image_url = rest.garment_image_url
+
+    if (_imageFile) {
+      const ext = _imageFile.name.split('.').pop()
+      const path = `${rest.id}.${ext}`
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, _imageFile, { upsert: true, contentType: _imageFile.type })
+      if (uploadError) {
+        setError(`Image upload failed: ${uploadError.message}`)
+        setSaving(false)
+        return
+      }
+      const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
+      garment_image_url = publicUrl
+    }
 
     const payload = {
-      id: form.id, name: form.name, category: form.category, brand: form.brand,
-      price: form.price, swatch: form.swatch, han: form.han, is_new: form.is_new,
-      gender: form.gender, sizes: form.sizes, tags: form.tags,
-      description: form.description, garment_image_url: form.garment_image_url,
+      id: rest.id, name: rest.name, category: rest.category, brand: rest.brand,
+      price: rest.price, swatch: rest.swatch, han: rest.han, is_new: rest.is_new,
+      gender: rest.gender, sizes: rest.sizes, tags: rest.tags,
+      description: rest.description, garment_image_url,
     }
 
     const { error } = isEdit
@@ -181,6 +273,7 @@ export default function BusinessPage({ user }) {
 
   const handleDelete = async (id) => {
     if (deleting !== id) { setDeleting(id); return }
+    await supabase.storage.from(BUCKET).remove([`${id}.jpg`, `${id}.jpeg`, `${id}.png`, `${id}.webp`])
     const { error } = await supabase.from('products').delete().eq('id', id)
     if (error) { setError(error.message); setDeleting(null); return }
     setProducts(p => p.filter(x => x.id !== id))
@@ -234,9 +327,7 @@ export default function BusinessPage({ user }) {
         </div>
       </div>
 
-      {success && (
-        <div className="biz-toast">{success}</div>
-      )}
+      {success && <div className="biz-toast">{success}</div>}
 
       {error && (
         <div className="biz-error">
@@ -283,11 +374,11 @@ export default function BusinessPage({ user }) {
               <thead>
                 <tr>
                   <th>ID</th>
+                  <th>Image</th>
                   <th>Name</th>
                   <th>Brand</th>
                   <th>Category</th>
                   <th>Price</th>
-                  <th>Gender</th>
                   <th>New</th>
                   <th></th>
                 </tr>
@@ -296,19 +387,20 @@ export default function BusinessPage({ user }) {
                 {filtered.map(p => (
                   <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
                     <td><code style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{p.id}</code></td>
+                    <td>
+                      {p.garment_image_url
+                        ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
+                        : <div className="biz-table__thumb biz-table__thumb--empty" />
+                      }
+                    </td>
                     <td>{p.name}</td>
                     <td style={{ color: 'var(--ink-2)' }}>{p.brand}</td>
                     <td><span className="biz-badge">{p.category}</span></td>
                     <td>${p.price}</td>
-                    <td style={{ color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 11 }}>{p.gender}</td>
                     <td>{p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px' }}>New</span>}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                        <button
-                          className="biz-btn-edit"
-                          onClick={() => setMode({ edit: p })}
-                          disabled={!!mode?.edit}
-                        >Edit</button>
+                        <button className="biz-btn-edit" onClick={() => setMode({ edit: p })} disabled={!!mode?.edit}>Edit</button>
                         <button
                           className={'biz-btn-delete' + (deleting === p.id ? ' is-confirm' : '')}
                           onClick={() => handleDelete(p.id)}
