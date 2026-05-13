@@ -104,6 +104,9 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
     }
   }
 
+  const isPrivileged = plan === 'admin' || plan === 'business'
+  const tabs = isPrivileged ? ['profile', 'password', 'plan'] : ['profile', 'password', 'billing']
+
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
@@ -111,11 +114,13 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
         <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
 
         <div className="modal__main">
-          <div className="modal__kicker">— Account settings</div>
+          <div className="modal__kicker">
+            — {plan === 'admin' ? 'Admin settings' : plan === 'business' ? 'Business settings' : 'Account settings'}
+          </div>
           <h3 className="modal__title">Your <span className="modal__title-italic">account.</span></h3>
 
           <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--hairline)', marginBottom: 28 }}>
-            {['profile', 'password', 'billing'].map(t => (
+            {tabs.map(t => (
               <button
                 key={t}
                 onClick={() => { setTab(t); reset() }}
@@ -272,8 +277,75 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
             </div>
           )}
 
+          {(tab === 'plan') && (
+            <div className="modal__form">
+              <div style={{ padding: '16px 18px', border: '1px solid var(--hairline)', marginBottom: 20 }}>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 8 }}>Role</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--ink)', textTransform: 'capitalize' }}>{plan}</div>
+                  <span style={{
+                    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
+                    padding: '3px 9px',
+                    background: plan === 'admin' ? 'var(--ink)' : '#1a3a5c',
+                    color: 'var(--surface)',
+                  }}>{plan === 'admin' ? 'Full access' : 'Business'}</span>
+                </div>
+              </div>
+
+              {plan === 'admin' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {[
+                    { label: 'User management', desc: 'View and manage all user accounts' },
+                    { label: 'Product management', desc: 'Add, edit, and delete catalog products' },
+                    { label: 'Catalog access', desc: 'Browse the full product catalog' },
+                    { label: 'Analytics', desc: 'Platform analytics and reporting' },
+                    { label: 'Settings', desc: 'Platform-wide configuration' },
+                  ].map(({ label, desc }) => (
+                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', border: '1px solid var(--hairline)' }}>
+                      <div>
+                        <div style={{ fontSize: 13, color: 'var(--ink)', fontWeight: 500 }}>{label}</div>
+                        <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>{desc}</div>
+                      </div>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--accent)', letterSpacing: '0.08em' }}>✓ granted</span>
+                    </div>
+                  ))}
+                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4, lineHeight: 1.65 }}>
+                    Admin permissions are managed by the platform. Contact the system owner to make changes.
+                  </div>
+                </div>
+              )}
+
+              {plan === 'business' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {[
+                    { label: 'Business Portal', desc: 'Manage your product listings' },
+                    { label: 'Image uploads', desc: 'Upload garment images to Supabase Storage' },
+                    { label: 'Product CRUD', desc: 'Add, edit, and delete your catalog entries' },
+                  ].map(({ label, desc }) => (
+                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', border: '1px solid var(--hairline)' }}>
+                      <div>
+                        <div style={{ fontSize: 13, color: 'var(--ink)', fontWeight: 500 }}>{label}</div>
+                        <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 2 }}>{desc}</div>
+                      </div>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--accent)', letterSpacing: '0.08em' }}>✓ granted</span>
+                    </div>
+                  ))}
+                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4, lineHeight: 1.65 }}>
+                    To modify your Business plan or access level, contact support.
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--hairline)' }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 14 }}>Danger zone</div>
+
+            {plan === 'admin' && (
+              <div style={{ padding: '12px 14px', background: '#fff8f0', border: '1px solid #f5c07a', marginBottom: 14, fontSize: 12, color: '#92540a', lineHeight: 1.6 }}>
+                <strong>Admin account warning:</strong> Deleting this account will remove all admin access. Make sure another admin exists before proceeding.
+              </div>
+            )}
 
             {!confirmDelete ? (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
