@@ -35,8 +35,11 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
       { user_id: user.id, display_name: name, updated_at: new Date().toISOString() },
       { onConflict: 'user_id' }
     )
+    if (err) { setLoading(false); setError(err.message); return }
+    if (plan === 'business' || plan === 'admin') {
+      await supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
+    }
     setLoading(false)
-    if (err) { setError(err.message); return }
     setMessage('Name updated.')
     onUpdate?.(name)
   }
