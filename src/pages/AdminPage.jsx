@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const VIEWS = ['home', 'users', 'analytics', 'settings']
@@ -214,7 +214,8 @@ function HomeView({ user, stats, loading, onNavigate }) {
         <StatCard label="Total products" value={loading ? '—' : stats.products} onClick={() => onNavigate('products')} sub="View →" />
         <StatCard label="New arrivals" value={loading ? '—' : stats.newProducts} />
         <StatCard label="Active members" value={loading ? '—' : stats.members} />
-        <StatCard label="Total users" value={loading ? '—' : stats.users} onClick={() => onNavigate('users')} sub="View →" />
+        <StatCard label="Total users" value={loading ? '—' : stats.users} onClick={() => onNavigate('users')} sub="View →"/>
+
       </div>
 
       <div className="biz-home__actions">
@@ -337,7 +338,11 @@ function ComingSoonView({ label }) {
 
 export default function AdminPage({ user, plan }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const adminNavigate = useNavigate()
+  const isUsersRoute = location.pathname === '/users'
   const [view, setView] = useState(() => {
+    if (location.pathname === '/users') return 'users'
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
@@ -345,9 +350,10 @@ export default function AdminPage({ user, plan }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (location.pathname === '/users') { setView('users'); return }
     const v = searchParams.get('view')
     setView(VIEWS.includes(v) ? v : 'home')
-  }, [searchParams])
+  }, [searchParams, location.pathname])
 
   useEffect(() => {
     Promise.all([
@@ -381,10 +387,8 @@ export default function AdminPage({ user, plan }) {
   }
 
   const navigate = (v) => {
-    if (v === 'products') {
-      window.location.href = '/business?view=products'
-      return
-    }
+    if (v === 'products') { adminNavigate('/products'); return }
+    if (v === 'users')    { adminNavigate('/users'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
 
@@ -393,7 +397,7 @@ export default function AdminPage({ user, plan }) {
       {view !== 'home' && (
         <div className="biz-page__toolbar" style={{ marginBottom: 40 }}>
           <button
-            onClick={() => navigate('home')}
+            onClick={() => isUsersRoute ? adminNavigate('/admin') : navigate('home')}
             style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
           >← Dashboard</button>
           {view === 'users' && (

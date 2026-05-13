@@ -25,7 +25,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [sort, setSort] = useState('featured')
   const [selected, setSelected] = useState(null)
 
-  const handleEdit = (product) => navigate(`/business?view=products&edit=${product.id}`)
+  const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
   const filtered = useMemo(() => {
     let list = products

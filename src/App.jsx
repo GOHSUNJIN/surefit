@@ -272,6 +272,18 @@ export default function App() {
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
+        <Route path="/products" element={
+          !user || (plan !== null && plan !== 'business' && plan !== 'admin') ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 72 }}>
+            <BusinessPage user={user} plan={plan} displayName={displayName} />
+          </main>
+        } />
+        <Route path="/users" element={
+          !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 72 }}>
+            <AdminPage user={user} plan={plan} />
+          </main>
+        } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 72 }}>

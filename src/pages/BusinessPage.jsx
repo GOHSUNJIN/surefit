@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams, useLocation } from 'react-router-dom'
+import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
@@ -255,11 +255,13 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [success, setSuccess] = useState(null)
   const [searchParams] = useSearchParams()
   const location = useLocation()
-  const [view, setView] = useState(() => searchParams.get('view') === 'products' ? 'products' : 'home')
+  const bizNavigate = useNavigate()
+  const isProductsRoute = location.pathname === '/products'
+  const [view, setView] = useState(() => isProductsRoute || searchParams.get('view') === 'products' ? 'products' : 'home')
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
 
   useEffect(() => {
-    setView(searchParams.get('view') === 'products' ? 'products' : 'home')
+    setView(location.pathname === '/products' || searchParams.get('view') === 'products' ? 'products' : 'home')
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
   }, [location.key])
@@ -446,7 +448,7 @@ export default function BusinessPage({ user, plan, displayName }) {
     <div className="biz-page">
       <div className="biz-page__toolbar">
         <button
-          onClick={() => { setView('home'); setMode(null) }}
+          onClick={() => isProductsRoute ? bizNavigate('/business') : (setView('home'), setMode(null))}
           style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
         >← Dashboard</button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>

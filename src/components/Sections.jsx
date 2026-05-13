@@ -37,7 +37,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           <div className="nav__links">
             <Link to="/business">Dashboard</Link>
             <Link to="/catalog">Catalog</Link>
-            <Link to="/business?view=products">Products</Link>
+            <Link to="/products">Products</Link>
             <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
             <a href="#" onClick={e => e.preventDefault()}>Orders</a>
             <a href="#" onClick={e => e.preventDefault()}>Settings</a>
@@ -45,9 +45,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         ) : plan === 'admin' ? (
           <div className="nav__links">
             <Link to="/admin">Dashboard</Link>
-            <Link to="/admin?view=users">Users</Link>
+            <Link to="/users">Users</Link>
             <Link to="/catalog">Catalog</Link>
-            <Link to="/business?view=products">Products</Link>
+            <Link to="/products">Products</Link>
             <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
             <Link to="/admin?view=settings">Settings</Link>
           </div>
