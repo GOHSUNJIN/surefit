@@ -240,13 +240,17 @@ export default function BusinessPage({ user, plan, displayName }) {
   }, [location.key])
 
   const fetchProducts = async () => {
+    if (plan === null) return
     setLoading(true)
-    const { data, error } = await supabase.from('products').select('*').order('id')
+    const query = plan === 'business'
+      ? supabase.from('products').select('*').eq('owner_id', user.id).order('id')
+      : supabase.from('products').select('*').order('id')
+    const { data, error } = await query
     if (!error && data) setProducts(data)
     setLoading(false)
   }
 
-  useEffect(() => { fetchProducts() }, [])
+  useEffect(() => { fetchProducts() }, [plan])
 
   useEffect(() => {
     if (!pendingEdit || !products.length) return
@@ -294,6 +298,7 @@ export default function BusinessPage({ user, plan, displayName }) {
       han: form.han, is_new: form.is_new,
       gender: form.gender, tags: form.tags,
       description: form.description,
+      ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
     }
 
     const { error } = isEdit
