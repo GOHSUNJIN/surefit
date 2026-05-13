@@ -88,7 +88,7 @@ export default function App() {
   }, [authOpen])
 
   useEffect(() => {
-    if (!user) { setPlan('free'); setBodyTwin(null); setDisplayName(''); return }
+    if (!user) { setPlan('free'); setBodyTwin(null); setDisplayName(''); setSavedItems([]); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => setPlan(data?.plan || 'free'))
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
@@ -104,6 +104,10 @@ export default function App() {
           || user.email?.split('@')[0]
           || 'there'
         setDisplayName(name)
+      })
+    supabase.from('saved_items').select('product_id').eq('user_id', user.id)
+      .then(({ data }) => {
+        if (data) setSavedItems(data.map(r => r.product_id))
       })
   }, [user])
 
@@ -155,8 +159,11 @@ export default function App() {
   const handleToggleSave = (id, product) => {
     setSavedItems(prev => {
       const isSaving = !prev.includes(id)
-      if (isSaving && product) {
-        setHistoryItems(h => [{ ...product, addedAt: new Date().toISOString() }, ...h.filter(p => p.id !== id)])
+      if (isSaving) {
+        if (product) setHistoryItems(h => [{ ...product, addedAt: new Date().toISOString() }, ...h.filter(p => p.id !== id)])
+        if (user) supabase.from('saved_items').insert({ user_id: user.id, product_id: id }).then(() => {})
+      } else {
+        if (user) supabase.from('saved_items').delete().eq('user_id', user.id).eq('product_id', id).then(() => {})
       }
       return isSaving ? [...prev, id] : prev.filter(x => x !== id)
     })
