@@ -41,8 +41,8 @@ function HomeView({ user, stats, loading, onNavigate }) {
       <div className="biz-home__stats">
         <StatCard label="Total products" value={loading ? '—' : stats.products} onClick={() => onNavigate('products')} sub="View →" />
         <StatCard label="New arrivals" value={loading ? '—' : stats.newProducts} />
-        <StatCard label="Active members" value="—" sub="Soon" />
-        <StatCard label="Total users" value="—" sub="Soon" />
+        <StatCard label="Active members" value={loading ? '—' : stats.members} />
+        <StatCard label="Total users" value={loading ? '—' : stats.users} />
       </div>
 
       <div className="biz-home__actions">
@@ -71,7 +71,7 @@ export default function AdminPage({ user, plan }) {
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
-  const [stats, setStats] = useState({ products: 0, newProducts: 0 })
+  const [stats, setStats] = useState({ products: 0, newProducts: 0, members: 0, users: 0 })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -80,8 +80,17 @@ export default function AdminPage({ user, plan }) {
   }, [searchParams])
 
   useEffect(() => {
-    supabase.from('products').select('id, is_new').then(({ data }) => {
-      if (data) setStats({ products: data.length, newProducts: data.filter(p => p.is_new).length })
+    Promise.all([
+      supabase.from('products').select('id, is_new'),
+      supabase.from('subscriptions').select('*', { count: 'exact', head: true }).eq('plan', 'member'),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }),
+    ]).then(([products, members, users]) => {
+      setStats({
+        products: products.data?.length || 0,
+        newProducts: products.data?.filter(p => p.is_new).length || 0,
+        members: members.count ?? 0,
+        users: users.count ?? 0,
+      })
       setLoading(false)
     })
   }, [])
