@@ -250,6 +250,8 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 20
   const [success, setSuccess] = useState(null)
   const [searchParams] = useSearchParams()
   const location = useLocation()
@@ -355,6 +357,8 @@ export default function BusinessPage({ user, plan, displayName }) {
         p.category?.toLowerCase().includes(search.toLowerCase())
       )
     : products
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   if (!user || (plan !== null && plan !== 'business' && plan !== 'admin')) {
     return (
@@ -486,7 +490,7 @@ export default function BusinessPage({ user, plan, displayName }) {
               type="search"
               placeholder="Search by name, brand, category…"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setSearch(e.target.value); setPage(1) }}
               style={{ maxWidth: 360 }}
             />
           </div>
@@ -512,7 +516,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(p => (
+                {paginated.map(p => (
                   <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
                     <td><code style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{p.id}</code></td>
                     <td>
@@ -551,6 +555,35 @@ export default function BusinessPage({ user, plan, displayName }) {
                 )}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 24 }}>
+            <button
+              className="btn btn--ghost"
+              style={{ padding: '5px 12px', fontSize: 12 }}
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >←</button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
+              <button
+                key={n}
+                onClick={() => setPage(n)}
+                style={{
+                  width: 32, height: 32, border: '1px solid var(--hairline)',
+                  background: n === page ? 'var(--ink)' : 'transparent',
+                  color: n === page ? 'var(--surface)' : 'var(--ink)',
+                  fontFamily: 'var(--mono)', fontSize: 12, cursor: 'pointer',
+                }}
+              >{n}</button>
+            ))}
+            <button
+              className="btn btn--ghost"
+              style={{ padding: '5px 12px', fontSize: 12 }}
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >→</button>
           </div>
         )}
       </div>
