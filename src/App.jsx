@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
@@ -22,6 +22,8 @@ const ACCENT_OPTIONS = ['#b8765e', '#7c8a6b', '#3a3a3a', '#9c6f8b']
 export default function App() {
   const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS)
   const navigate = useNavigate()
+  const location = useLocation()
+  const isBusinessGate = location.pathname === '/business' && (!user || (plan !== null && plan !== 'business' && plan !== 'admin'))
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
@@ -173,7 +175,7 @@ export default function App() {
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} />
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} />}
       <Routes>
         <Route path="/catalog" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
@@ -224,7 +226,7 @@ export default function App() {
           )
         } />
       </Routes>
-      <Footer />
+      {!isBusinessGate && <Footer />}
 
       <AuthModal
         open={authOpen}
