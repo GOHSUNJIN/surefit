@@ -16,7 +16,7 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, displayName }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -135,7 +135,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
                 }}>
                   {user.email}
                 </div>
-                {plan !== 'business' && (
+                {plan !== 'business' && plan !== 'admin' && (
                   <button
                     onClick={() => { setMenuOpen(false); onEditTwin?.() }}
                     style={{
@@ -156,6 +156,27 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
                     </div>
                   </button>
                 )}
+                <button
+                  onClick={() => { setMenuOpen(false); onOpenAccount?.() }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    width: '100%', textAlign: 'left',
+                    padding: '16px 18px', fontSize: 15,
+                    borderBottom: '1px solid var(--hairline)',
+                    color: 'var(--ink)',
+                    transition: 'background 120ms',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <span style={{ fontSize: 20 }}>⚙</span>
+                  <div>
+                    <div style={{ fontWeight: 500 }}>Account settings</div>
+                    <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2 }}>
+                      {plan === 'admin' ? 'Admin profile & permissions' : plan === 'business' ? 'Business profile & plan' : 'Profile, password & billing'}
+                    </div>
+                  </div>
+                </button>
                 <button
                   onClick={() => { setMenuOpen(false); onSignOut() }}
                   style={{
