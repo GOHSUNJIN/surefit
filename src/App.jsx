@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useNavigate } from 'react-router-dom'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
@@ -20,6 +20,7 @@ const ACCENT_OPTIONS = ['#b8765e', '#7c8a6b', '#3a3a3a', '#9c6f8b']
 
 export default function App() {
   const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS)
+  const navigate = useNavigate()
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
@@ -144,6 +145,7 @@ export default function App() {
   const handleSignOut = () => {
     setUser(null)
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    navigate('/')
   }
 
   const handleAuth = () => {
