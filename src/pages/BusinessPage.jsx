@@ -92,6 +92,35 @@ function ImageUpload({ currentUrl, onChange }) {
   )
 }
 
+function VariantRow({ variant, onUpdateImage, onRemove }) {
+  const fileRef = useRef(null)
+
+  const handleFile = (f) => {
+    if (!f || !f.type.startsWith('image/')) return
+    onUpdateImage({ ...variant, _file: f, _preview: URL.createObjectURL(f) })
+  }
+
+  const hasImage = variant._preview || variant.image_url
+
+  return (
+    <div className="biz-variant-row">
+      <span className="biz-swatch-chip__dot" style={{ background: variant.color, width: 20, height: 20, flexShrink: 0 }} />
+      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 72, flexShrink: 0 }}>{variant.color}</span>
+      {hasImage
+        ? <img src={variant._preview || variant.image_url} alt="" className="biz-variant-thumb" />
+        : <span className="biz-variant-nophoto">No image</span>
+      }
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => handleFile(e.target.files[0])} />
+      <button type="button" className="biz-btn-edit" style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 10px' }}
+        onClick={() => fileRef.current?.click()}>
+        {hasImage ? 'Replace' : 'Upload'}
+      </button>
+      <button type="button" className="biz-swatch-chip__rm" onClick={onRemove} aria-label="Remove">×</button>
+    </div>
+  )
+}
+
 function VariantManager({ variants, onChange }) {
   const [newColor, setNewColor] = useState('#2a2622')
   const [newFile, setNewFile] = useState(null)
@@ -113,6 +142,7 @@ function VariantManager({ variants, onChange }) {
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  const updateImage = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
   const remove = (i) => onChange(variants.filter((_, idx) => idx !== i))
 
   return (
@@ -120,15 +150,12 @@ function VariantManager({ variants, onChange }) {
       {variants.length > 0 && (
         <div className="biz-variant-list">
           {variants.map((v, i) => (
-            <div key={i} className="biz-variant-row">
-              <span className="biz-swatch-chip__dot" style={{ background: v.color, width: 20, height: 20, flexShrink: 0 }} />
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 72, flexShrink: 0 }}>{v.color}</span>
-              {(v._preview || v.image_url)
-                ? <img src={v._preview || v.image_url} alt="" className="biz-variant-thumb" />
-                : <span className="biz-variant-nophoto">No image yet</span>
-              }
-              <button type="button" className="biz-swatch-chip__rm" style={{ marginLeft: 'auto' }} onClick={() => remove(i)} aria-label="Remove">×</button>
-            </div>
+            <VariantRow
+              key={i}
+              variant={v}
+              onUpdateImage={(updated) => updateImage(i, updated)}
+              onRemove={() => remove(i)}
+            />
           ))}
         </div>
       )}
