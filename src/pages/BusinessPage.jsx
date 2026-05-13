@@ -124,10 +124,11 @@ function VariantManager({ variants, onChange }) {
   )
 }
 
-function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving, brandName, isBusiness }) {
+function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness }) {
   const initVariants = initial.variants?.length
     ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
     : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '', sizes: [...ALL_SIZES] })) : [])
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const autoId = initial.id || `p${Math.random().toString(36).slice(2, 7)}`
   const [form, setForm] = useState({
     ...EMPTY_FORM, ...initial,
@@ -211,6 +212,19 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving, brandName
 
       <div className="biz-form__actions">
         <button type="button" onClick={onCancel} className="btn btn--ghost" disabled={saving}>Cancel</button>
+        {onDelete && !confirmDelete && (
+          <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(true)}
+            disabled={saving} style={{ color: 'var(--ink-3)', marginLeft: 'auto', marginRight: 8 }}>
+            Delete
+          </button>
+        )}
+        {onDelete && confirmDelete && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', marginRight: 8 }}>
+            <span style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>Delete this product?</span>
+            <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)} style={{ padding: '5px 12px', fontSize: 12 }}>No</button>
+            <button type="button" className="btn btn--solid" onClick={onDelete} style={{ padding: '5px 12px', fontSize: 12, background: '#c0392b', borderColor: '#c0392b' }}>Yes, delete</button>
+          </div>
+        )}
         <button type="submit" className="btn btn--solid" disabled={saving}>
           {saving ? 'Uploading…' : 'Save product'}
         </button>
@@ -451,7 +465,7 @@ export default function BusinessPage({ user, plan, displayName }) {
       {mode?.edit && (
         <div className="biz-section">
           <div className="biz-section__title">Editing: {mode.edit.name}</div>
-          <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
+          <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
         </div>
       )}
 
