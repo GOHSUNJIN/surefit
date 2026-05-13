@@ -182,24 +182,60 @@ export default function App() {
 
   if (settingsLoaded && maintenance && plan !== 'admin') {
     return (
-      <div style={{
-        minHeight: '100vh', display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-        padding: '40px 24px', background: 'var(--surface)',
-      }}>
-        <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 24 }}>
-          <span>SureFit</span>
+      <>
+        <div style={{
+          minHeight: '100vh', display: 'grid',
+          gridTemplateRows: '1fr auto',
+          background: 'var(--surface)',
+        }}>
+          <div style={{
+            display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center',
+            textAlign: 'center', padding: '60px 24px',
+          }}>
+            <div style={{
+              width: 48, height: 48, borderRadius: '50%',
+              border: '1px solid var(--hairline)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              marginBottom: 32,
+            }}>
+              <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+                <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
+                <circle cx="11" cy="11" r="3" fill="currentColor" />
+              </svg>
+            </div>
+            <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 20 }}>
+              <span>SureFit</span>
+            </div>
+            <h1 style={{
+              fontFamily: 'var(--display)', fontWeight: 200, color: 'var(--ink)',
+              fontSize: 'clamp(40px, 7vw, 72px)', lineHeight: 1.05, marginBottom: 24,
+            }}>
+              Back soon,<br/><em>we promise.</em>
+            </h1>
+            <p style={{ fontSize: 15, color: 'var(--ink-3)', maxWidth: 360, lineHeight: 1.7, marginBottom: 40 }}>
+              We're making some improvements to the platform. Check back shortly.
+            </p>
+            {!user && (
+              <button className="btn btn--ghost" onClick={openSignIn}>Sign in</button>
+            )}
+          </div>
+          <div style={{
+            padding: '24px', textAlign: 'center',
+            fontFamily: 'var(--mono)', fontSize: 11,
+            letterSpacing: '0.08em', color: 'var(--ink-3)',
+            borderTop: '1px solid var(--hairline)',
+          }}>
+            © {new Date().getFullYear()} SureFit
+          </div>
         </div>
-        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(36px, 6vw, 64px)', fontWeight: 200, color: 'var(--ink)', marginBottom: 20, lineHeight: 1.1 }}>
-          Under <em>maintenance.</em>
-        </h1>
-        <p style={{ fontSize: 15, color: 'var(--ink-3)', maxWidth: 400, lineHeight: 1.6, marginBottom: 32 }}>
-          We're making some improvements. Check back soon.
-        </p>
-        {!user && (
-          <button className="btn btn--ghost" onClick={openSignIn}>Sign in</button>
-        )}
-      </div>
+        <AuthModal
+          open={authOpen}
+          mode={authMode}
+          onClose={() => setAuthOpen(false)}
+          onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
+        />
+      </>
     )
   }
 
