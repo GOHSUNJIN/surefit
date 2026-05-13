@@ -11,6 +11,7 @@ import SavedPage from './pages/SavedPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import PlansPage from './pages/PlansPage.jsx'
 import BusinessPage from './pages/BusinessPage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -207,9 +208,16 @@ export default function App() {
             <BusinessPage user={user} plan={plan} />
           </main>
         } />
+        <Route path="/admin" element={
+          plan !== null && plan !== 'admin' ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 72 }}>
+            <AdminPage user={user} plan={plan} />
+          </main>
+        } />
         <Route path="*" element={
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :
+            plan === 'admin' ? <Navigate to="/admin" replace /> :
             <main>
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
