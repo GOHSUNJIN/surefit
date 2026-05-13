@@ -289,10 +289,12 @@ export default function BusinessPage({ user, plan }) {
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const [view, setView] = useState(() => searchParams.get('view') === 'products' ? 'products' : 'home')
+  const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
 
   useEffect(() => {
     setView(searchParams.get('view') === 'products' ? 'products' : 'home')
     setMode(null)
+    setPendingEdit(searchParams.get('edit') || null)
   }, [location.key])
 
   const fetchProducts = async () => {
@@ -303,6 +305,12 @@ export default function BusinessPage({ user, plan }) {
   }
 
   useEffect(() => { fetchProducts() }, [])
+
+  useEffect(() => {
+    if (!pendingEdit || !products.length) return
+    const p = products.find(x => x.id === pendingEdit)
+    if (p) { setMode({ edit: p }); setPendingEdit(null) }
+  }, [pendingEdit, products])
 
   const flash = (msg) => {
     setSuccess(msg)

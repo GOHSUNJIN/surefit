@@ -3,7 +3,7 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
-export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp }) {
+export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit }) {
   const [size, setSize] = useState('M')
   const [activeIdx, setActiveIdx] = useState(0)
 
@@ -85,6 +85,14 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           )}
 
           <div className="pmodal__actions">
+            {onEdit && (
+              <button className="pmodal__edit-btn" onClick={() => { onClose(); onEdit(product) }}>
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                </svg>
+                Edit
+              </button>
+            )}
             {plan !== 'admin' && (
               <button
                 className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}

@@ -1371,6 +1371,15 @@ img, svg { max-width: 100%; }
 .pmodal__swatch.is-on { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .pmodal__actions { display: flex; gap: 10px; margin-top: auto; }
+.pmodal__edit-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 13px 18px; flex: 0 0 auto;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2);
+  cursor: pointer; transition: all 160ms;
+}
+.pmodal__edit-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+
 .pmodal__save-btn {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 13px 20px; flex: 0 0 auto;
@@ -1385,6 +1394,16 @@ img, svg { max-width: 100%; }
 /* make cards clickable */
 .cproduct__visual { cursor: pointer; }
 .cproduct__name { cursor: pointer; }
+
+.cproduct__edit {
+  position: absolute; top: 12px; left: 12px;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.45); color: #fff; border: none; cursor: pointer;
+  opacity: 0; transition: opacity 160ms, background 160ms;
+}
+.cproduct:hover .cproduct__edit { opacity: 1; }
+.cproduct__edit:hover { background: rgba(0,0,0,0.7); }
 
 @media (max-width: 720px) {
   .pmodal__panel { grid-template-columns: 1fr; max-height: 95vh; overflow-y: auto; }

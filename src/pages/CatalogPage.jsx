@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -14,12 +14,17 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
+const canEdit = (plan) => plan === 'business' || plan === 'admin'
+
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan }) {
   const { products } = useProducts()
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('All')
   const [sort, setSort] = useState('featured')
   const [selected, setSelected] = useState(null)
+
+  const handleEdit = (product) => navigate(`/business?view=products&edit=${product.id}`)
 
   const filtered = useMemo(() => {
     let list = products
@@ -133,6 +138,17 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   }
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
+                  {canEdit(plan) && (
+                    <button
+                      className="cproduct__edit"
+                      onClick={e => { e.stopPropagation(); handleEdit(product) }}
+                      aria-label="Edit product"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                      </svg>
+                    </button>
+                  )}
                   {plan !== 'admin' && (
                     <button
                       className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
@@ -182,6 +198,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         user={user}
         plan={plan}
         onSignUp={onSignUp}
+        onEdit={canEdit(plan) ? handleEdit : null}
       />
     </div>
   )
