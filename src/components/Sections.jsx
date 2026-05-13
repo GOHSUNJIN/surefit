@@ -199,7 +199,7 @@ export function Hero({ onSignUp }) {
         </div>
 
         <div className="hero__widget">
-          <TryOn />
+          <TryOn onSignUp={onSignUp} />
         </div>
       </div>
 

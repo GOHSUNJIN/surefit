@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo } from 'react'
 
 const GARMENTS = [
   { id: 'g01', name: 'Wool Overcoat',  label: 'Outerwear · 02', price: 248, swatch: ['#2a2622', '#1f1c19'] },
@@ -9,7 +9,7 @@ const GARMENTS = [
   { id: 'g06', name: 'Tailored Suit',  label: 'Suiting · 03',   price: 428, swatch: ['#3d3128', '#251c15'] },
 ]
 
-export default function TryOn() {
+export default function TryOn({ onSignUp }) {
   const [garmentIdx, setGarmentIdx] = useState(0)
   const [size, setSize] = useState('M')
   const [showFit, setShowFit] = useState(true)
@@ -23,20 +23,6 @@ export default function TryOn() {
     return Math.max(72, Math.min(99, base + sizeAdj))
   }, [garmentIdx, size])
 
-  const slotRef = useRef(null)
-  useEffect(() => {
-    if (!slotRef.current) return
-    if (!slotRef.current.querySelector('image-slot')) {
-      slotRef.current.innerHTML = `
-        <image-slot
-          id="surefit-hero-model"
-          style="width:100%;height:100%"
-          shape="rect"
-          fit="cover"
-          placeholder="Drop a photo to try this on">
-        </image-slot>`
-    }
-  }, [])
 
   return (
     <div className="tryon">
@@ -45,7 +31,39 @@ export default function TryOn() {
           className="tryon__stage-inner"
           style={{ transform: `perspective(1100px) rotateY(${angle * 8}deg)` }}
         >
-          <div ref={slotRef} className="tryon__slot" />
+          <div className="tryon__slot" style={{ position: 'relative' }}>
+            <svg viewBox="0 0 200 360" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ display: 'block' }}>
+              <rect width="200" height="360" fill="var(--surface-2)" />
+              <ellipse cx="100" cy="60" rx="28" ry="32" fill="var(--ink)" opacity="0.15" />
+              <path d="M 60 100 Q 60 92 68 90 L 132 90 Q 140 92 140 100 L 148 300 L 52 300 Z" fill="var(--ink)" opacity="0.12" />
+              <path d="M 68 90 L 52 140 L 30 130" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
+              <path d="M 132 90 L 148 140 L 170 130" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
+              <path d="M 76 300 L 68 360 L 92 360" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
+              <path d="M 124 300 L 132 360 L 108 360" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
+            </svg>
+            <div style={{
+              position: 'absolute', inset: 0,
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              gap: 12,
+              background: 'linear-gradient(to top, color-mix(in srgb, var(--surface) 80%, transparent), transparent 60%)',
+              padding: '0 24px 32px',
+            }}>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'center' }}>
+                See this on you
+              </div>
+              <button
+                className="btn btn--solid"
+                onClick={onSignUp}
+                style={{ width: '100%', justifyContent: 'center' }}
+              >
+                Create free account
+                <span className="btn__arrow">→</span>
+              </button>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+                10 try-ons free · no card needed
+              </div>
+            </div>
+          </div>
 
           {showFit && (
             <svg
@@ -97,10 +115,6 @@ export default function TryOn() {
           <button onClick={() => setAngle(1)}  className={angle === 1  ? 'is-on' : ''} aria-label="Right view">◑</button>
         </div>
 
-        <div className="tryon__hint">
-          <span className="tryon__hint-key">↑</span>
-          <span>Drop a photo on the frame to see this on you</span>
-        </div>
       </div>
 
       <div className="tryon__rail">
