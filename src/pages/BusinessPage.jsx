@@ -62,10 +62,19 @@ function VariantRow({ variant, onUpdate, onRemove }) {
           }
           <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
             onChange={e => handleFile(e.target.files[0])} />
-          <button type="button" className="biz-btn-edit" style={{ fontSize: 11, padding: '4px 10px', marginTop: 6, width: '100%' }}
-            onClick={() => fileRef.current?.click()}>
-            {hasImage ? 'Replace' : 'Upload'}
-          </button>
+          <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+            <button type="button" className="biz-btn-edit" style={{ fontSize: 11, padding: '4px 10px', flex: 1 }}
+              onClick={() => fileRef.current?.click()}>
+              {hasImage ? 'Replace' : 'Upload'}
+            </button>
+            {hasImage && (
+              <button type="button" className="biz-btn-edit" style={{ fontSize: 11, padding: '4px 8px', color: 'var(--ink-3)' }}
+                onClick={() => onUpdate({ ...variant, _file: null, _preview: null, image_url: '' })}
+                aria-label="Remove image">
+                ×
+              </button>
+            )}
+          </div>
         </div>
         <div className="biz-variant-card__sizes-col">
           <div className="biz-form__label" style={{ marginBottom: 8 }}>Sizes available</div>
