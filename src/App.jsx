@@ -157,10 +157,6 @@ export default function App() {
     navigate('/')
   }
 
-  const handleAuth = () => {
-    // Modal close is handled by onAuthStateChange for both signup and signin
-  }
-
   const handleToggleSave = (id, product) => {
     setSavedItems(prev => {
       const isSaving = !prev.includes(id)
@@ -241,7 +237,6 @@ export default function App() {
         mode={authMode}
         onClose={() => setAuthOpen(false)}
         onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
-        onAuth={handleAuth}
       />
 
       <BodyTwinModal

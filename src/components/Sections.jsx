@@ -3,18 +3,6 @@ import { Link } from 'react-router-dom'
 import TryOn from './TryOn.jsx'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
-function Brand({ small }) {
-  return (
-    <span className={small ? 'footer__brand-mark' : 'nav__brand'} style={{ display: 'inline-flex' }}>
-      <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
-        <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        <circle cx="11" cy="11" r="3" fill="currentColor" />
-      </svg>
-      <span>SureFit</span>
-      <span className={small ? 'footer__brand-han' : 'nav__brand-han'}>슈어핏</span>
-    </span>
-  )
-}
 
 export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName }) {
   const [scrolled, setScrolled] = useState(false)

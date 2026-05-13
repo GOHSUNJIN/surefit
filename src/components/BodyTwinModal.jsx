@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase.js'
 
 const CM_TO_IN = 0.393701
 const IN_TO_CM = 2.54
-const CM_TO_FT = 0.0328084
 
 function cmToFeetInches(cm) {
   const totalInches = cm * CM_TO_IN

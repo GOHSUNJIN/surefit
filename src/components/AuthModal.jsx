@@ -45,7 +45,7 @@ const COUNTRY_CODES = [
   { dial: '+57',  code: 'CO', name: 'Colombia' },
 ]
 
-export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
+export default function AuthModal({ open, mode, onClose, onSwitch }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -118,7 +118,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
     }
 
     setSuccess(true)
-    onAuth?.(result.data.user)
   }
 
   async function handleForgotPassword(e) {
