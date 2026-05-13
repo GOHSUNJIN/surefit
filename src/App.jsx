@@ -229,7 +229,7 @@ export default function App() {
           )
         } />
       </Routes>
-      {!isBusinessGate && <Footer />}
+      {!isBusinessGate && plan !== 'business' && plan !== 'admin' && <Footer />}
 
       <AuthModal
         open={authOpen}
