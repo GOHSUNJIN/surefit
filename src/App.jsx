@@ -76,8 +76,11 @@ export default function App() {
     if (!user) { setPlan('free'); setBodyTwin(null); setDisplayName(''); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => setPlan(data?.plan || 'free'))
-    supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
-      .then(({ data }) => setBodyTwin(data || null))
+    supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => {
+        setBodyTwin(data || null)
+        if (!data) setTwinUser(user)
+      })
     supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         const name = data?.display_name
