@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-export default function AccountModal({ open, user, displayName, onClose, onUpdate, onDeleted }) {
+export default function AccountModal({ open, user, displayName, passwordReset, onClose, onUpdate, onDeleted }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
   const [newPassword, setNewPassword] = useState('')
@@ -12,7 +12,13 @@ export default function AccountModal({ open, user, displayName, onClose, onUpdat
   const [deleteLoading, setDeleteLoading] = useState(false)
 
   useEffect(() => {
-    if (open) { setName(displayName || ''); setMessage(''); setError(''); setConfirmDelete(false) }
+    if (open) {
+      setName(displayName || '')
+      setMessage('')
+      setError('')
+      setConfirmDelete(false)
+      if (passwordReset) setTab('password')
+    }
   }, [open])
 
   if (!open) return null
@@ -135,7 +141,7 @@ export default function AccountModal({ open, user, displayName, onClose, onUpdat
               {message && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{message}</div>}
               {error && <div style={{ color: 'red', fontSize: 13 }}>{error}</div>}
               <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
-                {loading ? 'Updating…' : 'Update password'}
+                {loading ? 'Saving…' : passwordReset ? 'Set new password' : 'Update password'}
                 {!loading && <span className="btn__arrow">→</span>}
               </button>
             </form>

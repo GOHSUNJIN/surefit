@@ -24,6 +24,7 @@ export default function App() {
   const [bodyTwin, setBodyTwin] = useState(null)
   const [displayName, setDisplayName] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
+  const [passwordReset, setPasswordReset] = useState(false)
   const pollRef = useRef(null)
 
   useEffect(() => {
@@ -41,6 +42,12 @@ export default function App() {
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') { setUser(null); return }
+      if (event === 'PASSWORD_RECOVERY') {
+        setUser(session?.user ?? null)
+        setPasswordReset(true)
+        setAccountOpen(true)
+        return
+      }
       if (event === 'SIGNED_IN' && session?.user) {
         const metaName = session.user.user_metadata?.full_name
         if (metaName) {
@@ -181,7 +188,8 @@ export default function App() {
         open={accountOpen}
         user={user}
         displayName={displayName}
-        onClose={() => setAccountOpen(false)}
+        passwordReset={passwordReset}
+        onClose={() => { setAccountOpen(false); setPasswordReset(false) }}
         onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
         onDeleted={() => { setAccountOpen(false); setUser(null) }}
       />

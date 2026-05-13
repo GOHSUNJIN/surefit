@@ -54,6 +54,8 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+  const [forgotMode, setForgotMode] = useState(false)
+  const [forgotSent, setForgotSent] = useState(false)
 
   useEffect(() => {
     if (!open) {
@@ -62,6 +64,8 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
       setError('')
       setPhone('')
       setDialCode('+1')
+      setForgotMode(false)
+      setForgotSent(false)
     }
   }, [open, mode])
 
@@ -117,6 +121,18 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
     onAuth?.(result.data.user)
   }
 
+  async function handleForgotPassword(e) {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    })
+    setLoading(false)
+    if (err) { setError(err.message); return }
+    setForgotSent(true)
+  }
+
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
@@ -153,7 +169,67 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
         </aside>
 
         <div className="modal__main">
-          {success ? (
+          {forgotMode ? (
+            forgotSent ? (
+              <div className="modal__success">
+                <div className="modal__success-glyph">
+                  <svg viewBox="0 0 60 60" width="60" height="60">
+                    <circle cx="30" cy="30" r="28" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
+                    <path d="M11 30 L22 30 M38 30 L49 30 M30 11 L30 22 M30 38 L30 49"
+                      stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <h3 className="modal__title">Check your <span className="modal__title-italic">email.</span></h3>
+                <p className="modal__sub">
+                  We sent a reset link to <strong>{email}</strong>. Click it to set a new password.
+                </p>
+                <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
+                  Got it
+                  <span className="btn__arrow">→</span>
+                </button>
+                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink-3)', marginTop: 16 }}>
+                  Didn't get it?{' '}
+                  <button
+                    onClick={() => setForgotSent(false)}
+                    style={{ color: 'var(--ink-2)', borderBottom: '1px solid var(--hairline)', fontSize: 12 }}
+                  >
+                    try again
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="modal__kicker">— Reset password</div>
+                <h3 className="modal__title">Forgot your <span className="modal__title-italic">password?</span></h3>
+                <p className="modal__sub" style={{ marginBottom: 24 }}>
+                  Enter your email and we'll send you a link to set a new one.
+                </p>
+                <form className="modal__form" onSubmit={handleForgotPassword}>
+                  <label className="field">
+                    <span className="field__lbl">Email</span>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder="you@yours.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </label>
+                  {error && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{error}</div>}
+                  <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
+                    {loading ? 'Sending…' : 'Send reset link'}
+                    {!loading && <span className="btn__arrow">→</span>}
+                  </button>
+                </form>
+                <div className="modal__switch">
+                  <button onClick={() => { setForgotMode(false); setError('') }} className="modal__switch-btn">
+                    ← Back to sign in
+                  </button>
+                </div>
+              </>
+            )
+          ) : success ? (
             <div className="modal__success">
               {isSignup ? (
                 <>
@@ -251,7 +327,11 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
                 <label className="field">
                   <span className="field__lbl">
                     Password
-                    {!isSignup && <a href="#" className="field__lbl-aux">forgot?</a>}
+                    {!isSignup && (
+                      <button type="button" className="field__lbl-aux" onClick={() => { setForgotMode(true); setError('') }}>
+                        forgot password?
+                      </button>
+                    )}
                   </span>
                   <input
                     type="password"
