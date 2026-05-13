@@ -28,7 +28,16 @@ export default function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
+      const u = session?.user ?? null
+      setUser(u)
+      if (u) {
+        setDisplayName(
+          u.user_metadata?.full_name ||
+          u.user_metadata?.name ||
+          u.email?.split('@')[0] ||
+          'there'
+        )
+      }
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') { setUser(null); return }
@@ -85,6 +94,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     if (!params.has('checkout') || !user) return
     window.history.replaceState({}, '', window.location.pathname)
+    setPlan('member')
     let attempts = 0
     pollRef.current = setInterval(async () => {
       attempts++
