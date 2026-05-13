@@ -37,7 +37,17 @@ export default function App() {
   const [passwordReset, setPasswordReset] = useState(false)
   const [savedItems, setSavedItems] = useState([])
   const [historyItems, setHistoryItems] = useState([])
+  const [maintenance, setMaintenance] = useState(false)
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
   const pollRef = useRef(null)
+
+  useEffect(() => {
+    supabase.from('settings').select('maintenance_mode').eq('id', 1).single()
+      .then(({ data }) => {
+        setMaintenance(data?.maintenance_mode ?? false)
+        setSettingsLoaded(true)
+      })
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -168,6 +178,29 @@ export default function App() {
       }
       return isSaving ? [...prev, id] : prev.filter(x => x !== id)
     })
+  }
+
+  if (settingsLoaded && maintenance && plan !== 'admin') {
+    return (
+      <div style={{
+        minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+        padding: '40px 24px', background: 'var(--surface)',
+      }}>
+        <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 24 }}>
+          <span>SureFit</span>
+        </div>
+        <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(36px, 6vw, 64px)', fontWeight: 200, color: 'var(--ink)', marginBottom: 20, lineHeight: 1.1 }}>
+          Under <em>maintenance.</em>
+        </h1>
+        <p style={{ fontSize: 15, color: 'var(--ink-3)', maxWidth: 400, lineHeight: 1.6, marginBottom: 32 }}>
+          We're making some improvements. Check back soon.
+        </p>
+        {!user && (
+          <button className="btn btn--ghost" onClick={openSignIn}>Sign in</button>
+        )}
+      </div>
+    )
   }
 
   return (
