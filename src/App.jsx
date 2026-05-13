@@ -25,6 +25,7 @@ export default function App() {
   const [displayName, setDisplayName] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const pollRef = useRef(null)
+  const signupInProgressRef = useRef(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -34,16 +35,20 @@ export default function App() {
       if (event === 'SIGNED_OUT') { setUser(null); return }
       setUser(session?.user ?? null)
       if (event === 'SIGNED_IN' && session?.user) {
-        setAuthOpen(false)
+        // Don't close modal during signup — the success screen is still showing
+        if (!signupInProgressRef.current) setAuthOpen(false)
+        signupInProgressRef.current = false
         const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
-        if (!data || data.length === 0) {
-          setTwinUser(session.user)
-          setTwinOpen(true)
-        }
+        if (!data || data.length === 0) setTwinUser(session.user)
       }
     })
     return () => subscription.unsubscribe()
   }, [])
+
+  // Open body twin modal once the auth modal is fully closed
+  useEffect(() => {
+    if (!authOpen && twinUser && !twinOpen) setTwinOpen(true)
+  }, [authOpen, twinUser])
 
   useEffect(() => {
     document.documentElement.dataset.theme = tweaks.theme || 'studio-k'
@@ -103,15 +108,13 @@ export default function App() {
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
 
-  const handleAuth = async (authUser) => {
-    setAuthOpen(false)
-    if (authMode === 'signup' && authUser) {
-      const { data } = await supabase.from('body_twins').select('id').eq('user_id', authUser.id).limit(1)
-      if (!data || data.length === 0) {
-        setTwinUser(authUser)
-        setTwinOpen(true)
-      }
+  const handleAuth = (authUser) => {
+    if (authMode === 'signup') {
+      // Keep modal open — success screen is showing; body twin handled by onAuthStateChange
+      signupInProgressRef.current = true
+      return
     }
+    setAuthOpen(false)
   }
 
   return (
@@ -147,9 +150,10 @@ export default function App() {
       <BodyTwinModal
         open={twinOpen}
         user={twinUser}
-        onClose={() => setTwinOpen(false)}
+        onClose={() => { setTwinOpen(false); setTwinUser(null) }}
         onSaved={() => {
           setTwinOpen(false)
+          setTwinUser(null)
           if (user) supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single().then(({ data }) => setBodyTwin(data || null))
         }}
       />
