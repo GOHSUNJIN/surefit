@@ -1631,6 +1631,16 @@ img, svg { max-width: 100%; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+.biz-tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.biz-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  padding: 5px 11px; border: 1px solid var(--hairline);
+  background: var(--surface); color: var(--ink-3);
+  cursor: pointer; transition: all 120ms;
+}
+.biz-tag:hover { border-color: var(--ink-3); color: var(--ink); }
+.biz-tag.is-on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
 .biz-upload__zone {
   border: 1.5px dashed var(--hairline); padding: 36px 24px;
   display: flex; flex-direction: column; align-items: center; gap: 10px;

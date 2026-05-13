@@ -7,10 +7,21 @@ const GENDERS = ['unisex', 'women', 'men']
 const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 const BUCKET = 'product-images'
 
+const AVAILABLE_TAGS = [
+  'band collar', 'blazer', 'cardigan', 'cashmere', 'classic', 'coat',
+  'cotton', 'crewneck', 'denim', 'double-breasted', 'dress', 'evening',
+  'formal', 'indigo', 'jacket', 'knit', 'layering', 'linen', 'luxury',
+  'merino', 'midi', 'minimal', 'outerwear', 'overcoat', 'oversize',
+  'oxford', 'pleated', 'poplin', 'raw hem', 'ribbed', 'selvedge',
+  'shirt', 'silk', 'single-breasted', 'skirt', 'slip', 'straight leg',
+  'suit', 'summer', 'tailored', 'trench', 'trousers', 'turtleneck',
+  'versatile', 'winter', 'wool', 'wrap',
+]
+
 const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
   swatch: '#2a2622', han: '', is_new: false, gender: 'unisex',
-  sizes: ['XS', 'S', 'M', 'L', 'XL'], tags: '', description: '',
+  sizes: ['XS', 'S', 'M', 'L', 'XL'], tags: [], description: '',
   garment_image_url: '',
 }
 
@@ -82,7 +93,7 @@ function ImageUpload({ currentUrl, onChange }) {
 }
 
 function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
-  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: (initial.tags || []).join(', ') })
+  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [] })
   const [imageFile, setImageFile] = useState(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -91,13 +102,16 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
     set('sizes', form.sizes.includes(s) ? form.sizes.filter(x => x !== s) : [...form.sizes, s])
   }
 
+  const toggleTag = (t) => {
+    set('tags', form.tags.includes(t) ? form.tags.filter(x => x !== t) : [...form.tags, t])
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!form.id.trim() || !form.name.trim() || !form.brand.trim() || !form.price) return
     onSave({
       ...form,
       price: parseInt(form.price, 10),
-      tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
       _imageFile: imageFile,
     })
   }
@@ -152,9 +166,19 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
             placeholder="아우터" />
         </div>
         <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">Tags <span style={{ opacity: 0.5 }}>(comma-separated)</span></label>
-          <input className="biz-form__input" value={form.tags} onChange={e => set('tags', e.target.value)}
-            placeholder="wool, overcoat, winter" />
+          <label className="biz-form__label">
+            Tags
+            {form.tags.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.tags.length} selected</span>}
+          </label>
+          <div className="biz-tag-picker">
+            {AVAILABLE_TAGS.map(t => (
+              <button
+                key={t} type="button"
+                className={'biz-tag' + (form.tags.includes(t) ? ' is-on' : '')}
+                onClick={() => toggleTag(t)}
+              >{t}</button>
+            ))}
+          </div>
         </div>
         <div className="biz-form__field biz-form__field--full">
           <label className="biz-form__label">Description</label>
