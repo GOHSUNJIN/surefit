@@ -18,8 +18,6 @@ function feetInchesToCm(feet, inches) {
 
 export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const [unit, setUnit] = useState('imperial')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const [existingId, setExistingId] = useState(null)
 
   const [feet, setFeet] = useState(5)
@@ -68,10 +66,7 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const toDisplayHeight = () =>
     unit === 'imperial' ? `${feet}'${inches}"` : `${heightCm} cm`
 
-  async function handleSave() {
-    setLoading(true)
-    setError('')
-
+  function handleSave() {
     const heightFinal = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
     const chestFinal  = unit === 'imperial' ? Math.round(chest * IN_TO_CM) : chest
     const waistFinal  = unit === 'imperial' ? Math.round(waist * IN_TO_CM) : waist
@@ -90,24 +85,14 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       hip_cm: hipFinal,
     }
 
-    let result
-    try {
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
-      result = await Promise.race([
-        existingId
-          ? supabase.from('body_twins').update(payload).eq('id', existingId)
-          : supabase.from('body_twins').insert(payload),
-        timeout
-      ])
-    } catch (err) {
-      setLoading(false)
-      setError(err.message === 'timeout' ? 'Request timed out — try again.' : 'Could not save your twin.')
-      return
-    }
+    // Close and show data immediately — write to DB in background
+    onSaved?.(payload)
 
-    setLoading(false)
-    if (result.error) { setError('Could not save your twin. Please try again.'); return }
-    onSaved?.()
+    if (existingId) {
+      supabase.from('body_twins').update(payload).eq('id', existingId)
+    } else {
+      supabase.from('body_twins').insert(payload)
+    }
   }
 
   return (
@@ -244,19 +229,14 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
               max={unit === 'imperial' ? 72 : 180}
             />
 
-            {error && (
-              <div style={{ color: 'var(--accent)', fontSize: 13 }}>{error}</div>
-            )}
-
             <button
               type="button"
               className="btn btn--solid btn--full btn--lg"
               onClick={handleSave}
-              disabled={loading}
               style={{ marginTop: 8 }}
             >
-              {loading ? 'Saving…' : 'Save my twin'}
-              {!loading && <span className="btn__arrow">→</span>}
+              Save my twin
+              <span className="btn__arrow">→</span>
             </button>
 
             <button

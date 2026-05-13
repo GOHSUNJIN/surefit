@@ -73,12 +73,14 @@ export default function App() {
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
       .then(({ data }) => setBodyTwin(data || null))
     supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
-      .then(({ data }) => setDisplayName(
-        data?.display_name ||
-        user.user_metadata?.full_name ||
-        user.email?.split('@')[0] ||
-        ''
-      ))
+      .then(({ data }) => {
+        const name = data?.display_name
+          || user.user_metadata?.full_name
+          || user.user_metadata?.name
+          || user.email?.split('@')[0]
+          || 'there'
+        setDisplayName(name)
+      })
   }, [user])
 
   // Poll for membership update after returning from Stripe checkout
@@ -158,10 +160,10 @@ export default function App() {
         open={twinOpen}
         user={twinUser}
         onClose={() => { setTwinOpen(false); setTwinUser(null) }}
-        onSaved={() => {
+        onSaved={(payload) => {
           setTwinOpen(false)
           setTwinUser(null)
-          if (user) supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single().then(({ data }) => setBodyTwin(data || null))
+          if (payload) setBodyTwin(payload)
         }}
       />
 
