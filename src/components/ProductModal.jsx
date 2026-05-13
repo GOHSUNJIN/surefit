@@ -3,7 +3,7 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
-export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, onSignUp }) {
+export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp }) {
   const [size, setSize] = useState('M')
 
   useEffect(() => {
@@ -66,17 +66,19 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           </div>
 
           <div className="pmodal__actions">
-            <button
-              className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
-              onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
-            >
-              <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
-                  stroke="currentColor" strokeWidth="1.3"
-                  fill={isSaved ? 'currentColor' : 'none'}/>
-              </svg>
-              {isSaved ? 'Saved' : 'Save'}
-            </button>
+            {plan !== 'admin' && (
+              <button
+                className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
+                onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
+              >
+                <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
+                    stroke="currentColor" strokeWidth="1.3"
+                    fill={isSaved ? 'currentColor' : 'none'}/>
+                </svg>
+                {isSaved ? 'Saved' : 'Save'}
+              </button>
+            )}
 
             <button className="btn btn--solid pmodal__tryon" disabled>
               Try on

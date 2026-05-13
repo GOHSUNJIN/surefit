@@ -180,7 +180,7 @@ export default function App() {
         <Route path="/catalog" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 72 }}>
-            <CatalogPage user={user} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
+            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
           </main>
         } />
         <Route path="/saved" element={

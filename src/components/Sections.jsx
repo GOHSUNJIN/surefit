@@ -57,6 +57,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
           <div className="nav__links">
             <a href="#" onClick={e => e.preventDefault()}>Dashboard</a>
             <a href="#" onClick={e => e.preventDefault()}>Users</a>
+            <Link to="/catalog">Catalog</Link>
             <Link to="/business">Products</Link>
             <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
             <a href="#" onClick={e => e.preventDefault()}>Settings</a>

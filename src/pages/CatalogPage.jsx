@@ -14,7 +14,7 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
-export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user }) {
+export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan }) {
   const { products } = useProducts()
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('All')
@@ -133,18 +133,20 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   }
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
-                  <button
-                    className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-                    onClick={e => { e.stopPropagation(); user ? onToggleSave?.(product.id, product) : onSignUp?.() }}
-                    aria-label={isSaved ? 'Remove from saved' : 'Save'}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                      <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
-                        stroke="currentColor" strokeWidth="1.3"
-                        fill={isSaved ? 'currentColor' : 'none'}
-                      />
-                    </svg>
-                  </button>
+                  {plan !== 'admin' && (
+                    <button
+                      className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
+                      onClick={e => { e.stopPropagation(); user ? onToggleSave?.(product.id, product) : onSignUp?.() }}
+                      aria-label={isSaved ? 'Remove from saved' : 'Save'}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                        <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
+                          stroke="currentColor" strokeWidth="1.3"
+                          fill={isSaved ? 'currentColor' : 'none'}
+                        />
+                      </svg>
+                    </button>
+                  )}
                 </div>
                 <div className="cproduct__meta">
                   <div className="cproduct__brand">{product.brand}</div>
@@ -166,6 +168,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         onToggleSave={onToggleSave}
         onClose={() => setSelected(null)}
         user={user}
+        plan={plan}
         onSignUp={onSignUp}
       />
     </div>
