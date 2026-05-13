@@ -27,8 +27,17 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const desc = product.description || ''
   const sizes = product.sizes?.length ? product.sizes : FALLBACK_SIZES
-  const swatches = product.swatches?.length ? product.swatches : (product.swatch ? [product.swatch] : [])
-  const activeSwatch = swatches[activeIdx] || product.swatch || '#2a2622'
+
+  // Build a unified colour variant list regardless of data shape
+  const colorVariants = product.variants?.length
+    ? product.variants
+    : (product.swatches?.length
+      ? product.swatches.map(c => ({ color: c, image_url: '' }))
+      : (product.swatch ? [{ color: product.swatch, image_url: '' }] : []))
+
+  const activeVariant = colorVariants[activeIdx]
+  const activeTone = activeVariant?.color || product.swatch || '#2a2622'
+  const activeImage = activeVariant?.image_url || product.garment_image_url
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
@@ -36,9 +45,9 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       <div className="pmodal__panel">
         <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
 
-        <div className="pmodal__visual" style={swatches.length > 1 ? { '--cat-tone': activeSwatch } : {}}>
-          {product.garment_image_url
-            ? <img src={product.garment_image_url} alt={product.name} className="pmodal__img" />
+        <div className="pmodal__visual" style={colorVariants.length > 1 ? { '--cat-tone': activeTone } : {}}>
+          {activeImage
+            ? <img src={activeImage} alt={product.name} className="pmodal__img" />
             : <GarmentSilhouette type={product.category} />
           }
           {product.new && <span className="cproduct__badge" style={{ top: 20, left: 20, right: 'auto' }}>New</span>}
@@ -65,19 +74,19 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             </div>
           </div>
 
-          {swatches.length > 0 && (
+          {colorVariants.length > 0 && (
             <div className="pmodal__swatch-row">
               <div className="pmodal__label">Colourway</div>
               <div className="pmodal__swatches">
-                {swatches.map((c, i) => (
+                {colorVariants.map((v, i) => (
                   <button
-                    key={c}
+                    key={v.color}
                     type="button"
                     className={'pmodal__swatch' + (i === activeIdx ? ' is-on' : '')}
-                    style={{ background: c }}
-                    title={c}
+                    style={{ background: v.color }}
+                    title={v.color}
                     onClick={() => setActiveIdx(i)}
-                    aria-label={`Colour ${c}`}
+                    aria-label={`Colour ${v.color}`}
                   />
                 ))}
               </div>

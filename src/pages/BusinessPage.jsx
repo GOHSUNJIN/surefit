@@ -20,7 +20,7 @@ const AVAILABLE_TAGS = [
 
 const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
-  swatch: '#2a2622', swatches: [], han: '', is_new: false, gender: 'unisex',
+  swatch: '#2a2622', swatches: [], variants: [], han: '', is_new: false, gender: 'unisex',
   sizes: ['XS', 'S', 'M', 'L', 'XL'], tags: [], description: '',
   garment_image_url: '',
 }
@@ -92,48 +92,62 @@ function ImageUpload({ currentUrl, onChange }) {
   )
 }
 
-function SwatchPicker({ swatches, onChange }) {
-  const [inputColor, setInputColor] = useState('#2a2622')
+function VariantManager({ variants, onChange }) {
+  const [newColor, setNewColor] = useState('#2a2622')
+  const [newFile, setNewFile] = useState(null)
+  const [newPreview, setNewPreview] = useState(null)
+  const fileRef = useRef(null)
 
-  const add = () => {
-    if (!inputColor) return
-    if (swatches.includes(inputColor)) return
-    onChange([...swatches, inputColor])
+  const handleFile = (f) => {
+    if (!f || !f.type.startsWith('image/')) return
+    setNewFile(f)
+    setNewPreview(URL.createObjectURL(f))
   }
 
-  const remove = (c) => onChange(swatches.filter(x => x !== c))
+  const add = () => {
+    const c = newColor.trim()
+    if (!c || variants.find(v => v.color === c)) return
+    onChange([...variants, { color: c, image_url: '', _file: newFile, _preview: newPreview }])
+    setNewFile(null)
+    setNewPreview(null)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const remove = (i) => onChange(variants.filter((_, idx) => idx !== i))
 
   return (
-    <div className="biz-swatch-picker">
-      <div className="biz-swatch-chips">
-        {swatches.length === 0
-          ? <span className="biz-swatch-chips__empty">No colours added yet</span>
-          : swatches.map(c => (
-            <div key={c} className="biz-swatch-chip">
-              <span className="biz-swatch-chip__dot" style={{ background: c }} />
-              <span className="biz-swatch-chip__label">{c}</span>
-              <button type="button" className="biz-swatch-chip__rm" onClick={() => remove(c)} aria-label="Remove">×</button>
+    <div className="biz-variant-manager">
+      {variants.length > 0 && (
+        <div className="biz-variant-list">
+          {variants.map((v, i) => (
+            <div key={i} className="biz-variant-row">
+              <span className="biz-swatch-chip__dot" style={{ background: v.color, width: 20, height: 20, flexShrink: 0 }} />
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 72, flexShrink: 0 }}>{v.color}</span>
+              {(v._preview || v.image_url)
+                ? <img src={v._preview || v.image_url} alt="" className="biz-variant-thumb" />
+                : <span className="biz-variant-nophoto">No image yet</span>
+              }
+              <button type="button" className="biz-swatch-chip__rm" style={{ marginLeft: 'auto' }} onClick={() => remove(i)} aria-label="Remove">×</button>
             </div>
-          ))
-        }
-      </div>
-      <div className="biz-swatch-add">
-        <input
-          type="color"
-          value={inputColor}
-          onChange={e => setInputColor(e.target.value)}
-          style={{ width: 40, height: 32, border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', padding: 2 }}
-        />
-        <input
-          className="biz-form__input"
-          value={inputColor}
-          onChange={e => setInputColor(e.target.value)}
-          placeholder="#2a2622"
-          style={{ width: 100, flex: 'none' }}
-        />
+          ))}
+        </div>
+      )}
+      <div className="biz-variant-add">
+        <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)}
+          style={{ width: 40, height: 32, border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', padding: 2 }} />
+        <input className="biz-form__input" value={newColor} onChange={e => setNewColor(e.target.value)}
+          placeholder="#2a2622" style={{ width: 90, flex: 'none' }} />
+        <div className="biz-variant-upload-btn" onClick={() => fileRef.current?.click()}>
+          {newPreview
+            ? <img src={newPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <span>+ Photo</span>
+          }
+        </div>
+        <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
+          onChange={e => handleFile(e.target.files[0])} />
         <button type="button" className="btn btn--ghost" onClick={add}
-          style={{ padding: '7px 14px', fontSize: 12 }}>
-          + Add
+          style={{ padding: '7px 14px', fontSize: 12, flexShrink: 0 }}>
+          Add colour
         </button>
       </div>
     </div>
@@ -141,10 +155,10 @@ function SwatchPicker({ swatches, onChange }) {
 }
 
 function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
-  const initSwatches = initial.swatches?.length
-    ? initial.swatches
-    : (initial.swatch && initial.swatch !== '#2a2622' ? [initial.swatch] : [])
-  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [], swatches: initSwatches })
+  const initVariants = initial.variants?.length
+    ? initial.variants
+    : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '' })) : [])
+  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [], variants: initVariants })
   const [imageFile, setImageFile] = useState(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -163,7 +177,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
     onSave({
       ...form,
       price: parseInt(form.price, 10),
-      swatch: form.swatches[0] || form.swatch || '#2a2622',
+      swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       _imageFile: imageFile,
     })
   }
@@ -205,10 +219,10 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
         </div>
         <div className="biz-form__field biz-form__field--full">
           <label className="biz-form__label">
-            Colours
-            {form.swatches.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.swatches.length} added</span>}
+            Colour variations
+            {form.variants.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.variants.length} added</span>}
           </label>
-          <SwatchPicker swatches={form.swatches} onChange={v => set('swatches', v)} />
+          <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
         <div className="biz-form__field">
           <label className="biz-form__label">Korean label (한)</label>
@@ -340,9 +354,35 @@ export default function BusinessPage({ user, plan }) {
       garment_image_url = publicUrl
     }
 
+    const uploadedVariants = []
+    for (const v of rest.variants || []) {
+      let image_url = v.image_url
+      if (v._file) {
+        const colorKey = v.color.replace('#', '')
+        const ext = v._file.name.split('.').pop()
+        const path = `${rest.id}/variant-${colorKey}.${ext}`
+        const { error: variantUploadError } = await supabase.storage
+          .from(BUCKET).upload(path, v._file, { upsert: true, contentType: v._file.type })
+        if (variantUploadError) {
+          setError(`Image upload failed for ${v.color}: ${variantUploadError.message}`)
+          setSaving(false)
+          return
+        }
+        image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+      }
+      uploadedVariants.push({ color: v.color, image_url })
+    }
+
+    // First variant's image becomes the primary card image when available
+    const primaryVariantImage = uploadedVariants[0]?.image_url
+    if (primaryVariantImage) garment_image_url = primaryVariantImage
+
     const payload = {
       id: rest.id, name: rest.name, category: rest.category, brand: rest.brand,
-      price: rest.price, swatch: rest.swatch, swatches: rest.swatches || [],
+      price: rest.price,
+      swatch: uploadedVariants[0]?.color || rest.swatch || '#2a2622',
+      swatches: uploadedVariants.map(v => v.color),
+      variants: uploadedVariants,
       han: rest.han, is_new: rest.is_new,
       gender: rest.gender, sizes: rest.sizes, tags: rest.tags,
       description: rest.description, garment_image_url,

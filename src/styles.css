@@ -1658,22 +1658,30 @@ img, svg { max-width: 100%; }
   to { transform: translateY(0); opacity: 1; }
 }
 
-/* ─────────── Swatch picker (business form) ─────────── */
-.biz-swatch-picker { display: flex; flex-direction: column; gap: 12px; }
-.biz-swatch-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 32px; }
-.biz-swatch-chips__empty { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
-.biz-swatch-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 8px 4px 6px; border: 1px solid var(--hairline);
-  background: var(--surface); font-family: var(--mono); font-size: 11px; color: var(--ink-2);
-}
-.biz-swatch-chip__dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); }
+/* ─────────── Colour variant manager (business form) ─────────── */
+.biz-swatch-chip__dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); display: inline-block; }
 .biz-swatch-chip__rm {
   background: none; border: none; cursor: pointer; color: var(--ink-3); font-size: 14px;
-  line-height: 1; padding: 0; margin-left: 2px; transition: color 120ms;
+  line-height: 1; padding: 0; transition: color 120ms;
 }
 .biz-swatch-chip__rm:hover { color: var(--ink); }
-.biz-swatch-add { display: flex; gap: 8px; align-items: center; }
+
+.biz-variant-manager { display: flex; flex-direction: column; gap: 12px; }
+.biz-variant-list { display: flex; flex-direction: column; gap: 6px; }
+.biz-variant-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border: 1px solid var(--hairline); background: var(--surface);
+}
+.biz-variant-thumb { width: 40px; height: 50px; object-fit: cover; border: 1px solid var(--hairline); flex-shrink: 0; }
+.biz-variant-nophoto { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+.biz-variant-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.biz-variant-upload-btn {
+  width: 50px; height: 32px; border: 1.5px dashed var(--hairline);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--ink-3); font-size: 10px; font-family: var(--mono);
+  overflow: hidden; flex-shrink: 0; transition: border-color 150ms;
+}
+.biz-variant-upload-btn:hover { border-color: var(--ink-3); }
 
 .biz-tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .biz-tag {
