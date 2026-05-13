@@ -221,9 +221,116 @@ function HomeView({ user, stats, loading, onNavigate }) {
         <ActionCard icon="👤" title="Users" sub="Manage accounts and access levels" onClick={() => onNavigate('users')} />
         <ActionCard icon="☰" title="Products" sub="Browse and manage the catalog" onClick={() => onNavigate('products')} />
         <ActionCard icon="↗" title="Analytics" sub="Platform-wide stats and reporting" soon />
-        <ActionCard icon="⚙" title="Settings" sub="Platform configuration" soon />
+        <ActionCard icon="⚙" title="Settings" sub="Platform configuration" onClick={() => onNavigate('settings')} />
       </div>
     </>
+  )
+}
+
+function SettingsView() {
+  const [settings, setSettings] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    async function load() {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/admin-settings', {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); setLoading(false); return }
+      setSettings(json.settings)
+      setLoading(false)
+    }
+    load()
+  }, [])
+
+  const handleSave = async (e) => {
+    e.preventDefault()
+    setSaving(true); setError(null); setSaved(false)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/admin-settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify(settings),
+    })
+    const json = await res.json()
+    setSaving(false)
+    if (!res.ok) { setError(json.error); return }
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2500)
+  }
+
+  const set = (k, v) => setSettings(s => ({ ...s, [k]: v }))
+
+  if (loading) return (
+    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      Loading settings…
+    </div>
+  )
+
+  if (!settings) return (
+    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error || 'Failed to load settings.'}</div>
+  )
+
+  return (
+    <form onSubmit={handleSave} className="biz-form" style={{ maxWidth: 560 }}>
+
+      <div style={{ marginBottom: 36 }}>
+        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>General</div>
+        <div className="biz-form__field">
+          <label className="biz-form__label">Platform name</label>
+          <input className="biz-form__input" value={settings.platform_name}
+            onChange={e => set('platform_name', e.target.value)} style={{ maxWidth: 280 }} />
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 36 }}>
+        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Catalog</div>
+        <div className="biz-form__field">
+          <label className="biz-form__label">"New" badge threshold (days)</label>
+          <input className="biz-form__input" type="number" min="1" max="365" value={settings.new_badge_days}
+            onChange={e => set('new_badge_days', parseInt(e.target.value, 10))} style={{ maxWidth: 120 }} />
+          <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 6 }}>
+            Products added within this many days show a New badge.
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 36 }}>
+        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Access</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 14, cursor: 'pointer' }}>
+            <input type="checkbox" checked={settings.maintenance_mode}
+              onChange={e => set('maintenance_mode', e.target.checked)}
+              style={{ width: 15, height: 15, marginTop: 2, flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--ink)', marginBottom: 3 }}>Maintenance mode</div>
+              <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>Redirects all non-admin visitors to a maintenance page.</div>
+            </div>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 14, cursor: 'pointer' }}>
+            <input type="checkbox" checked={settings.business_signups_open}
+              onChange={e => set('business_signups_open', e.target.checked)}
+              style={{ width: 15, height: 15, marginTop: 2, flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--ink)', marginBottom: 3 }}>Business applications open</div>
+              <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>Allow new business account requests from the plans page.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      {error && <div style={{ color: 'red', fontSize: 13, marginBottom: 12 }}>{error}</div>}
+      {saved && <div style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 12 }}>Settings saved.</div>}
+
+      <button type="submit" className="btn btn--solid" disabled={saving}>
+        {saving ? 'Saving…' : 'Save settings'}
+      </button>
+    </form>
   )
 }
 
@@ -299,9 +406,10 @@ export default function AdminPage({ user, plan }) {
             style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
           >← Dashboard</button>
           {view === 'users' && (
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
-              User Management
-            </div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>User Management</div>
+          )}
+          {view === 'settings' && (
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Settings</div>
           )}
         </div>
       )}
@@ -310,7 +418,7 @@ export default function AdminPage({ user, plan }) {
         {view === 'home' && <HomeView user={user} stats={stats} loading={loading} onNavigate={navigate} />}
         {view === 'users' && <UsersView adminUser={user} />}
         {view === 'analytics' && <ComingSoonView label="Analytics" />}
-        {view === 'settings' && <ComingSoonView label="Settings" />}
+        {view === 'settings' && <SettingsView />}
       </div>
     </div>
   )

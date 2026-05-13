@@ -49,7 +49,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             <Link to="/catalog">Catalog</Link>
             <Link to="/business?view=products">Products</Link>
             <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
-            <a href="#" onClick={e => e.preventDefault()}>Settings</a>
+            <Link to="/admin?view=settings">Settings</Link>
           </div>
         ) : (
           <div className="nav__links">
