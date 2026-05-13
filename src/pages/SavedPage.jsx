@@ -1,0 +1,90 @@
+import { Link } from 'react-router-dom'
+import { TONE_MAP } from '../lib/products.js'
+import { useProducts } from '../lib/useProducts.js'
+import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
+
+export default function SavedPage({ savedItems = [], onToggleSave, onAddToCart, user }) {
+  const { products } = useProducts()
+  const saved = products.filter(p => savedItems.includes(p.id))
+
+  return (
+    <div className="catalog-page">
+      <div className="catalog-page__head">
+        <div className="catalog-page__breadcrumb">
+          <Link to="/" className="catalog-page__back">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+            Home
+          </Link>
+          <span className="catalog-page__sep">/</span>
+          <span>Saved</span>
+        </div>
+        <div className="catalog-page__title-row">
+          <div>
+            <div className="section__kicker"><span>SAVED PIECES</span></div>
+            <h1 className="catalog-page__title">Your <em>saved</em><br/>items.</h1>
+          </div>
+          {saved.length > 0 && (
+            <p className="catalog-page__sub">
+              {saved.length} {saved.length === 1 ? 'piece' : 'pieces'} saved.<br />
+              <Link to="/catalog" style={{ color: 'var(--ink-3)', borderBottom: '1px solid var(--hairline)' }}>Browse catalog →</Link>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {saved.length === 0 ? (
+        <div className="catalog-page__empty">
+          <div style={{ marginBottom: 24 }}>
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <path d="M20 34L5 19a9 9 0 0112.7-12.7A9 9 0 0135 19L20 34z"
+                stroke="var(--hairline)" strokeWidth="1.5" fill="none"/>
+            </svg>
+          </div>
+          <div className="catalog-page__empty-title">Nothing saved yet</div>
+          <div className="catalog-page__empty-sub">Heart items in the catalog to save them here.</div>
+          <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
+            Browse catalog <span className="btn__arrow">→</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="catalog-page__grid">
+          {saved.map(product => {
+            const tone = TONE_MAP[product.category] || '#2a2622'
+            return (
+              <div key={product.id} className="cproduct">
+                <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
+                  <div className="cproduct__visual-inner" />
+                  <GarmentSilhouette type={product.category} />
+                  <span className="cproduct__han">{product.han}</span>
+                  {product.new && <span className="cproduct__badge">New</span>}
+                  <button
+                    className="cproduct__save is-saved"
+                    onClick={() => onToggleSave?.(product.id)}
+                    aria-label="Remove from saved"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                      <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
+                        stroke="currentColor" strokeWidth="1.3" fill="currentColor"/>
+                    </svg>
+                  </button>
+                </div>
+                <div className="cproduct__meta">
+                  <div className="cproduct__brand">{product.brand}</div>
+                  <div className="cproduct__name">{product.name}</div>
+                  <div className="cproduct__footer">
+                    <span className="cproduct__price">${product.price}</span>
+                    <button className="cproduct__add" onClick={() => onAddToCart?.(product)}>
+                      Add to cart <span className="btn__arrow">→</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -7,6 +7,9 @@ import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
+import SavedPage from './pages/SavedPage.jsx'
+import HistoryPage from './pages/HistoryPage.jsx'
+import CartPage from './pages/CartPage.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -28,7 +31,9 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
   const [cartItems, setCartItems] = useState([])
-  const [cartOpen, setCartOpen] = useState(false)
+  const [savedItems, setSavedItems] = useState([])
+  const [historyItems, setHistoryItems] = useState([])
+  // cartOpen removed — cart is now a full page at /cart
   const pollRef = useRef(null)
 
   useEffect(() => {
@@ -149,26 +154,41 @@ export default function App() {
 
   const handleAddToCart = (product) => {
     setCartItems(prev => prev.find(p => p.id === product.id) ? prev : [...prev, product])
+    setHistoryItems(prev => [{ ...product, addedAt: new Date().toISOString() }, ...prev.filter(p => p.id !== product.id)])
   }
 
-  const [savedItems, setSavedItems] = useState([])
+  const handleRemoveFromCart = (id) => {
+    setCartItems(prev => prev.filter(p => p.id !== id))
+  }
+
+  const handleClearCart = () => setCartItems([])
+
   const handleToggleSave = (id) => {
     setSavedItems(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   }
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} cartCount={cartItems.length} onCartOpen={() => setCartOpen(true)} />
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} cartCount={cartItems.length} />
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 72 }}>
-            <CatalogPage
-              user={user}
-              onSignUp={openSignUp}
-              onAddToCart={handleAddToCart}
-              savedItems={savedItems}
-              onToggleSave={handleToggleSave}
-            />
+            <CatalogPage user={user} onSignUp={openSignUp} onAddToCart={handleAddToCart} savedItems={savedItems} onToggleSave={handleToggleSave} />
+          </main>
+        } />
+        <Route path="/saved" element={
+          <main style={{ paddingTop: 72 }}>
+            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} user={user} />
+          </main>
+        } />
+        <Route path="/history" element={
+          <main style={{ paddingTop: 72 }}>
+            <HistoryPage historyItems={historyItems} onAddToCart={handleAddToCart} onToggleSave={handleToggleSave} savedItems={savedItems} />
+          </main>
+        } />
+        <Route path="/cart" element={
+          <main style={{ paddingTop: 72 }}>
+            <CartPage cartItems={cartItems} onRemove={handleRemoveFromCart} onClearCart={handleClearCart} onCheckout={handleUpgrade} />
           </main>
         } />
         <Route path="*" element={
