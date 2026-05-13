@@ -14,7 +14,7 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, displayName }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, displayName, cartCount = 0, onCartOpen }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -42,12 +42,35 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
         </svg>
         <span>SureFit</span>
       </a>
-      <div className="nav__links">
-        <a href="#how">How it works</a>
-        <a href="#catalog">Catalog</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faq">FAQ</a>
-      </div>
+      {user ? (
+        <div className="nav__links">
+          <a href="#catalog">Catalog</a>
+          <a href="#saved">Saved</a>
+          <a href="#history">History</a>
+          <button
+            onClick={onCartOpen}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 'inherit', color: 'inherit', fontFamily: 'inherit', background: 'none', border: 'none', cursor: 'pointer', padding: 0, position: 'relative' }}
+          >
+            Cart
+            {cartCount > 0 && (
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                minWidth: 18, height: 18, padding: '0 5px',
+                background: 'var(--accent)', color: 'var(--surface)',
+                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.04em',
+                borderRadius: 0,
+              }}>{cartCount}</span>
+            )}
+          </button>
+        </div>
+      ) : (
+        <div className="nav__links">
+          <a href="#how">How it works</a>
+          <a href="#catalog">Catalog</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </div>
+      )}
       <div className="nav__auth">
         {user ? (
           <div className="nav__user" style={{ position: 'relative' }}>
@@ -783,7 +806,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
       </div>
 
       {/* Try-on history */}
-      <div style={{ marginTop: 2, background: 'var(--surface-2)', padding: '36px 32px' }}>
+      <div id="history" style={{ marginTop: 2, background: 'var(--surface-2)', padding: '36px 32px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 28 }}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Try-on history</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>0 this month</div>
@@ -805,7 +828,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
       </div>
 
       {/* Saved items */}
-      <div style={{ marginTop: 2, marginBottom: 80, background: 'var(--surface-2)', padding: '36px 32px' }}>
+      <div id="saved" style={{ marginTop: 2, marginBottom: 80, background: 'var(--surface-2)', padding: '36px 32px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 28 }}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Saved items</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>0 saved</div>

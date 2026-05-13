@@ -25,6 +25,8 @@ export default function App() {
   const [displayName, setDisplayName] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
+  const [cartItems, setCartItems] = useState([])
+  const [cartOpen, setCartOpen] = useState(false)
   const pollRef = useRef(null)
 
   useEffect(() => {
@@ -145,7 +147,7 @@ export default function App() {
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} />
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} cartCount={cartItems.length} onCartOpen={() => setCartOpen(true)} />
       {user ? (
         <main>
           <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
