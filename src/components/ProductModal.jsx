@@ -36,7 +36,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const activeVariant = colorVariants[activeIdx]
   const activeTone = activeVariant?.color || product.swatch || '#2a2622'
-  const activeImage = activeVariant?.image_url || product.garment_image_url
+  const activeImage = activeVariant?.image_url || (colorVariants.length === 0 ? product.garment_image_url : null)
   const sizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : FALLBACK_SIZES)
 
   return (
