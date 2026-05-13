@@ -1,6 +1,8 @@
 # SureFit
 
-Virtual try-on for the way you actually shop. Drop a photo, pick a garment, get a real fit score — before checkout.
+Virtual try-on for the way you actually shop. Browse a curated catalog, save pieces you love, and try them on with your body twin — before you buy.
+
+**Live:** https://surefit-nine.vercel.app
 
 ## Stack
 
@@ -8,8 +10,8 @@ Virtual try-on for the way you actually shop. Drop a photo, pick a garment, get 
 - **Styling** — Plain CSS (Korean-minimalist design system, Pretendard + Geist Mono)
 - **Auth** — Supabase Auth (email + Google OAuth)
 - **Database** — Supabase Postgres
+- **Storage** — Supabase Storage (product images)
 - **Payments** — Stripe (subscription billing)
-- **Email** — Resend SMTP
 - **Deployment** — Vercel
 
 ## Getting Started
@@ -30,7 +32,6 @@ SUPABASE_SERVICE_ROLE_KEY=
 STRIPE_SECRET_KEY=
 STRIPE_MEMBER_PRICE_ID=
 STRIPE_WEBHOOK_SECRET=
-VITE_STRIPE_PUBLISHABLE_KEY=
 VITE_APP_URL=
 ```
 
@@ -39,21 +40,33 @@ VITE_APP_URL=
 ```
 src/
   main.jsx                  # Entry point
-  App.jsx                   # Root component, auth + plan + body twin state
+  App.jsx                   # Root — auth, plan, routing, saved/history state
   styles.css                # Global design system
   components/
     Sections.jsx            # Nav, Hero, HowItWorks, Catalog, Pricing, FAQ, CTA, Footer, Dashboard
     AuthModal.jsx           # Sign-in / sign-up modal (email + Google)
     BodyTwinModal.jsx       # Body measurements input (imperial / metric)
-    AccountModal.jsx        # Profile, password, delete account
+    AccountModal.jsx        # Profile, password, billing, delete account
+    ProductModal.jsx        # Product detail overlay (description, sizes, save, try-on)
+    GarmentSilhouette.jsx   # SVG silhouette fallback per category
     TweaksPanel.jsx         # Dev theme tweaker
+  pages/
+    CatalogPage.jsx         # Full catalog with search, filter, sort
+    SavedPage.jsx           # User's saved items
+    HistoryPage.jsx         # Save history grouped by date
+    PlansPage.jsx           # Pricing tiers
+    BusinessPage.jsx        # Business portal — product CRUD (business/admin only)
   lib/
     supabase.js             # Supabase client
-    image-slot.js           # Drag-and-drop photo custom element
+    products.js             # Static product fallback + TONE_MAP
+    useProducts.js          # Hook — fetches products from Supabase, falls back to static
 api/
   checkout.js               # Stripe checkout session
   webhook.js                # Stripe webhook → subscription sync
+  cancel-subscription.js    # Cancel Stripe subscription
   delete-account.js         # Authenticated account deletion
+scripts/
+  seed-products.js          # Upserts product catalog into Supabase
 ```
 
 ## Database Tables
@@ -62,22 +75,44 @@ api/
 |-------|-------------|
 | `profiles` | Display name per user |
 | `body_twins` | Height, chest, waist, hip measurements |
-| `subscriptions` | Plan per user (free / member), synced via Stripe webhook |
+| `subscriptions` | Plan per user, synced via Stripe webhook |
+| `saved_items` | Per-user saved product IDs |
+| `products` | Product catalog (name, brand, category, price, description, sizes, tags, image) |
 
-## Pricing Tiers
+## Supabase Storage
 
-| Plan | Price | Try-ons | Body Twins |
-|------|-------|---------|------------|
-| Free | $0 | 10 / month | 1 |
-| Member | $9 / month | Unlimited | 3 |
+| Bucket | Description |
+|--------|-------------|
+| `product-images` | Garment images uploaded via the Business Portal |
+
+## Membership Tiers
+
+| Plan | Access |
+|------|--------|
+| **Guest** | Marketing landing page only |
+| **Free** | Catalog, Saved, History, Plans |
+| **Member** | Same as Free (expanded try-on limits) |
+| **Business** | Business Portal only (product management) |
+| **Admin** | Full access — all routes |
+
+## Seeding Products
+
+```bash
+node --env-file=.env.local scripts/seed-products.js
+```
 
 ## Roadmap
 
 - [x] Supabase Auth (Google + email)
 - [x] Body twin input + storage (imperial / metric)
-- [x] Stripe subscription billing
-- [x] Stripe webhook → plan sync
+- [x] Stripe subscription billing + cancellation
 - [x] Account settings (display name, password, delete account)
+- [x] Product catalog with search, filter, sort
+- [x] Save items + persist to Supabase
+- [x] Save history grouped by date
+- [x] Product detail modal (description, sizes, colourway)
+- [x] Business Portal — add, edit, delete products with image upload
+- [x] 5-tier membership access control
 - [ ] Fashn.ai virtual try-on integration
-- [ ] Try-on history
-- [ ] Saved items
+- [ ] Business dashboard, analytics, orders, settings
+- [ ] Admin dashboard + user management
