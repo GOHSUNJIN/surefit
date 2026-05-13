@@ -20,77 +20,10 @@ const AVAILABLE_TAGS = [
 
 const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
-  swatch: '#2a2622', swatches: [], variants: [], han: '', is_new: false, gender: 'unisex',
-  sizes: ['XS', 'S', 'M', 'L', 'XL'], tags: [], description: '',
-  garment_image_url: '',
+  variants: [], han: '', is_new: false, gender: 'unisex',
+  tags: [], description: '',
 }
 
-function ImageUpload({ currentUrl, onChange }) {
-  const [preview, setPreview] = useState(currentUrl || null)
-  const [dragging, setDragging] = useState(false)
-  const inputRef = useRef(null)
-
-  const handleFile = (file) => {
-    if (!file || !file.type.startsWith('image/')) return
-    setPreview(URL.createObjectURL(file))
-    onChange(file)
-  }
-
-  const handleDrop = (e) => {
-    e.preventDefault()
-    setDragging(false)
-    handleFile(e.dataTransfer.files[0])
-  }
-
-  const handleRemove = () => {
-    setPreview(null)
-    onChange(null)
-    if (inputRef.current) inputRef.current.value = ''
-  }
-
-  return (
-    <div className="biz-upload">
-      {preview ? (
-        <div className="biz-upload__preview">
-          <img src={preview} alt="Product preview" className="biz-upload__img" />
-          <div className="biz-upload__preview-actions">
-            <button type="button" className="biz-btn-edit" onClick={() => inputRef.current?.click()}>
-              Replace
-            </button>
-            <button type="button" className="biz-btn-delete" onClick={handleRemove}>
-              Remove
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div
-          className={'biz-upload__zone' + (dragging ? ' is-dragging' : '')}
-          onClick={() => inputRef.current?.click()}
-          onDragOver={e => { e.preventDefault(); setDragging(true) }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-        >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="2"/>
-            <circle cx="8.5" cy="8.5" r="1.5"/>
-            <polyline points="21 15 16 10 5 21"/>
-          </svg>
-          <div className="biz-upload__hint">
-            <span>Click to upload</span> or drag and drop
-          </div>
-          <div className="biz-upload__sub">PNG, JPG, WebP</div>
-        </div>
-      )}
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: 'none' }}
-        onChange={e => handleFile(e.target.files[0])}
-      />
-    </div>
-  )
-}
 
 function VariantRow({ variant, onUpdate, onRemove }) {
   const fileRef = useRef(null)
@@ -210,13 +143,8 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
     ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
     : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '', sizes: [...ALL_SIZES] })) : [])
   const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [], variants: initVariants })
-  const [imageFile, setImageFile] = useState(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
-
-  const toggleSize = (s) => {
-    set('sizes', form.sizes.includes(s) ? form.sizes.filter(x => x !== s) : [...form.sizes, s])
-  }
 
   const toggleTag = (t) => {
     set('tags', form.tags.includes(t) ? form.tags.filter(x => x !== t) : [...form.tags, t])
@@ -229,7 +157,6 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
       ...form,
       price: parseInt(form.price, 10),
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
-      _imageFile: imageFile,
     })
   }
 
@@ -281,32 +208,6 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
           </label>
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
-        {form.variants.length === 0 && (
-          <div className="biz-form__field biz-form__field--full">
-            <label className="biz-form__label">Garment image</label>
-            <ImageUpload
-              currentUrl={form.garment_image_url}
-              onChange={(file) => {
-                setImageFile(file)
-                if (!file) set('garment_image_url', '')
-              }}
-            />
-          </div>
-        )}
-        {form.variants.length === 0 && (
-          <div className="biz-form__field biz-form__field--full">
-            <label className="biz-form__label">Available sizes</label>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {ALL_SIZES.map(s => (
-                <button key={s} type="button"
-                  onClick={() => toggleSize(s)}
-                  className={'pmodal__size' + (form.sizes.includes(s) ? ' is-on' : '')}
-                  style={{ minWidth: 40 }}
-                >{s}</button>
-              ))}
-            </div>
-          </div>
-        )}
         <div className="biz-form__field">
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
             <input type="checkbox" checked={form.is_new} onChange={e => set('is_new', e.target.checked)}
@@ -370,32 +271,14 @@ export default function BusinessPage({ user, plan }) {
     setSaving(true)
     setError(null)
     const isEdit = mode?.edit
-    const { _imageFile, ...rest } = form
-
-    let garment_image_url = rest.garment_image_url
-
-    if (_imageFile) {
-      const ext = _imageFile.name.split('.').pop()
-      const path = `${rest.id}.${ext}`
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(path, _imageFile, { upsert: true, contentType: _imageFile.type })
-      if (uploadError) {
-        setError(`Image upload failed: ${uploadError.message}`)
-        setSaving(false)
-        return
-      }
-      const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
-      garment_image_url = publicUrl
-    }
 
     const uploadedVariants = []
-    for (const v of rest.variants || []) {
+    for (const v of form.variants || []) {
       let image_url = v.image_url
       if (v._file) {
         const colorKey = v.color.replace('#', '')
         const ext = v._file.name.split('.').pop()
-        const path = `${rest.id}/variant-${colorKey}.${ext}`
+        const path = `${form.id}/variant-${colorKey}.${ext}`
         const { error: variantUploadError } = await supabase.storage
           .from(BUCKET).upload(path, v._file, { upsert: true, contentType: v._file.type })
         if (variantUploadError) {
@@ -408,23 +291,17 @@ export default function BusinessPage({ user, plan }) {
       uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES })
     }
 
-    // First variant's image becomes the primary card image when available
-    const primaryVariantImage = uploadedVariants[0]?.image_url
-    if (primaryVariantImage) garment_image_url = primaryVariantImage
-
     const payload = {
-      id: rest.id, name: rest.name, category: rest.category, brand: rest.brand,
-      price: rest.price,
-      swatch: uploadedVariants[0]?.color || rest.swatch || '#2a2622',
+      id: form.id, name: form.name, category: form.category, brand: form.brand,
+      price: form.price,
+      swatch: uploadedVariants[0]?.color || '#2a2622',
       swatches: uploadedVariants.map(v => v.color),
       variants: uploadedVariants,
-      han: rest.han, is_new: rest.is_new,
-      gender: rest.gender,
-      sizes: uploadedVariants.length
-        ? [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))]
-        : rest.sizes,
-      tags: rest.tags,
-      description: rest.description, garment_image_url,
+      garment_image_url: uploadedVariants[0]?.image_url || '',
+      sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
+      han: form.han, is_new: form.is_new,
+      gender: form.gender, tags: form.tags,
+      description: form.description,
     }
 
     const { error } = isEdit
