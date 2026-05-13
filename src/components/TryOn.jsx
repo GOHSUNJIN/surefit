@@ -31,37 +31,27 @@ export default function TryOn({ onSignUp }) {
           className="tryon__stage-inner"
           style={{ transform: `perspective(1100px) rotateY(${angle * 8}deg)` }}
         >
-          <div className="tryon__slot" style={{ position: 'relative' }}>
-            <svg viewBox="0 0 200 360" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ display: 'block' }}>
-              <rect width="200" height="360" fill="var(--surface-2)" />
-              <ellipse cx="100" cy="60" rx="28" ry="32" fill="var(--ink)" opacity="0.15" />
-              <path d="M 60 100 Q 60 92 68 90 L 132 90 Q 140 92 140 100 L 148 300 L 52 300 Z" fill="var(--ink)" opacity="0.12" />
-              <path d="M 68 90 L 52 140 L 30 130" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
-              <path d="M 132 90 L 148 140 L 170 130" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
-              <path d="M 76 300 L 68 360 L 92 360" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
-              <path d="M 124 300 L 132 360 L 108 360" stroke="var(--ink)" strokeWidth="1.5" fill="none" opacity="0.12" />
-            </svg>
-            <div style={{
-              position: 'absolute', inset: 0,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              gap: 12,
-              background: 'linear-gradient(to top, color-mix(in srgb, var(--surface) 80%, transparent), transparent 60%)',
-              padding: '0 24px 32px',
-            }}>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'center' }}>
-                See this on you
-              </div>
-              <button
-                className="btn btn--solid"
-                onClick={onSignUp}
-                style={{ width: '100%', justifyContent: 'center' }}
-              >
-                Create free account
-                <span className="btn__arrow">→</span>
-              </button>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-                10 try-ons free · no card needed
-              </div>
+          <div className="tryon__slot" style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            gap: 24, padding: '48px 32px',
+            background: 'var(--ink)',
+          }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', textAlign: 'center' }}>
+              — Try this on yourself
+            </div>
+            <div style={{ fontFamily: 'var(--display)', fontSize: 'clamp(22px, 2.4vw, 30px)', fontWeight: 200, letterSpacing: '-0.03em', color: 'var(--surface)', textAlign: 'center', lineHeight: 1.2 }}>
+              See the fit<br /><em>before</em> you buy.
+            </div>
+            <button
+              className="btn btn--solid"
+              onClick={onSignUp}
+              style={{ background: 'var(--surface)', color: 'var(--ink)', width: '100%', justifyContent: 'center' }}
+            >
+              Try it free
+              <span className="btn__arrow">→</span>
+            </button>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em', color: 'rgba(255,255,255,0.25)', textAlign: 'center' }}>
+              10 try-ons · no card needed
             </div>
           </div>
 
