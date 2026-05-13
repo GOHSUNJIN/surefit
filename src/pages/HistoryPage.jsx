@@ -84,7 +84,10 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                     <div key={item.id + '-' + i} className="cproduct">
                       <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(item)}>
                         <div className="cproduct__visual-inner" />
-                        <GarmentSilhouette type={item.category} />
+                        {item.garment_image_url
+                          ? <img src={item.garment_image_url} alt={item.name} className="cproduct__img" />
+                          : <GarmentSilhouette type={item.category} />
+                        }
                         <span className="cproduct__han">{item.han}</span>
                         <button
                           className={'cproduct__save' + (isSaved ? ' is-saved' : '')}

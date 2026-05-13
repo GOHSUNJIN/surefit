@@ -32,7 +32,10 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
         <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
 
         <div className="pmodal__visual">
-          <GarmentSilhouette type={product.category} />
+          {product.garment_image_url
+            ? <img src={product.garment_image_url} alt={product.name} className="pmodal__img" />
+            : <GarmentSilhouette type={product.category} />
+          }
           {product.new && <span className="cproduct__badge" style={{ top: 20, left: 20, right: 'auto' }}>New</span>}
           <span className="pmodal__han">{product.han}</span>
         </div>

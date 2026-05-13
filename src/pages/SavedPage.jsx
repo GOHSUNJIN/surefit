@@ -59,7 +59,10 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
               <div key={product.id} className="cproduct">
                 <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(product)}>
                   <div className="cproduct__visual-inner" />
-                  <GarmentSilhouette type={product.category} />
+                  {product.garment_image_url
+                    ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" />
+                    : <GarmentSilhouette type={product.category} />
+                  }
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
                   <button
