@@ -1,0 +1,71 @@
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseAdmin = createClient(
+  process.env.VITE_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+)
+
+async function verifyAdmin(token) {
+  if (!token) return null
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
+  if (error || !user) return null
+  const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
+  return sub?.plan === 'admin' ? user : null
+}
+
+export default async function handler(req, res) {
+  const token = req.headers.authorization?.replace('Bearer ', '')
+  const admin = await verifyAdmin(token)
+  if (!admin) return res.status(403).json({ error: 'Forbidden' })
+
+  // List users
+  if (req.method === 'GET') {
+    const [{ data: authData, error }, { data: subs }, { data: profiles }] = await Promise.all([
+      supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+      supabaseAdmin.from('subscriptions').select('user_id, plan'),
+      supabaseAdmin.from('profiles').select('user_id, display_name'),
+    ])
+    if (error) return res.status(500).json({ error: error.message })
+
+    const subsMap = Object.fromEntries((subs || []).map(s => [s.user_id, s.plan]))
+    const profilesMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.display_name]))
+
+    const users = (authData?.users || []).map(u => ({
+      id: u.id,
+      email: u.email,
+      display_name: profilesMap[u.id] || null,
+      plan: subsMap[u.id] || 'free',
+      created_at: u.created_at,
+    }))
+
+    return res.status(200).json({ users })
+  }
+
+  // Update plan
+  if (req.method === 'PATCH') {
+    const { userId, plan } = req.body
+    if (!userId || !plan) return res.status(400).json({ error: 'Missing userId or plan' })
+    const { error } = await supabaseAdmin.from('subscriptions').upsert(
+      { user_id: userId, plan },
+      { onConflict: 'user_id' }
+    )
+    if (error) return res.status(500).json({ error: error.message })
+    return res.status(200).json({ success: true })
+  }
+
+  // Generate login link (account switching)
+  if (req.method === 'POST') {
+    const { userId } = req.body
+    if (!userId) return res.status(400).json({ error: 'Missing userId' })
+    const { data: { user: target }, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId)
+    if (userErr || !target) return res.status(404).json({ error: 'User not found' })
+    const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+      type: 'magiclink',
+      email: target.email,
+    })
+    if (error) return res.status(500).json({ error: error.message })
+    return res.status(200).json({ link: data.properties.action_link })
+  }
+
+  res.status(405).end()
+}

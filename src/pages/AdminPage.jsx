@@ -3,6 +3,178 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const VIEWS = ['home', 'users', 'analytics', 'settings']
+const PLANS = ['free', 'member', 'business', 'admin']
+
+const PLAN_COLORS = {
+  admin:    { bg: 'var(--ink)',      color: 'var(--surface)' },
+  business: { bg: '#1a3a5c',         color: '#fff' },
+  member:   { bg: 'var(--accent)',   color: 'var(--surface)' },
+  free:     { bg: 'var(--surface-2)', color: 'var(--ink-3)' },
+}
+
+function PlanBadge({ plan }) {
+  const s = PLAN_COLORS[plan] || PLAN_COLORS.free
+  return (
+    <span style={{
+      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em',
+      textTransform: 'uppercase', padding: '3px 9px',
+      background: s.bg, color: s.color,
+    }}>{plan || 'free'}</span>
+  )
+}
+
+function UsersView({ adminUser }) {
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [saving, setSaving] = useState(null)
+  const [switching, setSwitching] = useState(null)
+  const [copiedId, setCopiedId] = useState(null)
+  const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    async function load() {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const res = await fetch('/api/admin-users', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); setLoading(false); return }
+      setUsers(json.users)
+      setLoading(false)
+    }
+    load()
+  }, [])
+
+  const handlePlanChange = async (userId, plan) => {
+    setSaving(userId)
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token
+    await fetch('/api/admin-users', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId, plan }),
+    })
+    setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
+    setSaving(null)
+  }
+
+  const handleSwitch = async (userId) => {
+    setSwitching(userId)
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token
+    const res = await fetch('/api/admin-users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId }),
+    })
+    const json = await res.json()
+    setSwitching(null)
+    if (json.link) {
+      navigator.clipboard.writeText(json.link).catch(() => {})
+      setCopiedId(userId)
+      setTimeout(() => setCopiedId(null), 2500)
+    }
+  }
+
+  const filtered = search.trim()
+    ? users.filter(u =>
+        u.email?.toLowerCase().includes(search.toLowerCase()) ||
+        u.display_name?.toLowerCase().includes(search.toLowerCase())
+      )
+    : users
+
+  if (loading) return (
+    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      Loading users…
+    </div>
+  )
+
+  if (error) return (
+    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error}</div>
+  )
+
+  return (
+    <div>
+      <div style={{ marginBottom: 28 }}>
+        <input
+          className="biz-form__input"
+          placeholder="Search by email or name…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ maxWidth: 340 }}
+        />
+      </div>
+
+      <div style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--ink-3)', marginBottom: 16 }}>
+        {filtered.length} user{filtered.length !== 1 ? 's' : ''}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {/* Header */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: '1fr 160px 160px 100px',
+          padding: '8px 16px', fontFamily: 'var(--mono)', fontSize: 10,
+          letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)',
+          borderBottom: '1px solid var(--hairline)',
+        }}>
+          <span>User</span>
+          <span>Plan</span>
+          <span>Change plan</span>
+          <span>Actions</span>
+        </div>
+
+        {filtered.map(u => (
+          <div key={u.id} style={{
+            display: 'grid', gridTemplateColumns: '1fr 160px 160px 100px',
+            padding: '14px 16px', alignItems: 'center',
+            borderBottom: '1px solid var(--hairline)',
+            background: u.id === adminUser?.id ? 'var(--surface-2)' : 'transparent',
+          }}>
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--ink)', marginBottom: 2 }}>
+                {u.display_name || <span style={{ color: 'var(--ink-3)' }}>—</span>}
+                {u.id === adminUser?.id && (
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-3)', marginLeft: 8 }}>you</span>
+                )}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>{u.email}</div>
+            </div>
+
+            <div><PlanBadge plan={u.plan} /></div>
+
+            <div>
+              <select
+                className="biz-form__input"
+                value={u.plan}
+                onChange={e => handlePlanChange(u.id, e.target.value)}
+                disabled={saving === u.id || u.id === adminUser?.id}
+                style={{ fontSize: 12, padding: '5px 8px', width: 130 }}
+              >
+                {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+
+            <div>
+              {u.id !== adminUser?.id && (
+                <button
+                  className="biz-btn-edit"
+                  onClick={() => handleSwitch(u.id)}
+                  disabled={switching === u.id}
+                  style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}
+                  title="Copy a one-time login link for this account"
+                >
+                  {switching === u.id ? '…' : copiedId === u.id ? 'Copied!' : 'Login link'}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function StatCard({ label, value, sub, onClick }) {
   return (
@@ -42,11 +214,11 @@ function HomeView({ user, stats, loading, onNavigate }) {
         <StatCard label="Total products" value={loading ? '—' : stats.products} onClick={() => onNavigate('products')} sub="View →" />
         <StatCard label="New arrivals" value={loading ? '—' : stats.newProducts} />
         <StatCard label="Active members" value={loading ? '—' : stats.members} />
-        <StatCard label="Total users" value={loading ? '—' : stats.users} />
+        <StatCard label="Total users" value={loading ? '—' : stats.users} onClick={() => onNavigate('users')} sub="View →" />
       </div>
 
       <div className="biz-home__actions">
-        <ActionCard icon="👤" title="Users" sub="Manage accounts and access levels" soon />
+        <ActionCard icon="👤" title="Users" sub="Manage accounts and access levels" onClick={() => onNavigate('users')} />
         <ActionCard icon="☰" title="Products" sub="Browse and manage the catalog" onClick={() => onNavigate('products')} />
         <ActionCard icon="↗" title="Analytics" sub="Platform-wide stats and reporting" soon />
         <ActionCard icon="⚙" title="Settings" sub="Platform configuration" soon />
@@ -126,12 +298,17 @@ export default function AdminPage({ user, plan }) {
             onClick={() => navigate('home')}
             style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
           >← Dashboard</button>
+          {view === 'users' && (
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>
+              User Management
+            </div>
+          )}
         </div>
       )}
 
       <div className="biz-home">
         {view === 'home' && <HomeView user={user} stats={stats} loading={loading} onNavigate={navigate} />}
-        {view === 'users' && <ComingSoonView label="User Management" />}
+        {view === 'users' && <UsersView adminUser={user} />}
         {view === 'analytics' && <ComingSoonView label="Analytics" />}
         {view === 'settings' && <ComingSoonView label="Settings" />}
       </div>
