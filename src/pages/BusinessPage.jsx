@@ -80,23 +80,11 @@ function VariantRow({ variant, onUpdate, onRemove }) {
 
 function VariantManager({ variants, onChange }) {
   const [newColor, setNewColor] = useState('#2a2622')
-  const [newFile, setNewFile] = useState(null)
-  const [newPreview, setNewPreview] = useState(null)
-  const fileRef = useRef(null)
-
-  const handleFile = (f) => {
-    if (!f || !f.type.startsWith('image/')) return
-    setNewFile(f)
-    setNewPreview(URL.createObjectURL(f))
-  }
 
   const add = () => {
     const c = newColor.trim()
     if (!c || variants.find(v => v.color === c)) return
-    onChange([...variants, { color: c, image_url: '', sizes: [...ALL_SIZES], _file: newFile, _preview: newPreview }])
-    setNewFile(null)
-    setNewPreview(null)
-    if (fileRef.current) fileRef.current.value = ''
+    onChange([...variants, { color: c, image_url: '', sizes: [...ALL_SIZES] }])
   }
 
   const update = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
@@ -121,14 +109,6 @@ function VariantManager({ variants, onChange }) {
           style={{ width: 40, height: 32, border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', padding: 2 }} />
         <input className="biz-form__input" value={newColor} onChange={e => setNewColor(e.target.value)}
           placeholder="#2a2622" style={{ width: 90, flex: 'none' }} />
-        <div className="biz-variant-upload-btn" onClick={() => fileRef.current?.click()}>
-          {newPreview
-            ? <img src={newPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <span>+ Photo</span>
-          }
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
-          onChange={e => handleFile(e.target.files[0])} />
         <button type="button" className="btn btn--ghost" onClick={add}
           style={{ padding: '7px 14px', fontSize: 12, flexShrink: 0 }}>
           Add colour
