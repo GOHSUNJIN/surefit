@@ -32,19 +32,21 @@ export default function App() {
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') { setUser(null); return }
-      setUser(session?.user ?? null)
       if (event === 'SIGNED_IN' && session?.user) {
-        setAuthOpen(false)
-        // Seed profiles table with name from auth metadata if not already set
+        // Seed profile name BEFORE setUser so the user effect fetch finds the row
         const metaName = session.user.user_metadata?.full_name
         if (metaName) {
-          supabase.from('profiles').upsert(
+          await supabase.from('profiles').upsert(
             { user_id: session.user.id, display_name: metaName, updated_at: new Date().toISOString() },
             { onConflict: 'user_id', ignoreDuplicates: true }
           )
         }
+        setUser(session.user)
+        setAuthOpen(false)
         const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
         if (!data || data.length === 0) setTwinUser(session.user)
+      } else {
+        setUser(session?.user ?? null)
       }
     })
     return () => subscription.unsubscribe()
@@ -70,7 +72,7 @@ export default function App() {
       .then(({ data }) => setPlan(data?.plan || 'free'))
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).single()
       .then(({ data }) => setBodyTwin(data || null))
-    supabase.from('profiles').select('display_name').eq('user_id', user.id).single()
+    supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => setDisplayName(data?.display_name || user.email?.split('@')[0] || ''))
   }, [user])
 
