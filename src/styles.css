@@ -1445,6 +1445,72 @@ img, svg { max-width: 100%; }
   margin-bottom: 32px;
 }
 
+.biz-home { padding: 20px 0 40px; }
+.biz-home__greeting { margin-bottom: 52px; }
+.biz-home__title {
+  font-family: var(--display); font-size: clamp(36px, 5vw, 56px);
+  font-weight: 200; line-height: 1.15; letter-spacing: -0.02em;
+  color: var(--ink); margin: 12px 0 0;
+}
+.biz-home__title em { font-style: italic; }
+
+.biz-home__stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--hairline); border: 1px solid var(--hairline);
+  margin-bottom: 40px;
+}
+.biz-stat {
+  background: var(--surface); padding: 24px 20px; position: relative;
+  transition: background 150ms;
+}
+.biz-stat:hover { background: var(--surface-2, #f5f3ef); }
+.biz-stat__value {
+  font-family: var(--display); font-size: 40px; font-weight: 200;
+  line-height: 1; color: var(--ink); margin-bottom: 8px;
+}
+.biz-stat__label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.biz-stat__hint {
+  position: absolute; bottom: 16px; right: 16px;
+  font-family: var(--mono); font-size: 10px; color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.biz-home__actions {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+}
+.biz-home__card {
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 24px 20px; border: 1px solid var(--hairline);
+  background: var(--surface); text-align: left;
+  cursor: pointer; transition: border-color 150ms, background 150ms;
+  gap: 6px;
+}
+.biz-home__card:hover:not([style*="not-allowed"]) {
+  border-color: var(--ink-3); background: var(--surface-2, #f5f3ef);
+}
+.biz-home__card-icon {
+  font-size: 22px; margin-bottom: 8px; color: var(--ink-3);
+  font-style: normal;
+}
+.biz-home__card-title {
+  font-size: 15px; font-weight: 500; color: var(--ink);
+}
+.biz-home__card-sub {
+  font-size: 12px; color: var(--ink-3); line-height: 1.5;
+}
+
+@media (max-width: 860px) {
+  .biz-home__stats { grid-template-columns: repeat(2, 1fr); }
+  .biz-home__actions { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .biz-home__stats { grid-template-columns: 1fr 1fr; }
+  .biz-home__actions { grid-template-columns: 1fr; }
+}
+
 .biz-gate {
   min-height: calc(100vh - 72px);
   display: flex; align-items: center; justify-content: center;

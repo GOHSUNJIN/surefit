@@ -212,6 +212,7 @@ export default function BusinessPage({ user, plan }) {
   const [deleting, setDeleting] = useState(null)
   const [search, setSearch] = useState('')
   const [success, setSuccess] = useState(null)
+  const [view, setView] = useState('home')
 
   const fetchProducts = async () => {
     setLoading(true)
@@ -319,15 +320,73 @@ export default function BusinessPage({ user, plan }) {
     )
   }
 
+  if (view === 'home') {
+    const newCount = products.filter(p => p.is_new).length
+    return (
+      <div className="biz-page">
+        <div className="biz-home">
+          <div className="biz-home__greeting">
+            <div className="section__kicker"><span>BUSINESS PORTAL</span></div>
+            <h1 className="biz-home__title">Welcome back,<br/><em>{user?.email?.split('@')[0]}.</em></h1>
+          </div>
+
+          <div className="biz-home__stats">
+            {[
+              { label: 'Total products', value: loading ? '—' : products.length, action: () => setView('products') },
+              { label: 'New arrivals', value: loading ? '—' : newCount },
+              { label: 'Categories', value: loading ? '—' : new Set(products.map(p => p.category)).size },
+              { label: 'Avg. price', value: loading || !products.length ? '—' : `S$${Math.round(products.reduce((s, p) => s + p.price, 0) / products.length)}` },
+            ].map(({ label, value, action }) => (
+              <div key={label} className="biz-stat" onClick={action} style={{ cursor: action ? 'pointer' : 'default' }}>
+                <div className="biz-stat__value">{value}</div>
+                <div className="biz-stat__label">{label}</div>
+                {action && <div className="biz-stat__hint">View →</div>}
+              </div>
+            ))}
+          </div>
+
+          <div className="biz-home__actions">
+            <button className="biz-home__card" onClick={() => { setView('products'); setMode('add') }}>
+              <div className="biz-home__card-icon">+</div>
+              <div className="biz-home__card-title">Add product</div>
+              <div className="biz-home__card-sub">List a new item in the catalog</div>
+            </button>
+            <button className="biz-home__card" onClick={() => setView('products')}>
+              <div className="biz-home__card-icon">☰</div>
+              <div className="biz-home__card-title">Manage products</div>
+              <div className="biz-home__card-sub">Edit or remove existing listings</div>
+            </button>
+            <button className="biz-home__card" style={{ opacity: 0.45, cursor: 'not-allowed' }}>
+              <div className="biz-home__card-icon">↗</div>
+              <div className="biz-home__card-title">Analytics <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.7 }}>· soon</span></div>
+              <div className="biz-home__card-sub">Track views and saves per product</div>
+            </button>
+            <button className="biz-home__card" style={{ opacity: 0.45, cursor: 'not-allowed' }}>
+              <div className="biz-home__card-icon">⚙</div>
+              <div className="biz-home__card-title">Settings <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.7 }}>· soon</span></div>
+              <div className="biz-home__card-sub">Store details and preferences</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="biz-page">
       <div className="biz-page__toolbar">
-        <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', margin: 0 }}>
-          {products.length} products
-        </p>
-        {mode === null && (
-          <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
-        )}
+        <button
+          onClick={() => { setView('home'); setMode(null) }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
+        >← Dashboard</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', margin: 0 }}>
+            {products.length} products
+          </p>
+          {mode === null && (
+            <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
+          )}
+        </div>
       </div>
 
       {success && <div className="biz-toast">{success}</div>}
