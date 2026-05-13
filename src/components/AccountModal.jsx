@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-export default function AccountModal({ open, user, displayName, onClose, onUpdate }) {
+export default function AccountModal({ open, user, displayName, onClose, onUpdate, onDeleted }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
   const [newPassword, setNewPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteLoading, setDeleteLoading] = useState(false)
 
   useEffect(() => {
-    if (open) { setName(displayName || ''); setMessage(''); setError('') }
+    if (open) { setName(displayName || ''); setMessage(''); setError(''); setConfirmDelete(false) }
   }, [open])
 
   if (!open) return null
@@ -46,6 +48,28 @@ export default function AccountModal({ open, user, displayName, onClose, onUpdat
     if (result.error) { setError(result.error.message); return }
     setMessage('Password updated.')
     setNewPassword('')
+  }
+
+  async function handleDeleteAccount() {
+    setDeleteLoading(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      if (!token) { setError('Session expired — please sign in again.'); setDeleteLoading(false); return }
+
+      const res = await fetch('/api/delete-account', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error || 'Failed to delete account.'); setDeleteLoading(false); return }
+
+      await supabase.auth.signOut({ scope: 'local' })
+      onDeleted?.()
+    } catch {
+      setError('Something went wrong. Please try again.')
+      setDeleteLoading(false)
+    }
   }
 
   return (
@@ -116,6 +140,43 @@ export default function AccountModal({ open, user, displayName, onClose, onUpdat
               </button>
             </form>
           )}
+
+          <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--hairline)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Danger zone</div>
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                style={{ fontSize: 13, color: '#c0392b', borderBottom: '1px solid #c0392b', paddingBottom: 1 }}
+              >
+                Delete my account
+              </button>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.6, margin: 0 }}>
+                  This permanently deletes your account and all data. There is no undo.
+                </p>
+                {error && <div style={{ color: '#c0392b', fontSize: 13 }}>{error}</div>}
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    disabled={deleteLoading}
+                    style={{ padding: '8px 18px', fontSize: 13, background: '#c0392b', color: '#fff', border: 'none', cursor: deleteLoading ? 'not-allowed' : 'pointer', opacity: deleteLoading ? 0.6 : 1 }}
+                  >
+                    {deleteLoading ? 'Deleting…' : 'Yes, delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setConfirmDelete(false); setError('') }}
+                    style={{ padding: '8px 18px', fontSize: 13, border: '1px solid var(--line)', background: 'transparent', color: 'var(--ink-2)', cursor: 'pointer' }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

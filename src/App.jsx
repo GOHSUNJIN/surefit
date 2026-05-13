@@ -183,6 +183,7 @@ export default function App() {
         displayName={displayName}
         onClose={() => setAccountOpen(false)}
         onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
+        onDeleted={() => { setAccountOpen(false); setUser(null) }}
       />
 
       <TweaksPanel title="Tweaks">
