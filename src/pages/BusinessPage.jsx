@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
@@ -213,12 +213,13 @@ export default function BusinessPage({ user, plan }) {
   const [search, setSearch] = useState('')
   const [success, setSuccess] = useState(null)
   const [searchParams] = useSearchParams()
+  const location = useLocation()
   const [view, setView] = useState(() => searchParams.get('view') === 'products' ? 'products' : 'home')
 
   useEffect(() => {
     setView(searchParams.get('view') === 'products' ? 'products' : 'home')
     setMode(null)
-  }, [searchParams])
+  }, [location.key])
 
   const fetchProducts = async () => {
     setLoading(true)
