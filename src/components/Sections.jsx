@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import TryOn from './TryOn.jsx'
 
 function Brand({ small }) {
@@ -44,7 +45,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
       </a>
       {user ? (
         <div className="nav__links">
-          <a href="#catalog">Catalog</a>
+          <Link to="/catalog">Catalog</Link>
           <a href="#saved">Saved</a>
           <a href="#history">History</a>
           <button

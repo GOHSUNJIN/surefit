@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
+import { Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
+import CatalogPage from './pages/CatalogPage.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -145,26 +147,50 @@ export default function App() {
     // Modal close is handled by onAuthStateChange for both signup and signin
   }
 
+  const handleAddToCart = (product) => {
+    setCartItems(prev => prev.find(p => p.id === product.id) ? prev : [...prev, product])
+  }
+
+  const [savedItems, setSavedItems] = useState([])
+  const handleToggleSave = (id) => {
+    setSavedItems(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+
   return (
     <>
       <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} cartCount={cartItems.length} onCartOpen={() => setCartOpen(true)} />
-      {user ? (
-        <main>
-          <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
-          <Catalog />
-          <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
-        </main>
-      ) : (
-        <main>
-          <Hero onSignUp={openSignUp} />
-          <HowItWorks />
-          <Catalog />
-          <Quote />
-          <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
-          <FAQ />
-          <CTA onSignUp={openSignUp} />
-        </main>
-      )}
+      <Routes>
+        <Route path="/catalog" element={
+          <main style={{ paddingTop: 72 }}>
+            <CatalogPage
+              user={user}
+              onSignUp={openSignUp}
+              onAddToCart={handleAddToCart}
+              savedItems={savedItems}
+              onToggleSave={handleToggleSave}
+            />
+          </main>
+        } />
+        <Route path="*" element={
+          user ? (
+            <main>
+              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
+              <Catalog />
+              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
+            </main>
+          ) : (
+            <main>
+              <Hero onSignUp={openSignUp} />
+              <HowItWorks />
+              <Catalog />
+              <Quote />
+              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
+              <FAQ />
+              <CTA onSignUp={openSignUp} />
+            </main>
+          )
+        } />
+      </Routes>
       <Footer />
 
       <AuthModal
