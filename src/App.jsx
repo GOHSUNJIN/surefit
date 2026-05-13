@@ -33,7 +33,6 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_OUT') { setUser(null); return }
       if (event === 'SIGNED_IN' && session?.user) {
-        // Fire-and-forget — do NOT await, or a slow DB call freezes the whole page
         const metaName = session.user.user_metadata?.full_name
         if (metaName) {
           supabase.from('profiles').upsert(
@@ -43,8 +42,6 @@ export default function App() {
         }
         setUser(session.user)
         setAuthOpen(false)
-        const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
-        if (!data || data.length === 0) setTwinUser(session.user)
       } else {
         setUser(session?.user ?? null)
       }
