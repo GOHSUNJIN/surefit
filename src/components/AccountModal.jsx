@@ -178,20 +178,37 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
               <div style={{ padding: '16px 18px', border: '1px solid var(--hairline)', marginBottom: 20 }}>
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 8 }}>Current plan</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--ink)' }}>
-                    {plan === 'member' ? 'Member' : 'Free'}
+                  <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--ink)', textTransform: 'capitalize' }}>
+                    {plan || 'Free'}
                   </div>
-                  {plan === 'member' && (
-                    <span style={{
-                      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
-                      padding: '3px 9px', background: 'var(--accent)', color: 'var(--surface)',
-                    }}>Active</span>
-                  )}
+                  <span style={{
+                    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
+                    padding: '3px 9px',
+                    background: plan === 'member' ? 'var(--accent)'
+                      : plan === 'business' ? '#1a3a5c'
+                      : plan === 'admin' ? 'var(--ink)'
+                      : 'var(--surface-2)',
+                    color: plan === 'free' || !plan ? 'var(--ink-3)' : 'var(--surface)',
+                  }}>
+                    {plan === 'admin' ? 'Full access' : plan === 'business' ? 'Business' : plan === 'member' ? 'Active' : 'Free tier'}
+                  </span>
                 </div>
               </div>
 
               {message && <div style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 16 }}>{message}</div>}
               {error && <div style={{ color: 'red', fontSize: 13, marginBottom: 16 }}>{error}</div>}
+
+              {plan === 'admin' && (
+                <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
+                  Admin accounts have full platform access. Plan changes are managed internally.
+                </div>
+              )}
+
+              {plan === 'business' && (
+                <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
+                  Business accounts are managed by the platform team. Contact support to make changes.
+                </div>
+              )}
 
               {plan === 'member' && !confirmCancel && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
@@ -247,7 +264,7 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
                 </div>
               )}
 
-              {plan !== 'member' && !message && (
+              {plan === 'free' && !message && (
                 <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
                   You're on the Free plan. Upgrade to Member to unlock all features.
                 </div>
