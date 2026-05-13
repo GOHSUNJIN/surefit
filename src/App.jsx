@@ -216,10 +216,12 @@ export default function App() {
         open={accountOpen}
         user={user}
         displayName={displayName}
+        plan={plan}
         passwordReset={passwordReset}
         onClose={() => { setAccountOpen(false); setPasswordReset(false) }}
         onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
         onDeleted={() => { setAccountOpen(false); setUser(null) }}
+        onPlanChange={(p) => setPlan(p)}
       />
 
       <TweaksPanel title="Tweaks">

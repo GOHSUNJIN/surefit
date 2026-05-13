@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-export default function AccountModal({ open, user, displayName, passwordReset, onClose, onUpdate, onDeleted }) {
+export default function AccountModal({ open, user, displayName, plan, passwordReset, onClose, onUpdate, onDeleted, onPlanChange }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
   const [newPassword, setNewPassword] = useState('')
@@ -10,6 +10,8 @@ export default function AccountModal({ open, user, displayName, passwordReset, o
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [cancelLoading, setCancelLoading] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -17,6 +19,7 @@ export default function AccountModal({ open, user, displayName, passwordReset, o
       setMessage('')
       setError('')
       setConfirmDelete(false)
+      setConfirmCancel(false)
       if (passwordReset) setTab('password')
     }
   }, [open])
@@ -56,6 +59,29 @@ export default function AccountModal({ open, user, displayName, passwordReset, o
     setNewPassword('')
   }
 
+  async function handleCancelSubscription() {
+    setCancelLoading(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      if (!token) { setError('Session expired — please sign in again.'); setCancelLoading(false); return }
+
+      const res = await fetch('/api/cancel-subscription', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error || 'Failed to cancel subscription.'); setCancelLoading(false); return }
+
+      setConfirmCancel(false)
+      setMessage('Subscription cancelled. Your plan has been downgraded to Free.')
+      onPlanChange?.('free')
+    } catch {
+      setError('Something went wrong. Please try again.')
+    }
+    setCancelLoading(false)
+  }
+
   async function handleDeleteAccount() {
     setDeleteLoading(true)
     try {
@@ -89,7 +115,7 @@ export default function AccountModal({ open, user, displayName, passwordReset, o
           <h3 className="modal__title">Your <span className="modal__title-italic">account.</span></h3>
 
           <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--hairline)', marginBottom: 28 }}>
-            {['profile', 'password'].map(t => (
+            {['profile', 'password', 'billing'].map(t => (
               <button
                 key={t}
                 onClick={() => { setTab(t); reset() }}
@@ -145,6 +171,88 @@ export default function AccountModal({ open, user, displayName, passwordReset, o
                 {!loading && <span className="btn__arrow">→</span>}
               </button>
             </form>
+          )}
+
+          {tab === 'billing' && (
+            <div className="modal__form">
+              <div style={{ padding: '16px 18px', border: '1px solid var(--hairline)', marginBottom: 20 }}>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 8 }}>Current plan</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--ink)' }}>
+                    {plan === 'member' ? 'Member' : 'Free'}
+                  </div>
+                  {plan === 'member' && (
+                    <span style={{
+                      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
+                      padding: '3px 9px', background: 'var(--accent)', color: 'var(--surface)',
+                    }}>Active</span>
+                  )}
+                </div>
+              </div>
+
+              {message && <div style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 16 }}>{message}</div>}
+              {error && <div style={{ color: 'red', fontSize: 13, marginBottom: 16 }}>{error}</div>}
+
+              {plan === 'member' && !confirmCancel && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
+                  <div>
+                    <div style={{ fontSize: 13, color: 'var(--ink)' }}>Cancel subscription</div>
+                    <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 3 }}>Downgrade to Free immediately</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setConfirmCancel(true); reset() }}
+                    style={{
+                      flexShrink: 0, marginLeft: 20,
+                      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                      padding: '7px 16px', border: '1px solid var(--hairline)', color: 'var(--ink-2)',
+                      background: 'transparent', cursor: 'pointer',
+                    }}
+                  >Cancel</button>
+                </div>
+              )}
+
+              {plan === 'member' && confirmCancel && (
+                <div style={{ padding: '20px 20px 18px', border: '1px solid var(--hairline)' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 10 }}>Confirm cancellation</div>
+                  <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.65, margin: '0 0 16px' }}>
+                    You'll lose access to Member features immediately. This cannot be undone.
+                  </p>
+                  {error && <div style={{ fontSize: 12, color: '#b83232', marginBottom: 12 }}>{error}</div>}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={handleCancelSubscription}
+                      disabled={cancelLoading}
+                      style={{
+                        flex: 1,
+                        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                        padding: '9px 0', background: 'var(--ink)', color: 'var(--surface)', border: 'none',
+                        cursor: cancelLoading ? 'not-allowed' : 'pointer', opacity: cancelLoading ? 0.6 : 1,
+                      }}
+                    >
+                      {cancelLoading ? 'Cancelling…' : 'Yes, cancel subscription'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setConfirmCancel(false); setError('') }}
+                      style={{
+                        flex: 1,
+                        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                        padding: '9px 0', border: '1px solid var(--line)', background: 'transparent',
+                        color: 'var(--ink-2)', cursor: 'pointer',
+                      }}
+                    >Keep plan</button>
+                  </div>
+                </div>
+              )}
+
+              {plan !== 'member' && !message && (
+                <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
+                  You're on the Free plan. Upgrade to Member to unlock all features.
+                </div>
+              )}
+            </div>
           )}
 
           <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--hairline)' }}>
