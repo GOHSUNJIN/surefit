@@ -47,7 +47,11 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
       {user ? (
         plan === 'business' ? (
           <div className="nav__links">
-            <Link to="/business">Business Portal</Link>
+            <Link to="/business">Dashboard</Link>
+            <a href="#" onClick={e => e.preventDefault()}>Products</a>
+            <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
+            <a href="#" onClick={e => e.preventDefault()}>Orders</a>
+            <a href="#" onClick={e => e.preventDefault()}>Settings</a>
           </div>
         ) : plan === 'admin' ? (
           <div className="nav__links">
