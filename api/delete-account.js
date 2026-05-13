@@ -15,6 +15,7 @@ export default async function handler(req, res) {
   if (authError || !user) return res.status(401).json({ error: 'Unauthorized' })
 
   try {
+    await supabaseAdmin.from('saved_items').delete().eq('user_id', user.id)
     await supabaseAdmin.from('body_twins').delete().eq('user_id', user.id)
     await supabaseAdmin.from('profiles').delete().eq('user_id', user.id)
     await supabaseAdmin.from('subscriptions').delete().eq('user_id', user.id)
