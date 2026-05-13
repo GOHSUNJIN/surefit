@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-export default function AuthModal({ open, mode, onClose, onSwitch, onAuth, onBeforeSignup }) {
+export default function AuthModal({ open, mode, onClose, onSwitch, onAuth }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -37,7 +37,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, onAuth, onBef
       const timeout = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('timeout')), 30000)
       )
-      if (isSignup) onBeforeSignup?.()
       const authCall = isSignup
         ? supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
         : supabase.auth.signInWithPassword({ email, password })

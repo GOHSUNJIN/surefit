@@ -25,7 +25,6 @@ export default function App() {
   const [displayName, setDisplayName] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const pollRef = useRef(null)
-  const signupInProgressRef = useRef(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -35,9 +34,15 @@ export default function App() {
       if (event === 'SIGNED_OUT') { setUser(null); return }
       setUser(session?.user ?? null)
       if (event === 'SIGNED_IN' && session?.user) {
-        // Don't close modal during signup — the success screen is still showing
-        if (!signupInProgressRef.current) setAuthOpen(false)
-        signupInProgressRef.current = false
+        setAuthOpen(false)
+        // Seed profiles table with name from auth metadata if not already set
+        const metaName = session.user.user_metadata?.full_name
+        if (metaName) {
+          supabase.from('profiles').upsert(
+            { user_id: session.user.id, display_name: metaName, updated_at: new Date().toISOString() },
+            { onConflict: 'user_id', ignoreDuplicates: true }
+          )
+        }
         const { data } = await supabase.from('body_twins').select('id').eq('user_id', session.user.id).limit(1)
         if (!data || data.length === 0) setTwinUser(session.user)
       }
@@ -109,8 +114,7 @@ export default function App() {
   }
 
   const handleAuth = () => {
-    if (authMode === 'signup') return  // modal stays open showing success screen
-    setAuthOpen(false)
+    // Modal close is handled by onAuthStateChange for both signup and signin
   }
 
   return (
@@ -141,7 +145,6 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
         onAuth={handleAuth}
-        onBeforeSignup={() => { signupInProgressRef.current = true }}
       />
 
       <BodyTwinModal
