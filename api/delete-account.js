@@ -15,6 +15,22 @@ export default async function handler(req, res) {
   if (authError || !user) return res.status(401).json({ error: 'Unauthorized' })
 
   try {
+    // Delete owned products and their storage images
+    const { data: ownedProducts } = await supabaseAdmin
+      .from('products').select('id').eq('owner_id', user.id)
+    if (ownedProducts?.length) {
+      for (const { id } of ownedProducts) {
+        const { data: files } = await supabaseAdmin.storage
+          .from('product-images').list(id)
+        if (files?.length) {
+          await supabaseAdmin.storage
+            .from('product-images').remove(files.map(f => `${id}/${f.name}`))
+        }
+      }
+      await supabaseAdmin.from('products')
+        .delete().eq('owner_id', user.id)
+    }
+
     await supabaseAdmin.from('saved_items').delete().eq('user_id', user.id)
     await supabaseAdmin.from('body_twins').delete().eq('user_id', user.id)
     await supabaseAdmin.from('profiles').delete().eq('user_id', user.id)
