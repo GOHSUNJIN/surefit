@@ -175,7 +175,6 @@ export default function App() {
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} />}
       <Routes>
         <Route path="/catalog" element={
-          plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 72 }}>
             <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
           </main>
