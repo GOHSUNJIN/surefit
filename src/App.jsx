@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
-import { Nav, Hero, HowItWorks, Quote, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
+import { Nav, Hero, HowItWorks, Catalog, Quote, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
@@ -193,6 +193,7 @@ export default function App() {
             <main>
               <Hero onSignUp={openSignUp} />
               <HowItWorks />
+              <Catalog />
               <Quote />
               <FAQ />
               <CTA onSignUp={openSignUp} />
