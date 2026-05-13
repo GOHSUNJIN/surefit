@@ -47,7 +47,7 @@ export default function App() {
           supabase.from('profiles').upsert(
             { user_id: session.user.id, display_name: metaName, updated_at: new Date().toISOString() },
             { onConflict: 'user_id', ignoreDuplicates: true }
-          )
+          ).then(() => {})
         }
         setUser(session.user)
         setAuthOpen(false)

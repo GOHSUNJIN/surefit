@@ -89,9 +89,9 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
     onSaved?.(payload)
 
     if (existingId) {
-      supabase.from('body_twins').update(payload).eq('id', existingId)
+      supabase.from('body_twins').update(payload).eq('id', existingId).then(() => {})
     } else {
-      supabase.from('body_twins').insert(payload)
+      supabase.from('body_twins').insert(payload).then(() => {})
     }
   }
 
