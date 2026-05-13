@@ -92,31 +92,55 @@ function ImageUpload({ currentUrl, onChange }) {
   )
 }
 
-function VariantRow({ variant, onUpdateImage, onRemove }) {
+function VariantRow({ variant, onUpdate, onRemove }) {
   const fileRef = useRef(null)
+  const sizes = variant.sizes || ALL_SIZES
 
   const handleFile = (f) => {
     if (!f || !f.type.startsWith('image/')) return
-    onUpdateImage({ ...variant, _file: f, _preview: URL.createObjectURL(f) })
+    onUpdate({ ...variant, _file: f, _preview: URL.createObjectURL(f) })
+  }
+
+  const toggleSize = (s) => {
+    const next = sizes.includes(s) ? sizes.filter(x => x !== s) : [...sizes, s]
+    onUpdate({ ...variant, sizes: next })
   }
 
   const hasImage = variant._preview || variant.image_url
 
   return (
-    <div className="biz-variant-row">
-      <span className="biz-swatch-chip__dot" style={{ background: variant.color, width: 20, height: 20, flexShrink: 0 }} />
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 72, flexShrink: 0 }}>{variant.color}</span>
-      {hasImage
-        ? <img src={variant._preview || variant.image_url} alt="" className="biz-variant-thumb" />
-        : <span className="biz-variant-nophoto">No image</span>
-      }
-      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
-        onChange={e => handleFile(e.target.files[0])} />
-      <button type="button" className="biz-btn-edit" style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 10px' }}
-        onClick={() => fileRef.current?.click()}>
-        {hasImage ? 'Replace' : 'Upload'}
-      </button>
-      <button type="button" className="biz-swatch-chip__rm" onClick={onRemove} aria-label="Remove">×</button>
+    <div className="biz-variant-card">
+      <div className="biz-variant-card__header">
+        <span className="biz-swatch-chip__dot" style={{ background: variant.color, width: 16, height: 16 }} />
+        <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)' }}>{variant.color}</span>
+        <button type="button" className="biz-swatch-chip__rm" style={{ marginLeft: 'auto' }} onClick={onRemove} aria-label="Remove">×</button>
+      </div>
+      <div className="biz-variant-card__body">
+        <div className="biz-variant-card__img-col">
+          {hasImage
+            ? <img src={variant._preview || variant.image_url} alt="" className="biz-variant-thumb" />
+            : <div className="biz-variant-nophoto-box">No image</div>
+          }
+          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
+            onChange={e => handleFile(e.target.files[0])} />
+          <button type="button" className="biz-btn-edit" style={{ fontSize: 11, padding: '4px 10px', marginTop: 6, width: '100%' }}
+            onClick={() => fileRef.current?.click()}>
+            {hasImage ? 'Replace' : 'Upload'}
+          </button>
+        </div>
+        <div className="biz-variant-card__sizes-col">
+          <div className="biz-form__label" style={{ marginBottom: 8 }}>Sizes available</div>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            {ALL_SIZES.map(s => (
+              <button key={s} type="button"
+                className={'pmodal__size' + (sizes.includes(s) ? ' is-on' : '')}
+                style={{ minWidth: 38, height: 38, fontSize: 11 }}
+                onClick={() => toggleSize(s)}
+              >{s}</button>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -136,13 +160,13 @@ function VariantManager({ variants, onChange }) {
   const add = () => {
     const c = newColor.trim()
     if (!c || variants.find(v => v.color === c)) return
-    onChange([...variants, { color: c, image_url: '', _file: newFile, _preview: newPreview }])
+    onChange([...variants, { color: c, image_url: '', sizes: [...ALL_SIZES], _file: newFile, _preview: newPreview }])
     setNewFile(null)
     setNewPreview(null)
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  const updateImage = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
+  const update = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
   const remove = (i) => onChange(variants.filter((_, idx) => idx !== i))
 
   return (
@@ -153,7 +177,7 @@ function VariantManager({ variants, onChange }) {
             <VariantRow
               key={i}
               variant={v}
-              onUpdateImage={(updated) => updateImage(i, updated)}
+              onUpdate={(updated) => update(i, updated)}
               onRemove={() => remove(i)}
             />
           ))}
@@ -183,8 +207,8 @@ function VariantManager({ variants, onChange }) {
 
 function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
   const initVariants = initial.variants?.length
-    ? initial.variants
-    : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '' })) : [])
+    ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
+    : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '', sizes: [...ALL_SIZES] })) : [])
   const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [], variants: initVariants })
   const [imageFile, setImageFile] = useState(null)
 
@@ -228,7 +252,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
             placeholder="Maison K." required />
         </div>
         <div className="biz-form__field">
-          <label className="biz-form__label">Price (USD) *</label>
+          <label className="biz-form__label">Price (SGD) *</label>
           <input className="biz-form__input" type="number" min="1" value={form.price}
             onChange={e => set('price', e.target.value)} placeholder="248" required />
         </div>
@@ -245,60 +269,44 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
           </select>
         </div>
         <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">
-            Colour variations
-            {form.variants.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.variants.length} added</span>}
-          </label>
-          <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
-        </div>
-        <div className="biz-form__field">
-          <label className="biz-form__label">Korean label (한)</label>
-          <input className="biz-form__input" value={form.han} onChange={e => set('han', e.target.value)}
-            placeholder="아우터" />
-        </div>
-        <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">
-            Tags
-            {form.tags.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.tags.length} selected</span>}
-          </label>
-          <div className="biz-tag-picker">
-            {AVAILABLE_TAGS.map(t => (
-              <button
-                key={t} type="button"
-                className={'biz-tag' + (form.tags.includes(t) ? ' is-on' : '')}
-                onClick={() => toggleTag(t)}
-              >{t}</button>
-            ))}
-          </div>
-        </div>
-        <div className="biz-form__field biz-form__field--full">
           <label className="biz-form__label">Description</label>
           <textarea className="biz-form__input biz-form__textarea" value={form.description}
             onChange={e => set('description', e.target.value)}
             placeholder="A refined outer layer built for transitional weather…" rows={3} />
         </div>
         <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">Garment image</label>
-          <ImageUpload
-            currentUrl={form.garment_image_url}
-            onChange={(file) => {
-              setImageFile(file)
-              if (!file) set('garment_image_url', '')
-            }}
-          />
+          <label className="biz-form__label">
+            Colour variations
+            {form.variants.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.variants.length} colour{form.variants.length !== 1 ? 's' : ''} · first image used on catalog card</span>}
+          </label>
+          <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
-        <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">Available sizes</label>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {ALL_SIZES.map(s => (
-              <button key={s} type="button"
-                onClick={() => toggleSize(s)}
-                className={'pmodal__size' + (form.sizes.includes(s) ? ' is-on' : '')}
-                style={{ minWidth: 40 }}
-              >{s}</button>
-            ))}
+        {form.variants.length === 0 && (
+          <div className="biz-form__field biz-form__field--full">
+            <label className="biz-form__label">Garment image</label>
+            <ImageUpload
+              currentUrl={form.garment_image_url}
+              onChange={(file) => {
+                setImageFile(file)
+                if (!file) set('garment_image_url', '')
+              }}
+            />
           </div>
-        </div>
+        )}
+        {form.variants.length === 0 && (
+          <div className="biz-form__field biz-form__field--full">
+            <label className="biz-form__label">Available sizes</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {ALL_SIZES.map(s => (
+                <button key={s} type="button"
+                  onClick={() => toggleSize(s)}
+                  className={'pmodal__size' + (form.sizes.includes(s) ? ' is-on' : '')}
+                  style={{ minWidth: 40 }}
+                >{s}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="biz-form__field">
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
             <input type="checkbox" checked={form.is_new} onChange={e => set('is_new', e.target.checked)}
@@ -397,7 +405,7 @@ export default function BusinessPage({ user, plan }) {
         }
         image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
       }
-      uploadedVariants.push({ color: v.color, image_url })
+      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES })
     }
 
     // First variant's image becomes the primary card image when available
@@ -411,7 +419,11 @@ export default function BusinessPage({ user, plan }) {
       swatches: uploadedVariants.map(v => v.color),
       variants: uploadedVariants,
       han: rest.han, is_new: rest.is_new,
-      gender: rest.gender, sizes: rest.sizes, tags: rest.tags,
+      gender: rest.gender,
+      sizes: uploadedVariants.length
+        ? [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))]
+        : rest.sizes,
+      tags: rest.tags,
       description: rest.description, garment_image_url,
     }
 

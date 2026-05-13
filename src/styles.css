@@ -1667,13 +1667,25 @@ img, svg { max-width: 100%; }
 .biz-swatch-chip__rm:hover { color: var(--ink); }
 
 .biz-variant-manager { display: flex; flex-direction: column; gap: 12px; }
-.biz-variant-list { display: flex; flex-direction: column; gap: 6px; }
-.biz-variant-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px; border: 1px solid var(--hairline); background: var(--surface);
+.biz-variant-list { display: flex; flex-direction: column; gap: 8px; }
+
+.biz-variant-card { border: 1px solid var(--hairline); background: var(--surface); }
+.biz-variant-card__header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid var(--hairline);
 }
-.biz-variant-thumb { width: 40px; height: 50px; object-fit: cover; border: 1px solid var(--hairline); flex-shrink: 0; }
+.biz-variant-card__body { display: flex; gap: 20px; padding: 12px; }
+.biz-variant-card__img-col { display: flex; flex-direction: column; align-items: flex-start; flex-shrink: 0; }
+.biz-variant-card__sizes-col { flex: 1; }
+
+.biz-variant-thumb { width: 60px; height: 76px; object-fit: cover; border: 1px solid var(--hairline); display: block; }
+.biz-variant-nophoto-box {
+  width: 60px; height: 76px; border: 1.5px dashed var(--hairline);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 9px; color: var(--ink-3); text-align: center;
+}
 .biz-variant-nophoto { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+
 .biz-variant-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .biz-variant-upload-btn {
   width: 50px; height: 32px; border: 1.5px dashed var(--hairline);

@@ -26,7 +26,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   if (!product) return null
 
   const desc = product.description || ''
-  const sizes = product.sizes?.length ? product.sizes : FALLBACK_SIZES
 
   // Build a unified colour variant list regardless of data shape
   const colorVariants = product.variants?.length
@@ -38,6 +37,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const activeVariant = colorVariants[activeIdx]
   const activeTone = activeVariant?.color || product.swatch || '#2a2622'
   const activeImage = activeVariant?.image_url || product.garment_image_url
+  const sizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : FALLBACK_SIZES)
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
