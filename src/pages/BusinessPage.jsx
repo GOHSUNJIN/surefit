@@ -20,7 +20,7 @@ const AVAILABLE_TAGS = [
 
 const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
-  swatch: '#2a2622', han: '', is_new: false, gender: 'unisex',
+  swatch: '#2a2622', swatches: [], han: '', is_new: false, gender: 'unisex',
   sizes: ['XS', 'S', 'M', 'L', 'XL'], tags: [], description: '',
   garment_image_url: '',
 }
@@ -92,8 +92,59 @@ function ImageUpload({ currentUrl, onChange }) {
   )
 }
 
+function SwatchPicker({ swatches, onChange }) {
+  const [inputColor, setInputColor] = useState('#2a2622')
+
+  const add = () => {
+    if (!inputColor) return
+    if (swatches.includes(inputColor)) return
+    onChange([...swatches, inputColor])
+  }
+
+  const remove = (c) => onChange(swatches.filter(x => x !== c))
+
+  return (
+    <div className="biz-swatch-picker">
+      <div className="biz-swatch-chips">
+        {swatches.length === 0
+          ? <span className="biz-swatch-chips__empty">No colours added yet</span>
+          : swatches.map(c => (
+            <div key={c} className="biz-swatch-chip">
+              <span className="biz-swatch-chip__dot" style={{ background: c }} />
+              <span className="biz-swatch-chip__label">{c}</span>
+              <button type="button" className="biz-swatch-chip__rm" onClick={() => remove(c)} aria-label="Remove">×</button>
+            </div>
+          ))
+        }
+      </div>
+      <div className="biz-swatch-add">
+        <input
+          type="color"
+          value={inputColor}
+          onChange={e => setInputColor(e.target.value)}
+          style={{ width: 40, height: 32, border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', padding: 2 }}
+        />
+        <input
+          className="biz-form__input"
+          value={inputColor}
+          onChange={e => setInputColor(e.target.value)}
+          placeholder="#2a2622"
+          style={{ width: 100, flex: 'none' }}
+        />
+        <button type="button" className="btn btn--ghost" onClick={add}
+          style={{ padding: '7px 14px', fontSize: 12 }}>
+          + Add
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
-  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [] })
+  const initSwatches = initial.swatches?.length
+    ? initial.swatches
+    : (initial.swatch && initial.swatch !== '#2a2622' ? [initial.swatch] : [])
+  const [form, setForm] = useState({ ...EMPTY_FORM, ...initial, tags: initial.tags || [], swatches: initSwatches })
   const [imageFile, setImageFile] = useState(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -112,6 +163,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
     onSave({
       ...form,
       price: parseInt(form.price, 10),
+      swatch: form.swatches[0] || form.swatch || '#2a2622',
       _imageFile: imageFile,
     })
   }
@@ -151,14 +203,12 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, saving }) {
             {GENDERS.map(g => <option key={g}>{g}</option>)}
           </select>
         </div>
-        <div className="biz-form__field">
-          <label className="biz-form__label">Swatch colour</label>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input type="color" value={form.swatch} onChange={e => set('swatch', e.target.value)}
-              style={{ width: 40, height: 32, border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', padding: 2 }} />
-            <input className="biz-form__input" value={form.swatch} onChange={e => set('swatch', e.target.value)}
-              placeholder="#2a2622" style={{ flex: 1 }} />
-          </div>
+        <div className="biz-form__field biz-form__field--full">
+          <label className="biz-form__label">
+            Colours
+            {form.swatches.length > 0 && <span style={{ opacity: 0.5, marginLeft: 8 }}>{form.swatches.length} added</span>}
+          </label>
+          <SwatchPicker swatches={form.swatches} onChange={v => set('swatches', v)} />
         </div>
         <div className="biz-form__field">
           <label className="biz-form__label">Korean label (한)</label>
@@ -284,7 +334,8 @@ export default function BusinessPage({ user, plan }) {
 
     const payload = {
       id: rest.id, name: rest.name, category: rest.category, brand: rest.brand,
-      price: rest.price, swatch: rest.swatch, han: rest.han, is_new: rest.is_new,
+      price: rest.price, swatch: rest.swatch, swatches: rest.swatches || [],
+      han: rest.han, is_new: rest.is_new,
       gender: rest.gender, sizes: rest.sizes, tags: rest.tags,
       description: rest.description, garment_image_url,
     }

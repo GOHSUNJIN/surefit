@@ -5,6 +5,9 @@ const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
 export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp }) {
   const [size, setSize] = useState('M')
+  const [activeIdx, setActiveIdx] = useState(0)
+
+  useEffect(() => { setActiveIdx(0) }, [product?.id])
 
   useEffect(() => {
     if (!product) return
@@ -24,6 +27,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const desc = product.description || ''
   const sizes = product.sizes?.length ? product.sizes : FALLBACK_SIZES
+  const swatches = product.swatches?.length ? product.swatches : (product.swatch ? [product.swatch] : [])
+  const activeSwatch = swatches[activeIdx] || product.swatch || '#2a2622'
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
@@ -31,7 +36,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       <div className="pmodal__panel">
         <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
 
-        <div className="pmodal__visual">
+        <div className="pmodal__visual" style={swatches.length > 1 ? { '--cat-tone': activeSwatch } : {}}>
           {product.garment_image_url
             ? <img src={product.garment_image_url} alt={product.name} className="pmodal__img" />
             : <GarmentSilhouette type={product.category} />
@@ -60,10 +65,24 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             </div>
           </div>
 
-          <div className="pmodal__swatch-row">
-            <div className="pmodal__label">Colourway</div>
-            <span className="pmodal__swatch" style={{ background: product.swatch }} />
-          </div>
+          {swatches.length > 0 && (
+            <div className="pmodal__swatch-row">
+              <div className="pmodal__label">Colourway</div>
+              <div className="pmodal__swatches">
+                {swatches.map((c, i) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={'pmodal__swatch' + (i === activeIdx ? ' is-on' : '')}
+                    style={{ background: c }}
+                    title={c}
+                    onClick={() => setActiveIdx(i)}
+                    aria-label={`Colour ${c}`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="pmodal__actions">
             {plan !== 'admin' && (

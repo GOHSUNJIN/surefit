@@ -1197,6 +1197,9 @@ img, svg { max-width: 100%; }
 .cproduct__footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .cproduct__price { font-family: var(--mono); font-size: 15px; color: var(--ink); }
 .cproduct__cat { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.cproduct__swatches { display: flex; gap: 5px; align-items: center; }
+.cproduct__swatch-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); display: inline-block; }
+.cproduct__swatch-more { font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
 .cproduct__add {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 16px; font-family: var(--mono); font-size: 10px;
@@ -1357,10 +1360,15 @@ img, svg { max-width: 100%; }
 .pmodal__size.is-on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 
 .pmodal__swatch-row { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+.pmodal__swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .pmodal__swatch {
   width: 24px; height: 24px; border-radius: 50%;
-  border: 1px solid rgba(0,0,0,0.1);
+  border: 2px solid transparent; outline: 1px solid rgba(0,0,0,0.12);
+  cursor: pointer; transition: transform 120ms, outline-color 120ms;
+  background: none; padding: 0; flex-shrink: 0;
 }
+.pmodal__swatch:hover { transform: scale(1.15); }
+.pmodal__swatch.is-on { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .pmodal__actions { display: flex; gap: 10px; margin-top: auto; }
 .pmodal__save-btn {
@@ -1630,6 +1638,23 @@ img, svg { max-width: 100%; }
   from { transform: translateY(12px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* ─────────── Swatch picker (business form) ─────────── */
+.biz-swatch-picker { display: flex; flex-direction: column; gap: 12px; }
+.biz-swatch-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 32px; }
+.biz-swatch-chips__empty { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.biz-swatch-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px 4px 6px; border: 1px solid var(--hairline);
+  background: var(--surface); font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+}
+.biz-swatch-chip__dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); }
+.biz-swatch-chip__rm {
+  background: none; border: none; cursor: pointer; color: var(--ink-3); font-size: 14px;
+  line-height: 1; padding: 0; margin-left: 2px; transition: color 120ms;
+}
+.biz-swatch-chip__rm:hover { color: var(--ink); }
+.biz-swatch-add { display: flex; gap: 8px; align-items: center; }
 
 .biz-tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .biz-tag {

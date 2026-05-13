@@ -153,7 +153,19 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">S${product.price}</span>
-                    <span className="cproduct__cat">{product.category}</span>
+                    {product.swatches?.length > 1
+                      ? (
+                        <div className="cproduct__swatches">
+                          {product.swatches.slice(0, 5).map(c => (
+                            <span key={c} className="cproduct__swatch-dot" style={{ background: c }} title={c} />
+                          ))}
+                          {product.swatches.length > 5 && (
+                            <span className="cproduct__swatch-more">+{product.swatches.length - 5}</span>
+                          )}
+                        </div>
+                      )
+                      : <span className="cproduct__cat">{product.category}</span>
+                    }
                   </div>
                 </div>
               </div>
