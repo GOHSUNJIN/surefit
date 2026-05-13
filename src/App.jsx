@@ -237,7 +237,7 @@ export default function App() {
           </main>
         } />
         <Route path="/admin" element={
-          plan !== null && plan !== 'admin' ? <Navigate to="/" replace /> :
+          !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 72 }}>
             <AdminPage user={user} plan={plan} />
           </main>
