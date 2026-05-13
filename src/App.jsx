@@ -108,12 +108,8 @@ export default function App() {
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
 
-  const handleAuth = (authUser) => {
-    if (authMode === 'signup') {
-      // Keep modal open — success screen is showing; body twin handled by onAuthStateChange
-      signupInProgressRef.current = true
-      return
-    }
+  const handleAuth = () => {
+    if (authMode === 'signup') return  // modal stays open showing success screen
     setAuthOpen(false)
   }
 
@@ -145,6 +141,7 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
         onAuth={handleAuth}
+        onBeforeSignup={() => { signupInProgressRef.current = true }}
       />
 
       <BodyTwinModal
