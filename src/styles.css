@@ -1193,6 +1193,7 @@ img, svg { max-width: 100%; }
 .cproduct__name { font-size: 16px; font-weight: 500; color: var(--ink); margin-bottom: 14px; }
 .cproduct__footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .cproduct__price { font-family: var(--mono); font-size: 15px; color: var(--ink); }
+.cproduct__cat { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
 .cproduct__add {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 16px; font-family: var(--mono); font-size: 10px;
@@ -1210,6 +1211,65 @@ img, svg { max-width: 100%; }
   .catalog-page__sort-wrap { margin-left: 0; width: 100%; }
   .catalog-page__sort { flex: 1; }
   .catalog-page__grid { grid-template-columns: repeat(2, 1fr); gap: 20px 12px; }
+}
+
+/* ─────────── Plans page ─────────── */
+.plans-page { max-width: 960px; margin: 0 auto; padding: 64px 40px 120px; }
+
+.plans-page__head { text-align: center; margin-bottom: 64px; }
+.plans-page__title {
+  font-family: var(--display); font-size: clamp(40px, 6vw, 72px);
+  font-weight: 200; letter-spacing: -0.04em; line-height: 1.05; margin: 14px 0 20px;
+}
+.plans-page__title em { font-style: italic; }
+.plans-page__sub { font-size: 16px; color: var(--ink-2); }
+
+.plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+
+.plans-card {
+  padding: 48px 44px;
+  border: 1px solid var(--hairline);
+}
+.plans-card--member {
+  border-color: var(--ink);
+  position: relative;
+}
+.plans-card + .plans-card { border-left: none; }
+
+.plans-card__badge {
+  position: absolute; top: -1px; right: 32px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
+  background: var(--ink); color: var(--surface); padding: 5px 12px;
+}
+
+.plans-card__tier {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 20px;
+}
+.plans-card__price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 16px; }
+.plans-card__amount { font-family: var(--display); font-size: 52px; font-weight: 200; letter-spacing: -0.04em; color: var(--ink); }
+.plans-card__per { font-family: var(--mono); font-size: 12px; color: var(--ink-3); letter-spacing: 0.06em; }
+.plans-card__desc { font-size: 14px; color: var(--ink-2); line-height: 1.65; margin-bottom: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--hairline); }
+
+.plans-card__features { list-style: none; padding: 0; margin: 0 0 40px; display: flex; flex-direction: column; gap: 14px; }
+.plans-card__features li { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; color: var(--ink-2); }
+.plans-card__features li.is-soon { color: var(--ink-3); }
+.plans-card__features li.is-soon span::after { content: ' ·'; }
+
+.plans-card__cta { margin-top: auto; }
+.plans-card__current {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3); padding: 12px 0; border-top: 1px solid var(--hairline);
+}
+.plans-card__current--member { color: var(--accent); border-color: var(--accent); }
+
+.plans-note { text-align: center; margin-top: 48px; font-size: 13px; color: var(--ink-3); line-height: 2; }
+
+@media (max-width: 680px) {
+  .plans-page { padding: 40px 20px 80px; }
+  .plans-grid { grid-template-columns: 1fr; }
+  .plans-card + .plans-card { border-left: 1px solid var(--ink); border-top: none; }
+  .plans-card { padding: 36px 28px; }
 }
 
 /* ─────────── History page ─────────── */

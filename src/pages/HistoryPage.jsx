@@ -13,7 +13,7 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
-export default function HistoryPage({ historyItems = [], onAddToCart, onToggleSave, savedItems = [] }) {
+export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [] }) {
   const groups = groupByDate(historyItems)
 
   return (
@@ -73,7 +73,7 @@ export default function HistoryPage({ historyItems = [], onAddToCart, onToggleSa
                         <span className="cproduct__han">{item.han}</span>
                         <button
                           className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-                          onClick={() => onToggleSave?.(item.id)}
+                          onClick={() => onToggleSave?.(item.id, item)}
                           aria-label={isSaved ? 'Remove from saved' : 'Save'}
                         >
                           <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -88,9 +88,7 @@ export default function HistoryPage({ historyItems = [], onAddToCart, onToggleSa
                         <div className="cproduct__name">{item.name}</div>
                         <div className="cproduct__footer">
                           <span className="cproduct__price">${item.price}</span>
-                          <button className="cproduct__add" onClick={() => onAddToCart?.(item)}>
-                            Add to cart <span className="btn__arrow">→</span>
-                          </button>
+                          <span className="cproduct__cat">{item.category}</span>
                         </div>
                       </div>
                     </div>

@@ -13,7 +13,7 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
-export default function CatalogPage({ onSignUp, onAddToCart, savedItems = [], onToggleSave, user }) {
+export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user }) {
   const { products } = useProducts()
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('All')
@@ -130,7 +130,7 @@ export default function CatalogPage({ onSignUp, onAddToCart, savedItems = [], on
                   {product.new && <span className="cproduct__badge">New</span>}
                   <button
                     className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-                    onClick={() => onToggleSave?.(product.id)}
+                    onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
                     aria-label={isSaved ? 'Remove from saved' : 'Save'}
                   >
                     <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -146,13 +146,7 @@ export default function CatalogPage({ onSignUp, onAddToCart, savedItems = [], on
                   <div className="cproduct__name">{product.name}</div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">${product.price}</span>
-                    <button
-                      className="cproduct__add"
-                      onClick={() => user ? onAddToCart?.(product) : onSignUp?.()}
-                    >
-                      {user ? 'Add to cart' : 'Sign up to try'}
-                      <span className="btn__arrow">→</span>
-                    </button>
+                    <span className="cproduct__cat">{product.category}</span>
                   </div>
                 </div>
               </div>

@@ -3,7 +3,7 @@ import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 
-export default function SavedPage({ savedItems = [], onToggleSave, onAddToCart, user }) {
+export default function SavedPage({ savedItems = [], onToggleSave, user }) {
   const { products } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
 
@@ -75,9 +75,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, onAddToCart, 
                   <div className="cproduct__name">{product.name}</div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">${product.price}</span>
-                    <button className="cproduct__add" onClick={() => onAddToCart?.(product)}>
-                      Add to cart <span className="btn__arrow">→</span>
-                    </button>
+                    <span className="cproduct__cat">{product.category}</span>
                   </div>
                 </div>
               </div>

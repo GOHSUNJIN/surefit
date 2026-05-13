@@ -2,14 +2,14 @@ import { useState, useEffect, useRef } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
-import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
+import { Nav, Hero, HowItWorks, Quote, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import SavedPage from './pages/SavedPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
-import CartPage from './pages/CartPage.jsx'
+import PlansPage from './pages/PlansPage.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -30,10 +30,8 @@ export default function App() {
   const [displayName, setDisplayName] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
-  const [cartItems, setCartItems] = useState([])
   const [savedItems, setSavedItems] = useState([])
   const [historyItems, setHistoryItems] = useState([])
-  // cartOpen removed — cart is now a full page at /cart
   const pollRef = useRef(null)
 
   useEffect(() => {
@@ -152,59 +150,50 @@ export default function App() {
     // Modal close is handled by onAuthStateChange for both signup and signin
   }
 
-  const handleAddToCart = (product) => {
-    setCartItems(prev => prev.find(p => p.id === product.id) ? prev : [...prev, product])
-    setHistoryItems(prev => [{ ...product, addedAt: new Date().toISOString() }, ...prev.filter(p => p.id !== product.id)])
-  }
-
-  const handleRemoveFromCart = (id) => {
-    setCartItems(prev => prev.filter(p => p.id !== id))
-  }
-
-  const handleClearCart = () => setCartItems([])
-
-  const handleToggleSave = (id) => {
-    setSavedItems(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  const handleToggleSave = (id, product) => {
+    setSavedItems(prev => {
+      const isSaving = !prev.includes(id)
+      if (isSaving && product) {
+        setHistoryItems(h => [{ ...product, addedAt: new Date().toISOString() }, ...h.filter(p => p.id !== id)])
+      }
+      return isSaving ? [...prev, id] : prev.filter(x => x !== id)
+    })
   }
 
   return (
     <>
-      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} cartCount={cartItems.length} />
+      <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} plan={plan} displayName={displayName} />
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 72 }}>
-            <CatalogPage user={user} onSignUp={openSignUp} onAddToCart={handleAddToCart} savedItems={savedItems} onToggleSave={handleToggleSave} />
+            <CatalogPage user={user} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
           </main>
         } />
         <Route path="/saved" element={
           <main style={{ paddingTop: 72 }}>
-            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} user={user} />
+            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} />
           </main>
         } />
         <Route path="/history" element={
           <main style={{ paddingTop: 72 }}>
-            <HistoryPage historyItems={historyItems} onAddToCart={handleAddToCart} onToggleSave={handleToggleSave} savedItems={savedItems} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} />
           </main>
         } />
-        <Route path="/cart" element={
+        <Route path="/plans" element={
           <main style={{ paddingTop: 72 }}>
-            <CartPage cartItems={cartItems} onRemove={handleRemoveFromCart} onClearCart={handleClearCart} onCheckout={handleUpgrade} />
+            <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} />
           </main>
         } />
         <Route path="*" element={
           user ? (
             <main>
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
-              <Catalog />
-              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
             </main>
           ) : (
             <main>
               <Hero onSignUp={openSignUp} />
               <HowItWorks />
-              <Catalog />
               <Quote />
-              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
               <FAQ />
               <CTA onSignUp={openSignUp} />
             </main>

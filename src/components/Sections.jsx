@@ -16,7 +16,7 @@ function Brand({ small }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, displayName, cartCount = 0 }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, displayName }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -49,24 +49,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, plan, dis
           <Link to="/catalog">Catalog</Link>
           <Link to="/saved">Saved</Link>
           <Link to="/history">History</Link>
-          <Link to="/cart" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-            Cart
-            {cartCount > 0 && (
-              <span style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                minWidth: 18, height: 18, padding: '0 5px',
-                background: 'var(--accent)', color: 'var(--surface)',
-                fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.04em',
-                borderRadius: 0,
-              }}>{cartCount}</span>
-            )}
-          </Link>
+          <Link to="/plans">Plans</Link>
         </div>
       ) : (
         <div className="nav__links">
           <a href="#how">How it works</a>
-          <a href="#catalog">Catalog</a>
-          <a href="#pricing">Pricing</a>
+          <Link to="/catalog">Catalog</Link>
+          <Link to="/plans">Plans</Link>
           <a href="#faq">FAQ</a>
         </div>
       )}
