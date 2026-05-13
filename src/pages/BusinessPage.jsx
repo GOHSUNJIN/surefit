@@ -321,29 +321,13 @@ export default function BusinessPage({ user, plan }) {
 
   return (
     <div className="biz-page">
-      <div className="biz-page__head">
-        <div className="catalog-page__breadcrumb" style={{ marginBottom: 12 }}>
-          <Link to="/" className="catalog-page__back">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            </svg>
-            Home
-          </Link>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
-          <div>
-            <div className="section__kicker"><span>BUSINESS PORTAL</span></div>
-            <h1 className="catalog-page__title" style={{ marginBottom: 0 }}>Product<br/><em>manager.</em></h1>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', margin: 0 }}>
-              {products.length} products in catalog
-            </p>
-            {mode === null && (
-              <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
-            )}
-          </div>
-        </div>
+      <div className="biz-page__toolbar">
+        <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', margin: 0 }}>
+          {products.length} products
+        </p>
+        {mode === null && (
+          <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
+        )}
       </div>
 
       {success && <div className="biz-toast">{success}</div>}
