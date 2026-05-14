@@ -57,12 +57,20 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
         <div className="pmodal__body">
           <div className="pmodal__kicker">{product.category} · {product.brand}</div>
-          <h2 className="pmodal__name">
-            <Link to={`/product/${product.id}`} onClick={onClose} style={{ color: 'inherit', textDecoration: 'none' }}>
-              {product.name} <span style={{ fontSize: 14, opacity: 0.4 }}>↗</span>
+          <h2 className="pmodal__name">{product.name}</h2>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+            <div className="pmodal__price">S${product.price}</div>
+            <Link
+              to={`/product/${product.id}`}
+              onClick={onClose}
+              className="pmodal__fullpage-btn"
+            >
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 2h4v4M14 2l-7 7M6 4H3a1 1 0 00-1 1v8a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Full page
             </Link>
-          </h2>
-          <div className="pmodal__price">S${product.price}</div>
+          </div>
 
           <p className="pmodal__desc">{desc}</p>
 
