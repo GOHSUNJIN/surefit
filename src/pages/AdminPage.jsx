@@ -340,7 +340,10 @@ function UsersView({ adminUser, adminPlan }) {
 
               <div>
                 <div className="users-name">
-                  {u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}
+                  {u.plan === 'business' && u.display_name
+                    ? <Link to={`/brand/${u.id}`} style={{ color: 'inherit', textDecoration: 'none', borderBottom: '1px solid var(--hairline)' }}>{u.display_name}</Link>
+                    : (u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>)
+                  }
                   {isSelf && <span className="users-self-tag">you</span>}
                 </div>
                 <div className="users-email">{u.email}</div>
