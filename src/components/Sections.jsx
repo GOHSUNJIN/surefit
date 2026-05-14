@@ -31,9 +31,26 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   const navLinks = user
     ? plan === 'business'
-      ? [{ label: 'Dashboard', to: '/business' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Orders', to: null }, { label: 'Settings', to: null }]
+      ? [
+          { header: 'Business Portal' },
+          { label: 'Dashboard', to: '/business' },
+          { label: 'Products', to: '/products' },
+          { label: 'Analytics', soon: true },
+          { label: 'Settings', soon: true },
+          { divider: true },
+          { label: 'Catalog', to: '/catalog' },
+        ]
       : plan === 'admin'
-      ? [{ label: 'Dashboard', to: '/admin' }, { label: 'Users', to: '/users' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Settings', to: '/settings' }]
+      ? [
+          { header: 'Admin Portal' },
+          { label: 'Dashboard', to: '/admin' },
+          { label: 'Users', to: '/users' },
+          { label: 'Products', to: '/products' },
+          { label: 'Settings', to: '/settings' },
+          { label: 'Analytics', soon: true },
+          { divider: true },
+          { label: 'Catalog', to: '/catalog' },
+        ]
       : [
           { label: 'Home', to: '/' },
           { label: 'Catalog', to: '/catalog' },
@@ -139,15 +156,19 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '')} aria-hidden={!drawerOpen}>
         <div className="nav__drawer-inner">
           <div className="nav__drawer-links">
-            {navLinks.map(l => (
-              l.to
+            {navLinks.map((l, i) =>
+              l.header
+                ? <div key={i} className="nav__drawer-section">{l.header}</div>
+                : l.divider
+                ? <hr key={i} className="nav__drawer-divider" />
+                : l.to
                 ? <Link key={l.label} to={l.to} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</Link>
                 : l.href
                 ? <a key={l.label} href={l.href} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</a>
                 : l.action
                 ? <button key={l.label} className="nav__drawer-link nav__drawer-link--btn" onClick={l.action}>{l.label}</button>
                 : <span key={l.label} className="nav__drawer-link nav__drawer-link--soon">{l.label} <span className="pmodal__soon">· soon</span></span>
-            ))}
+            )}
           </div>
           {user && (
             <div className="nav__drawer-foot">

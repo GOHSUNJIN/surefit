@@ -12,15 +12,7 @@ const PLAN_COLORS = {
   free:     { bg: 'var(--surface-2)', color: 'var(--ink-3)' },
 }
 
-/* ── Icons ─────────────────────────────────────────────── */
-const IcoOverview = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-    <rect x="1" y="1" width="6" height="6" rx="0.5"/>
-    <rect x="9" y="1" width="6" height="6" rx="0.5"/>
-    <rect x="1" y="9" width="6" height="6" rx="0.5"/>
-    <rect x="9" y="9" width="6" height="6" rx="0.5"/>
-  </svg>
-)
+/* ── Icons (used in action cards) ──────────────────────── */
 const IcoUsers = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
     <circle cx="6" cy="5" r="2.5"/>
@@ -48,12 +40,6 @@ const IcoSettings = () => (
     <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/>
   </svg>
 )
-const IcoPlus = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <line x1="8" y1="2" x2="8" y2="14"/>
-    <line x1="2" y1="8" x2="14" y2="8"/>
-  </svg>
-)
 
 /* ── Helpers ────────────────────────────────────────────── */
 function PlanBadge({ plan }) {
@@ -64,20 +50,6 @@ function PlanBadge({ plan }) {
       textTransform: 'uppercase', padding: '3px 9px',
       background: s.bg, color: s.color,
     }}>{plan || 'free'}</span>
-  )
-}
-
-function NavItem({ icon, label, active, onClick, soon }) {
-  return (
-    <button
-      className={'portal__nav-item' + (active ? ' is-active' : '')}
-      onClick={onClick}
-      disabled={soon}
-    >
-      {icon}
-      <span>{label}</span>
-      {soon && <span className="portal__nav-soon">soon</span>}
-    </button>
   )
 }
 
@@ -435,37 +407,14 @@ export default function AdminPage({ user, plan }) {
   const shortName = user?.email?.split('@')[0]
 
   return (
-    <div className="portal">
-
-      {/* ── Sidebar ── */}
-      <aside className="portal__sidebar">
-        <div className="portal__sidebar-brand">
-          <div className="portal__sidebar-logo">SureFit</div>
-          <div className="portal__sidebar-type">Admin Portal</div>
-        </div>
-        <nav className="portal__nav">
-          <NavItem icon={<IcoOverview />} label="Overview" active={view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute} onClick={() => nav('home')} />
-          <NavItem icon={<IcoUsers />} label="Users" active={view === 'users' || isUsersRoute} onClick={() => nav('users')} />
-          <NavItem icon={<IcoProducts />} label="Products" active={isProductsRoute} onClick={() => nav('products')} />
-          <NavItem icon={<IcoAnalytics />} label="Analytics" active={view === 'analytics'} soon />
-          <hr className="portal__nav-sep" />
-          <NavItem icon={<IcoSettings />} label="Settings" active={view === 'settings' || isSettingsRoute} onClick={() => nav('settings')} />
-        </nav>
-        <div className="portal__sidebar-user">
-          <div className="portal__sidebar-user-name">{shortName}</div>
-          <div className="portal__sidebar-user-email">{user?.email}</div>
-        </div>
-      </aside>
-
-      {/* ── Main ── */}
-      <div className="portal__main">
+    <div className="biz-page">
 
         {/* ── Overview ── */}
         {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && (
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
-              <h1 className="portal__header-title">{greeting},<br/><em>platform overview.</em></h1>
+              <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
             </div>
 
             <div className="portal__stats">
@@ -562,7 +511,6 @@ export default function AdminPage({ user, plan }) {
           </div>
         )}
 
-      </div>
     </div>
   )
 }
