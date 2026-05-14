@@ -282,7 +282,16 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     className="profile-inline-input profile-inline-input--brand-name"
                     value={editName}
                     onChange={e => setEditName(e.target.value)}
-                    onBlur={() => { persistProfile({}); onDisplayNameChange?.(editName.trim()) }}
+                    onBlur={() => {
+                      const name = editName.trim()
+                      persistProfile({})
+                      onDisplayNameChange?.(name)
+                      if (name) {
+                        supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
+                          .then(({ error }) => { if (error) console.error('product brand sync error:', error) })
+                        setProducts(prev => prev.map(p => ({ ...p, brand: name })))
+                      }
+                    }}
                     placeholder="Your brand name"
                     maxLength={60}
                   />
