@@ -66,7 +66,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
-  const isOwner = user?.id === brandId
+  const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin')
   const navigate = useNavigate()
 
   useEffect(() => {
