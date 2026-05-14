@@ -513,7 +513,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             {/* CTAs */}
             <div className="product-page__cta-col">
-              {plan !== 'admin' && plan !== 'business' && (
+              {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                 <div className="product-page__cta-row">
                   <button
                     className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
