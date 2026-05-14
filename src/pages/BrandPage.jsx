@@ -488,7 +488,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   <div
                     className="cproduct__visual"
                     style={{ '--cat-tone': tone }}
-                    onClick={() => { if (!isOwner && plan !== 'admin') user ? setSelected(product) : onSignUp?.() }}
+                    onClick={() => { if (!isOwner) user ? setSelected(product) : onSignUp?.() }}
                   >
                     <div className="cproduct__visual-inner" />
                     {product.garment_image_url
@@ -526,7 +526,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   <div className="cproduct__meta">
                     <div className="cproduct__brand">{product.brand}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                      <div className="cproduct__name" onClick={() => { if (!isOwner && plan !== 'admin') user ? setSelected(product) : onSignUp?.() }}>
+                      <div className="cproduct__name" onClick={() => { if (!isOwner) user ? setSelected(product) : onSignUp?.() }}>
                         {product.name}
                       </div>
                       {user
