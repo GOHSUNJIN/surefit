@@ -210,6 +210,35 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
           </label>
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
+        <div className="biz-form__field biz-form__field--full">
+          <label className="biz-form__label">Size guide (cm) <span style={{ opacity: 0.5, fontWeight: 400 }}>— shown on product page</span></label>
+          <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 480, fontSize: 13 }}>
+            <thead>
+              <tr>
+                {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
+                  <th key={h} style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left', padding: '5px 10px 5px 0', borderBottom: '1px solid var(--hairline)' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ALL_SIZES.map(size => {
+                const row = form.size_guide?.[size] || { chest: '', waist: '', hip: '' }
+                const setRow = (field, val) => set('size_guide', { ...form.size_guide, [size]: { ...row, [field]: val } })
+                return (
+                  <tr key={size}>
+                    <td style={{ padding: '4px 10px 4px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
+                    {['chest', 'waist', 'hip'].map(field => (
+                      <td key={field} style={{ padding: '4px 10px 4px 0' }}>
+                        <input className="biz-form__input" value={row[field]} onChange={e => setRow(field, e.target.value)}
+                          style={{ width: 88, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
         <div className="biz-form__field">
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
             <input type="checkbox" checked={form.is_new} onChange={e => set('is_new', e.target.checked)}
@@ -325,6 +354,7 @@ export default function BusinessPage({ user, plan, displayName }) {
       han: form.han, is_new: form.is_new,
       gender: form.gender, tags: form.tags,
       description: form.description,
+      size_guide: form.size_guide || null,
       ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
     }
 

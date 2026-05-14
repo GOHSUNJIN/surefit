@@ -113,10 +113,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
 
   useEffect(() => {
-    supabase.from('products').select('*').eq('id', id).single()
-      .then(({ data }) => { setProduct(data || null); setLoading(false) })
-    supabase.from('settings').select('size_guide').eq('id', 1).single()
-      .then(({ data }) => { if (data?.size_guide) setSizeGuide(data.size_guide) })
+    Promise.all([
+      supabase.from('products').select('*').eq('id', id).single(),
+      supabase.from('settings').select('size_guide').eq('id', 1).single(),
+    ]).then(([{ data: prod }, { data: settings }]) => {
+      setProduct(prod || null)
+      setLoading(false)
+      if (prod?.size_guide) {
+        setSizeGuide(prod.size_guide)
+      } else if (settings?.size_guide) {
+        setSizeGuide(settings.size_guide)
+      }
+    })
   }, [id])
 
   useEffect(() => {
