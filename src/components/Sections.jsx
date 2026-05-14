@@ -14,6 +14,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const [switcherSearch, setSwitcherSearch] = useState('')
   const [switcherLoading, setSwitcherLoading] = useState(false)
   const [switchingId, setSwitchingId] = useState(null)
+  const [switchEmail, setSwitchEmail] = useState('')
+  const [switchPassword, setSwitchPassword] = useState('')
+  const [switchError, setSwitchError] = useState('')
+  const [switchingCreds, setSwitchingCreds] = useState(false)
   const switcherRef = useRef(null)
 
   const isAdminOrMaster = plan === 'admin' || plan === 'master'
@@ -21,12 +25,23 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   async function openSwitcher() {
     setUserOpen(false)
     setSwitcherOpen(true)
-    setSwitcherLoading(true)
-    const { data: { session } } = await supabase.auth.getSession()
-    const res = await fetch('/api/admin-users', { headers: { Authorization: `Bearer ${session?.access_token}` } })
-    const json = await res.json()
-    setSwitcherUsers((json.users || []).filter(u => u.id !== user?.id))
-    setSwitcherLoading(false)
+    setSwitchError('')
+    if (isAdminOrMaster) {
+      setSwitcherLoading(true)
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/admin-users', { headers: { Authorization: `Bearer ${session?.access_token}` } })
+      const json = await res.json()
+      setSwitcherUsers((json.users || []).filter(u => u.id !== user?.id))
+      setSwitcherLoading(false)
+    }
+  }
+
+  function closeSwitcher() {
+    setSwitcherOpen(false)
+    setSwitcherSearch('')
+    setSwitchEmail('')
+    setSwitchPassword('')
+    setSwitchError('')
   }
 
   async function handleSwitch(userId) {
@@ -40,6 +55,16 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     const json = await res.json()
     setSwitchingId(null)
     if (json.link) window.location.href = json.link
+  }
+
+  async function handleSwitchWithCreds(e) {
+    e.preventDefault()
+    setSwitchingCreds(true)
+    setSwitchError('')
+    const { error } = await supabase.auth.signInWithPassword({ email: switchEmail.trim(), password: switchPassword })
+    setSwitchingCreds(false)
+    if (error) { setSwitchError('Incorrect email or password.'); return }
+    closeSwitcher()
   }
 
   const filteredSwitcher = switcherUsers.filter(u =>
@@ -176,15 +201,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                       </div>
                     </div>
                   </button>
-                  {isAdminOrMaster && (
-                    <button className="nav__user-item" onClick={openSwitcher}>
-                      <span>⇄</span>
-                      <div>
-                        <div>Switch account</div>
-                        <div className="nav__user-sub">Sign in as another user</div>
-                      </div>
-                    </button>
-                  )}
+                  <button className="nav__user-item" onClick={openSwitcher}>
+                    <span>⇄</span>
+                    <div>
+                      <div>Switch account</div>
+                      <div className="nav__user-sub">Sign in as another user</div>
+                    </div>
+                  </button>
                   <button className="nav__user-item nav__user-item--out" onClick={() => { setUserOpen(false); onSignOut() }}>
                     <span>→</span>
                     <div>Sign out</div>
@@ -196,52 +219,72 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             {/* Account switcher modal */}
             {switcherOpen && (
               <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} onClick={() => { setSwitcherOpen(false); setSwitcherSearch('') }} />
+                <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} onClick={closeSwitcher} />
                 <div ref={switcherRef} style={{ position: 'relative', background: 'var(--surface)', width: '100%', maxWidth: 420, maxHeight: '70vh', display: 'flex', flexDirection: 'column', border: '1px solid var(--hairline)' }}>
                   <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 4 }}>Switch account</div>
                       <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>Sign in as another user</div>
                     </div>
-                    <button onClick={() => { setSwitcherOpen(false); setSwitcherSearch('') }} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--ink-3)', lineHeight: 1 }}>×</button>
+                    <button onClick={closeSwitcher} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--ink-3)', lineHeight: 1 }}>×</button>
                   </div>
-                  <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--hairline)' }}>
-                    <input
-                      autoFocus
-                      type="search"
-                      placeholder="Search name or email…"
-                      value={switcherSearch}
-                      onChange={e => setSwitcherSearch(e.target.value)}
-                      style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: 12, padding: '8px 10px', border: '1px solid var(--hairline)', background: 'var(--surface-2)', color: 'var(--ink)', outline: 'none', boxSizing: 'border-box' }}
-                    />
-                  </div>
-                  <div style={{ overflowY: 'auto', flex: 1 }}>
-                    {switcherLoading ? (
-                      <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>Loading…</div>
-                    ) : filteredSwitcher.length === 0 ? (
-                      <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>No users found</div>
-                    ) : filteredSwitcher.map(u => (
-                      <button
-                        key={u.id}
-                        onClick={() => handleSwitch(u.id)}
-                        disabled={!!switchingId}
-                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--hairline)', background: 'none', border: 'none', borderBottom: '1px solid var(--hairline)', cursor: switchingId ? 'default' : 'pointer', textAlign: 'left', opacity: switchingId && switchingId !== u.id ? 0.4 : 1, transition: 'background 120ms' }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                      >
-                        <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)' }}>
-                          {(u.display_name || u.email || '?')[0].toUpperCase()}
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}</div>
-                          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
-                        </div>
-                        <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', flexShrink: 0 }}>
-                          {switchingId === u.id ? '…' : u.plan || 'free'}
-                        </div>
+
+                  {isAdminOrMaster ? (
+                    <>
+                      <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--hairline)' }}>
+                        <input
+                          autoFocus
+                          type="search"
+                          placeholder="Search name or email…"
+                          value={switcherSearch}
+                          onChange={e => setSwitcherSearch(e.target.value)}
+                          style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: 12, padding: '8px 10px', border: '1px solid var(--hairline)', background: 'var(--surface-2)', color: 'var(--ink)', outline: 'none', boxSizing: 'border-box' }}
+                        />
+                      </div>
+                      <div style={{ overflowY: 'auto', flex: 1 }}>
+                        {switcherLoading ? (
+                          <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>Loading…</div>
+                        ) : filteredSwitcher.length === 0 ? (
+                          <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>No users found</div>
+                        ) : filteredSwitcher.map(u => (
+                          <button
+                            key={u.id}
+                            onClick={() => handleSwitch(u.id)}
+                            disabled={!!switchingId}
+                            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--hairline)', background: 'none', border: 'none', borderBottom: '1px solid var(--hairline)', cursor: switchingId ? 'default' : 'pointer', textAlign: 'left', opacity: switchingId && switchingId !== u.id ? 0.4 : 1, transition: 'background 120ms' }}
+                            onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                            onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                          >
+                            <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)' }}>
+                              {(u.display_name || u.email || '?')[0].toUpperCase()}
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}</div>
+                              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
+                            </div>
+                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', flexShrink: 0 }}>
+                              {switchingId === u.id ? '…' : u.plan || 'free'}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <form onSubmit={handleSwitchWithCreds} style={{ padding: '24px 24px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <label className="field">
+                        <span className="field__lbl">Email</span>
+                        <input autoFocus type="email" value={switchEmail} onChange={e => setSwitchEmail(e.target.value)} placeholder="account@email.com" required />
+                      </label>
+                      <label className="field">
+                        <span className="field__lbl">Password</span>
+                        <input type="password" value={switchPassword} onChange={e => setSwitchPassword(e.target.value)} placeholder="••••••••" required />
+                      </label>
+                      {switchError && <div style={{ fontSize: 12, color: '#b83232' }}>{switchError}</div>}
+                      <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={switchingCreds}>
+                        {switchingCreds ? 'Switching…' : 'Switch account'}{!switchingCreds && <span className="btn__arrow">→</span>}
                       </button>
-                    ))}
-                  </div>
+                    </form>
+                  )}
                 </div>
               </div>
             )}
