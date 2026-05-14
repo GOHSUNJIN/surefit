@@ -45,9 +45,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       <div className="pmodal__scrim" onClick={onClose} />
       <div className="pmodal__panel">
         <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
-        <Link to={`/product/${product.id}`} onClick={onClose} style={{ position: 'absolute', top: 20, left: 20, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.08em', color: 'var(--ink-3)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
-          ↗ Full page
-        </Link>
 
         <div className="pmodal__visual" style={colorVariants.length > 1 ? { '--cat-tone': activeTone } : {}}>
           {activeImage
@@ -60,7 +57,11 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
         <div className="pmodal__body">
           <div className="pmodal__kicker">{product.category} · {product.brand}</div>
-          <h2 className="pmodal__name">{product.name}</h2>
+          <h2 className="pmodal__name">
+            <Link to={`/product/${product.id}`} onClick={onClose} style={{ color: 'inherit', textDecoration: 'none' }}>
+              {product.name} <span style={{ fontSize: 14, opacity: 0.4 }}>↗</span>
+            </Link>
+          </h2>
           <div className="pmodal__price">S${product.price}</div>
 
           <p className="pmodal__desc">{desc}</p>
