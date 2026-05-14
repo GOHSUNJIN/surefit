@@ -66,8 +66,9 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url').eq('user_id', brandId).maybeSingle(),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
     ]).then(async ([{ data: profile }, { data: prods }]) => {
-      setBrand(profile)
       const list = prods || []
+      setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
+
       setProducts(list)
       if (list.length > 0) {
         const ids = list.map(p => p.id)
