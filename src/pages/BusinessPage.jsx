@@ -183,41 +183,41 @@ function VariantManager({ variants, onChange }) {
 /* ── SizeGuideEditor ────────────────────────────────────── */
 function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 480, fontSize: 13 }}>
-      <thead>
-        <tr>
-          {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
-            <th key={h} style={{
-              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em',
-              textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left',
-              padding: '5px 10px 5px 0', borderBottom: '1px solid var(--hairline)',
-            }}>{h}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {ALL_SIZES.map(size => {
-          const row = guide?.[size] || { chest: '', waist: '', hip: '' }
-          return (
-            <tr key={size}>
-              <td style={{ padding: '4px 10px 4px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
-              {['chest', 'waist', 'hip'].map(field => (
-                <td key={field} style={{ padding: '4px 10px 4px 0' }}>
-                  {readOnly
-                    ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>
-                        {row[field] || <span style={{ opacity: 0.35 }}>—</span>}
-                      </span>
-                    : <input className="biz-form__input" value={row[field]}
-                        onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
-                        style={{ width: 88, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
-                  }
-                </td>
-              ))}
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+    <div className="product-page__size-guide" style={{ maxWidth: 520 }}>
+      <table className="product-page__size-table">
+        <thead>
+          <tr>
+            <th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ALL_SIZES.map(size => {
+            const row = guide?.[size] || { chest: '', waist: '', hip: '' }
+            return (
+              <tr key={size}>
+                <td><strong>{size}</strong></td>
+                {['chest', 'waist', 'hip'].map(field => (
+                  <td key={field}>
+                    {readOnly
+                      ? row[field] || <span style={{ opacity: 0.35 }}>—</span>
+                      : <input className="biz-form__input" value={row[field]}
+                          onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
+                          style={{ width: 88, fontSize: 12, padding: '5px 8px', background: 'transparent' }}
+                          placeholder="e.g. 84–89" />
+                    }
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {!readOnly && (
+        <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+          Measurements in cm. Leave blank to omit a row.
+        </div>
+      )}
+    </div>
   )
 }
 
