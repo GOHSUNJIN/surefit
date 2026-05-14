@@ -271,6 +271,7 @@ img, svg { max-width: 100%; }
 /* ─────────── Hero ─────────── */
 .hero {
   position: relative;
+  padding-top: 76px;
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid var(--hairline);

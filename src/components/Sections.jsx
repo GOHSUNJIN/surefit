@@ -48,10 +48,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Catalog', to: '/catalog' },
           { label: 'How it works', href: '#how' },
           { label: 'Plans & pricing', href: '#pricing' },
-          { label: 'For brands', to: '/business' },
           { label: 'FAQ', href: '#faq' },
           { label: 'Virtual Fit', soon: true },
-          { label: 'Join free', action: () => { setDrawerOpen(false); onSignUp?.() } },
         ]
 
   return (
@@ -203,9 +201,8 @@ export function Hero({ onSignUp }) {
       <div className="hero__stage">
         <div className="hero__eyebrow">NEW · REAL-TIME FIT AI</div>
         <h1 className="hero__title">
-          See the fit<br />
-          <span className="hero__title-em">before</span><br />
-          you buy it.
+          Try it on<br />
+          <span className="hero__title-em">before</span> you buy.
         </h1>
         <p className="hero__lede">
           SureFit puts any garment on a model built from your measurements — in seconds.
