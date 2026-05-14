@@ -41,18 +41,19 @@ VITE_APP_URL=
 ```
 src/
   main.jsx                  # Entry point
-  App.jsx                   # Root — auth, plan, routing, maintenance mode, saved/history state
+  App.jsx                   # Root — auth, plan, routing, maintenance mode, saved/history state, ScrollToTop
   styles.css                # Global design system
   components/
     Sections.jsx            # Nav, Hero, HowItWorks, Catalog, Pricing, FAQ, CTA, Footer, Dashboard
     AuthModal.jsx           # Sign-in / sign-up modal (email + Google)
-    BodyTwinModal.jsx       # Body measurements input (imperial / metric)
-    AccountModal.jsx        # Profile, password, billing, delete account
+    BodyTwinModal.jsx       # Body measurements input (imperial / metric) + "don't remind me again"
+    ShippingModal.jsx       # Shipping address input — shown after body twin on first login
+    AccountModal.jsx        # Profile, address, password (with current-password verify), billing, delete account
     ProductModal.jsx        # Product detail overlay (description, sizes, save, try-on)
     GarmentSilhouette.jsx   # SVG silhouette fallback per category
     TweaksPanel.jsx         # Dev theme tweaker
   pages/
-    CatalogPage.jsx         # Full catalog with search, filter, sort
+    CatalogPage.jsx         # Full catalog with search, filter, sort; category pre-filter via ?category=
     SavedPage.jsx           # User's saved items
     HistoryPage.jsx         # Save history grouped by date
     PlansPage.jsx           # Pricing tiers
@@ -77,7 +78,7 @@ scripts/
 
 | Table | Description |
 |-------|-------------|
-| `profiles` | Display name per user |
+| `profiles` | Display name, phone, and shipping address per user (Singapore only) |
 | `body_twins` | Height, chest, waist, hip measurements |
 | `subscriptions` | Plan per user — auto-created as `free` on sign-up via trigger |
 | `saved_items` | Per-user saved product IDs |
@@ -94,11 +95,17 @@ scripts/
 
 | Plan | Access |
 |------|--------|
-| **Guest** | Marketing landing page only |
-| **Free** | Catalog, Saved, History, Plans |
+| **Guest** | Marketing landing page only; catalog is visible but interactions require sign-up |
+| **Free** | Catalog (save, view, add to cart), Saved, History, Plans; upgrade prompt in billing settings |
 | **Member** | Same as Free (expanded try-on limits coming) |
 | **Business** | Business Portal — manage own products only; catalog browsing (no save) |
 | **Admin** | Full access — all routes, user management, platform settings |
+
+## Post-Login Modal Flow
+
+1. **Auth modal** — signs user in or creates account
+2. **Body twin modal** — prompts for measurements if not yet saved; "don't remind me again" checkbox skips future prompts (stored in `localStorage` per user ID)
+3. **Shipping modal** — prompts for delivery address if not yet saved; same "don't remind me again" opt-out
 
 ## Required SQL Migrations
 
@@ -107,6 +114,15 @@ scripts/
 alter table public.products add column if not exists variants jsonb default '[]'::jsonb;
 alter table public.products add column if not exists swatches text[] default array[]::text[];
 alter table public.products add column if not exists owner_id uuid references auth.users(id) on delete set null;
+
+-- Shipping address columns on profiles
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists address_line1 text;
+alter table public.profiles add column if not exists address_line2 text;
+alter table public.profiles add column if not exists postal_code text;
+alter table public.profiles add column if not exists city text;
+alter table public.profiles add column if not exists country text;
 
 -- Cascade deletes so user deletion propagates
 alter table public.saved_items drop constraint if exists saved_items_user_id_fkey;
@@ -153,17 +169,22 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Supabase Auth (Google + email)
 - [x] Body twin input + storage (imperial / metric)
 - [x] Stripe subscription billing + cancellation
-- [x] Account settings (display name, password, delete account)
-- [x] Product catalog with search, filter, sort
+- [x] Account settings — profile, address, password (with current-password verify), billing, delete account
+- [x] Product catalog with search, filter, sort; category pre-filter via URL param
+- [x] Guest catalog gating — interactions prompt sign-up
 - [x] Save items + persist to Supabase
 - [x] Save history grouped by date
 - [x] Product detail modal (description, sizes, colourway)
 - [x] Multi-colour variants per product with per-variant images and sizes
+- [x] Shipping address — collected after body twin, saved to `profiles`, editable in account settings
 - [x] Business Portal — product CRUD, image upload, pagination
 - [x] Business accounts scoped to own products only
 - [x] Admin Portal — user management, plan editing, login link switching
 - [x] Admin settings — maintenance mode, new badge threshold, business signups toggle
 - [x] Maintenance mode — blocks non-admins with a branded screen
 - [x] Auto-delete owned products + images when business account is deleted
+- [x] Upgrade prompt for free users in billing settings
+- [x] "Don't remind me again" for body twin and shipping modals
+- [x] Scroll-to-top on every route change
 - [ ] Fashn.ai virtual try-on integration
 - [ ] Business analytics and order tracking
