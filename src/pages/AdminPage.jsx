@@ -333,11 +333,11 @@ function UsersView({ adminUser, adminPlan }) {
                 {!isSelf && !locked && (
                   confirmDelete === u.id ? (
                     <>
-                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px' }}>Confirm?</button>
+                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Confirm?</button>
                       <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>×</button>
                     </>
                   ) : (
-                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px' }}>Delete</button>
+                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Delete</button>
                   )
                 )}
               </div>
