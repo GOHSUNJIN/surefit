@@ -53,10 +53,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       <div className="pmodal__scrim" onClick={onClose} />
       <div className="pmodal__panel">
 
-        {/* Visual column — close button lives here to avoid overlapping body */}
+        {/* Visual column */}
         <div className="pmodal__visual" style={{ '--cat-tone': activeTone }}>
-          <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
-
           {activeImage
             ? <img src={activeImage} alt={product.name} className="pmodal__img" />
             : <GarmentSilhouette type={product.category} />
@@ -85,9 +83,12 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
         <div className="pmodal__body">
           <div className="pmodal__top-row">
             <span className="pmodal__kicker">{product.category} · {product.brand}</span>
-            <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-btn">
-              Full page ↗
-            </Link>
+            <div className="pmodal__top-actions">
+              <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-btn">
+                Full page ↗
+              </Link>
+              <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
+            </div>
           </div>
 
           <h2 className="pmodal__name">{product.name}</h2>

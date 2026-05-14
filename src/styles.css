@@ -1309,16 +1309,17 @@ img, svg { max-width: 100%; }
 }
 @keyframes modal-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-/* Close sits inside the visual column — no overlap with body content */
-.pmodal__close {
-  position: absolute; top: 12px; right: 12px; z-index: 4;
-  width: 28px; height: 28px; font-size: 17px; line-height: 1;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,0.82); backdrop-filter: blur(6px);
-  border: none; color: #1a1815; cursor: pointer;
-  border-radius: 50%; transition: background 150ms;
+.pmodal__top-actions {
+  display: flex; align-items: center; gap: 8px;
 }
-.pmodal__close:hover { background: rgba(255,255,255,1); }
+.pmodal__close {
+  width: 26px; height: 26px; font-size: 17px; line-height: 1; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid var(--hairline);
+  color: var(--ink-3); cursor: pointer; border-radius: 3px;
+  transition: border-color 150ms, color 150ms;
+}
+.pmodal__close:hover { border-color: var(--ink-3); color: var(--ink); }
 
 /* Visual side */
 .pmodal__visual {
