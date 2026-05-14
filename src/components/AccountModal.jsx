@@ -262,7 +262,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <input
                     type="text" value={name}
                     onChange={e => setName(e.target.value)}
-                    placeholder="Your name"
+                    placeholder="Your name" maxLength={40}
                   />
                 </label>
                 {plan === 'business' && (

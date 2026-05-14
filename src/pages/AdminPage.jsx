@@ -124,7 +124,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <div className="biz-form__field">
               <label className="biz-form__label">Display name</label>
               <input className="biz-form__input" value={displayName}
-                onChange={e => setDisplayName(e.target.value)} placeholder="Jane Doe" />
+                onChange={e => setDisplayName(e.target.value)} placeholder="Jane Doe" maxLength={40} />
             </div>
             <div className="biz-form__field">
               <label className="biz-form__label">Password *</label>
