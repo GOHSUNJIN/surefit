@@ -327,7 +327,6 @@ function UsersView({ adminUser, adminPlan }) {
                 <div className="users-name">
                   {u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}
                   {isSelf && <span className="users-self-tag">you</span>}
-                  {isTargetMaster && !isSelf && <span className="users-self-tag" style={{ background: '#4a0080', color: '#fff' }}>master</span>}
                 </div>
                 <div className="users-email">{u.email}</div>
               </div>
