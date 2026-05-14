@@ -40,7 +40,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Analytics', soon: true },
           { label: 'Settings', to: '/settings' },
         ]
-      : plan === 'admin'
+      : (plan === 'admin' || plan === 'master')
       ? [
           { header: 'Admin Portal' },
           { label: 'Dashboard', to: '/admin' },
@@ -93,7 +93,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
         {/* Right — cart + user */}
         <div className="nav__right">
-          {user && plan !== 'business' && plan !== 'admin' && (
+          {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
             <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M4 5h13l-1.5 8H5.5L4 5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
@@ -119,7 +119,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               {userOpen && (
                 <div className="nav__user-dropdown">
                   <div className="nav__user-email">{user.email}</div>
-                  {plan !== 'business' && plan !== 'admin' && (
+                  {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     <button className="nav__user-item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>
                       <span>⟳</span>
                       <div>
@@ -133,7 +133,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                     <div>
                       <div>Account settings</div>
                       <div className="nav__user-sub">
-                        {plan === 'admin' ? 'Admin profile & permissions' : plan === 'business' ? 'Business profile & plan' : 'Profile, password & billing'}
+                        {plan === 'master' ? 'Master profile & permissions' : plan === 'admin' ? 'Admin profile & permissions' : plan === 'business' ? 'Business profile & plan' : 'Profile, password & billing'}
                       </div>
                     </div>
                   </button>
@@ -155,7 +155,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
       {/* Nav drawer */}
       {drawerOpen && <div className="nav__drawer-scrim" onClick={() => setDrawerOpen(false)} />}
-      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '') + ((plan === 'business' || plan === 'admin') ? ' nav__drawer--dark' : '')} aria-hidden={!drawerOpen}>
+      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '') + ((plan === 'business' || plan === 'admin' || plan === 'master') ? ' nav__drawer--dark' : '')} aria-hidden={!drawerOpen}>
         <div className="nav__drawer-inner">
           <div className="nav__drawer-links">
             {navLinks.map((l, i) =>
