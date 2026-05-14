@@ -107,7 +107,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           {user ? (
             <div className="nav__avatar-wrap">
               <button className="nav__user-btn" onClick={() => setUserOpen(v => !v)} aria-label="Account">
-                <span className="nav__avatar">{displayName?.[0]?.toUpperCase()}</span>
+                {avatarUrl
+                  ? <img src={avatarUrl} alt="" className="nav__avatar" style={{ objectFit: 'cover' }} />
+                  : <span className="nav__avatar">{displayName?.[0]?.toUpperCase()}</span>
+                }
                 <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
                   {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
                 </span>
@@ -178,7 +181,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   }
                   <div>
                     <div className="nav__drawer-name">{displayName}</div>
-                    <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
+                    <div className="nav__drawer-email">{user?.email}</div>
+                    <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`} style={{ marginTop: 6, display: 'inline-block' }}>
                       {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
                     </span>
                   </div>
