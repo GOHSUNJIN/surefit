@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
-
-const BUCKET = 'product-images'
+import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -66,8 +65,12 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
+  // Product editing (owner only)
+  const [editProduct, setEditProduct] = useState(null)
+  const [productSaving, setProductSaving] = useState(false)
+  const [brandSizeGuide, setBrandSizeGuide] = useState({})
+
   const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin')
-  const navigate = useNavigate()
 
   useEffect(() => {
     setLoading(true)
@@ -111,6 +114,15 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditAvatarUrl(brand.avatar_url || null)
   }, [brand, isOwner])
 
+  // When confirmed as owner: load all products (incl. drafts) and brand size guide.
+  useEffect(() => {
+    if (!isOwner) return
+    supabase.from('products').select('*').eq('owner_id', brandId).order('id')
+      .then(({ data }) => { if (data) setProducts(data) })
+    supabase.from('profiles').select('default_size_guide').eq('user_id', brandId).limit(1)
+      .then(({ data }) => { if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide) })
+  }, [isOwner, brandId])
+
   const persistProfile = (patch = {}) =>
     supabase.from('profiles')
       .upsert({
@@ -135,6 +147,62 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditCoverUrl(url)
     persistProfile({ brand_cover_url: url })
     setCoverUploading(false)
+  }
+
+  const handleProductSave = async (form) => {
+    setProductSaving(true)
+    const isEdit = !!(form.id && products.find(p => p.id === form.id))
+
+    const uploadedVariants = []
+    for (const v of form.variants || []) {
+      let image_url = v.image_url
+      if (v._file) {
+        const colorKey = v.color.replace('#', '')
+        const ext = v._file.name.split('.').pop()
+        const path = `${form.id}/variant-${colorKey}.${ext}`
+        const { error: uploadError } = await supabase.storage
+          .from(BUCKET).upload(path, v._file, { upsert: true, contentType: v._file.type })
+        if (uploadError) { setProductSaving(false); return }
+        image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+      }
+      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES })
+    }
+
+    const payload = {
+      id: form.id, name: form.name, category: form.category, brand: form.brand,
+      price: form.price,
+      swatch: uploadedVariants[0]?.color || '#2a2622',
+      swatches: uploadedVariants.map(v => v.color),
+      variants: uploadedVariants,
+      garment_image_url: uploadedVariants[0]?.image_url || '',
+      sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
+      han: form.han, is_new: form.is_new,
+      gender: form.gender, tags: form.tags,
+      description: form.description,
+      size_guide: form.size_guide || null,
+      published: form.published !== false,
+      ...(!isEdit ? { owner_id: user.id } : {}),
+    }
+
+    const { error } = isEdit
+      ? await supabase.from('products').update(payload).eq('id', payload.id)
+      : await supabase.from('products').insert(payload)
+
+    if (!error) {
+      const { data } = await supabase.from('products').select('*').eq('owner_id', brandId).order('id')
+      if (data) setProducts(data)
+      setEditProduct(null)
+    }
+    setProductSaving(false)
+  }
+
+  const handleProductDelete = async (id) => {
+    await supabase.storage.from(BUCKET).remove([`${id}.jpg`, `${id}.jpeg`, `${id}.png`, `${id}.webp`])
+    const { error } = await supabase.from('products').delete().eq('id', id)
+    if (!error) {
+      setProducts(prev => prev.filter(p => p.id !== id))
+      setEditProduct(null)
+    }
   }
 
   const handleAvatarUpload = async (file) => {
@@ -191,7 +259,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         <div className="brand-page__owner-bar">
           <span className="brand-page__owner-label">Your brand page · click to edit</span>
           <div className="brand-page__owner-actions">
-            <Link to="/products" className="brand-page__owner-btn brand-page__owner-btn--primary">+ Add product</Link>
+            <button className="brand-page__owner-btn brand-page__owner-btn--primary" onClick={() => setEditProduct({})}>+ Add product</button>
           </div>
         </div>
       )}
@@ -428,7 +496,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     {isOwner && (
                       <button
                         className="cproduct__edit"
-                        onClick={e => { e.stopPropagation(); navigate(`/products?edit=${product.id}`) }}
+                        onClick={e => { e.stopPropagation(); setEditProduct(product) }}
                         aria-label="Edit product"
                       >
                         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -496,6 +564,32 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         onSignUp={onSignUp}
         onAddToCart={onAddToCart}
       />
+
+      {/* Product edit modal */}
+      {isOwner && editProduct !== null && (
+        <div className="brand-product-modal-overlay" onClick={e => { if (e.target === e.currentTarget) setEditProduct(null) }}>
+          <div className="brand-product-modal">
+            <div className="brand-product-modal__header">
+              <div className="brand-product-modal__title">
+                {editProduct.id ? `Editing: ${editProduct.name}` : 'Add new product'}
+              </div>
+              <button className="brand-product-modal__close" onClick={() => setEditProduct(null)}>×</button>
+            </div>
+            <div className="brand-product-modal__body">
+              <ProductForm
+                initial={editProduct.id ? editProduct : undefined}
+                onSave={handleProductSave}
+                onCancel={() => setEditProduct(null)}
+                onDelete={editProduct.id ? () => handleProductDelete(editProduct.id) : undefined}
+                saving={productSaving}
+                brandName={editName || brand?.display_name}
+                isBusiness={true}
+                brandSizeGuide={brandSizeGuide}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

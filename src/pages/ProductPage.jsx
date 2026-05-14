@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
+import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -184,6 +185,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
   const [copied, setCopied] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
+  const [editProduct, setEditProduct] = useState(null)
+  const [productSaving, setProductSaving] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -263,6 +266,50 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     onAddToCart?.(product, size)
     setAddedToCart(true)
     setTimeout(() => setAddedToCart(false), 2000)
+  }
+
+  const canEdit = plan === 'admin' || (plan === 'business' && user?.id === product?.owner_id)
+
+  const handleProductSave = async (form) => {
+    setProductSaving(true)
+    const uploadedVariants = []
+    for (const v of form.variants || []) {
+      let image_url = v.image_url
+      if (v._file) {
+        const colorKey = v.color.replace('#', '')
+        const ext = v._file.name.split('.').pop()
+        const path = `${form.id}/variant-${colorKey}.${ext}`
+        const { error: uploadError } = await supabase.storage
+          .from(BUCKET).upload(path, v._file, { upsert: true, contentType: v._file.type })
+        if (uploadError) { setProductSaving(false); return }
+        image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+      }
+      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES })
+    }
+    const payload = {
+      id: form.id, name: form.name, category: form.category, brand: form.brand,
+      price: form.price,
+      swatch: uploadedVariants[0]?.color || '#2a2622',
+      swatches: uploadedVariants.map(v => v.color),
+      variants: uploadedVariants,
+      garment_image_url: uploadedVariants[0]?.image_url || '',
+      sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
+      han: form.han, is_new: form.is_new,
+      gender: form.gender, tags: form.tags,
+      description: form.description,
+      size_guide: form.size_guide || null,
+      published: form.published !== false,
+    }
+    const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
+    if (!error && data) setProduct(data)
+    setEditProduct(null)
+    setProductSaving(false)
+  }
+
+  const handleProductDelete = async () => {
+    await supabase.storage.from(BUCKET).remove([`${product.id}.jpg`, `${product.id}.jpeg`, `${product.id}.png`, `${product.id}.webp`])
+    await supabase.from('products').delete().eq('id', product.id)
+    navigate('/catalog')
   }
 
   if (loading) return <ProductPageSkeleton />
@@ -346,16 +393,26 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   : product.brand
                 }
               </div>
-              <button onClick={handleShare} className="pp-share-btn">
-                {copied ? '✓ Copied' : (
-                  <>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {canEdit && (
+                  <button onClick={() => setEditProduct(product)} className="pp-share-btn">
                     <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <path d="M10 2h4v4M14 2l-7 7M6 4H3a1 1 0 00-1 1v8a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
                     </svg>
-                    Share
-                  </>
+                    Edit
+                  </button>
                 )}
-              </button>
+                <button onClick={handleShare} className="pp-share-btn">
+                  {copied ? '✓ Copied' : (
+                    <>
+                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M10 2h4v4M14 2l-7 7M6 4H3a1 1 0 00-1 1v8a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      Share
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             <h1 className="product-page__name">{product.name}</h1>
@@ -626,6 +683,29 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {recentlyViewed.map(p => (
               <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Product edit modal */}
+      {canEdit && editProduct && (
+        <div className="brand-product-modal-overlay" onClick={e => { if (e.target === e.currentTarget) setEditProduct(null) }}>
+          <div className="brand-product-modal">
+            <div className="brand-product-modal__header">
+              <div className="brand-product-modal__title">Editing: {editProduct.name}</div>
+              <button className="brand-product-modal__close" onClick={() => setEditProduct(null)}>×</button>
+            </div>
+            <div className="brand-product-modal__body">
+              <ProductForm
+                initial={editProduct}
+                onSave={handleProductSave}
+                onCancel={() => setEditProduct(null)}
+                onDelete={handleProductDelete}
+                saving={productSaving}
+                brandName={editProduct.brand}
+                isBusiness={plan === 'business'}
+              />
+            </div>
           </div>
         </div>
       )}

@@ -1608,6 +1608,40 @@ img, svg { max-width: 100%; }
 .cproduct:hover .cproduct__edit { opacity: 1; }
 .cproduct__edit:hover { background: rgba(0,0,0,0.7); }
 
+/* ── Brand page product-edit modal ──────────────────────── */
+.brand-product-modal-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.brand-product-modal {
+  background: var(--surface); border: 1px solid var(--hairline);
+  width: 100%; max-width: 720px; max-height: 90vh;
+  display: flex; flex-direction: column;
+  border-radius: 4px; overflow: hidden;
+}
+.brand-product-modal__header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 24px 16px;
+  border-bottom: 1px solid var(--hairline);
+  flex-shrink: 0;
+}
+.brand-product-modal__title {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-2);
+}
+.brand-product-modal__close {
+  background: none; border: none; cursor: pointer;
+  font-size: 20px; color: var(--ink-3); line-height: 1;
+  padding: 0 4px; transition: color 0.12s;
+}
+.brand-product-modal__close:hover { color: var(--ink); }
+.brand-product-modal__body {
+  overflow-y: auto; padding: 24px;
+  flex: 1;
+}
+
 @media (max-width: 720px) {
   .pmodal { padding: 0; align-items: flex-end; }
   .pmodal__panel {
