@@ -534,6 +534,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <td>{p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px' }}>New</span>}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                        <a href={`/product/${p.id}`} target="_blank" rel="noreferrer" className="biz-btn-edit" style={{ textDecoration: 'none' }} title="View full page">↗</a>
                         <button className="biz-btn-edit" onClick={() => setMode({ edit: p })} disabled={!!mode?.edit}>Edit</button>
                         <button
                           className={'biz-btn-delete' + (deleting === p.id ? ' is-confirm' : '')}
