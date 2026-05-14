@@ -53,7 +53,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
         {/* Centre — logo */}
         <Link to="/" className="nav__brand" style={{ textDecoration: 'none' }} onClick={() => setDrawerOpen(false)}>
-          <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true">
             <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
             <circle cx="11" cy="11" r="3" fill="currentColor" />
           </svg>
@@ -76,8 +76,11 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
           {user ? (
             <div className="nav__avatar-wrap">
-              <button className="nav__avatar" onClick={() => setUserOpen(v => !v)} aria-label="Account">
-                {displayName?.[0]?.toUpperCase()}
+              <button className="nav__user-btn" onClick={() => setUserOpen(v => !v)} aria-label="Account">
+                <span className="nav__avatar">{displayName?.[0]?.toUpperCase()}</span>
+                <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
+                  {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
+                </span>
               </button>
               {userOpen && (
                 <div className="nav__user-dropdown">
