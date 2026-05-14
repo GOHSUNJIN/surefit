@@ -78,7 +78,7 @@ scripts/
 
 | Table | Description |
 |-------|-------------|
-| `profiles` | Display name, phone, and shipping address per user (Singapore only) |
+| `profiles` | Display name, avatar URL, phone, shipping address, and `created_by` (admin who created the account) per user |
 | `body_twins` | Height, chest, waist, hip measurements |
 | `subscriptions` | Plan per user — auto-created as `free` on sign-up via trigger |
 | `saved_items` | Per-user saved product IDs |
@@ -99,9 +99,12 @@ scripts/
 | **Free** | Catalog (save, view, add to cart), Saved, History, Plans; upgrade prompt in billing settings |
 | **Member** | Same as Free (expanded try-on limits coming) |
 | **Business** | Business Portal — manage own products only; catalog browsing (no save) |
-| **Admin** | Full access — all routes, user management, platform settings |
+| **Admin** | Full access — all routes, user management, platform settings; cannot modify other admin or master accounts |
+| **Master** | Same as Admin but protected — cannot be modified or deleted by other admins; only masters can act on master accounts |
 
 ## Post-Login Modal Flow
+
+Only shown for **Free** and **Member** accounts. Admin, Master, and Business accounts skip these prompts.
 
 1. **Auth modal** — signs user in or creates account
 2. **Body twin modal** — prompts for measurements if not yet saved; "don't remind me again" checkbox skips future prompts (stored in `localStorage` per user ID)
@@ -145,6 +148,9 @@ $$ language plpgsql security definer;
 create or replace trigger on_auth_user_created
   after insert on auth.users for each row execute procedure public.handle_new_user();
 
+-- Creator tracking on admin-created accounts
+alter table public.profiles add column if not exists created_by uuid references auth.users(id) on delete set null;
+
 -- Platform settings
 create table if not exists public.settings (
   id int primary key default 1,
@@ -186,5 +192,12 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Upgrade prompt for free users in billing settings
 - [x] "Don't remind me again" for body twin and shipping modals
 - [x] Scroll-to-top on every route change
+- [x] Master plan — protected admin tier; cannot be modified or deleted by regular admins
+- [x] Switch account — nav dropdown lets any user switch to another account via magic link or credentials
+- [x] Plan filter buttons in admin users page
+- [x] Profile pictures shown in admin users page
+- [x] Creator tracking — admin-created accounts show "created by [admin]" in users page
+- [x] Body twin / shipping prompts suppressed for admin, master, and business accounts
+- [x] Admin accounts cannot view or delete other admin/master accounts
 - [ ] Fashn.ai virtual try-on integration
 - [ ] Business analytics and order tracking
