@@ -213,26 +213,46 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
 
           {tab === 'profile' && (
             <div className="modal__form">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24, paddingBottom: 24, borderBottom: '1px solid var(--hairline)' }}>
-                {avatarPreview
-                  ? <img src={avatarPreview} alt="" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--hairline)', flexShrink: 0 }} />
-                  : <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 24, color: 'var(--ink-2)', flexShrink: 0 }}>{name?.[0]?.toUpperCase() || '?'}</div>
-                }
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', marginBottom: 8 }}>Profile photo</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => handleAvatarUpload(e.target.files[0])} />
-                    <button type="button" className="btn btn--ghost" style={{ fontSize: 12, padding: '6px 14px' }}
-                      onClick={() => avatarRef.current?.click()} disabled={avatarUploading}>
-                      {avatarUploading ? 'Uploading…' : avatarPreview ? 'Change photo' : 'Upload photo'}
-                    </button>
-                    {avatarPreview && !avatarUploading && (
-                      <button type="button" className="btn btn--ghost" style={{ fontSize: 12, padding: '6px 14px', color: 'var(--ink-3)' }}
-                        onClick={handleRemoveAvatar}>
-                        Remove
-                      </button>
-                    )}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingBottom: 28, marginBottom: 12, borderBottom: '1px solid var(--hairline)' }}>
+                <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => handleAvatarUpload(e.target.files[0])} />
+                <div
+                  className="avatar-upload__wrap"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => !avatarUploading && avatarRef.current?.click()}
+                  onKeyDown={e => e.key === 'Enter' && !avatarUploading && avatarRef.current?.click()}
+                  style={{ cursor: avatarUploading ? 'default' : 'pointer' }}
+                >
+                  {avatarPreview
+                    ? <img src={avatarPreview} alt="" className="avatar-upload__img" style={{ opacity: avatarUploading ? 0.35 : 1 }} />
+                    : <div className="avatar-upload__init" style={{ opacity: avatarUploading ? 0.35 : 1 }}>
+                        {name?.[0]?.toUpperCase() || (
+                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                          </svg>
+                        )}
+                      </div>
+                  }
+                  {!avatarUploading && (
+                    <div className="avatar-upload__overlay">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                      </svg>
+                    </div>
+                  )}
+                  {avatarUploading && <div className="avatar-upload__spinner" />}
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', color: 'var(--ink-3)', textTransform: 'uppercase' }}>
+                    {avatarUploading ? 'Uploading…' : 'Click to upload · JPG PNG WEBP'}
                   </div>
+                  {avatarPreview && !avatarUploading && (
+                    <button type="button" onClick={handleRemoveAvatar}
+                      style={{ marginTop: 8, fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                      Remove photo
+                    </button>
+                  )}
                 </div>
               </div>
               <form onSubmit={handleSaveName} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

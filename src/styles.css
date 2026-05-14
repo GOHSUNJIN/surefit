@@ -1095,6 +1095,44 @@ img, svg { max-width: 100%; }
 .modal__or::before, .modal__or::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
 
 .modal__form { display: flex; flex-direction: column; gap: 14px; }
+
+/* Avatar upload */
+.avatar-upload__wrap {
+  position: relative; width: 96px; height: 96px;
+  border-radius: 50%; cursor: pointer; flex-shrink: 0; outline: none;
+}
+.avatar-upload__wrap:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+.avatar-upload__img {
+  width: 96px; height: 96px; border-radius: 50%;
+  object-fit: cover; display: block;
+  transition: opacity 200ms;
+}
+.avatar-upload__init {
+  width: 96px; height: 96px; border-radius: 50%;
+  background: var(--surface-2);
+  border: 2px dashed var(--hairline);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 32px; font-weight: 300;
+  color: var(--ink-3); transition: opacity 200ms;
+  user-select: none;
+}
+.avatar-upload__overlay {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 150ms; color: #fff; pointer-events: none;
+}
+.avatar-upload__wrap:hover .avatar-upload__overlay { opacity: 1; }
+.avatar-upload__spinner {
+  position: absolute; inset: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.avatar-upload__spinner::after {
+  content: ''; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.25); border-top-color: #fff;
+  animation: avatar-spin 0.7s linear infinite;
+}
+@keyframes avatar-spin { to { transform: rotate(360deg); } }
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field__lbl {
   font-family: var(--mono); font-size: 12px; color: var(--ink-3);
