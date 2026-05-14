@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
@@ -56,6 +56,12 @@ const IcoPlus = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
     <line x1="8" y1="2" x2="8" y2="14"/>
     <line x1="2" y1="8" x2="14" y2="8"/>
+  </svg>
+)
+const IcoProfile = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <circle cx="8" cy="5.5" r="2.5"/>
+    <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
   </svg>
 )
 
@@ -391,15 +397,21 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [coverUploading, setCoverUploading] = useState(false)
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
+  const [profileName, setProfileName] = useState(displayName || '')
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState(null)
+  const [avatarUploading, setAvatarUploading] = useState(false)
   const coverRef = useRef(null)
+  const avatarRef = useRef(null)
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
   const isProductsRoute = location.pathname === '/products'
   const isSettingsRoute = location.pathname === '/settings'
+  const isProfileRoute = location.pathname === '/profile'
   const [view, setView] = useState(() => {
     if (isProductsRoute || searchParams.get('view') === 'products') return 'products'
     if (isSettingsRoute || searchParams.get('view') === 'settings') return 'settings'
+    if (isProfileRoute) return 'profile'
     return 'home'
   })
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
@@ -408,7 +420,8 @@ export default function BusinessPage({ user, plan, displayName }) {
     const v = searchParams.get('view')
     setView(
       location.pathname === '/products' || v === 'products' ? 'products' :
-      location.pathname === '/settings' || v === 'settings' ? 'settings' : 'home'
+      location.pathname === '/settings' || v === 'settings' ? 'settings' :
+      location.pathname === '/profile' ? 'profile' : 'home'
     )
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
@@ -429,11 +442,13 @@ export default function BusinessPage({ user, plan, displayName }) {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('profiles').select('default_size_guide, brand_bio, brand_cover_url').eq('user_id', user.id).maybeSingle()
+    supabase.from('profiles').select('display_name, avatar_url, default_size_guide, brand_bio, brand_cover_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         if (data?.default_size_guide) setBrandSizeGuide(data.default_size_guide)
         if (data?.brand_bio) setBrandBio(data.brand_bio)
         if (data?.brand_cover_url) setBrandCoverUrl(data.brand_cover_url)
+        if (data?.display_name) setProfileName(data.display_name)
+        if (data?.avatar_url) setProfileAvatarUrl(data.avatar_url)
       })
   }, [user])
 
@@ -448,6 +463,29 @@ export default function BusinessPage({ user, plan, displayName }) {
     setBrandCoverUrl(url)
     await supabase.from('profiles').upsert({ user_id: user.id, brand_cover_url: url, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
     setCoverUploading(false)
+  }
+
+  const handleAvatarUpload = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return
+    setAvatarUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `${user.id}/avatar.${ext}`
+    await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+    const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
+    const url = `${publicUrl}?t=${Date.now()}`
+    setProfileAvatarUrl(url)
+    await supabase.from('profiles').upsert({ user_id: user.id, avatar_url: url, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
+    setAvatarUploading(false)
+  }
+
+  const handleSaveProfile = async () => {
+    setBrandSaving(true)
+    await supabase.from('profiles')
+      .upsert({ user_id: user.id, display_name: profileName.trim(), brand_bio: brandBio, brand_cover_url: brandCoverUrl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .then(() => {})
+    setBrandSaving(false)
+    setBrandSaveMsg('Saved.')
+    setTimeout(() => setBrandSaveMsg(null), 2500)
   }
 
   const handleSaveBrandSettings = async () => {
@@ -603,12 +641,20 @@ export default function BusinessPage({ user, plan, displayName }) {
   const navProducts = () => { setView('products'); setMode(null) }
   const navAnalytics = () => setView('analytics')
   const navSettings = () => {
-    if (isProductsRoute || isSettingsRoute) bizNavigate('/settings')
+    if (isProductsRoute || isSettingsRoute || isProfileRoute) bizNavigate('/settings')
     else { setView('settings'); setMode(null) }
+  }
+  const navProfile = () => {
+    if (isProductsRoute || isSettingsRoute) bizNavigate('/profile')
+    else { setView('profile'); setMode(null) }
   }
 
   return (
     <div className="portal-page">
+      <input ref={coverRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => handleCoverUpload(e.target.files[0])} />
+      <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => handleAvatarUpload(e.target.files[0])} />
       {success && <div className="biz-toast">{success}</div>}
       {error && (
         <div className="biz-error" style={{ margin: '24px 48px 0' }}>
@@ -667,6 +713,13 @@ export default function BusinessPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Analytics</div>
                     <div className="portal__action__sub">Views and saves per product</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={navProfile}>
+                  <div className="portal__action__icon"><IcoProfile /></div>
+                  <div>
+                    <div className="portal__action__title">Edit profile</div>
+                    <div className="portal__action__sub">Cover, logo, name and bio</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={navSettings}>
@@ -773,6 +826,88 @@ export default function BusinessPage({ user, plan, displayName }) {
           </div>
         )}
 
+        {/* ── Profile ── */}
+        {view === 'profile' && (
+          <div className="portal__content" style={{ paddingTop: 0 }}>
+
+            {/* Cover */}
+            <div
+              className={'profile-edit__cover' + (brandCoverUrl ? '' : ' profile-edit__cover--empty')}
+              onClick={() => !coverUploading && coverRef.current?.click()}
+            >
+              {brandCoverUrl && <img src={brandCoverUrl} alt="" className="profile-edit__cover-img" />}
+              <div className="profile-edit__cover-overlay">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span>{brandCoverUrl ? 'Change cover' : 'Upload cover image'}</span>
+              </div>
+              {coverUploading && <div className="profile-edit__uploading"><div className="avatar-upload__spinner" /></div>}
+            </div>
+
+            <div className="profile-edit__body">
+              {/* Avatar + name */}
+              <div className="profile-edit__identity">
+                <div
+                  className="profile-edit__avatar-wrap"
+                  onClick={() => !avatarUploading && avatarRef.current?.click()}
+                >
+                  {profileAvatarUrl
+                    ? <img src={profileAvatarUrl} alt="" className="profile-edit__avatar-img" />
+                    : <div className="profile-edit__avatar-init">{(profileName || '?')[0].toUpperCase()}</div>
+                  }
+                  <div className="profile-edit__avatar-overlay">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                  </div>
+                  {avatarUploading && <div className="profile-edit__uploading"><div className="avatar-upload__spinner" /></div>}
+                </div>
+                <div className="profile-edit__name-wrap">
+                  <label className="profile-edit__label">Brand name</label>
+                  <input
+                    className="profile-edit__name-input"
+                    value={profileName}
+                    onChange={e => setProfileName(e.target.value)}
+                    placeholder="Your brand name"
+                    maxLength={60}
+                  />
+                </div>
+              </div>
+
+              {/* Bio */}
+              <div className="profile-edit__field">
+                <label className="profile-edit__label">Bio</label>
+                <textarea
+                  className="biz-form__input biz-form__textarea"
+                  value={brandBio}
+                  onChange={e => setBrandBio(e.target.value)}
+                  placeholder="A brief description of your brand, aesthetic, and what you make…"
+                  rows={3}
+                  maxLength={280}
+                  style={{ maxWidth: 560, resize: 'vertical' }}
+                />
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6 }}>
+                  {brandBio.length} / 280
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="profile-edit__actions">
+                <button className="btn btn--solid" onClick={handleSaveProfile} disabled={brandSaving} style={{ fontSize: 12, padding: '9px 22px' }}>
+                  {brandSaving ? 'Saving…' : 'Save profile'}
+                </button>
+                {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
+                <Link to={`/brand/${user.id}`} className="btn btn--ghost" style={{ marginLeft: 'auto', fontSize: 12, padding: '9px 22px' }}>
+                  View public page →
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── Settings ── */}
         {view === 'settings' && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
@@ -793,8 +928,6 @@ export default function BusinessPage({ user, plan, displayName }) {
                 </div>
               </div>
               <div className="settings-card__body--padded" style={{ paddingBottom: 20 }}>
-                <input ref={coverRef} type="file" accept="image/*" style={{ display: 'none' }}
-                  onChange={e => handleCoverUpload(e.target.files[0])} />
                 <div
                   className={'brand-cover-upload' + (brandCoverUrl ? ' has-cover' : '')}
                   onClick={() => !coverUploading && coverRef.current?.click()}

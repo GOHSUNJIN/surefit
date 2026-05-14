@@ -34,6 +34,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       ? [
           { header: 'Business Portal' },
           { label: 'Dashboard', to: '/business' },
+          { label: 'My Profile', to: '/profile' },
           { label: 'Products', to: '/products' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'Analytics', soon: true },
