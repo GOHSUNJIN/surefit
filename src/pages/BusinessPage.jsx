@@ -456,12 +456,21 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
   useEffect(fetchProfileData, [user])
   useEffect(() => { if (view === 'profile') fetchProfileData() }, [view])
 
-  // Auto-save text fields 800ms after the user stops typing
-  useEffect(() => {
-    if (view !== 'profile' || !user) return
-    const t = setTimeout(() => persistProfile({}), 800)
-    return () => clearTimeout(t)
-  }, [profileName, brandBio, view])
+  // Always-current ref so the unmount cleanup can access latest state
+  const _unmountSaveRef = useRef(null)
+  _unmountSaveRef.current = (user && view === 'profile')
+    ? () => supabase.from('profiles').upsert({
+        user_id: user.id,
+        display_name: profileName.trim(),
+        brand_bio: brandBio,
+        brand_cover_url: brandCoverUrl,
+        avatar_url: profileAvatarUrl,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' }).then(() => {})
+    : null
+
+  // Save on navigate-away (unmount)
+  useEffect(() => () => { _unmountSaveRef.current?.() }, [])
 
   const persistProfile = (patch) =>
     supabase.from('profiles')
@@ -931,6 +940,7 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
                       className="biz-form__input"
                       value={profileName}
                       onChange={e => setProfileName(e.target.value)}
+                      onBlur={() => persistProfile({})}
                       placeholder="Your brand name"
                       maxLength={60}
                       style={{ maxWidth: 360 }}
@@ -952,6 +962,7 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
                   className="biz-form__input biz-form__textarea"
                   value={brandBio}
                   onChange={e => setBrandBio(e.target.value)}
+                  onBlur={() => persistProfile({})}
                   placeholder="A brief description of your brand, aesthetic, and what you make…"
                   rows={4}
                   maxLength={280}
