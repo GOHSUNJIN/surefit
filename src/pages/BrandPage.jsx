@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -45,6 +45,9 @@ function Stars({ rating, size = 'sm' }) {
 
 export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onDisplayNameChange, onAvatarChange }) {
   const { brandId } = useParams()
+  const location = useLocation()
+  const backTo = location.state?.from === 'users' ? '/users' : '/catalog'
+  const backLabel = location.state?.from === 'users' ? 'Users' : 'Catalog'
   const [brand, setBrand] = useState(null)
   const [products, setProducts] = useState([])
   const [avgRating, setAvgRating] = useState(null)
@@ -309,11 +312,11 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       <div className="brand-page__inner">
 
         <div className="brand-page__crumb">
-          <Link to="/catalog" className="catalog-page__back">
+          <Link to={backTo} className="catalog-page__back">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
             </svg>
-            Catalog
+            {backLabel}
           </Link>
           <span className="catalog-page__sep">/</span>
           <span>{loading ? '…' : brandName}</span>
