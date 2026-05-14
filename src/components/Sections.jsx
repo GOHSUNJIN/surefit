@@ -113,7 +113,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   : <span className="nav__avatar">{displayName?.[0]?.toUpperCase()}</span>
                 }
                 <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
-                  {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
+                  {plan === 'master' ? 'Master' : plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
                 </span>
               </button>
               {userOpen && (
@@ -184,7 +184,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                     <div className="nav__drawer-name">{displayName}</div>
                     <div className="nav__drawer-email">{user?.email}</div>
                     <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`} style={{ marginTop: 6, display: 'inline-block' }}>
-                      {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
+                      {plan === 'master' ? 'Master' : plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
                     </span>
                   </div>
                 </div>
@@ -732,7 +732,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
         <div className="dash__hero-meta">
           <span className="dash__date">{formatDate()}</span>
           <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
-            {plan === 'member' ? 'Member' : plan === 'admin' ? 'Admin' : 'Free'}
+            {plan === 'master' ? 'Master' : plan === 'member' ? 'Member' : plan === 'admin' ? 'Admin' : 'Free'}
           </span>
         </div>
         <h1 className="dash__greeting">

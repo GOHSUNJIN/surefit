@@ -190,6 +190,7 @@ img, svg { max-width: 100%; }
 .nav__plan-badge--member  { background: var(--accent); color: #fff; }
 .nav__plan-badge--business{ background: #1a3a5c; color: #fff; }
 .nav__plan-badge--admin   { background: var(--ink); color: var(--surface); }
+.nav__plan-badge--master  { background: #4a0080; color: #fff; }
 .nav__avatar:hover { opacity: 0.8; }
 .nav__user-dropdown {
   position: absolute; top: calc(100% + 10px); right: 0;
@@ -291,6 +292,7 @@ img, svg { max-width: 100%; }
 .nav__drawer--dark .nav__drawer-settings { border-color: rgba(255,255,255,0.12); color: rgba(255,255,255,0.38); }
 .nav__drawer--dark .nav__drawer-settings:hover { border-color: rgba(255,255,255,0.4); color: rgba(255,255,255,0.85); }
 .nav__drawer--dark .nav__plan-badge--admin,
+.nav__drawer--dark .nav__plan-badge--master,
 .nav__drawer--dark .nav__plan-badge--business { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); }
 .nav__drawer--dark .pmodal__soon { color: rgba(255,255,255,0.2); }
 .nav__drawer--dark .nav__drawer-avatar--init { background: rgba(255,255,255,0.12); }
