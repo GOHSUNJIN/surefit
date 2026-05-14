@@ -183,33 +183,33 @@ function VariantManager({ variants, onChange }) {
 /* ── SizeGuideEditor ────────────────────────────────────── */
 function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 480, fontSize: 13 }}>
+    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 520 }}>
       <thead>
         <tr>
-          {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
+          {['Size', 'Chest (cm)', 'Waist (cm)', 'Hip (cm)'].map(h => (
             <th key={h} style={{
               fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em',
               textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left',
-              padding: '5px 10px 5px 0', borderBottom: '1px solid var(--hairline)',
+              padding: '0 12px 10px 0', borderBottom: '1px solid var(--hairline)',
             }}>{h}</th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {ALL_SIZES.map(size => {
+        {ALL_SIZES.map((size, i) => {
           const row = guide?.[size] || { chest: '', waist: '', hip: '' }
           return (
-            <tr key={size}>
-              <td style={{ padding: '4px 10px 4px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
+            <tr key={size} style={{ background: i % 2 === 1 ? 'var(--hairline-2)' : 'transparent' }}>
+              <td style={{ padding: '6px 12px 6px 0', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 500, color: 'var(--ink)', width: 48 }}>{size}</td>
               {['chest', 'waist', 'hip'].map(field => (
-                <td key={field} style={{ padding: '4px 10px 4px 0' }}>
+                <td key={field} style={{ padding: '6px 12px 6px 0' }}>
                   {readOnly
                     ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>
-                        {row[field] || <span style={{ opacity: 0.35 }}>—</span>}
+                        {row[field] || <span style={{ opacity: 0.3 }}>—</span>}
                       </span>
                     : <input className="biz-form__input" value={row[field]}
                         onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
-                        style={{ width: 88, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
+                        style={{ width: 100, fontSize: 12, padding: '6px 9px' }} placeholder="—" />
                   }
                 </td>
               ))}
@@ -307,17 +307,15 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
           <label className="biz-form__label" style={{ marginBottom: 10 }}>
             Size guide (cm) <span style={{ opacity: 0.5, fontWeight: 400 }}>— shown on product page</span>
           </label>
-          <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+          <div className="size-guide-mode-toggle">
             <button type="button"
-              className={'pmodal__size' + (sizeGuideMode === 'default' ? ' is-on' : '')}
-              style={{ fontSize: 12, padding: '5px 14px', height: 32 }}
+              className={'size-guide-mode-toggle__btn' + (sizeGuideMode === 'default' ? ' is-on' : '')}
               onClick={() => setSizeGuideMode('default')}
             >
               Brand default
             </button>
             <button type="button"
-              className={'pmodal__size' + (sizeGuideMode === 'custom' ? ' is-on' : '')}
-              style={{ fontSize: 12, padding: '5px 14px', height: 32 }}
+              className={'size-guide-mode-toggle__btn' + (sizeGuideMode === 'custom' ? ' is-on' : '')}
               onClick={() => setSizeGuideMode('custom')}
             >
               Custom
@@ -760,29 +758,32 @@ export default function BusinessPage({ user, plan, displayName }) {
             <div className="portal__content-header">
               <div>
                 <div className="portal__content-title">Brand Settings</div>
-                <div className="portal__content-sub">Defaults applied to products without custom overrides</div>
+                <div className="portal__content-sub">Default values applied across all your products</div>
               </div>
             </div>
 
+            <div className="portal__section-title">Size guide</div>
+
             <div className="settings-card">
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Default Size Guide</div>
+                <div className="settings-card__kicker">Default measurements</div>
                 <div className="settings-card__hint">
-                  Used for any product set to "Brand default". Updating this won't affect products with their own custom size guide.
+                  Applied to all products set to "Brand default". Updating this won't affect products that have their own custom size guide.
                 </div>
               </div>
               <div className="settings-card__body--padded">
                 <SizeGuideEditor guide={brandSizeGuide} onChange={setBrandSizeGuide} />
-                <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="settings-footer">
                   <button
                     type="button"
-                    className="settings-save"
+                    className="btn btn--solid"
                     onClick={handleSaveBrandSettings}
                     disabled={brandSaving}
+                    style={{ fontSize: 12, padding: '9px 22px' }}
                   >
-                    {brandSaving ? 'Saving…' : 'Save defaults'}
+                    {brandSaving ? 'Saving…' : 'Save'}
                   </button>
-                  {brandSaveMsg && <span className="settings-save__feedback">{brandSaveMsg}</span>}
+                  {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
                 </div>
               </div>
             </div>
