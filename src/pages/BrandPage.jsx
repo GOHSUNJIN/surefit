@@ -25,10 +25,29 @@ function ProductSkeleton() {
   )
 }
 
+function Stars({ rating, size = 'sm' }) {
+  const sz = size === 'sm' ? 13 : 16
+  return (
+    <div style={{ display: 'flex', gap: 2 }}>
+      {[1, 2, 3, 4, 5].map(n => (
+        <svg key={n} width={sz} height={sz} viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0 }}>
+          <path d="M8 1l1.8 3.6 4 .6-2.9 2.8.7 4L8 10l-3.6 2 .7-4L2.2 5.2l4-.6z"
+            fill={n <= rating ? 'var(--accent, #c8a96e)' : 'none'}
+            stroke={n <= rating ? 'var(--accent, #c8a96e)' : 'var(--hairline)'}
+            strokeWidth="1"
+          />
+        </svg>
+      ))}
+    </div>
+  )
+}
+
 export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart }) {
   const { brandId } = useParams()
   const [brand, setBrand] = useState(null)
   const [products, setProducts] = useState([])
+  const [avgRating, setAvgRating] = useState(null)
+  const [reviewCount, setReviewCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState('All')
   const [sort, setSort] = useState('featured')
@@ -39,14 +58,25 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setLoading(true)
     setBrand(null)
     setProducts([])
+    setAvgRating(null)
+    setReviewCount(0)
     setActiveCategory('All')
     setSort('featured')
     Promise.all([
       supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url').eq('user_id', brandId).maybeSingle(),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
-    ]).then(([{ data: profile }, { data: prods }]) => {
+    ]).then(async ([{ data: profile }, { data: prods }]) => {
       setBrand(profile)
-      setProducts(prods || [])
+      const list = prods || []
+      setProducts(list)
+      if (list.length > 0) {
+        const ids = list.map(p => p.id)
+        const { data: reviews } = await supabase.from('reviews').select('rating').in('product_id', ids)
+        if (reviews?.length) {
+          setReviewCount(reviews.length)
+          setAvgRating((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1))
+        }
+      }
       setLoading(false)
     })
   }, [brandId])
@@ -125,6 +155,13 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                 <div className="brand-page__stats">
                   <span className="brand-page__stat-num">{products.length}</span>
                   <span className="brand-page__stat-label">{products.length === 1 ? 'piece' : 'pieces'}</span>
+                  {avgRating && (
+                    <span className="brand-page__stat-rating">
+                      <Stars rating={Math.round(avgRating)} size="sm" />
+                      <span className="brand-page__stat-rating-val">{avgRating}</span>
+                      <span className="brand-page__stat-rating-count">({reviewCount})</span>
+                    </span>
+                  )}
                   {categories.filter(c => c !== 'All').map(c => (
                     <span key={c} className="brand-page__stat-cat">{c}</span>
                   ))}
