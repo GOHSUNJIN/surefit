@@ -150,7 +150,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const isSaved = savedItems.includes(product.id)
             return (
               <div key={product.id} className="cproduct">
-                <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(product)}>
+                <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => user ? setSelected(product) : onSignUp?.()}>
                   <div className="cproduct__visual-inner" />
                   {product.garment_image_url
                     ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" />
@@ -187,8 +187,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 <div className="cproduct__meta">
                   <div className="cproduct__brand">{product.brand}</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                    <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
-                    <Link to={`/product/${product.id}`} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0 }} title="View full page">↗</Link>
+                    <div className="cproduct__name" onClick={() => user ? setSelected(product) : onSignUp?.()}>{product.name}</div>
+                    {user
+                      ? <Link to={`/product/${product.id}`} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0 }} title="View full page">↗</Link>
+                      : <button onClick={onSignUp} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} title="Sign up to view">↗</button>
+                    }
                   </div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">S${product.price}</span>

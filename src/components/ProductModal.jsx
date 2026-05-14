@@ -40,6 +40,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const hasImageVariants = colorVariants.length > 1 && colorVariants.some(v => v.image_url)
 
   const handleAddToCart = () => {
+    if (!user) { onSignUp?.(); return }
     if (!size) { setSizeError(true); return }
     setSizeError(false)
     onAddToCart?.(product, size)

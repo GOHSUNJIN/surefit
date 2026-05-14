@@ -46,11 +46,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     : [
           { label: 'Home', href: '/' },
           { label: 'How it works', href: '#how' },
-          { label: 'Catalog', href: '#catalog' },
+          { label: 'Catalog', to: '/catalog' },
           { label: 'Plans', href: '#pricing' },
           { label: 'FAQ', href: '#faq' },
           { label: 'Virtual Fit', soon: true },
-          { label: 'Sign in', action: () => { setDrawerOpen(false); onSignIn?.() } },
         ]
 
   return (
