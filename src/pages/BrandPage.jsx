@@ -412,11 +412,6 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
               )}
             </div>
 
-            {!loading && products.length > 0 && products[0]?.garment_image_url && (
-              <div className="brand-page__hero-right">
-                <img src={products[0].garment_image_url} alt="" className="brand-page__featured" />
-              </div>
-            )}
           </div>
         </div>
 
