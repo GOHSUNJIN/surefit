@@ -225,7 +225,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  if (!user || (plan !== null && plan !== 'business' && plan !== 'admin')) {
+  if (!user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master')) {
     return (
       <div className="biz-gate">
         <div className="biz-gate__inner">

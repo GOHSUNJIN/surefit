@@ -3,9 +3,10 @@ import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-do
 import { supabase } from '../lib/supabase.js'
 
 const VIEWS = ['home', 'users', 'analytics', 'settings']
-const PLANS = ['free', 'member', 'business', 'admin']
+const PLANS = ['free', 'member', 'business', 'admin', 'master']
 
 const PLAN_COLORS = {
+  master:   { bg: '#4a0080',           color: '#fff' },
   admin:    { bg: 'var(--ink)',        color: 'var(--surface)' },
   business: { bg: '#1a3a5c',           color: '#fff' },
   member:   { bg: 'var(--accent)',     color: 'var(--surface)' },
@@ -87,6 +88,8 @@ function CreateUserModal({ onClose, onCreated }) {
   const [error, setError] = useState(null)
   const [showPw, setShowPw] = useState(false)
 
+  const [displayName, setDisplayName] = useState('')
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSaving(true); setError(null)
@@ -94,7 +97,7 @@ function CreateUserModal({ onClose, onCreated }) {
     const res = await fetch('/api/admin-users', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ email: email.trim(), password, plan }),
+      body: JSON.stringify({ email: email.trim(), password, plan, displayName: displayName.trim() }),
     })
     const json = await res.json()
     setSaving(false)
@@ -116,6 +119,11 @@ function CreateUserModal({ onClose, onCreated }) {
               <label className="biz-form__label">Email *</label>
               <input className="biz-form__input" type="email" value={email}
                 onChange={e => setEmail(e.target.value)} placeholder="user@example.com" required autoFocus />
+            </div>
+            <div className="biz-form__field">
+              <label className="biz-form__label">Display name</label>
+              <input className="biz-form__input" value={displayName}
+                onChange={e => setDisplayName(e.target.value)} placeholder="Jane Doe" />
             </div>
             <div className="biz-form__field">
               <label className="biz-form__label">Password *</label>
@@ -152,7 +160,7 @@ function CreateUserModal({ onClose, onCreated }) {
 }
 
 /* ── UsersView ──────────────────────────────────────────── */
-function UsersView({ adminUser }) {
+function UsersView({ adminUser, adminPlan }) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -161,6 +169,8 @@ function UsersView({ adminUser }) {
   const [copiedId, setCopiedId] = useState(null)
   const [search, setSearch] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const isMaster = adminPlan === 'master'
 
   useEffect(() => {
     async function load() {
@@ -188,6 +198,17 @@ function UsersView({ adminUser }) {
     })
     setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
     setSaving(null)
+  }
+
+  const handleDelete = async (userId) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token
+    const res = await fetch('/api/admin-users', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId }),
+    })
+    if (res.ok) { setUsers(u => u.filter(x => x.id !== userId)); setConfirmDelete(null) }
   }
 
   const handleSwitch = async (userId) => {
@@ -262,10 +283,12 @@ function UsersView({ adminUser }) {
 
         {filtered.map(u => {
           const isSelf = u.id === adminUser?.id
+          const isTargetMaster = u.plan === 'master'
+          const locked = isTargetMaster && !isMaster
           const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
           const initial = (u.display_name || u.email || '?')[0].toUpperCase()
           return (
-            <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '')}>
+            <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '') + (locked ? ' users-row--locked' : '')}>
               <div>
                 <div className="users-avatar" style={{ background: pc.bg, color: pc.color }}>
                   {initial}
@@ -276,6 +299,7 @@ function UsersView({ adminUser }) {
                 <div className="users-name">
                   {u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}
                   {isSelf && <span className="users-self-tag">you</span>}
+                  {isTargetMaster && <span className="users-self-tag" style={{ background: '#4a0080', color: '#fff' }}>master</span>}
                 </div>
                 <div className="users-email">{u.email}</div>
               </div>
@@ -287,15 +311,15 @@ function UsersView({ adminUser }) {
                   className="biz-form__input"
                   value={u.plan}
                   onChange={e => handlePlanChange(u.id, e.target.value)}
-                  disabled={saving === u.id || isSelf}
-                  style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: isSelf ? 0.4 : 1 }}
+                  disabled={saving === u.id || isSelf || locked}
+                  style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: (isSelf || locked) ? 0.4 : 1 }}
                 >
                   {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                {!isSelf && (
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                {!isSelf && !locked && (
                   <button
                     className="biz-btn-edit"
                     onClick={() => handleSwitch(u.id)}
@@ -305,6 +329,16 @@ function UsersView({ adminUser }) {
                   >
                     {switching === u.id ? '…' : copiedId === u.id ? '✓ Copied' : 'Login link'}
                   </button>
+                )}
+                {!isSelf && !locked && (
+                  confirmDelete === u.id ? (
+                    <>
+                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px' }}>Confirm?</button>
+                      <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>×</button>
+                    </>
+                  ) : (
+                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px' }}>Delete</button>
+                  )
                 )}
               </div>
             </div>
@@ -525,7 +559,7 @@ export default function AdminPage({ user, plan, displayName }) {
     })
   }, [])
 
-  if (plan !== null && plan !== 'admin') {
+  if (plan !== null && plan !== 'admin' && plan !== 'master') {
     return (
       <div className="biz-gate">
         <div className="biz-gate__inner">
@@ -630,7 +664,7 @@ export default function AdminPage({ user, plan, displayName }) {
                 <div className="portal__content-sub">Manage plans and account access</div>
               </div>
             </div>
-            <UsersView adminUser={user} />
+            <UsersView adminUser={user} adminPlan={plan} />
           </div>
         )}
 

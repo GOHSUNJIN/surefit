@@ -70,7 +70,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [productSaving, setProductSaving] = useState(false)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
 
-  const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin')
+  const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin' || plan === 'master')
 
   useEffect(() => {
     setLoading(true)

@@ -38,7 +38,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
   const [plan, setPlan] = useState(null)
-  const isBusinessGate = location.pathname === '/business' && (!user || (plan !== null && plan !== 'business' && plan !== 'admin'))
+  const isBusinessGate = location.pathname === '/business' && (!user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master'))
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
   const [bodyTwin, setBodyTwin] = useState(null)
@@ -226,7 +226,7 @@ export default function App() {
     })
   }
 
-  if (settingsLoaded && maintenance && plan !== 'admin') {
+  if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {
     return (
       <>
         <div style={{
@@ -324,25 +324,25 @@ export default function App() {
           </main>
         } />
         <Route path="/business" element={
-          plan !== null && plan !== 'business' && plan !== 'admin' ? <Navigate to="/" replace /> :
+          plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master' ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/products" element={
-          !user || (plan !== null && plan !== 'business' && plan !== 'admin') ? <Navigate to="/" replace /> :
+          !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/users" element={
-          !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/settings" element={
-          !user || (plan !== null && plan !== 'admin' && plan !== 'business') ? <Navigate to="/" replace /> :
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
             ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} /></main>
             : <main style={{ paddingTop: 76 }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
@@ -352,7 +352,7 @@ export default function App() {
           user ? <Navigate to={`/brand/${user.id}`} replace /> : null
         } />
         <Route path="/admin" element={
-          !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
@@ -360,7 +360,7 @@ export default function App() {
         <Route path="*" element={
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :
-            plan === 'admin' ? <Navigate to="/admin" replace /> :
+            (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
             <main style={{ paddingTop: 76 }}>
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
@@ -377,7 +377,7 @@ export default function App() {
           )
         } />
       </Routes>
-      {!isBusinessGate && plan !== 'business' && plan !== 'admin' && <Footer />}
+      {!isBusinessGate && plan !== 'business' && plan !== 'admin' && plan !== 'master' && <Footer />}
 
       <AuthModal
         open={authOpen}

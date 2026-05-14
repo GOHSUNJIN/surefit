@@ -2322,6 +2322,8 @@ img, svg { max-width: 100%; }
 .users-row:hover { background: var(--surface-2); }
 .users-row--self { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
 .users-row--self:hover { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.users-row--locked { opacity: 0.75; }
+.users-row--locked:hover { background: var(--surface); cursor: default; }
 .users-avatar {
   width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;

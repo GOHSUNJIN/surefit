@@ -187,6 +187,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [addedToCart, setAddedToCart] = useState(false)
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
+  const [ownerPlan, setOwnerPlan] = useState(null)
 
   useEffect(() => {
     setLoading(true)
@@ -213,6 +214,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       if (prod) {
         pushRecentlyViewed(prod.id)
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
+        if (prod.owner_id) {
+          supabase.from('subscriptions').select('plan').eq('user_id', prod.owner_id).single()
+            .then(({ data }) => setOwnerPlan(data?.plan || 'free'))
+        }
         if (prod.owner_id) {
           supabase.from('products').select('*').eq('owner_id', prod.owner_id).eq('published', true).neq('id', prod.id).limit(6)
             .then(({ data }) => setMoreBrand(data || []))
@@ -268,7 +273,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setTimeout(() => setAddedToCart(false), 2000)
   }
 
-  const canEdit = plan === 'admin' || (plan === 'business' && user?.id === product?.owner_id)
+  const isProductOwner = user?.id === product?.owner_id
+  const ownerIsMaster = ownerPlan === 'master'
+  const canEdit = isProductOwner
+    ? (plan === 'business' || plan === 'admin' || plan === 'master')
+    : (plan === 'admin' || plan === 'master') && !ownerIsMaster
 
   const handleProductSave = async (form) => {
     setProductSaving(true)

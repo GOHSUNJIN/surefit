@@ -10,13 +10,17 @@ async function verifyAdmin(token) {
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) return null
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
-  return sub?.plan === 'admin' ? user : null
+  const adminPlan = sub?.plan
+  if (adminPlan !== 'admin' && adminPlan !== 'master') return null
+  return { user, plan: adminPlan }
 }
 
 export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   const admin = await verifyAdmin(token)
   if (!admin) return res.status(403).json({ error: 'Forbidden' })
+
+  const isMaster = admin.plan === 'master'
 
   // List users
   if (req.method === 'GET') {
@@ -38,13 +42,15 @@ export default async function handler(req, res) {
       created_at: u.created_at,
     }))
 
-    return res.status(200).json({ users })
+    return res.status(200).json({ users, adminPlan: admin.plan })
   }
 
   // Update plan
   if (req.method === 'PATCH') {
     const { userId, plan } = req.body
     if (!userId || !plan) return res.status(400).json({ error: 'Missing userId or plan' })
+    const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
+    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot modify a master account' })
     const { error } = await supabaseAdmin.from('subscriptions').upsert(
       { user_id: userId, plan },
       { onConflict: 'user_id' }
@@ -55,7 +61,7 @@ export default async function handler(req, res) {
 
   // Create new user
   if (req.method === 'PUT') {
-    const { email, password, plan = 'free' } = req.body
+    const { email, password, plan = 'free', displayName } = req.body
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' })
     const { data: { user: newUser }, error: createErr } = await supabaseAdmin.auth.admin.createUser({
       email, password, email_confirm: true,
@@ -64,13 +70,19 @@ export default async function handler(req, res) {
     if (plan !== 'free') {
       await supabaseAdmin.from('subscriptions').upsert({ user_id: newUser.id, plan }, { onConflict: 'user_id' })
     }
-    return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: null, plan, created_at: newUser.created_at } })
+    const name = displayName?.trim() || null
+    if (name) {
+      await supabaseAdmin.from('profiles').upsert({ user_id: newUser.id, display_name: name, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    }
+    return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: name, plan, created_at: newUser.created_at } })
   }
 
   // Generate login link (account switching)
   if (req.method === 'POST') {
     const { userId } = req.body
     if (!userId) return res.status(400).json({ error: 'Missing userId' })
+    const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
+    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot impersonate a master account' })
     const { data: { user: target }, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId)
     if (userErr || !target) return res.status(404).json({ error: 'User not found' })
     const { data, error } = await supabaseAdmin.auth.admin.generateLink({
@@ -79,6 +91,17 @@ export default async function handler(req, res) {
     })
     if (error) return res.status(500).json({ error: error.message })
     return res.status(200).json({ link: data.properties.action_link })
+  }
+
+  // Delete user
+  if (req.method === 'DELETE') {
+    const { userId } = req.body
+    if (!userId) return res.status(400).json({ error: 'Missing userId' })
+    const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
+    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot delete a master account' })
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId)
+    if (error) return res.status(500).json({ error: error.message })
+    return res.status(200).json({ success: true })
   }
 
   res.status(405).end()
