@@ -34,6 +34,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const { products, loading } = useProducts()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+
+  useEffect(() => { window.scrollTo(0, 0) }, [])
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState(() => {
     const c = searchParams.get('category')
