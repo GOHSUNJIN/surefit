@@ -134,10 +134,25 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           </div>
           {user && (
             <div className="nav__drawer-foot">
-              <div className="nav__drawer-name">{displayName}</div>
-              <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`} style={{ marginTop: 8, display: 'inline-block' }}>
-                {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
-              </span>
+              <div className="nav__drawer-foot-top">
+                <div>
+                  <div className="nav__drawer-name">{displayName}</div>
+                  <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
+                    {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
+                  </span>
+                </div>
+                <button
+                  className="nav__drawer-settings"
+                  onClick={() => { setDrawerOpen(false); onOpenAccount?.() }}
+                  aria-label="Account settings"
+                  title="Account settings"
+                >
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <circle cx="10" cy="10" r="3" stroke="currentColor" strokeWidth="1.3"/>
+                    <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  </svg>
+                </button>
+              </div>
             </div>
           )}
           {!user && (
