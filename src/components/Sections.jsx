@@ -637,6 +637,8 @@ function formatDate() {
 }
 
 export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount, displayName }) {
+  const [useCm, setUseCm] = useState(false)
+
   return (
     <div className="dash">
 
@@ -704,13 +706,23 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
           <div className="dash__card-kicker">Body twin</div>
           {bodyTwin ? (
             <>
-              <div className="dash__card-title">Your<br />measurements.</div>
+              <div className="dash__card-title-row">
+                <div className="dash__card-title" style={{ margin: 0 }}>Your<br />measurements.</div>
+                <button
+                  className="dash__twin-unit-toggle"
+                  onClick={e => { e.stopPropagation(); setUseCm(v => !v) }}
+                >
+                  <span className={!useCm ? 'is-on' : ''}>in</span>
+                  <span className="dash__twin-unit-sep">/</span>
+                  <span className={useCm ? 'is-on' : ''}>cm</span>
+                </button>
+              </div>
               <div className="dash__twin-grid">
                 {[
-                  { label: 'Height', value: formatHeight(bodyTwin.height_cm) },
-                  { label: 'Chest',  value: `${Math.round(bodyTwin.chest_cm  * CM_TO_IN)}"` },
-                  { label: 'Waist',  value: `${Math.round(bodyTwin.waist_cm  * CM_TO_IN)}"` },
-                  { label: 'Hip',    value: `${Math.round(bodyTwin.hip_cm    * CM_TO_IN)}"` },
+                  { label: 'Height', value: useCm ? `${Math.round(bodyTwin.height_cm)} cm` : formatHeight(bodyTwin.height_cm) },
+                  { label: 'Chest',  value: useCm ? `${Math.round(bodyTwin.chest_cm)} cm`  : `${Math.round(bodyTwin.chest_cm  * CM_TO_IN)}"` },
+                  { label: 'Waist',  value: useCm ? `${Math.round(bodyTwin.waist_cm)} cm`  : `${Math.round(bodyTwin.waist_cm  * CM_TO_IN)}"` },
+                  { label: 'Hip',    value: useCm ? `${Math.round(bodyTwin.hip_cm)} cm`    : `${Math.round(bodyTwin.hip_cm    * CM_TO_IN)}"` },
                 ].map(m => (
                   <div key={m.label} className="dash__twin-stat">
                     <div className="dash__twin-lbl">{m.label}</div>
