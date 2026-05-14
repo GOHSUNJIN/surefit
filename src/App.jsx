@@ -268,60 +268,60 @@ export default function App() {
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} />}
       <Routes>
         <Route path="/catalog" element={
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/product/:id" element={
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/saved" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} />
           </main>
         } />
         <Route path="/history" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} user={user} />
           </main>
         } />
         <Route path="/plans" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} />
           </main>
         } />
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/products" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/users" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <AdminPage user={user} plan={plan} />
           </main>
         } />
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <AdminPage user={user} plan={plan} />
           </main>
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 72 }}>
+          <main style={{ paddingTop: 60 }}>
             <AdminPage user={user} plan={plan} />
           </main>
         } />

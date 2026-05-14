@@ -6,7 +6,8 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, cartCount = 0, onCartOpen }) {
   const [scrolled, setScrolled] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [userOpen, setUserOpen] = useState(false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -15,199 +16,135 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   }, [])
 
   useEffect(() => {
-    if (!menuOpen) return
-    const close = (e) => {
-      if (!e.target.closest('.nav__user')) setMenuOpen(false)
-    }
+    if (!userOpen) return
+    const close = (e) => { if (!e.target.closest('.nav__avatar-wrap')) setUserOpen(false) }
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
-  }, [menuOpen])
+  }, [userOpen])
+
+  useEffect(() => {
+    if (!drawerOpen) return
+    const close = (e) => { if (e.key === 'Escape') setDrawerOpen(false) }
+    document.addEventListener('keydown', close)
+    return () => document.removeEventListener('keydown', close)
+  }, [drawerOpen])
+
+  const navLinks = user
+    ? plan === 'business'
+      ? [{ label: 'Dashboard', to: '/business' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Orders', to: null }, { label: 'Settings', to: null }]
+      : plan === 'admin'
+      ? [{ label: 'Dashboard', to: '/admin' }, { label: 'Users', to: '/users' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Settings', to: '/settings' }]
+      : [{ label: 'Catalog', to: '/catalog' }, { label: 'Saved', to: '/saved' }, { label: 'History', to: '/history' }, { label: 'Plans', to: '/plans' }]
+    : [{ label: 'How it works', href: '#how' }, { label: 'Catalog', href: '#catalog' }, { label: 'Plans', href: '#pricing' }, { label: 'FAQ', href: '#faq' }]
 
   return (
-    <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
-      <Link to="/" className="nav__brand" style={{ textDecoration: 'none' }}>
-        <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
-          <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
-          <circle cx="11" cy="11" r="3" fill="currentColor" />
-        </svg>
-        <span>SureFit</span>
-      </Link>
-      {user ? (
-        plan === 'business' ? (
-          <div className="nav__links">
-            <Link to="/business">Dashboard</Link>
-            <Link to="/catalog">Catalog</Link>
-            <Link to="/products">Products</Link>
-            <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
-            <a href="#" onClick={e => e.preventDefault()}>Orders</a>
-            <a href="#" onClick={e => e.preventDefault()}>Settings</a>
-          </div>
-        ) : plan === 'admin' ? (
-          <div className="nav__links">
-            <Link to="/admin">Dashboard</Link>
-            <Link to="/users">Users</Link>
-            <Link to="/catalog">Catalog</Link>
-            <Link to="/products">Products</Link>
-            <a href="#" onClick={e => e.preventDefault()}>Analytics</a>
-            <Link to="/settings">Settings</Link>
-          </div>
-        ) : (
-          <div className="nav__links">
-            <Link to="/catalog">Catalog</Link>
-            <Link to="/saved">Saved</Link>
-            <Link to="/history">History</Link>
-            <Link to="/plans">Plans</Link>
-          </div>
-        )
-      ) : (
-        <div className="nav__links">
-          <a href="#how">How it works</a>
-          <a href="#catalog">Catalog</a>
-          <a href="#pricing">Plans</a>
-          <a href="#faq">FAQ</a>
-        </div>
-      )}
-      <div className="nav__auth">
-        {plan !== 'business' && plan !== 'admin' && (
-          <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path d="M4 5h13l-1.5 8H5.5L4 5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-              <circle cx="7.5" cy="16" r="1.5" fill="currentColor"/>
-              <circle cx="13.5" cy="16" r="1.5" fill="currentColor"/>
-              <path d="M2 3h2l1.5 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-            </svg>
-            {cartCount > 0 && <span className="nav__cart-badge">{cartCount}</span>}
+    <>
+      <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
+        {/* Left — hamburger */}
+        <div className="nav__left">
+          <button
+            className={'nav__hamburger' + (drawerOpen ? ' is-open' : '')}
+            onClick={() => setDrawerOpen(v => !v)}
+            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
+          >
+            <span /><span /><span />
           </button>
-        )}
-        {user ? (
-          <div className="nav__user" style={{ position: 'relative' }}>
-            <button
-              onClick={() => setMenuOpen(v => !v)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '6px 12px 6px 6px',
-                border: '1px solid var(--hairline)',
-                background: menuOpen ? 'var(--surface-2)' : 'var(--surface)',
-                cursor: 'pointer',
-                transition: 'background 160ms',
-              }}
-            >
-              <span style={{
-                width: 34, height: 34,
-                borderRadius: '50%',
-                background: 'var(--ink)',
-                color: 'var(--surface)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 15, fontWeight: 600, flexShrink: 0,
-              }}>
-                {displayName?.[0]?.toUpperCase()}
-              </span>
-              <span style={{ fontSize: 17, fontWeight: 500 }}>{displayName}</span>
-              <span style={{
-                fontSize: 10, fontFamily: 'var(--mono)', letterSpacing: '0.1em',
-                textTransform: 'uppercase', padding: '2px 7px',
-                background: plan === 'member' ? 'var(--accent)'
-                  : plan === 'business' ? '#1a3a5c'
-                  : plan === 'admin' ? 'var(--ink)'
-                  : 'var(--surface-2)',
-                color: plan === 'free' || plan === null ? 'var(--ink-3)' : 'var(--surface)',
-              }}>
-                {plan === 'member' ? 'Member'
-                  : plan === 'business' ? 'Business'
-                  : plan === 'admin' ? 'Admin'
-                  : 'Free'}
-              </span>
-              <span style={{ fontSize: 11, opacity: 0.4 }}>▾</span>
+        </div>
+
+        {/* Centre — logo */}
+        <Link to="/" className="nav__brand" style={{ textDecoration: 'none' }} onClick={() => setDrawerOpen(false)}>
+          <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+            <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <circle cx="11" cy="11" r="3" fill="currentColor" />
+          </svg>
+          <span>SureFit</span>
+        </Link>
+
+        {/* Right — cart + user */}
+        <div className="nav__right">
+          {plan !== 'business' && plan !== 'admin' && (
+            <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 5h13l-1.5 8H5.5L4 5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                <circle cx="7.5" cy="16" r="1.5" fill="currentColor"/>
+                <circle cx="13.5" cy="16" r="1.5" fill="currentColor"/>
+                <path d="M2 3h2l1.5 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+              {cartCount > 0 && <span className="nav__cart-badge">{cartCount}</span>}
             </button>
-            {menuOpen && (
-              <div style={{
-                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                background: 'var(--surface)',
-                border: '1px solid var(--hairline)',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
-                minWidth: 220,
-                zIndex: 100,
-              }}>
-                <div style={{
-                  padding: '14px 18px 12px',
-                  fontFamily: 'var(--mono)', fontSize: 14,
-                  color: 'var(--ink-3)', borderBottom: '1px solid var(--hairline)',
-                }}>
-                  {user.email}
-                </div>
-                {plan !== 'business' && plan !== 'admin' && (
-                  <button
-                    onClick={() => { setMenuOpen(false); onEditTwin?.() }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 12,
-                      width: '100%', textAlign: 'left',
-                      padding: '16px 18px', fontSize: 15,
-                      borderBottom: '1px solid var(--hairline)',
-                      color: 'var(--ink)',
-                      transition: 'background 120ms',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <span style={{ fontSize: 20 }}>⟳</span>
+          )}
+
+          {user ? (
+            <div className="nav__avatar-wrap">
+              <button className="nav__avatar" onClick={() => setUserOpen(v => !v)} aria-label="Account">
+                {displayName?.[0]?.toUpperCase()}
+              </button>
+              {userOpen && (
+                <div className="nav__user-dropdown">
+                  <div className="nav__user-email">{user.email}</div>
+                  {plan !== 'business' && plan !== 'admin' && (
+                    <button className="nav__user-item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>
+                      <span>⟳</span>
+                      <div>
+                        <div>Edit body twin</div>
+                        <div className="nav__user-sub">Update your measurements</div>
+                      </div>
+                    </button>
+                  )}
+                  <button className="nav__user-item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>
+                    <span>⚙</span>
                     <div>
-                      <div style={{ fontWeight: 500 }}>Edit body twin</div>
-                      <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2 }}>Update your measurements</div>
+                      <div>Account settings</div>
+                      <div className="nav__user-sub">
+                        {plan === 'admin' ? 'Admin profile & permissions' : plan === 'business' ? 'Business profile & plan' : 'Profile, password & billing'}
+                      </div>
                     </div>
                   </button>
-                )}
-                <button
-                  onClick={() => { setMenuOpen(false); onOpenAccount?.() }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    width: '100%', textAlign: 'left',
-                    padding: '16px 18px', fontSize: 15,
-                    borderBottom: '1px solid var(--hairline)',
-                    color: 'var(--ink)',
-                    transition: 'background 120ms',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <span style={{ fontSize: 20 }}>⚙</span>
-                  <div>
-                    <div style={{ fontWeight: 500 }}>Account settings</div>
-                    <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 2 }}>
-                      {plan === 'admin' ? 'Admin profile & permissions' : plan === 'business' ? 'Business profile & plan' : 'Profile, password & billing'}
-                    </div>
-                  </div>
-                </button>
-                <button
-                  onClick={() => { setMenuOpen(false); onSignOut() }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    width: '100%', textAlign: 'left',
-                    padding: '16px 18px', fontSize: 15,
-                    color: 'var(--ink-2)',
-                    transition: 'background 120ms',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <span style={{ fontSize: 20 }}>→</span>
-                  <div>
+                  <button className="nav__user-item nav__user-item--out" onClick={() => { setUserOpen(false); onSignOut() }}>
+                    <span>→</span>
                     <div>Sign out</div>
-                  </div>
-                </button>
-              </div>
-            )}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="nav__auth-btns">
+              <button className="btn btn--ghost nav__auth-ghost" onClick={onSignIn}>Sign in</button>
+              <button className="btn btn--solid nav__auth-solid" onClick={onSignUp}>Join</button>
+            </div>
+          )}
+        </div>
+      </nav>
+
+      {/* Nav drawer */}
+      {drawerOpen && <div className="nav__drawer-scrim" onClick={() => setDrawerOpen(false)} />}
+      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '')} aria-hidden={!drawerOpen}>
+        <div className="nav__drawer-inner">
+          <div className="nav__drawer-links">
+            {navLinks.map(l => (
+              l.to
+                ? <Link key={l.label} to={l.to} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</Link>
+                : l.href
+                ? <a key={l.label} href={l.href} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</a>
+                : <span key={l.label} className="nav__drawer-link nav__drawer-link--soon">{l.label} <span className="pmodal__soon">· soon</span></span>
+            ))}
           </div>
-        ) : (
-          <>
-            <button className="btn btn--ghost" onClick={onSignIn}>Sign in</button>
-            <button className="btn btn--solid" onClick={onSignUp}>
-              Get started
-              <span className="btn__arrow">→</span>
-            </button>
-          </>
-        )}
+          {user && (
+            <div className="nav__drawer-foot">
+              <div className="nav__drawer-name">{displayName}</div>
+              <div className="nav__drawer-plan">{plan}</div>
+            </div>
+          )}
+          {!user && (
+            <div className="nav__drawer-foot">
+              <button className="btn btn--solid" style={{ width: '100%' }} onClick={() => { setDrawerOpen(false); onSignUp() }}>
+                Get started <span className="btn__arrow">→</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
-    </nav>
+    </>
   )
 }
 
@@ -670,7 +607,7 @@ function formatHeight(cm) {
 
 export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount, displayName }) {
   return (
-    <section style={{ padding: '140px 48px 80px', maxWidth: 1480, margin: '0 auto' }}>
+    <section style={{ padding: '100px 48px 80px', maxWidth: 1480, margin: '0 auto' }}>
 
       {/* Welcome row */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 64, flexWrap: 'wrap', gap: 24 }}>
