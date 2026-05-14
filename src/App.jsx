@@ -12,6 +12,7 @@ import HistoryPage from './pages/HistoryPage.jsx'
 import PlansPage from './pages/PlansPage.jsx'
 import BusinessPage from './pages/BusinessPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import ProductPage from './pages/ProductPage.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -246,6 +247,11 @@ export default function App() {
         <Route path="/catalog" element={
           <main style={{ paddingTop: 72 }}>
             <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
+          </main>
+        } />
+        <Route path="/product/:id" element={
+          <main style={{ paddingTop: 72 }}>
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} />
           </main>
         } />
         <Route path="/saved" element={

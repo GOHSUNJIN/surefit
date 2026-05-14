@@ -167,7 +167,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 </div>
                 <div className="cproduct__meta">
                   <div className="cproduct__brand">{product.brand}</div>
-                  <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <div className="cproduct__name" onClick={() => setSelected(product)}>{product.name}</div>
+                    <Link to={`/product/${product.id}`} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0 }} title="View full page">↗</Link>
+                  </div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">S${product.price}</span>
                     {product.swatches?.length > 1

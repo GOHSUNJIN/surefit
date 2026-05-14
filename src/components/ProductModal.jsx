@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
@@ -44,6 +45,9 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       <div className="pmodal__scrim" onClick={onClose} />
       <div className="pmodal__panel">
         <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
+        <Link to={`/product/${product.id}`} onClick={onClose} style={{ position: 'absolute', top: 20, left: 20, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.08em', color: 'var(--ink-3)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
+          ↗ Full page
+        </Link>
 
         <div className="pmodal__visual" style={colorVariants.length > 1 ? { '--cat-tone': activeTone } : {}}>
           {activeImage
