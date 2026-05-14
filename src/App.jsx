@@ -329,7 +329,7 @@ export default function App() {
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :
             plan === 'admin' ? <Navigate to="/admin" replace /> :
-            <main>
+            <main style={{ paddingTop: 76 }}>
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
           ) : (
