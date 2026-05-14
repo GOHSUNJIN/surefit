@@ -282,82 +282,114 @@ function SettingsView() {
   )
 
   return (
-    <form onSubmit={handleSave} className="biz-form" style={{ maxWidth: 560 }}>
-      <div style={{ marginBottom: 36 }}>
-        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Catalog</div>
-        <div className="biz-form__field">
-          <label className="biz-form__label">"New" badge threshold (days)</label>
-          <input className="biz-form__input" type="number" min="1" max="365" value={settings.new_badge_days}
-            onChange={e => set('new_badge_days', parseInt(e.target.value, 10))} style={{ maxWidth: 120 }} />
-          <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 6 }}>
-            Products added within this many days show a New badge.
+    <form onSubmit={handleSave} style={{ maxWidth: 580 }}>
+
+      {/* Catalog */}
+      <div className="settings-card">
+        <div className="settings-card__head">
+          <div className="settings-card__kicker">Catalog</div>
+        </div>
+        <div className="settings-row">
+          <div className="settings-row__info">
+            <div className="settings-row__title">"New" badge threshold</div>
+            <div className="settings-row__desc">Products added within this many days show a New badge.</div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <input
+              className="biz-form__input"
+              type="number" min="1" max="365"
+              value={settings.new_badge_days}
+              onChange={e => set('new_badge_days', parseInt(e.target.value, 10))}
+              style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
+            />
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>days</span>
           </div>
         </div>
       </div>
 
-      <div style={{ marginBottom: 36 }}>
-        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Size guide (cm)</div>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <thead>
-              <tr>
-                {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
-                  <th key={h} style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left', padding: '6px 12px 6px 0', borderBottom: '1px solid var(--hairline)' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {['XS', 'S', 'M', 'L', 'XL'].map(size => {
-                const row = settings.size_guide?.[size] || { chest: '', waist: '', hip: '' }
-                const setRow = (field, val) => set('size_guide', { ...settings.size_guide, [size]: { ...row, [field]: val } })
-                return (
-                  <tr key={size}>
-                    <td style={{ padding: '6px 12px 6px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
-                    {['chest', 'waist', 'hip'].map(field => (
-                      <td key={field} style={{ padding: '4px 12px 4px 0' }}>
-                        <input className="biz-form__input" value={row[field]} onChange={e => setRow(field, e.target.value)}
-                          style={{ width: 90, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
-                      </td>
-                    ))}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+      {/* Size guide */}
+      <div className="settings-card">
+        <div className="settings-card__head">
+          <div className="settings-card__kicker">Size guide</div>
+          <div className="settings-card__hint">Default measurements shown on all product pages · cm</div>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 10 }}>Shown on all product pages when a customer opens the size guide.</div>
-      </div>
-
-      <div style={{ marginBottom: 36 }}>
-        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Access</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 14, cursor: 'pointer' }}>
-            <input type="checkbox" checked={settings.maintenance_mode}
-              onChange={e => set('maintenance_mode', e.target.checked)}
-              style={{ width: 15, height: 15, marginTop: 2, flexShrink: 0 }} />
-            <div>
-              <div style={{ fontSize: 13, color: 'var(--ink)', marginBottom: 3 }}>Maintenance mode</div>
-              <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>Redirects all non-admin visitors to a maintenance page.</div>
-            </div>
-          </label>
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 14, cursor: 'pointer' }}>
-            <input type="checkbox" checked={settings.business_signups_open}
-              onChange={e => set('business_signups_open', e.target.checked)}
-              style={{ width: 15, height: 15, marginTop: 2, flexShrink: 0 }} />
-            <div>
-              <div style={{ fontSize: 13, color: 'var(--ink)', marginBottom: 3 }}>Business applications open</div>
-              <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>Allow new business account requests from the plans page.</div>
-            </div>
-          </label>
+        <div className="settings-card__body--padded">
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead>
+                <tr>
+                  {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
+                    <th key={h} style={{
+                      fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.14em',
+                      textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left',
+                      padding: '0 16px 10px 0', borderBottom: '1px solid var(--hairline)',
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {['XS', 'S', 'M', 'L', 'XL'].map(size => {
+                  const row = settings.size_guide?.[size] || { chest: '', waist: '', hip: '' }
+                  const setRow = (field, val) => set('size_guide', { ...settings.size_guide, [size]: { ...row, [field]: val } })
+                  return (
+                    <tr key={size}>
+                      <td style={{ padding: '8px 16px 8px 0', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, color: 'var(--ink-2)', letterSpacing: '0.06em' }}>{size}</td>
+                      {['chest', 'waist', 'hip'].map(field => (
+                        <td key={field} style={{ padding: '6px 16px 6px 0' }}>
+                          <input className="biz-form__input" value={row[field]}
+                            onChange={e => setRow(field, e.target.value)}
+                            style={{ width: 108, fontSize: 12, padding: '6px 10px' }}
+                            placeholder="e.g. 84–89" />
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      {error && <div style={{ color: 'red', fontSize: 13, marginBottom: 12 }}>{error}</div>}
-      {saved && <div style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 12 }}>Settings saved.</div>}
+      {/* Access */}
+      <div className="settings-card">
+        <div className="settings-card__head">
+          <div className="settings-card__kicker">Access</div>
+        </div>
+        <div className="settings-row">
+          <div className="settings-row__info">
+            <div className="settings-row__title">Maintenance mode</div>
+            <div className="settings-row__desc">Redirects all non-admin visitors to a maintenance page.</div>
+          </div>
+          <button
+            type="button"
+            className={'settings-toggle' + (settings.maintenance_mode ? ' is-on' : '')}
+            onClick={() => set('maintenance_mode', !settings.maintenance_mode)}
+            aria-label="Toggle maintenance mode"
+          />
+        </div>
+        <div className="settings-row">
+          <div className="settings-row__info">
+            <div className="settings-row__title">Business applications open</div>
+            <div className="settings-row__desc">Allow new business account requests from the plans page.</div>
+          </div>
+          <button
+            type="button"
+            className={'settings-toggle' + (settings.business_signups_open ? ' is-on' : '')}
+            onClick={() => set('business_signups_open', !settings.business_signups_open)}
+            aria-label="Toggle business applications"
+          />
+        </div>
+      </div>
 
-      <button type="submit" className="btn btn--solid" disabled={saving}>
-        {saving ? 'Saving…' : 'Save settings'}
-      </button>
+      <div className="settings-save">
+        <button type="submit" className="btn btn--solid" disabled={saving} style={{ minWidth: 128 }}>
+          {saving ? 'Saving…' : 'Save settings'}
+        </button>
+        {saved && <span className="settings-save__feedback" style={{ color: 'var(--accent)' }}>✓ Saved</span>}
+        {error && <span className="settings-save__feedback" style={{ color: 'red' }}>{error}</span>}
+      </div>
+
     </form>
   )
 }
