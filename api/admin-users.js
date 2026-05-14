@@ -27,17 +27,19 @@ export default async function handler(req, res) {
     const [{ data: authData, error }, { data: subs }, { data: profiles }] = await Promise.all([
       supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
       supabaseAdmin.from('subscriptions').select('user_id, plan'),
-      supabaseAdmin.from('profiles').select('user_id, display_name'),
+      supabaseAdmin.from('profiles').select('user_id, display_name, avatar_url, created_by'),
     ])
     if (error) return res.status(500).json({ error: error.message })
 
     const subsMap = Object.fromEntries((subs || []).map(s => [s.user_id, s.plan]))
-    const profilesMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.display_name]))
+    const profilesMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p]))
 
     const users = (authData?.users || []).map(u => ({
       id: u.id,
       email: u.email,
-      display_name: profilesMap[u.id] || null,
+      display_name: profilesMap[u.id]?.display_name || null,
+      avatar_url: profilesMap[u.id]?.avatar_url || null,
+      created_by: profilesMap[u.id]?.created_by || null,
       plan: subsMap[u.id] || 'free',
       created_at: u.created_at,
     }))
@@ -71,10 +73,11 @@ export default async function handler(req, res) {
       await supabaseAdmin.from('subscriptions').upsert({ user_id: newUser.id, plan }, { onConflict: 'user_id' })
     }
     const name = displayName?.trim() || null
-    if (name) {
-      await supabaseAdmin.from('profiles').upsert({ user_id: newUser.id, display_name: name, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-    }
-    return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: name, plan, created_at: newUser.created_at } })
+    await supabaseAdmin.from('profiles').upsert(
+      { user_id: newUser.id, display_name: name, created_by: admin.user.id, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' }
+    )
+    return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: name, avatar_url: null, created_by: admin.user.id, plan, created_at: newUser.created_at } })
   }
 
   // Generate login link (account switching)

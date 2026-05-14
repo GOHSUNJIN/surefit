@@ -317,11 +317,18 @@ function UsersView({ adminUser, adminPlan }) {
           const canDelete = !isSelf && !locked && (!isTargetAdmin || isMaster)
           const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
           const initial = (u.display_name || u.email || '?')[0].toUpperCase()
+          const creator = u.created_by ? sortedUsers.find(x => x.id === u.created_by) : null
+          const creatorLabel = creator
+            ? (creator.display_name || creator.email?.split('@')[0] || 'admin')
+            : null
           return (
             <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '') + (locked ? ' users-row--locked' : '')}>
               <div>
-                <div className="users-avatar" style={{ background: pc.bg, color: pc.color }}>
-                  {initial}
+                <div className="users-avatar" style={u.avatar_url ? { overflow: 'hidden' } : { background: pc.bg, color: pc.color }}>
+                  {u.avatar_url
+                    ? <img src={u.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    : initial
+                  }
                 </div>
               </div>
 
@@ -331,6 +338,11 @@ function UsersView({ adminUser, adminPlan }) {
                   {isSelf && <span className="users-self-tag">you</span>}
                 </div>
                 <div className="users-email">{u.email}</div>
+                {creatorLabel && (
+                  <div style={{ fontSize: 10, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginTop: 2, letterSpacing: '0.04em' }}>
+                    created by {creatorLabel}
+                  </div>
+                )}
               </div>
 
               <div><PlanBadge plan={u.plan} /></div>
@@ -343,7 +355,7 @@ function UsersView({ adminUser, adminPlan }) {
                   disabled={saving === u.id || isSelf || locked}
                   style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: (isSelf || locked) ? 0.4 : 1 }}
                 >
-                  {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
+                  {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
 
