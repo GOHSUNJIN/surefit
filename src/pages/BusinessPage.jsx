@@ -828,82 +828,129 @@ export default function BusinessPage({ user, plan, displayName }) {
 
         {/* ── Profile ── */}
         {view === 'profile' && (
-          <div className="portal__content" style={{ paddingTop: 0 }}>
-
-            {/* Cover */}
-            <div
-              className={'profile-edit__cover' + (brandCoverUrl ? '' : ' profile-edit__cover--empty')}
-              onClick={() => !coverUploading && coverRef.current?.click()}
-            >
-              {brandCoverUrl && <img src={brandCoverUrl} alt="" className="profile-edit__cover-img" />}
-              <div className="profile-edit__cover-overlay">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
-                  <circle cx="12" cy="13" r="4"/>
-                </svg>
-                <span>{brandCoverUrl ? 'Change cover' : 'Upload cover image'}</span>
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Brand Profile</div>
+                <div className="portal__content-sub">How your brand appears to shoppers</div>
               </div>
-              {coverUploading && <div className="profile-edit__uploading"><div className="avatar-upload__spinner" /></div>}
+              <Link to={`/brand/${user.id}`} className="btn btn--ghost" style={{ fontSize: 12, padding: '8px 18px', whiteSpace: 'nowrap' }}>
+                View public page →
+              </Link>
             </div>
 
-            <div className="profile-edit__body">
-              {/* Avatar + name */}
-              <div className="profile-edit__identity">
+            {/* Cover image */}
+            <div className="portal__section-title">Cover image</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Banner</div>
+                <div className="settings-card__hint">Displayed at the top of your brand page. Recommended: 1400 × 400px.</div>
+              </div>
+              <div className="settings-card__body--padded" style={{ paddingBottom: 20 }}>
                 <div
-                  className="profile-edit__avatar-wrap"
-                  onClick={() => !avatarUploading && avatarRef.current?.click()}
+                  className={'brand-cover-upload' + (brandCoverUrl ? ' has-cover' : '')}
+                  style={{ maxWidth: '100%', height: 180 }}
+                  onClick={() => !coverUploading && coverRef.current?.click()}
                 >
-                  {profileAvatarUrl
-                    ? <img src={profileAvatarUrl} alt="" className="profile-edit__avatar-img" />
-                    : <div className="profile-edit__avatar-init">{(profileName || '?')[0].toUpperCase()}</div>
+                  {brandCoverUrl
+                    ? <img src={brandCoverUrl} alt="" className="brand-cover-upload__img" />
+                    : <div className="brand-cover-upload__empty">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                          <rect x="3" y="3" width="18" height="18" rx="2"/>
+                          <circle cx="8.5" cy="8.5" r="1.5"/>
+                          <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                        <span>Upload cover image</span>
+                      </div>
                   }
-                  <div className="profile-edit__avatar-overlay">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
-                      <circle cx="12" cy="13" r="4"/>
-                    </svg>
-                  </div>
-                  {avatarUploading && <div className="profile-edit__uploading"><div className="avatar-upload__spinner" /></div>}
+                  {coverUploading && <div className="brand-cover-upload__overlay"><div className="avatar-upload__spinner" /></div>}
                 </div>
-                <div className="profile-edit__name-wrap">
-                  <label className="profile-edit__label">Brand name</label>
-                  <input
-                    className="profile-edit__name-input"
-                    value={profileName}
-                    onChange={e => setProfileName(e.target.value)}
-                    placeholder="Your brand name"
-                    maxLength={60}
-                  />
+                {brandCoverUrl && (
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px' }}
+                      onClick={() => coverRef.current?.click()} disabled={coverUploading}>Replace</button>
+                    <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px', color: 'var(--ink-3)' }}
+                      onClick={async () => {
+                        setBrandCoverUrl(null)
+                        await supabase.from('profiles').upsert({ user_id: user.id, brand_cover_url: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
+                      }}>Remove</button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Logo & name */}
+            <div className="portal__section-title">Identity</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Logo &amp; name</div>
+                <div className="settings-card__hint">Your logo appears on your brand page and next to your listings.</div>
+              </div>
+              <div className="settings-card__body--padded">
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 24 }}>
+                  <div style={{ flexShrink: 0 }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 8 }}>Logo</div>
+                    <div
+                      className="profile-edit__avatar-wrap"
+                      onClick={() => !avatarUploading && avatarRef.current?.click()}
+                    >
+                      {profileAvatarUrl
+                        ? <img src={profileAvatarUrl} alt="" className="profile-edit__avatar-img" />
+                        : <div className="profile-edit__avatar-init">{(profileName || '?')[0].toUpperCase()}</div>
+                      }
+                      <div className="profile-edit__avatar-overlay">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                          <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                          <circle cx="12" cy="13" r="4"/>
+                        </svg>
+                      </div>
+                      {avatarUploading && <div className="profile-edit__avatar-spin"><div className="avatar-upload__spinner" /></div>}
+                    </div>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 8, textAlign: 'center' }}>Click to change</div>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label className="biz-form__label" style={{ display: 'block', marginBottom: 8 }}>Brand name</label>
+                    <input
+                      className="biz-form__input"
+                      value={profileName}
+                      onChange={e => setProfileName(e.target.value)}
+                      placeholder="Your brand name"
+                      maxLength={60}
+                      style={{ maxWidth: 360 }}
+                    />
+                  </div>
                 </div>
               </div>
+            </div>
 
-              {/* Bio */}
-              <div className="profile-edit__field">
-                <label className="profile-edit__label">Bio</label>
+            {/* Bio */}
+            <div className="portal__section-title">About</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Bio</div>
+                <div className="settings-card__hint">Shown on your brand page. Keep it short — two or three sentences.</div>
+              </div>
+              <div className="settings-card__body--padded">
                 <textarea
                   className="biz-form__input biz-form__textarea"
                   value={brandBio}
                   onChange={e => setBrandBio(e.target.value)}
                   placeholder="A brief description of your brand, aesthetic, and what you make…"
-                  rows={3}
+                  rows={4}
                   maxLength={280}
-                  style={{ maxWidth: 560, resize: 'vertical' }}
+                  style={{ width: '100%', maxWidth: 560, resize: 'vertical' }}
                 />
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6 }}>
                   {brandBio.length} / 280
                 </div>
               </div>
+            </div>
 
-              {/* Actions */}
-              <div className="profile-edit__actions">
-                <button className="btn btn--solid" onClick={handleSaveProfile} disabled={brandSaving} style={{ fontSize: 12, padding: '9px 22px' }}>
-                  {brandSaving ? 'Saving…' : 'Save profile'}
-                </button>
-                {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
-                <Link to={`/brand/${user.id}`} className="btn btn--ghost" style={{ marginLeft: 'auto', fontSize: 12, padding: '9px 22px' }}>
-                  View public page →
-                </Link>
-              </div>
+            <div className="settings-footer">
+              <button className="btn btn--solid" onClick={handleSaveProfile} disabled={brandSaving} style={{ fontSize: 12, padding: '9px 22px' }}>
+                {brandSaving ? 'Saving…' : 'Save profile'}
+              </button>
+              {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
             </div>
           </div>
         )}
