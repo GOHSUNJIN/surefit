@@ -47,7 +47,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     onClose()
   }
 
-  const isShopPlan = plan !== 'admin' && plan !== 'business'
+  const isShopPlan = plan !== 'admin' && plan !== 'master' && plan !== 'business'
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
