@@ -5,6 +5,7 @@ import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButt
 import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
+import ShippingModal from './components/ShippingModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
@@ -43,6 +44,9 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [cart, setCart] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
+  const [shippingOpen, setShippingOpen] = useState(false)
+  const [shippingProfile, setShippingProfile] = useState(null)
+  const [shippingUser, setShippingUser] = useState(null)
   const pollRef = useRef(null)
 
   useEffect(() => {
@@ -96,6 +100,11 @@ export default function App() {
     if (!authOpen && twinUser && !twinOpen) setTwinOpen(true)
   }, [authOpen, twinUser])
 
+  // Open shipping modal after twin modal closes (or directly if twin was already set)
+  useEffect(() => {
+    if (!twinOpen && shippingUser && !shippingOpen) setShippingOpen(true)
+  }, [twinOpen, shippingUser])
+
   useEffect(() => {
     document.documentElement.dataset.theme = tweaks.theme || 'studio-k'
     document.documentElement.style.setProperty('--accent', tweaks.accent)
@@ -114,6 +123,10 @@ export default function App() {
       .then(({ data }) => {
         setBodyTwin(data || null)
         if (!data) setTwinUser(user)
+      })
+    supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => {
+        if (!data?.address_line1) setShippingUser(user)
       })
     supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
@@ -362,6 +375,17 @@ export default function App() {
           setTwinOpen(false)
           setTwinUser(null)
           if (payload) setBodyTwin(payload)
+        }}
+      />
+
+      <ShippingModal
+        open={shippingOpen}
+        user={shippingUser}
+        onClose={() => { setShippingOpen(false); setShippingUser(null) }}
+        onSaved={(profile) => {
+          setShippingOpen(false)
+          setShippingUser(null)
+          if (profile) setShippingProfile(profile)
         }}
       />
 

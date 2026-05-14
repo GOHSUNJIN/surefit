@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 
+const ADDR_EMPTY = { full_name: '', phone: '', address_line1: '', address_line2: '', postal_code: '' }
+
 export default function AccountModal({ open, user, displayName, plan, passwordReset, onClose, onUpdate, onDeleted, onPlanChange }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
@@ -12,6 +14,10 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelLoading, setCancelLoading] = useState(false)
+  const [addr, setAddr] = useState(ADDR_EMPTY)
+  const [addrLoading, setAddrLoading] = useState(false)
+  const [addrMessage, setAddrMessage] = useState('')
+  const [addrError, setAddrError] = useState('')
 
   useEffect(() => {
     if (open) {
@@ -23,6 +29,16 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
       if (passwordReset) setTab('password')
     }
   }, [open])
+
+  useEffect(() => {
+    if (!open || !user) return
+    supabase.from('profiles')
+      .select('full_name, phone, address_line1, address_line2, postal_code')
+      .eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => {
+        if (data) setAddr({ ...ADDR_EMPTY, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
+      })
+  }, [open, user])
 
   if (!open) return null
 
@@ -61,6 +77,19 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
     if (result.error) { setError(result.error.message); return }
     setMessage('Password updated.')
     setNewPassword('')
+  }
+
+  async function handleSaveAddress(e) {
+    e.preventDefault()
+    if (!addr.address_line1 || !addr.postal_code) { setAddrError('Please fill in your address and postal code.'); return }
+    setAddrLoading(true); setAddrMessage(''); setAddrError('')
+    const { error: err } = await supabase.from('profiles').upsert(
+      { user_id: user.id, ...addr, city: 'Singapore', country: 'Singapore', updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' }
+    )
+    setAddrLoading(false)
+    if (err) { setAddrError(err.message); return }
+    setAddrMessage('Address saved.')
   }
 
   async function handleCancelSubscription() {
@@ -109,7 +138,11 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
   }
 
   const isPrivileged = plan === 'admin' || plan === 'business'
-  const tabs = isPrivileged ? ['profile', 'password', 'plan'] : ['profile', 'password', 'billing']
+  const tabs = isPrivileged
+    ? ['profile', 'address', 'password', 'plan']
+    : ['profile', 'address', 'password', 'billing']
+
+  const setA = (k) => (e) => setAddr(a => ({ ...a, [k]: e.target.value }))
 
   return (
     <div className="modal" role="dialog" aria-modal="true">
@@ -141,29 +174,139 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
           </div>
 
           {tab === 'profile' && (
-            <form onSubmit={handleSaveName} className="modal__form">
+            <div className="modal__form">
+              <form onSubmit={handleSaveName} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <label className="field">
+                  <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
+                  <input
+                    type="text" value={name}
+                    onChange={e => setName(e.target.value)}
+                    placeholder="Your name"
+                  />
+                </label>
+                {plan === 'business' && (
+                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: -8, marginBottom: 4, lineHeight: 1.6 }}>
+                    Updating your brand name will also rename it on all your existing products.
+                  </div>
+                )}
+                <label className="field">
+                  <span className="field__lbl">Email</span>
+                  <input type="email" value={user?.email} disabled style={{ opacity: 0.5 }} />
+                </label>
+                {message && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{message}</div>}
+                {error && <div style={{ color: 'red', fontSize: 13 }}>{error}</div>}
+                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
+                  {loading ? 'Saving…' : 'Save changes'}
+                  {!loading && <span className="btn__arrow">→</span>}
+                </button>
+              </form>
+
+              <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--hairline)' }}>
+                <div style={{
+                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em',
+                  textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 14,
+                }}>Danger zone</div>
+
+                {plan === 'admin' && (
+                  <div style={{ padding: '12px 14px', background: '#fff8f0', border: '1px solid #f5c07a', marginBottom: 14, fontSize: 12, color: '#92540a', lineHeight: 1.6 }}>
+                    <strong>Admin account warning:</strong> Deleting this account will remove all admin access. Make sure another admin exists before proceeding.
+                  </div>
+                )}
+
+                {!confirmDelete ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
+                    <div>
+                      <div style={{ fontSize: 13, color: 'var(--ink)' }}>Delete account</div>
+                      <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 3 }}>Permanently remove your account and all data</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      style={{
+                        flexShrink: 0, marginLeft: 20,
+                        fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                        padding: '7px 16px', border: '1px solid #b83232', color: '#b83232',
+                        background: 'transparent', cursor: 'pointer',
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ padding: '20px 20px 18px', border: '1px solid #b83232' }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#b83232', marginBottom: 10 }}>Confirm deletion</div>
+                    <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.65, margin: '0 0 16px' }}>
+                      This permanently deletes your account, body twin, and all saved data. There is no undo.
+                    </p>
+                    {error && <div style={{ fontSize: 12, color: '#b83232', marginBottom: 12 }}>{error}</div>}
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={handleDeleteAccount}
+                        disabled={deleteLoading}
+                        style={{
+                          flex: 1,
+                          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                          padding: '9px 0', background: '#b83232', color: '#fff', border: 'none',
+                          cursor: deleteLoading ? 'not-allowed' : 'pointer', opacity: deleteLoading ? 0.6 : 1,
+                        }}
+                      >
+                        {deleteLoading ? 'Deleting…' : 'Yes, delete everything'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setConfirmDelete(false); setError('') }}
+                        style={{
+                          flex: 1,
+                          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
+                          padding: '9px 0', border: '1px solid var(--line)', background: 'transparent',
+                          color: 'var(--ink-2)', cursor: 'pointer',
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {tab === 'address' && (
+            <form onSubmit={handleSaveAddress} className="modal__form">
+              <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.65, marginBottom: 4 }}>
+                Singapore only · saved once, auto-filled at checkout.
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <label className="field">
+                  <span className="field__lbl">Full name</span>
+                  <input type="text" value={addr.full_name} onChange={setA('full_name')} placeholder="Jane Doe" />
+                </label>
+                <label className="field">
+                  <span className="field__lbl">Phone</span>
+                  <input type="tel" value={addr.phone} onChange={setA('phone')} placeholder="+65 9123 4567" />
+                </label>
+              </div>
               <label className="field">
-                <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
-                <input
-                  type="text" value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Your name"
-                />
+                <span className="field__lbl">Block &amp; street</span>
+                <input type="text" value={addr.address_line1} onChange={setA('address_line1')} placeholder="123 Orchard Road" />
               </label>
-              {plan === 'business' && (
-                <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: -8, marginBottom: 4, lineHeight: 1.6 }}>
-                  Updating your brand name will also rename it on all your existing products.
-                </div>
-              )}
               <label className="field">
-                <span className="field__lbl">Email</span>
-                <input type="email" value={user?.email} disabled style={{ opacity: 0.5 }} />
+                <span className="field__lbl">
+                  Unit / floor
+                  <span style={{ opacity: 0.5, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}> — optional</span>
+                </span>
+                <input type="text" value={addr.address_line2} onChange={setA('address_line2')} placeholder="#12-34" />
               </label>
-              {message && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{message}</div>}
-              {error && <div style={{ color: 'red', fontSize: 13 }}>{error}</div>}
-              <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
-                {loading ? 'Saving…' : 'Save changes'}
-                {!loading && <span className="btn__arrow">→</span>}
+              <label className="field">
+                <span className="field__lbl">Postal code</span>
+                <input type="text" value={addr.postal_code} onChange={setA('postal_code')} placeholder="123456" maxLength={6} />
+              </label>
+              {addrMessage && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{addrMessage}</div>}
+              {addrError && <div style={{ color: 'red', fontSize: 13 }}>{addrError}</div>}
+              <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={addrLoading}>
+                {addrLoading ? 'Saving…' : 'Save address'}
+                {!addrLoading && <span className="btn__arrow">→</span>}
               </button>
             </form>
           )}
@@ -211,18 +354,6 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
 
               {message && <div style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 16 }}>{message}</div>}
               {error && <div style={{ color: 'red', fontSize: 13, marginBottom: 16 }}>{error}</div>}
-
-              {plan === 'admin' && (
-                <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
-                  Admin accounts have full platform access. Plan changes are managed internally.
-                </div>
-              )}
-
-              {plan === 'business' && (
-                <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
-                  Business accounts are managed by the platform team. Contact support to make changes.
-                </div>
-              )}
 
               {plan === 'member' && !confirmCancel && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
@@ -286,7 +417,7 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
             </div>
           )}
 
-          {(tab === 'plan') && (
+          {tab === 'plan' && (
             <div className="modal__form">
               <div style={{ padding: '16px 18px', border: '1px solid var(--hairline)', marginBottom: 20 }}>
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 8 }}>Role</div>
@@ -346,72 +477,6 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
               )}
             </div>
           )}
-
-          <div style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid var(--hairline)' }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 14 }}>Danger zone</div>
-
-            {plan === 'admin' && (
-              <div style={{ padding: '12px 14px', background: '#fff8f0', border: '1px solid #f5c07a', marginBottom: 14, fontSize: 12, color: '#92540a', lineHeight: 1.6 }}>
-                <strong>Admin account warning:</strong> Deleting this account will remove all admin access. Make sure another admin exists before proceeding.
-              </div>
-            )}
-
-            {!confirmDelete ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--hairline)' }}>
-                <div>
-                  <div style={{ fontSize: 13, color: 'var(--ink)' }}>Delete account</div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 3 }}>Permanently remove your account and all data</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  style={{
-                    flexShrink: 0, marginLeft: 20,
-                    fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
-                    padding: '7px 16px', border: '1px solid #b83232', color: '#b83232',
-                    background: 'transparent', cursor: 'pointer',
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            ) : (
-              <div style={{ padding: '20px 20px 18px', border: '1px solid #b83232' }}>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#b83232', marginBottom: 10 }}>Confirm deletion</div>
-                <p style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.65, margin: '0 0 16px' }}>
-                  This permanently deletes your account, body twin, and all saved data. There is no undo.
-                </p>
-                {error && <div style={{ fontSize: 12, color: '#b83232', marginBottom: 12 }}>{error}</div>}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    onClick={handleDeleteAccount}
-                    disabled={deleteLoading}
-                    style={{
-                      flex: 1,
-                      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
-                      padding: '9px 0', background: '#b83232', color: '#fff', border: 'none',
-                      cursor: deleteLoading ? 'not-allowed' : 'pointer', opacity: deleteLoading ? 0.6 : 1,
-                    }}
-                  >
-                    {deleteLoading ? 'Deleting…' : 'Yes, delete everything'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setConfirmDelete(false); setError('') }}
-                    style={{
-                      flex: 1,
-                      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase',
-                      padding: '9px 0', border: '1px solid var(--line)', background: 'transparent',
-                      color: 'var(--ink-2)', cursor: 'pointer',
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
