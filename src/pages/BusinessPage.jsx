@@ -456,6 +456,11 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
   useEffect(fetchProfileData, [user])
   useEffect(() => { if (view === 'profile') fetchProfileData() }, [view])
 
+  const persistProfile = (patch) =>
+    supabase.from('profiles')
+      .upsert({ user_id: user.id, display_name: profileName.trim(), brand_bio: brandBio, brand_cover_url: brandCoverUrl, avatar_url: profileAvatarUrl, updated_at: new Date().toISOString(), ...patch }, { onConflict: 'user_id' })
+      .then(() => {})
+
   const handleCoverUpload = async (file) => {
     if (!file || !file.type.startsWith('image/')) return
     setCoverUploading(true)
@@ -465,7 +470,7 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
     const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
     const url = `${publicUrl}?t=${Date.now()}`
     setBrandCoverUrl(url)
-    await supabase.from('profiles').upsert({ user_id: user.id, brand_cover_url: url, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
+    await persistProfile({ brand_cover_url: url })
     setCoverUploading(false)
   }
 
@@ -479,16 +484,14 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
     const url = `${publicUrl}?t=${Date.now()}`
     setProfileAvatarUrl(url)
     onAvatarChange?.(url)
-    await supabase.from('profiles').upsert({ user_id: user.id, avatar_url: url, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
+    await persistProfile({ avatar_url: url })
     setAvatarUploading(false)
   }
 
   const handleSaveProfile = async () => {
     setBrandSaving(true)
     const name = profileName.trim()
-    await supabase.from('profiles')
-      .upsert({ user_id: user.id, display_name: name, brand_bio: brandBio, brand_cover_url: brandCoverUrl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-      .then(() => {})
+    await persistProfile({ display_name: name })
     onDisplayNameChange?.(name)
     setBrandSaving(false)
     setBrandSaveMsg('Saved.')
