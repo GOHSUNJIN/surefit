@@ -379,7 +379,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
 }
 
 /* ── BusinessPage ───────────────────────────────────────── */
-export default function BusinessPage({ user, plan, displayName }) {
+export default function BusinessPage({ user, plan, displayName, onDisplayNameChange }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState(null)
@@ -481,9 +481,11 @@ export default function BusinessPage({ user, plan, displayName }) {
 
   const handleSaveProfile = async () => {
     setBrandSaving(true)
+    const name = profileName.trim()
     await supabase.from('profiles')
-      .upsert({ user_id: user.id, display_name: profileName.trim(), brand_bio: brandBio, brand_cover_url: brandCoverUrl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .upsert({ user_id: user.id, display_name: name, brand_bio: brandBio, brand_cover_url: brandCoverUrl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
       .then(() => {})
+    onDisplayNameChange?.(name)
     setBrandSaving(false)
     setBrandSaveMsg('Saved.')
     setTimeout(() => setBrandSaveMsg(null), 2500)
