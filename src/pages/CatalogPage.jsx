@@ -41,9 +41,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     return c && CATEGORIES.includes(c) ? c : 'All'
   })
   const [sort, setSort] = useState('featured')
+  const [myListings, setMyListings] = useState(false)
   const [selected, setSelected] = useState(null)
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
+
+  console.log('[CatalogPage] plan:', plan, 'user:', user?.id)
 
   const filtered = useMemo(() => {
     let list = products
@@ -56,11 +59,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         p.category.toLowerCase().includes(q)
       )
     }
+    if ((plan === 'business' || plan === 'admin') && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => b.new - a.new)
     return list
-  }, [products, search, activeCategory, sort])
+  }, [products, search, activeCategory, sort, plan, myListings, user])
 
   return (
     <div className="catalog-page">
@@ -114,6 +118,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {cat}
             </button>
           ))}
+          {(plan === 'business' || plan === 'admin') && (
+            <button
+              onClick={() => setMyListings(v => !v)}
+              className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}
+            >
+              My listings
+            </button>
+          )}
         </div>
 
         <div className="catalog-page__sort-wrap">

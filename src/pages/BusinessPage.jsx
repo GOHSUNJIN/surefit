@@ -526,7 +526,7 @@ export default function BusinessPage({ user, plan, displayName }) {
               <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
             </div>
 
-            <div className="portal__stats">
+            <div className="portal__stats" style={{ margin: '0 0 0' }}>
               <div className="portal__stat portal__stat--link" onClick={navProducts}>
                 <div className="portal__stat__num">{loading ? '—' : products.length}</div>
                 <div className="portal__stat__label">Total products</div>
@@ -546,7 +546,7 @@ export default function BusinessPage({ user, plan, displayName }) {
               </div>
             </div>
 
-            <div className="portal__content">
+            <div className="portal__content" style={{ paddingTop: 40 }}>
               <div className="portal__section-title">Quick actions</div>
               <div className="portal__actions">
                 <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
