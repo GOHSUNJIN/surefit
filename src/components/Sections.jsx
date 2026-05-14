@@ -32,20 +32,20 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const navLinks = user
     ? plan === 'business'
       ? [
-          { label: 'Catalog', to: '/catalog' },
           { header: 'Business Portal' },
           { label: 'Dashboard', to: '/business' },
           { label: 'Products', to: '/products' },
+          { label: 'Catalog', to: '/catalog' },
           { label: 'Analytics', soon: true },
           { label: 'Settings', soon: true },
         ]
       : plan === 'admin'
       ? [
-          { label: 'Catalog', to: '/catalog' },
           { header: 'Admin Portal' },
           { label: 'Dashboard', to: '/admin' },
           { label: 'Users', to: '/users' },
           { label: 'Products', to: '/products' },
+          { label: 'Catalog', to: '/catalog' },
           { label: 'Settings', to: '/settings' },
           { label: 'Analytics', soon: true },
         ]
@@ -151,7 +151,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
       {/* Nav drawer */}
       {drawerOpen && <div className="nav__drawer-scrim" onClick={() => setDrawerOpen(false)} />}
-      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '')} aria-hidden={!drawerOpen}>
+      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '') + ((plan === 'business' || plan === 'admin') ? ' nav__drawer--dark' : '')} aria-hidden={!drawerOpen}>
         <div className="nav__drawer-inner">
           <div className="nav__drawer-links">
             {navLinks.map((l, i) =>

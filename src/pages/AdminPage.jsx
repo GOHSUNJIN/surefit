@@ -432,26 +432,7 @@ export default function AdminPage({ user, plan, displayName }) {
   const shortName = displayName || user?.email?.split('@')[0]
 
   return (
-    <div className="portal">
-      <aside className="portal__sidebar">
-        <div className="portal__sidebar-brand">
-          <div className="portal__sidebar-logo">SureFit</div>
-          <div className="portal__sidebar-type">Admin Portal</div>
-        </div>
-        <nav className="portal__nav">
-          <NavItem icon={<IcoOverview />} label="Overview" active={view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute} onClick={() => nav('home')} />
-          <NavItem icon={<IcoUsers />} label="Users" active={view === 'users' || isUsersRoute} onClick={() => nav('users')} />
-          <NavItem icon={<IcoProducts />} label="Products" active={isProductsRoute} onClick={() => nav('products')} />
-          <NavItem icon={<IcoAnalytics />} label="Analytics" active={view === 'analytics'} soon />
-          <hr className="portal__nav-sep" />
-          <NavItem icon={<IcoSettings />} label="Settings" active={view === 'settings' || isSettingsRoute} onClick={() => nav('settings')} />
-        </nav>
-        <div className="portal__sidebar-user">
-          <div className="portal__sidebar-user-name">{shortName}</div>
-          <div className="portal__sidebar-user-email">{user?.email}</div>
-        </div>
-      </aside>
-      <div className="portal__main">
+    <div>
 
         {/* ── Overview ── */}
         {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && (
@@ -555,7 +536,6 @@ export default function AdminPage({ user, plan, displayName }) {
           </div>
         )}
 
-      </div>
     </div>
   )
 }

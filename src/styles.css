@@ -277,6 +277,22 @@ img, svg { max-width: 100%; }
 }
 .nav__drawer-divider { border: none; border-top: 1px solid var(--hairline); margin: 6px 0 2px; }
 
+/* Dark drawer for portal users */
+.nav__drawer--dark { background: var(--ink); }
+.nav__drawer--dark .nav__drawer-link { color: rgba(255,255,255,0.48); border-bottom-color: rgba(255,255,255,0.06); }
+.nav__drawer--dark .nav__drawer-link:hover { color: rgba(255,255,255,0.9); }
+.nav__drawer--dark .nav__drawer-link--soon { color: rgba(255,255,255,0.2); }
+.nav__drawer--dark .nav__drawer-link--soon:hover { color: rgba(255,255,255,0.2); padding-left: 0; }
+.nav__drawer--dark .nav__drawer-section { color: rgba(255,255,255,0.28); }
+.nav__drawer--dark .nav__drawer-foot { border-top-color: rgba(255,255,255,0.08); }
+.nav__drawer--dark .nav__drawer-name { color: rgba(255,255,255,0.85); }
+.nav__drawer--dark .nav__drawer-settings { border-color: rgba(255,255,255,0.12); color: rgba(255,255,255,0.38); }
+.nav__drawer--dark .nav__drawer-settings:hover { border-color: rgba(255,255,255,0.4); color: rgba(255,255,255,0.85); }
+.nav__drawer--dark .nav__plan-badge--admin,
+.nav__drawer--dark .nav__plan-badge--business { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); }
+.nav__drawer--dark .pmodal__soon { color: rgba(255,255,255,0.2); }
+.nav__drawer--dark .nav__drawer-avatar--init { background: rgba(255,255,255,0.12); }
+
 @media (max-width: 600px) {
   .nav { padding: 0 20px; }
   .nav__auth-btns .nav__auth-ghost { display: none; }
