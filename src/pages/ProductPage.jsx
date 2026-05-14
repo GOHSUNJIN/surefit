@@ -178,6 +178,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [reviewProfiles, setReviewProfiles] = useState({})
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [recs, setRecs] = useState([])
+  const [moreBrand, setMoreBrand] = useState([])
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
@@ -209,6 +210,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       if (prod) {
         pushRecentlyViewed(prod.id)
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
+        if (prod.owner_id) {
+          supabase.from('products').select('*').eq('owner_id', prod.owner_id).eq('published', true).neq('id', prod.id).limit(6)
+            .then(({ data }) => setMoreBrand(data || []))
+        }
       }
     })
   }, [id])
@@ -335,7 +340,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         <div className="product-page__info">
           <div className="product-page__info-inner">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-              <div className="product-page__kicker">{product.category} · {product.brand}</div>
+              <div className="product-page__kicker">
+                {product.category} · {product.owner_id
+                  ? <Link to={`/brand/${product.owner_id}`} className="pp-brand-link">{product.brand}</Link>
+                  : product.brand
+                }
+              </div>
               <button onClick={handleShare} className="pp-share-btn">
                 {copied ? '✓ Copied' : (
                   <>
@@ -587,6 +597,21 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>You may also like</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {recs.map(p => (
+              <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* More from this brand */}
+      {moreBrand.length > 0 && (
+        <div className="product-page__recs">
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
+            <h2 className="product-page__section-title">More from {product.brand}</h2>
+            <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View brand →</Link>
+          </div>
+          <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+            {moreBrand.map(p => (
               <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
             ))}
           </div>

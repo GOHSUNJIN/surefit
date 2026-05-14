@@ -387,8 +387,11 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandBio, setBrandBio] = useState('')
+  const [brandCoverUrl, setBrandCoverUrl] = useState(null)
+  const [coverUploading, setCoverUploading] = useState(false)
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
+  const coverRef = useRef(null)
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -426,17 +429,31 @@ export default function BusinessPage({ user, plan, displayName }) {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('profiles').select('default_size_guide, brand_bio').eq('user_id', user.id).maybeSingle()
+    supabase.from('profiles').select('default_size_guide, brand_bio, brand_cover_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         if (data?.default_size_guide) setBrandSizeGuide(data.default_size_guide)
         if (data?.brand_bio) setBrandBio(data.brand_bio)
+        if (data?.brand_cover_url) setBrandCoverUrl(data.brand_cover_url)
       })
   }, [user])
+
+  const handleCoverUpload = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return
+    setCoverUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `${user.id}/brand-cover.${ext}`
+    await supabase.storage.from(BUCKET).upload(path, file, { upsert: true, contentType: file.type })
+    const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
+    const url = `${publicUrl}?t=${Date.now()}`
+    setBrandCoverUrl(url)
+    await supabase.from('profiles').upsert({ user_id: user.id, brand_cover_url: url, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
+    setCoverUploading(false)
+  }
 
   const handleSaveBrandSettings = async () => {
     setBrandSaving(true)
     await supabase.from('profiles')
-      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, brand_bio: brandBio, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, brand_bio: brandBio, brand_cover_url: brandCoverUrl, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
       .then(() => {})
     setBrandSaving(false)
     setBrandSaveMsg('Saved.')
@@ -770,6 +787,53 @@ export default function BusinessPage({ user, plan, displayName }) {
 
             <div className="settings-card" style={{ marginBottom: 40 }}>
               <div className="settings-card__head">
+                <div className="settings-card__kicker">Cover image</div>
+                <div className="settings-card__hint">
+                  Displayed as a banner at the top of your brand page. Recommended: 1400 × 400px.
+                </div>
+              </div>
+              <div className="settings-card__body--padded" style={{ paddingBottom: 20 }}>
+                <input ref={coverRef} type="file" accept="image/*" style={{ display: 'none' }}
+                  onChange={e => handleCoverUpload(e.target.files[0])} />
+                <div
+                  className={'brand-cover-upload' + (brandCoverUrl ? ' has-cover' : '')}
+                  onClick={() => !coverUploading && coverRef.current?.click()}
+                >
+                  {brandCoverUrl
+                    ? <img src={brandCoverUrl} alt="" className="brand-cover-upload__img" />
+                    : <div className="brand-cover-upload__empty">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                          <rect x="3" y="3" width="18" height="18" rx="2"/>
+                          <circle cx="8.5" cy="8.5" r="1.5"/>
+                          <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                        <span>Upload cover image</span>
+                      </div>
+                  }
+                  {coverUploading && (
+                    <div className="brand-cover-upload__overlay">
+                      <div className="avatar-upload__spinner" />
+                    </div>
+                  )}
+                </div>
+                {brandCoverUrl && (
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px' }}
+                      onClick={() => coverRef.current?.click()} disabled={coverUploading}>
+                      Replace
+                    </button>
+                    <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px', color: 'var(--ink-3)' }}
+                      onClick={async () => {
+                        setBrandCoverUrl(null)
+                        await supabase.from('profiles').upsert({ user_id: user.id, brand_cover_url: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
+                      }}>
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="settings-card__head" style={{ borderTop: '1px solid var(--hairline)', borderBottom: 'none' }}>
                 <div className="settings-card__kicker">Bio</div>
                 <div className="settings-card__hint">
                   Shown on your public brand page. Keep it short — two or three sentences.
