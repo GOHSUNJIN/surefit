@@ -88,14 +88,6 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       const profile = profileRows?.[0] || null
       const list = prods || []
       setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
-
-      if (user?.id === brandId && profile) {
-        setEditName(profile.display_name || '')
-        setEditBio(profile.brand_bio || '')
-        setEditCoverUrl(profile.brand_cover_url || null)
-        setEditAvatarUrl(profile.avatar_url || null)
-      }
-
       setProducts(list)
       if (list.length > 0) {
         const ids = list.map(p => p.id)
@@ -108,6 +100,16 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       setLoading(false)
     })
   }, [brandId])
+
+  // Initialize owner edit state once both brand data and auth are ready.
+  // Runs in a separate effect so it still fires even if auth resolves after the fetch.
+  useEffect(() => {
+    if (!isOwner || !brand) return
+    setEditName(brand.display_name || '')
+    setEditBio(brand.brand_bio || '')
+    setEditCoverUrl(brand.brand_cover_url || null)
+    setEditAvatarUrl(brand.avatar_url || null)
+  }, [brand, isOwner])
 
   const persistProfile = (patch = {}) =>
     supabase.from('profiles')
