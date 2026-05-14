@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import TryOn from './TryOn.jsx'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
@@ -217,7 +218,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               )}
             </div>
             {/* Account switcher modal */}
-            {switcherOpen && (
+            {switcherOpen && createPortal(
               <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} onClick={closeSwitcher} />
                 <div ref={switcherRef} style={{ position: 'relative', background: 'var(--surface)', width: '100%', maxWidth: 420, maxHeight: '70vh', display: 'flex', flexDirection: 'column', border: '1px solid var(--hairline)' }}>
@@ -287,7 +288,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   )}
                 </div>
               </div>
-            )}
+            , document.body)}
             </>
           ) : (
             <div className="nav__auth-btns">
