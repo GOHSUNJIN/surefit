@@ -6,12 +6,56 @@ const VIEWS = ['home', 'users', 'analytics', 'settings']
 const PLANS = ['free', 'member', 'business', 'admin']
 
 const PLAN_COLORS = {
-  admin:    { bg: 'var(--ink)',      color: 'var(--surface)' },
-  business: { bg: '#1a3a5c',         color: '#fff' },
-  member:   { bg: 'var(--accent)',   color: 'var(--surface)' },
+  admin:    { bg: 'var(--ink)',        color: 'var(--surface)' },
+  business: { bg: '#1a3a5c',           color: '#fff' },
+  member:   { bg: 'var(--accent)',     color: 'var(--surface)' },
   free:     { bg: 'var(--surface-2)', color: 'var(--ink-3)' },
 }
 
+/* ── Icons ─────────────────────────────────────────────── */
+const IcoOverview = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <rect x="1" y="1" width="6" height="6" rx="0.5"/>
+    <rect x="9" y="1" width="6" height="6" rx="0.5"/>
+    <rect x="1" y="9" width="6" height="6" rx="0.5"/>
+    <rect x="9" y="9" width="6" height="6" rx="0.5"/>
+  </svg>
+)
+const IcoUsers = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <circle cx="6" cy="5" r="2.5"/>
+    <path d="M1 14c0-2.8 2.2-5 5-5s5 2.2 5 5"/>
+    <circle cx="12.5" cy="5" r="2" opacity="0.55"/>
+    <path d="M11 14c0-1.6 0.8-3 2-3.8" opacity="0.55"/>
+  </svg>
+)
+const IcoProducts = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <line x1="3" y1="4" x2="13" y2="4"/>
+    <line x1="3" y1="8" x2="13" y2="8"/>
+    <line x1="3" y1="12" x2="9" y2="12"/>
+  </svg>
+)
+const IcoAnalytics = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <polyline points="1 13 5 7 8 10 11 5 15 2"/>
+    <line x1="1" y1="15" x2="15" y2="15"/>
+  </svg>
+)
+const IcoSettings = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <circle cx="8" cy="8" r="2.5"/>
+    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/>
+  </svg>
+)
+const IcoPlus = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <line x1="8" y1="2" x2="8" y2="14"/>
+    <line x1="2" y1="8" x2="14" y2="8"/>
+  </svg>
+)
+
+/* ── Helpers ────────────────────────────────────────────── */
 function PlanBadge({ plan }) {
   const s = PLAN_COLORS[plan] || PLAN_COLORS.free
   return (
@@ -23,6 +67,21 @@ function PlanBadge({ plan }) {
   )
 }
 
+function NavItem({ icon, label, active, onClick, soon }) {
+  return (
+    <button
+      className={'portal__nav-item' + (active ? ' is-active' : '')}
+      onClick={onClick}
+      disabled={soon}
+    >
+      {icon}
+      <span>{label}</span>
+      {soon && <span className="portal__nav-soon">soon</span>}
+    </button>
+  )
+}
+
+/* ── UsersView ──────────────────────────────────────────── */
 function UsersView({ adminUser }) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -112,7 +171,6 @@ function UsersView({ adminUser }) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        {/* Header */}
         <div style={{
           display: 'grid', gridTemplateColumns: '1fr 160px 160px 100px',
           padding: '8px 16px', fontFamily: 'var(--mono)', fontSize: 10,
@@ -176,58 +234,7 @@ function UsersView({ adminUser }) {
   )
 }
 
-function StatCard({ label, value, sub, onClick }) {
-  return (
-    <div className="biz-stat" onClick={onClick} style={{ cursor: onClick ? 'pointer' : 'default' }}>
-      <div className="biz-stat__value">{value}</div>
-      <div className="biz-stat__label">{label}</div>
-      {sub && <div className="biz-stat__hint">{sub}</div>}
-    </div>
-  )
-}
-
-function ActionCard({ icon, title, sub, onClick, soon }) {
-  return (
-    <button
-      className="biz-home__card"
-      onClick={onClick}
-      style={soon ? { opacity: 0.45, cursor: 'not-allowed' } : {}}
-    >
-      <div className="biz-home__card-icon">{icon}</div>
-      <div className="biz-home__card-title">
-        {title}{soon && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.7, marginLeft: 6 }}>· soon</span>}
-      </div>
-      <div className="biz-home__card-sub">{sub}</div>
-    </button>
-  )
-}
-
-function HomeView({ user, stats, loading, onNavigate }) {
-  return (
-    <>
-      <div className="biz-home__greeting">
-        <div className="section__kicker"><span>ADMIN PORTAL</span></div>
-        <h1 className="biz-home__title">Platform<br/><em>overview.</em></h1>
-      </div>
-
-      <div className="biz-home__stats">
-        <StatCard label="Total products" value={loading ? '—' : stats.products} onClick={() => onNavigate('products')} sub="View →" />
-        <StatCard label="New arrivals" value={loading ? '—' : stats.newProducts} />
-        <StatCard label="Active members" value={loading ? '—' : stats.members} />
-        <StatCard label="Total users" value={loading ? '—' : stats.users} onClick={() => onNavigate('users')} sub="View →"/>
-
-      </div>
-
-      <div className="biz-home__actions">
-        <ActionCard icon="👤" title="Users" sub="Manage accounts and access levels" onClick={() => onNavigate('users')} />
-        <ActionCard icon="☰" title="Products" sub="Browse and manage the catalog" onClick={() => onNavigate('products')} />
-        <ActionCard icon="↗" title="Analytics" sub="Platform-wide stats and reporting" soon />
-        <ActionCard icon="⚙" title="Settings" sub="Platform configuration" onClick={() => onNavigate('settings')} />
-      </div>
-    </>
-  )
-}
-
+/* ── SettingsView ───────────────────────────────────────── */
 function SettingsView() {
   const [settings, setSettings] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -279,7 +286,6 @@ function SettingsView() {
 
   return (
     <form onSubmit={handleSave} className="biz-form" style={{ maxWidth: 560 }}>
-
       <div style={{ marginBottom: 36 }}>
         <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Catalog</div>
         <div className="biz-form__field">
@@ -359,22 +365,15 @@ function SettingsView() {
   )
 }
 
-function ComingSoonView({ label }) {
-  return (
-    <div style={{ textAlign: 'center', padding: '80px 0' }}>
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>{label}</div>
-      <div style={{ fontFamily: 'var(--display)', fontSize: 36, fontWeight: 200, color: 'var(--ink)', marginBottom: 12 }}>Coming <em>soon.</em></div>
-      <div style={{ fontSize: 14, color: 'var(--ink-3)' }}>This section is under construction.</div>
-    </div>
-  )
-}
-
+/* ── AdminPage ──────────────────────────────────────────── */
 export default function AdminPage({ user, plan }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const adminNavigate = useNavigate()
   const isUsersRoute = location.pathname === '/users'
   const isSettingsRoute = location.pathname === '/settings'
+  const isProductsRoute = location.pathname === '/products'
+
   const [view, setView] = useState(() => {
     if (location.pathname === '/users') return 'users'
     if (location.pathname === '/settings') return 'settings'
@@ -422,35 +421,147 @@ export default function AdminPage({ user, plan }) {
     )
   }
 
-  const navigate = (v) => {
+  const nav = (v) => {
     if (v === 'products') { adminNavigate('/products'); return }
     if (v === 'users')    { adminNavigate('/users'); return }
     if (v === 'settings') { adminNavigate('/settings'); return }
+    if (isUsersRoute || isSettingsRoute || isProductsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
 
-  return (
-    <div className="biz-page">
-      {view !== 'home' && (
-        <div className="biz-page__toolbar" style={{ marginBottom: 40 }}>
-          <button
-            onClick={() => (isUsersRoute || isSettingsRoute) ? adminNavigate('/admin') : navigate('home')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
-          >← Dashboard</button>
-          {view === 'users' && (
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>User Management</div>
-          )}
-          {view === 'settings' && (
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>Settings</div>
-          )}
-        </div>
-      )}
+  const h = new Date().getHours()
+  const greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+  const dateStr = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const shortName = user?.email?.split('@')[0]
 
-      <div className="biz-home">
-        {view === 'home' && <HomeView user={user} stats={stats} loading={loading} onNavigate={navigate} />}
-        {view === 'users' && <UsersView adminUser={user} />}
-        {view === 'analytics' && <ComingSoonView label="Analytics" />}
-        {view === 'settings' && <SettingsView />}
+  return (
+    <div className="portal">
+
+      {/* ── Sidebar ── */}
+      <aside className="portal__sidebar">
+        <div className="portal__sidebar-brand">
+          <div className="portal__sidebar-logo">SureFit</div>
+          <div className="portal__sidebar-type">Admin Portal</div>
+        </div>
+        <nav className="portal__nav">
+          <NavItem icon={<IcoOverview />} label="Overview" active={view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute} onClick={() => nav('home')} />
+          <NavItem icon={<IcoUsers />} label="Users" active={view === 'users' || isUsersRoute} onClick={() => nav('users')} />
+          <NavItem icon={<IcoProducts />} label="Products" active={isProductsRoute} onClick={() => nav('products')} />
+          <NavItem icon={<IcoAnalytics />} label="Analytics" active={view === 'analytics'} soon />
+          <hr className="portal__nav-sep" />
+          <NavItem icon={<IcoSettings />} label="Settings" active={view === 'settings' || isSettingsRoute} onClick={() => nav('settings')} />
+        </nav>
+        <div className="portal__sidebar-user">
+          <div className="portal__sidebar-user-name">{shortName}</div>
+          <div className="portal__sidebar-user-email">{user?.email}</div>
+        </div>
+      </aside>
+
+      {/* ── Main ── */}
+      <div className="portal__main">
+
+        {/* ── Overview ── */}
+        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && (
+          <>
+            <div className="portal__header">
+              <div className="portal__header-eyebrow">{dateStr}</div>
+              <h1 className="portal__header-title">{greeting},<br/><em>platform overview.</em></h1>
+            </div>
+
+            <div className="portal__stats">
+              <div className="portal__stat portal__stat--link" onClick={() => nav('products')}>
+                <div className="portal__stat__num">{loading ? '—' : stats.products}</div>
+                <div className="portal__stat__label">Total products</div>
+                <div className="portal__stat__hint">View →</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num">{loading ? '—' : stats.newProducts}</div>
+                <div className="portal__stat__label">New arrivals</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num">{loading ? '—' : stats.members}</div>
+                <div className="portal__stat__label">Members</div>
+              </div>
+              <div className="portal__stat portal__stat--link" onClick={() => nav('users')}>
+                <div className="portal__stat__num">{loading ? '—' : stats.users}</div>
+                <div className="portal__stat__label">Total users</div>
+                <div className="portal__stat__hint">View →</div>
+              </div>
+            </div>
+
+            <div className="portal__content">
+              <div className="portal__section-title">Quick actions</div>
+              <div className="portal__actions">
+                <button className="portal__action" onClick={() => nav('users')}>
+                  <div className="portal__action__icon"><IcoUsers /></div>
+                  <div>
+                    <div className="portal__action__title">Users</div>
+                    <div className="portal__action__sub">Manage accounts and access levels</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('products')}>
+                  <div className="portal__action__icon"><IcoProducts /></div>
+                  <div>
+                    <div className="portal__action__title">Products</div>
+                    <div className="portal__action__sub">Browse and manage the full catalog</div>
+                  </div>
+                </button>
+                <button className="portal__action" disabled>
+                  <div className="portal__action__icon"><IcoAnalytics /></div>
+                  <div>
+                    <div className="portal__action__title">Analytics <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.6 }}>· soon</span></div>
+                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('settings')}>
+                  <div className="portal__action__icon"><IcoSettings /></div>
+                  <div>
+                    <div className="portal__action__title">Settings</div>
+                    <div className="portal__action__sub">Maintenance mode, badge threshold</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ── Users ── */}
+        {(view === 'users' || isUsersRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Users</div>
+                <div className="portal__content-sub">Manage plans and account access</div>
+              </div>
+            </div>
+            <UsersView adminUser={user} />
+          </div>
+        )}
+
+        {/* ── Settings ── */}
+        {(view === 'settings' || isSettingsRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Platform settings</div>
+                <div className="portal__content-sub">Catalog, size guide, and access controls</div>
+              </div>
+            </div>
+            <SettingsView />
+          </div>
+        )}
+
+        {/* ── Analytics (coming soon) ── */}
+        {view === 'analytics' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div style={{ textAlign: 'center', padding: '80px 0' }}>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>Analytics</div>
+              <div style={{ fontFamily: 'var(--display)', fontSize: 36, fontWeight: 200, color: 'var(--ink)', marginBottom: 12 }}>Coming <em>soon.</em></div>
+              <div style={{ fontSize: 14, color: 'var(--ink-3)' }}>Platform-wide reporting is under construction.</div>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   )

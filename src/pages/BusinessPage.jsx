@@ -24,7 +24,57 @@ const EMPTY_FORM = {
   tags: [], description: '', published: true,
 }
 
+/* ── Icons ─────────────────────────────────────────────── */
+const IcoOverview = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <rect x="1" y="1" width="6" height="6" rx="0.5"/>
+    <rect x="9" y="1" width="6" height="6" rx="0.5"/>
+    <rect x="1" y="9" width="6" height="6" rx="0.5"/>
+    <rect x="9" y="9" width="6" height="6" rx="0.5"/>
+  </svg>
+)
+const IcoProducts = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <line x1="3" y1="4" x2="13" y2="4"/>
+    <line x1="3" y1="8" x2="13" y2="8"/>
+    <line x1="3" y1="12" x2="9" y2="12"/>
+  </svg>
+)
+const IcoAnalytics = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <polyline points="1 13 5 7 8 10 11 5 15 2"/>
+    <line x1="1" y1="15" x2="15" y2="15"/>
+  </svg>
+)
+const IcoSettings = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <circle cx="8" cy="8" r="2.5"/>
+    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/>
+  </svg>
+)
+const IcoPlus = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <line x1="8" y1="2" x2="8" y2="14"/>
+    <line x1="2" y1="8" x2="14" y2="8"/>
+  </svg>
+)
 
+/* ── NavItem ────────────────────────────────────────────── */
+function NavItem({ icon, label, active, onClick, soon }) {
+  return (
+    <button
+      className={'portal__nav-item' + (active ? ' is-active' : '')}
+      onClick={onClick}
+      disabled={soon}
+    >
+      {icon}
+      <span>{label}</span>
+      {soon && <span className="portal__nav-soon">soon</span>}
+    </button>
+  )
+}
+
+/* ── VariantRow ─────────────────────────────────────────── */
 function VariantRow({ variant, onUpdate, onRemove }) {
   const fileRef = useRef(null)
   const sizes = variant.sizes || ALL_SIZES
@@ -93,6 +143,7 @@ function VariantRow({ variant, onUpdate, onRemove }) {
   )
 }
 
+/* ── VariantManager ─────────────────────────────────────── */
 function VariantManager({ variants, onChange }) {
   const [newColor, setNewColor] = useState('#2a2622')
 
@@ -133,6 +184,7 @@ function VariantManager({ variants, onChange }) {
   )
 }
 
+/* ── ProductForm ────────────────────────────────────────── */
 function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness }) {
   const initVariants = initial.variants?.length
     ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
@@ -278,6 +330,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
   )
 }
 
+/* ── BusinessPage ───────────────────────────────────────── */
 export default function BusinessPage({ user, plan, displayName }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -447,284 +500,342 @@ export default function BusinessPage({ user, plan, displayName }) {
     )
   }
 
-  if (view === 'analytics') {
-    const analyticsData = [...products]
-      .sort((a, b) => (b.view_count || 0) - (a.view_count || 0))
-    return (
-      <div className="biz-page">
-        <div className="biz-page__toolbar">
-          <button
-            onClick={() => setView('home')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
-          >← Dashboard</button>
-        </div>
-        <div className="biz-section">
-          <div className="biz-section__title">Analytics</div>
-          <div className="biz-home__stats" style={{ marginBottom: 32 }}>
-            {[
-              { label: 'Total views', value: products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString() },
-              { label: 'Total saves', value: Object.values(saveCounts).reduce((s, n) => s + n, 0) },
-              { label: 'Most viewed', value: analyticsData[0]?.name || '—' },
-              { label: 'Most saved', value: Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ? (products.find(p => p.id === Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0][0])?.name || '—') : '—' },
-            ].map(({ label, value }) => (
-              <div key={label} className="biz-stat">
-                <div className="biz-stat__value" style={{ fontSize: 20 }}>{value}</div>
-                <div className="biz-stat__label">{label}</div>
-              </div>
-            ))}
-          </div>
-          <div className="biz-table-wrap">
-            <table className="biz-table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Category</th>
-                  <th>Views</th>
-                  <th>Saves</th>
-                  <th>Published</th>
-                </tr>
-              </thead>
-              <tbody>
-                {analyticsData.map(p => (
-                  <tr key={p.id}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        {p.garment_image_url
-                          ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
-                          : <div className="biz-table__thumb biz-table__thumb--empty" />
-                        }
-                        <div>
-                          <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
-                          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{p.brand}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td><span className="biz-badge">{p.category}</span></td>
-                    <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{(p.view_count || 0).toLocaleString()}</td>
-                    <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{saveCounts[p.id] || 0}</td>
-                    <td>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
-                        {p.published !== false ? 'Live' : 'Draft'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    )
+  const h = new Date().getHours()
+  const greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+  const dateStr = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const shortName = displayName || user?.email?.split('@')[0]
+
+  const navOverview = () => {
+    if (isProductsRoute) bizNavigate(plan === 'admin' ? '/admin' : '/business')
+    else { setView('home'); setMode(null) }
   }
-
-  if (view === 'home') {
-    const newCount = products.filter(p => p.is_new).length
-    return (
-      <div className="biz-page">
-        <div className="biz-home">
-          <div className="biz-home__greeting">
-            <div className="section__kicker"><span>BUSINESS PORTAL</span></div>
-            <h1 className="biz-home__title">Welcome back,<br/><em>{displayName || user?.email?.split('@')[0]}.</em></h1>
-          </div>
-
-          <div className="biz-home__stats">
-            {[
-              { label: 'Total products', value: loading ? '—' : products.length, action: () => setView('products') },
-              { label: 'Published', value: loading ? '—' : products.filter(p => p.published !== false).length },
-              { label: 'Total views', value: loading ? '—' : products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString() },
-              { label: 'Total saves', value: loading ? '—' : Object.values(saveCounts).reduce((s, n) => s + n, 0) },
-            ].map(({ label, value, action }) => (
-              <div key={label} className="biz-stat" onClick={action} style={{ cursor: action ? 'pointer' : 'default' }}>
-                <div className="biz-stat__value">{value}</div>
-                <div className="biz-stat__label">{label}</div>
-                {action && <div className="biz-stat__hint">View →</div>}
-              </div>
-            ))}
-          </div>
-
-          <div className="biz-home__actions">
-            <button className="biz-home__card" onClick={() => { setView('products'); setMode('add') }}>
-              <div className="biz-home__card-icon">+</div>
-              <div className="biz-home__card-title">Add product</div>
-              <div className="biz-home__card-sub">List a new item in the catalog</div>
-            </button>
-            <button className="biz-home__card" onClick={() => setView('products')}>
-              <div className="biz-home__card-icon">☰</div>
-              <div className="biz-home__card-title">Manage products</div>
-              <div className="biz-home__card-sub">Edit or remove existing listings</div>
-            </button>
-            <button className="biz-home__card" onClick={() => setView('analytics')}>
-              <div className="biz-home__card-icon">↗</div>
-              <div className="biz-home__card-title">Analytics</div>
-              <div className="biz-home__card-sub">Views and saves per product</div>
-            </button>
-            <button className="biz-home__card" style={{ opacity: 0.45, cursor: 'not-allowed' }}>
-              <div className="biz-home__card-icon">⚙</div>
-              <div className="biz-home__card-title">Settings <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.7 }}>· soon</span></div>
-              <div className="biz-home__card-sub">Store details and preferences</div>
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  const navProducts = () => { setView('products'); setMode(null) }
+  const navAnalytics = () => setView('analytics')
 
   return (
-    <div className="biz-page">
-      <div className="biz-page__toolbar">
-        <button
-          onClick={() => isProductsRoute ? bizNavigate('/business') : (setView('home'), setMode(null))}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
-        >← Dashboard</button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)', margin: 0 }}>
-            {products.length} products
-          </p>
-          {mode === null && (
-            <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
-          )}
+    <div className="portal">
+
+      {/* ── Sidebar ── */}
+      <aside className="portal__sidebar">
+        <div className="portal__sidebar-brand">
+          <div className="portal__sidebar-logo">SureFit</div>
+          <div className="portal__sidebar-type">{plan === 'admin' ? 'Admin Portal' : 'Business Portal'}</div>
         </div>
-      </div>
-
-      {success && <div className="biz-toast">{success}</div>}
-
-      {error && (
-        <div className="biz-error">
-          <strong>Error:</strong> {error}
-          <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: 12, opacity: 0.6 }}>×</button>
+        <nav className="portal__nav">
+          <NavItem icon={<IcoOverview />} label="Overview" active={view === 'home'} onClick={navOverview} />
+          <NavItem icon={<IcoProducts />} label="Products" active={view === 'products'} onClick={navProducts} />
+          <NavItem icon={<IcoAnalytics />} label="Analytics" active={view === 'analytics'} onClick={navAnalytics} />
+          <hr className="portal__nav-sep" />
+          <NavItem icon={<IcoSettings />} label="Settings" soon />
+        </nav>
+        <div className="portal__sidebar-user">
+          <div className="portal__sidebar-user-name">{shortName}</div>
+          <div className="portal__sidebar-user-email">{user?.email}</div>
         </div>
-      )}
+      </aside>
 
-      {mode === 'add' && (
-        <div className="biz-section">
-          <div className="biz-section__title">Add new product</div>
-          <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
-        </div>
-      )}
-
-      {mode?.edit && (
-        <div className="biz-section">
-          <div className="biz-section__title">Editing: {mode.edit.name}</div>
-          <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
-        </div>
-      )}
-
-      <div className="biz-section">
-        {mode === null && (
-          <div style={{ marginBottom: 20 }}>
-            <input
-              className="catalog-page__search"
-              type="search"
-              placeholder="Search by name, brand, category…"
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1) }}
-              style={{ maxWidth: 360 }}
-            />
+      {/* ── Main ── */}
+      <div className="portal__main">
+        {success && <div className="biz-toast">{success}</div>}
+        {error && (
+          <div className="biz-error" style={{ margin: '24px 48px 0' }}>
+            <strong>Error:</strong> {error}
+            <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: 12, opacity: 0.6 }}>×</button>
           </div>
         )}
 
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
-            Loading products…
-          </div>
-        ) : (
-          <div className="biz-table-wrap">
-            <table className="biz-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Image</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Views</th>
-                  <th>Saves</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginated.map(p => (
-                  <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
-                    <td><code style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{p.id}</code></td>
-                    <td>
+        {/* ── Overview ── */}
+        {view === 'home' && (
+          <>
+            <div className="portal__header">
+              <div className="portal__header-eyebrow">{dateStr}</div>
+              <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
+            </div>
+
+            <div className="portal__stats">
+              <div className="portal__stat portal__stat--link" onClick={navProducts}>
+                <div className="portal__stat__num">{loading ? '—' : products.length}</div>
+                <div className="portal__stat__label">Total products</div>
+                <div className="portal__stat__hint">View all →</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num">{loading ? '—' : products.filter(p => p.published !== false).length}</div>
+                <div className="portal__stat__label">Published</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num">{loading ? '—' : products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString()}</div>
+                <div className="portal__stat__label">Total views</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num">{loading ? '—' : Object.values(saveCounts).reduce((s, n) => s + n, 0)}</div>
+                <div className="portal__stat__label">Total saves</div>
+              </div>
+            </div>
+
+            <div className="portal__content">
+              <div className="portal__section-title">Quick actions</div>
+              <div className="portal__actions">
+                <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
+                  <div className="portal__action__icon"><IcoPlus /></div>
+                  <div>
+                    <div className="portal__action__title">Add product</div>
+                    <div className="portal__action__sub">List a new item in the catalog</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={navProducts}>
+                  <div className="portal__action__icon"><IcoProducts /></div>
+                  <div>
+                    <div className="portal__action__title">Manage products</div>
+                    <div className="portal__action__sub">Edit, publish, or remove listings</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={navAnalytics}>
+                  <div className="portal__action__icon"><IcoAnalytics /></div>
+                  <div>
+                    <div className="portal__action__title">Analytics</div>
+                    <div className="portal__action__sub">Views and saves per product</div>
+                  </div>
+                </button>
+                <button className="portal__action" disabled>
+                  <div className="portal__action__icon"><IcoSettings /></div>
+                  <div>
+                    <div className="portal__action__title">Settings <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.6 }}>· soon</span></div>
+                    <div className="portal__action__sub">Store details and preferences</div>
+                  </div>
+                </button>
+              </div>
+
+              {!loading && products.length > 0 && (
+                <>
+                  <div className="portal__section-title">
+                    Recent products
+                    <button className="portal__section-link" onClick={navProducts}>View all →</button>
+                  </div>
+                  {products.slice(0, 5).map(p => (
+                    <div key={p.id} className="portal__recent-row">
                       {p.garment_image_url
-                        ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
-                        : <div className="biz-table__thumb biz-table__thumb--empty" />
+                        ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" />
+                        : <div className="portal__recent-thumb portal__recent-thumb--empty" />
                       }
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
-                      {p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px', marginTop: 4, display: 'inline-block' }}>New</span>}
-                    </td>
-                    <td><span className="biz-badge">{p.category}</span></td>
-                    <td>S${p.price}</td>
-                    <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{(p.view_count || 0).toLocaleString()}</td>
-                    <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{saveCounts[p.id] || 0}</td>
-                    <td>
-                      <button
-                        className={'biz-publish-toggle' + (p.published !== false ? ' is-live' : '')}
-                        onClick={() => handleTogglePublished(p)}
-                        title={p.published !== false ? 'Click to unpublish' : 'Click to publish'}
-                      >
-                        {p.published !== false ? 'Live' : 'Draft'}
-                      </button>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                        <a href={`/product/${p.id}`} target="_blank" rel="noreferrer" className="biz-btn-edit" style={{ textDecoration: 'none' }} title="View full page">↗</a>
-                        <button className="biz-btn-edit" onClick={() => setMode({ edit: p })} disabled={!!mode?.edit}>Edit</button>
-                        <button
-                          className={'biz-btn-delete' + (deleting === p.id ? ' is-confirm' : '')}
-                          onClick={() => handleDelete(p.id)}
-                        >
-                          {deleting === p.id ? 'Confirm?' : 'Delete'}
-                        </button>
-                        {deleting === p.id && (
-                          <button className="biz-btn-cancel" onClick={() => setDeleting(null)}>×</button>
-                        )}
+                      <div className="portal__recent-info">
+                        <div className="portal__recent-name">{p.name}</div>
+                        <div className="portal__recent-meta">{p.brand} · {p.category}</div>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-                {filtered.length === 0 && (
+                      <div className="portal__recent-price">S${p.price}</div>
+                      <span className={'portal__recent-status' + (p.published !== false ? ' is-live' : '')}>
+                        {p.published !== false ? 'Live' : 'Draft'}
+                      </span>
+                      <button className="biz-btn-edit" onClick={() => { setView('products'); setMode({ edit: p }) }}>Edit</button>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* ── Analytics ── */}
+        {view === 'analytics' && (
+          <div className="portal__content" style={{ paddingTop: 48 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Analytics</div>
+                <div className="portal__content-sub">Views and saves across your catalog</div>
+              </div>
+            </div>
+
+            <div className="portal__stats" style={{ margin: '0 0 32px' }}>
+              {[
+                { label: 'Total views', value: products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString() },
+                { label: 'Total saves', value: Object.values(saveCounts).reduce((s, n) => s + n, 0) },
+                { label: 'Most viewed', value: [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]?.name || '—' },
+                { label: 'Most saved', value: (() => { const top = Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]; return top ? (products.find(p => p.id === top[0])?.name || '—') : '—' })() },
+              ].map(({ label, value }) => (
+                <div key={label} className="portal__stat">
+                  <div className="portal__stat__num" style={{ fontSize: value.length > 10 ? 16 : 28 }}>{value}</div>
+                  <div className="portal__stat__label">{label}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="biz-table-wrap">
+              <table className="biz-table">
+                <thead>
                   <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--ink-3)' }}>
-                      No products found.
-                    </td>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Views</th>
+                    <th>Saves</th>
+                    <th>Status</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).map(p => (
+                    <tr key={p.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          {p.garment_image_url
+                            ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
+                            : <div className="biz-table__thumb biz-table__thumb--empty" />
+                          }
+                          <div>
+                            <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
+                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{p.brand}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><span className="biz-badge">{p.category}</span></td>
+                      <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{(p.view_count || 0).toLocaleString()}</td>
+                      <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{saveCounts[p.id] || 0}</td>
+                      <td>
+                        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
+                          {p.published !== false ? 'Live' : 'Draft'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 24 }}>
-            <button
-              className="btn btn--ghost"
-              style={{ padding: '5px 12px', fontSize: 12 }}
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-            >←</button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
-              <button
-                key={n}
-                onClick={() => setPage(n)}
-                style={{
-                  width: 32, height: 32, border: '1px solid var(--hairline)',
-                  background: n === page ? 'var(--ink)' : 'transparent',
-                  color: n === page ? 'var(--surface)' : 'var(--ink)',
-                  fontFamily: 'var(--mono)', fontSize: 12, cursor: 'pointer',
-                }}
-              >{n}</button>
-            ))}
-            <button
-              className="btn btn--ghost"
-              style={{ padding: '5px 12px', fontSize: 12 }}
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-            >→</button>
+        {/* ── Products ── */}
+        {view === 'products' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Products</div>
+                <div className="portal__content-sub">
+                  {products.length} listing{products.length !== 1 ? 's' : ''} · {products.filter(p => p.published !== false).length} live
+                </div>
+              </div>
+              {mode === null && (
+                <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
+              )}
+            </div>
+
+            {mode === 'add' && (
+              <div className="biz-section">
+                <div className="biz-section__title">Add new product</div>
+                <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
+              </div>
+            )}
+
+            {mode?.edit && (
+              <div className="biz-section">
+                <div className="biz-section__title">Editing: {mode.edit.name}</div>
+                <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
+              </div>
+            )}
+
+            <div className="biz-section">
+              {mode === null && (
+                <div style={{ marginBottom: 20 }}>
+                  <input
+                    className="catalog-page__search"
+                    type="search"
+                    placeholder="Search by name, brand, category…"
+                    value={search}
+                    onChange={e => { setSearch(e.target.value); setPage(1) }}
+                    style={{ maxWidth: 360 }}
+                  />
+                </div>
+              )}
+
+              {loading ? (
+                <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+                  Loading products…
+                </div>
+              ) : (
+                <div className="biz-table-wrap">
+                  <table className="biz-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Image</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Views</th>
+                        <th>Saves</th>
+                        <th>Status</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginated.map(p => (
+                        <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
+                          <td><code style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{p.id}</code></td>
+                          <td>
+                            {p.garment_image_url
+                              ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
+                              : <div className="biz-table__thumb biz-table__thumb--empty" />
+                            }
+                          </td>
+                          <td>
+                            <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
+                            {p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px', marginTop: 4, display: 'inline-block' }}>New</span>}
+                          </td>
+                          <td><span className="biz-badge">{p.category}</span></td>
+                          <td>S${p.price}</td>
+                          <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{(p.view_count || 0).toLocaleString()}</td>
+                          <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{saveCounts[p.id] || 0}</td>
+                          <td>
+                            <button
+                              className={'biz-publish-toggle' + (p.published !== false ? ' is-live' : '')}
+                              onClick={() => handleTogglePublished(p)}
+                              title={p.published !== false ? 'Click to unpublish' : 'Click to publish'}
+                            >
+                              {p.published !== false ? 'Live' : 'Draft'}
+                            </button>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                              <a href={`/product/${p.id}`} target="_blank" rel="noreferrer" className="biz-btn-edit" style={{ textDecoration: 'none' }} title="View full page">↗</a>
+                              <button className="biz-btn-edit" onClick={() => setMode({ edit: p })} disabled={!!mode?.edit}>Edit</button>
+                              <button
+                                className={'biz-btn-delete' + (deleting === p.id ? ' is-confirm' : '')}
+                                onClick={() => handleDelete(p.id)}
+                              >
+                                {deleting === p.id ? 'Confirm?' : 'Delete'}
+                              </button>
+                              {deleting === p.id && (
+                                <button className="biz-btn-cancel" onClick={() => setDeleting(null)}>×</button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {filtered.length === 0 && (
+                        <tr>
+                          <td colSpan={9} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--ink-3)' }}>
+                            No products found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {totalPages > 1 && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 24 }}>
+                  <button className="btn btn--ghost" style={{ padding: '5px 12px', fontSize: 12 }}
+                    onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>←</button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
+                    <button key={n} onClick={() => setPage(n)} style={{
+                      width: 32, height: 32, border: '1px solid var(--hairline)',
+                      background: n === page ? 'var(--ink)' : 'transparent',
+                      color: n === page ? 'var(--surface)' : 'var(--ink)',
+                      fontFamily: 'var(--mono)', fontSize: 12, cursor: 'pointer',
+                    }}>{n}</button>
+                  ))}
+                  <button className="btn btn--ghost" style={{ padding: '5px 12px', fontSize: 12 }}
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>→</button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
