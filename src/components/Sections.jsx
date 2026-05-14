@@ -47,7 +47,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Home', href: '/' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'How it works', href: '#how' },
-          { label: 'Plans & pricing', href: '#pricing' },
+          { label: 'Plans & Pricing', href: '#pricing' },
           { label: 'FAQ', href: '#faq' },
           { label: 'Virtual Fit', soon: true },
         ]
@@ -386,7 +386,7 @@ export function Catalog() {
       </div>
       <div className="cat__grid">
         {cats.map(c => (
-          <a className="cat__card" key={c.n} href="#" style={{ '--cat-tone': c.tone }}>
+          <Link className="cat__card" key={c.n} to={`/catalog?category=${encodeURIComponent(c.name)}`} style={{ '--cat-tone': c.tone }}>
             <div className="cat__num">{c.n}</div>
             <div className="cat__visual">
               <div className="cat__visual-inner" />
@@ -398,7 +398,7 @@ export function Catalog() {
               <span className="cat__name">{c.name}</span>
               <span className="cat__count">{c.count} styles →</span>
             </div>
-          </a>
+          </Link>
         ))}
       </div>
     </section>

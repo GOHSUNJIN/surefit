@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useMemo, useEffect } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -33,8 +33,12 @@ function ProductSkeleton() {
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart }) {
   const { products, loading } = useProducts()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState('All')
+  const [activeCategory, setActiveCategory] = useState(() => {
+    const c = searchParams.get('category')
+    return c && CATEGORIES.includes(c) ? c : 'All'
+  })
   const [sort, setSort] = useState('featured')
   const [selected, setSelected] = useState(null)
 
