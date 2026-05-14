@@ -287,7 +287,7 @@ img, svg { max-width: 100%; }
 
 .hero__stage {
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 52px 24px 44px;
+  padding: 52px 24px 72px;
   max-width: 1300px; margin: 0 auto; width: 100%;
 }
 .hero__eyebrow {
