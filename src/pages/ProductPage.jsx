@@ -471,13 +471,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )}
                 </button>
               )}
-              {(plan === 'admin' || plan === 'business') && (
-                <button className="btn btn--solid" style={{ flex: 1 }} disabled>
-                  Try on
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.5, marginLeft: 6 }}>· soon</span>
-                </button>
-              )}
             </div>
+
+            <button className="btn btn--ghost" style={{ width: '100%', marginTop: 10 }} disabled>
+              Try on
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.5, marginLeft: 6 }}>· soon</span>
+            </button>
 
             {/* Product details */}
             <div className="product-page__details">

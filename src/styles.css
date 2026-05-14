@@ -1379,7 +1379,7 @@ img, svg { max-width: 100%; }
 .pmodal__swatch:hover { transform: scale(1.15); }
 .pmodal__swatch.is-on { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.pmodal__actions { display: flex; gap: 10px; margin-top: auto; }
+.pmodal__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
 .pmodal__edit-btn {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 13px 18px; flex: 0 0 auto;

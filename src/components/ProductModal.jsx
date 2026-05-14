@@ -145,6 +145,10 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                 Add to cart
               </button>
             )}
+            <button className="btn btn--ghost" style={{ width: '100%', marginTop: 2 }} disabled>
+              Try on
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.5, marginLeft: 6 }}>· soon</span>
+            </button>
           </div>
         </div>
       </div>
