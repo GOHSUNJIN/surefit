@@ -297,7 +297,7 @@ export default function App() {
         } />
         <Route path="/brand/:brandId" element={
           <main style={{ paddingTop: 76 }}>
-            <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} />
+            <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} />
           </main>
         } />
         <Route path="/product/:id" element={
@@ -326,13 +326,13 @@ export default function App() {
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/products" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/users" element={
@@ -344,12 +344,12 @@ export default function App() {
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
-            ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} /></main>
+            ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} /></main>
             : <main style={{ paddingTop: 76 }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/profile" element={
-          !user || (plan !== null && plan !== 'business') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} /></main>
+          !user ? <Navigate to="/" replace /> :
+          user ? <Navigate to={`/brand/${user.id}`} replace /> : null
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :

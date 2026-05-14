@@ -2386,6 +2386,46 @@ img, svg { max-width: 100%; }
 }
 .brand-page__cover--empty { height: 80px; }
 .brand-page__cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brand-page__cover--editable { cursor: pointer; position: relative; }
+.brand-page__cover-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; color: #fff; opacity: 0;
+  transition: background 0.2s, opacity 0.2s;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.brand-page__cover--editable:hover .brand-page__cover-overlay { background: rgba(0,0,0,0.42); opacity: 1; }
+.brand-page__cover-remove {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(0,0,0,0.55); color: #fff; border: none; cursor: pointer;
+  font-size: 18px; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.2s;
+}
+.brand-page__cover--editable:hover .brand-page__cover-remove { opacity: 1; }
+
+/* owner inline-edit inputs on brand page */
+.profile-inline-input--brand-name {
+  font-family: var(--display); font-size: clamp(28px, 3.5vw, 44px);
+  font-weight: 300; line-height: 1.1; color: var(--ink);
+  width: 100%; background: transparent;
+  border: 1px solid transparent; border-radius: 3px;
+  padding: 4px 8px; margin-left: -8px; outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.profile-inline-input--brand-name:hover { border-color: var(--hairline); background: var(--surface-2); }
+.profile-inline-input--brand-name:focus { border-color: var(--ink-3); background: var(--surface); }
+.profile-inline-input--brand-bio {
+  display: block; width: 100%; max-width: 560px;
+  font-size: 14px; line-height: 1.75; color: var(--ink-2);
+  background: transparent; border: 1px solid transparent; border-radius: 3px;
+  padding: 5px 8px; margin-left: -8px; outline: none; resize: vertical;
+  font-family: inherit; min-height: 72px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.profile-inline-input--brand-bio:hover { border-color: var(--hairline); background: var(--surface-2); }
+.profile-inline-input--brand-bio:focus { border-color: var(--ink-3); background: var(--surface); }
 .brand-page__inner { padding: 0 48px 120px; }
 .brand-page__crumb {
   padding: 28px 0 32px;

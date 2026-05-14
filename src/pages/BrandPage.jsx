@@ -1,9 +1,11 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
+
+const BUCKET = 'product-images'
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -42,7 +44,7 @@ function Stars({ rating, size = 'sm' }) {
   )
 }
 
-export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart }) {
+export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onDisplayNameChange, onAvatarChange }) {
   const { brandId } = useParams()
   const [brand, setBrand] = useState(null)
   const [products, setProducts] = useState([])
@@ -54,6 +56,19 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [selected, setSelected] = useState(null)
   const [shareCopied, setShareCopied] = useState(false)
 
+  // Owner inline-edit state
+  const [editName, setEditName] = useState('')
+  const [editBio, setEditBio] = useState('')
+  const [editCoverUrl, setEditCoverUrl] = useState(null)
+  const [editAvatarUrl, setEditAvatarUrl] = useState(null)
+  const [coverUploading, setCoverUploading] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  const coverInputRef = useRef(null)
+  const avatarInputRef = useRef(null)
+
+  const isOwner = user?.id === brandId
+  const navigate = useNavigate()
+
   useEffect(() => {
     setLoading(true)
     setBrand(null)
@@ -62,12 +77,24 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setReviewCount(0)
     setActiveCategory('All')
     setSort('featured')
+    setEditName('')
+    setEditBio('')
+    setEditCoverUrl(null)
+    setEditAvatarUrl(null)
     Promise.all([
-      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url').eq('user_id', brandId).maybeSingle(),
+      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url').eq('user_id', brandId).limit(1),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
-    ]).then(async ([{ data: profile }, { data: prods }]) => {
+    ]).then(async ([{ data: profileRows }, { data: prods }]) => {
+      const profile = profileRows?.[0] || null
       const list = prods || []
       setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
+
+      if (user?.id === brandId && profile) {
+        setEditName(profile.display_name || '')
+        setEditBio(profile.brand_bio || '')
+        setEditCoverUrl(profile.brand_cover_url || null)
+        setEditAvatarUrl(profile.avatar_url || null)
+      }
 
       setProducts(list)
       if (list.length > 0) {
@@ -81,6 +108,46 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       setLoading(false)
     })
   }, [brandId])
+
+  const persistProfile = (patch = {}) =>
+    supabase.from('profiles')
+      .upsert({
+        user_id: user.id,
+        display_name: editName.trim(),
+        brand_bio: editBio,
+        brand_cover_url: editCoverUrl,
+        avatar_url: editAvatarUrl,
+        updated_at: new Date().toISOString(),
+        ...patch,
+      }, { onConflict: 'user_id' })
+      .then(({ error }) => { if (error) console.error('persistProfile error:', error) })
+
+  const handleCoverUpload = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return
+    setCoverUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `${user.id}/brand-cover.${ext}`
+    await supabase.storage.from(BUCKET).upload(path, file, { upsert: true, contentType: file.type })
+    const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
+    const url = `${publicUrl}?t=${Date.now()}`
+    setEditCoverUrl(url)
+    persistProfile({ brand_cover_url: url })
+    setCoverUploading(false)
+  }
+
+  const handleAvatarUpload = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return
+    setAvatarUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `${user.id}/avatar.${ext}`
+    await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+    const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
+    const url = `${publicUrl}?t=${Date.now()}`
+    setEditAvatarUrl(url)
+    onAvatarChange?.(url)
+    persistProfile({ avatar_url: url })
+    setAvatarUploading(false)
+  }
 
   const categories = useMemo(() => {
     const cats = [...new Set(products.map(p => p.category))].sort()
@@ -102,33 +169,64 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     })
   }
 
-  const brandName = brand?.display_name || '—'
+  const brandName = isOwner ? (editName || '—') : (brand?.display_name || '—')
   const initial = brandName[0]?.toUpperCase()
-  const isOwner = user?.id === brandId
-  const navigate = useNavigate()
 
   return (
     <div className="brand-page">
+      {/* Hidden file inputs for owner uploads */}
+      {isOwner && (
+        <>
+          <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }}
+            onChange={e => handleCoverUpload(e.target.files[0])} />
+          <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: 'none' }}
+            onChange={e => handleAvatarUpload(e.target.files[0])} />
+        </>
+      )}
 
       {/* Owner bar */}
       {isOwner && !loading && (
         <div className="brand-page__owner-bar">
-          <span className="brand-page__owner-label">Your brand page</span>
+          <span className="brand-page__owner-label">Your brand page · click to edit</span>
           <div className="brand-page__owner-actions">
-            <Link to="/profile" className="brand-page__owner-btn">Edit profile</Link>
             <Link to="/products" className="brand-page__owner-btn brand-page__owner-btn--primary">+ Add product</Link>
           </div>
         </div>
       )}
 
-      {/* Cover image — full bleed */}
-      {!loading && brand?.brand_cover_url && (
-        <div className="brand-page__cover">
-          <img src={brand.brand_cover_url} alt="" className="brand-page__cover-img" />
-        </div>
-      )}
-      {!loading && !brand?.brand_cover_url && (
-        <div className="brand-page__cover brand-page__cover--empty" />
+      {/* Cover image */}
+      {!loading && (
+        isOwner ? (
+          <div
+            className={'brand-page__cover brand-page__cover--editable' + (!editCoverUrl ? ' brand-page__cover--empty' : '')}
+            onClick={() => !coverUploading && coverInputRef.current?.click()}
+          >
+            {editCoverUrl && <img src={editCoverUrl} alt="" className="brand-page__cover-img" />}
+            <div className="brand-page__cover-overlay">
+              {coverUploading
+                ? <div className="avatar-upload__spinner" />
+                : <>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    <span>{editCoverUrl ? 'Change cover' : 'Upload cover'}</span>
+                  </>
+              }
+            </div>
+            {editCoverUrl && !coverUploading && (
+              <button
+                className="brand-page__cover-remove"
+                onClick={e => { e.stopPropagation(); setEditCoverUrl(null); persistProfile({ brand_cover_url: null }) }}
+                aria-label="Remove cover"
+              >×</button>
+            )}
+          </div>
+        ) : (
+          <div className={'brand-page__cover' + (!brand?.brand_cover_url ? ' brand-page__cover--empty' : '')}>
+            {brand?.brand_cover_url && <img src={brand.brand_cover_url} alt="" className="brand-page__cover-img" />}
+          </div>
+        )
       )}
 
       <div className="brand-page__inner">
@@ -152,17 +250,60 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
           <div className="brand-page__hero">
             <div className="brand-page__hero-left">
               <div className="brand-page__identity">
-                {brand?.avatar_url
-                  ? <img src={brand.avatar_url} alt="" className="brand-page__logo" />
-                  : <div className="brand-page__logo brand-page__logo--init">{initial}</div>
-                }
-                <h1 className="brand-page__name">
-                  {loading ? <span style={{ opacity: 0.2 }}>———</span> : brandName}
-                </h1>
+                {/* Avatar */}
+                {isOwner ? (
+                  <div
+                    className="profile-edit__avatar-wrap profile-edit__avatar-wrap--lg brand-page__logo"
+                    onClick={() => !avatarUploading && avatarInputRef.current?.click()}
+                  >
+                    {editAvatarUrl
+                      ? <img src={editAvatarUrl} alt="" className="profile-edit__avatar-img" />
+                      : <div className="profile-edit__avatar-init">{initial}</div>
+                    }
+                    <div className="profile-edit__avatar-overlay">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                        <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                      </svg>
+                    </div>
+                    {avatarUploading && <div className="profile-edit__avatar-spin"><div className="avatar-upload__spinner" /></div>}
+                  </div>
+                ) : (
+                  brand?.avatar_url
+                    ? <img src={brand.avatar_url} alt="" className="brand-page__logo" />
+                    : <div className="brand-page__logo brand-page__logo--init">{initial}</div>
+                )}
+
+                {/* Name */}
+                {isOwner ? (
+                  <input
+                    className="profile-inline-input profile-inline-input--brand-name"
+                    value={editName}
+                    onChange={e => setEditName(e.target.value)}
+                    onBlur={() => { persistProfile({}); onDisplayNameChange?.(editName.trim()) }}
+                    placeholder="Your brand name"
+                    maxLength={60}
+                  />
+                ) : (
+                  <h1 className="brand-page__name">
+                    {loading ? <span style={{ opacity: 0.2 }}>———</span> : brandName}
+                  </h1>
+                )}
               </div>
 
-              {brand?.brand_bio && (
-                <p className="brand-page__bio">{brand.brand_bio}</p>
+              {/* Bio */}
+              {isOwner ? (
+                <textarea
+                  className="profile-inline-input profile-inline-input--brand-bio"
+                  value={editBio}
+                  onChange={e => setEditBio(e.target.value)}
+                  onBlur={() => persistProfile({})}
+                  placeholder="A brief description of your brand…"
+                  rows={3}
+                  maxLength={280}
+                />
+              ) : (
+                brand?.brand_bio && <p className="brand-page__bio">{brand.brand_bio}</p>
               )}
 
               {!loading && products.length > 0 && (
