@@ -278,44 +278,44 @@ img, svg { max-width: 100%; }
 }
 .hero__topbar {
   display: flex; align-items: center; justify-content: center; gap: 16px;
-  padding: 14px 40px;
+  padding: 10px 40px;
   border-bottom: 1px solid var(--hairline);
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em;
   color: var(--ink-3); text-transform: uppercase;
 }
 .hero__topbar-dot { width: 3px; height: 3px; background: var(--ink-3); border-radius: 50%; flex-shrink: 0; }
 
 .hero__stage {
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 100px 24px 80px;
+  padding: 52px 24px 44px;
   max-width: 1300px; margin: 0 auto; width: 100%;
 }
 .hero__eyebrow {
   display: inline-flex; align-items: center; gap: 10px;
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
   color: var(--ink-3); text-transform: uppercase;
-  border: 1px solid var(--hairline); padding: 6px 16px;
-  margin-bottom: 48px;
+  border: 1px solid var(--hairline); padding: 5px 14px;
+  margin-bottom: 24px;
 }
 .hero__title {
   font-family: var(--display);
-  font-size: clamp(72px, 11vw, 152px);
+  font-size: clamp(52px, 7.5vw, 116px);
   line-height: 0.93; letter-spacing: -0.045em; font-weight: 200;
-  margin: 0 0 36px; color: var(--ink);
+  margin: 0 0 20px; color: var(--ink);
 }
 .hero__title-em { font-style: normal; font-weight: 500; color: var(--accent); }
 .hero__lede {
-  max-width: 500px; font-size: 18px; color: var(--ink-2);
-  margin: 0 0 44px; line-height: 1.7; font-weight: 400;
+  max-width: 480px; font-size: 17px; color: var(--ink-2);
+  margin: 0 0 32px; line-height: 1.65; font-weight: 400;
 }
-.hero__cta { display: flex; gap: 20px; align-items: center; }
+.hero__cta { display: flex; gap: 18px; align-items: center; }
 
 .hero__stats {
   display: grid; grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--hairline);
 }
 .hero__stat {
-  padding: 36px 40px; text-align: center;
+  padding: 24px 32px; text-align: center;
   border-right: 1px solid var(--hairline);
 }
 .hero__stat:last-child { border-right: none; }
@@ -371,8 +371,8 @@ img, svg { max-width: 100%; }
 }
 @media (max-width: 600px) {
   .hero__topbar { display: none; }
-  .hero__stage { padding: 72px 24px 60px; }
-  .hero__cta { flex-direction: column; align-items: stretch; width: 100%; max-width: 360px; }
+  .hero__stage { padding: 48px 20px 36px; }
+  .hero__cta { flex-direction: column; align-items: stretch; width: 100%; max-width: 340px; }
 }
 
 /* ─────────── Try-on widget ─────────── */
