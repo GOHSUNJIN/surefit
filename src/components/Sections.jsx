@@ -170,6 +170,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           )}
 
           {user ? (
+            <>
             <div className="nav__avatar-wrap">
               <button className="nav__user-btn" onClick={() => setUserOpen(v => !v)} aria-label="Account">
                 {avatarUrl
@@ -215,7 +216,6 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 </div>
               )}
             </div>
-
             {/* Account switcher modal */}
             {switcherOpen && (
               <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -288,6 +288,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 </div>
               </div>
             )}
+            </>
           ) : (
             <div className="nav__auth-btns">
               <button className="btn btn--ghost nav__auth-ghost" onClick={onSignIn}>Sign in</button>
