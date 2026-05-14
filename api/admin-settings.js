@@ -10,7 +10,7 @@ async function verifyAdmin(token) {
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) return null
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
-  return sub?.plan === 'admin' ? user : null
+  return (sub?.plan === 'admin' || sub?.plan === 'master') ? user : null
 }
 
 export default async function handler(req, res) {
