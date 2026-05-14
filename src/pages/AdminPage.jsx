@@ -218,7 +218,7 @@ function UsersView({ adminUser, adminPlan }) {
     const res = await fetch('/api/admin-users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId }),
+      body: JSON.stringify({ userId, redirectTo: window.location.origin }),
     })
     const json = await res.json()
     setSwitching(null)
