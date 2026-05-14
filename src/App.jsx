@@ -125,16 +125,20 @@ export default function App() {
   useEffect(() => {
     if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
-      .then(({ data }) => setPlan(data?.plan || 'free'))
-
-    supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => {
-        setBodyTwin(data || null)
-        if (!data && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
-        return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
-      })
-      .then(({ data }) => {
-        if (!data?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
+        const userPlan = data?.plan || 'free'
+        setPlan(userPlan)
+        const isRegularUser = userPlan === 'free' || userPlan === 'member'
+        if (!isRegularUser) return
+        supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+          .then(({ data: twin }) => {
+            setBodyTwin(twin || null)
+            if (!twin && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
+            return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
+          })
+          .then(({ data: profile }) => {
+            if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
+          })
       })
     supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
