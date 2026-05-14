@@ -137,14 +137,24 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
               {!loading && <span className="btn__arrow">→</span>}
             </button>
 
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={onClose}
-              style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink-3)' }}
-            >
-              Skip for now
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={onClose}
+                style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink-3)' }}
+              >
+                Skip for now
+              </button>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
+                <input
+                  type="checkbox"
+                  onChange={e => { if (e.target.checked) localStorage.setItem(`surefit_skip_shipping_${user?.id}`, '1') }}
+                  style={{ width: 14, height: 14, cursor: 'pointer' }}
+                />
+                Don't remind me again
+              </label>
+            </div>
           </div>
         </div>
       </div>

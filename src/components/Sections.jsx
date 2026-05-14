@@ -45,11 +45,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         ]
     : [
           { label: 'Home', href: '/' },
-          { label: 'How it works', href: '#how' },
           { label: 'Catalog', to: '/catalog' },
-          { label: 'Plans', href: '#pricing' },
+          { label: 'How it works', href: '#how' },
+          { label: 'Plans & pricing', href: '#pricing' },
+          { label: 'For brands', to: '/business' },
           { label: 'FAQ', href: '#faq' },
           { label: 'Virtual Fit', soon: true },
+          { label: 'Join free', action: () => { setDrawerOpen(false); onSignUp?.() } },
         ]
 
   return (
@@ -188,51 +190,60 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 export function Hero({ onSignUp }) {
   return (
     <section className="hero" id="top">
-      <div className="hero__top-meta">
+      <div className="hero__topbar">
         <span>SS / 26</span>
-        <span className="hero__top-meta-dot" />
+        <span className="hero__topbar-dot" />
         <span>VIRTUAL TRY-ON</span>
+        <span className="hero__topbar-dot" />
+        <span>SINGAPORE</span>
+        <span className="hero__topbar-dot" />
+        <span>120+ LABELS</span>
       </div>
 
-      <div className="hero__inner">
-        <div className="hero__copy">
-          <div className="hero__eyebrow">
-            <span>NEW · REAL-TIME FIT AI</span>
-          </div>
-          <h1 className="hero__title">
-            <span>See the fit</span>
-            <span className="hero__title-italic">before</span>
-            <span>you buy it.</span>
-          </h1>
-          <p className="hero__lede">
-            SureFit puts any garment on a model that matches your body — in seconds.
-            Returns drop. Confidence climbs. Closet, sorted.
-          </p>
-          <div className="hero__cta">
-            <button className="btn btn--solid btn--lg" onClick={onSignUp}>
-              Try it free
-              <span className="btn__arrow">→</span>
-            </button>
-            <a href="#how" className="btn btn--link btn--lg">
-              How it works
-            </a>
-          </div>
-          <div className="hero__metrics">
-            <div>
-              <div className="hero__metric-num">2.4M</div>
-              <div className="hero__metric-lbl">Try-ons rendered</div>
-            </div>
-            <div>
-              <div className="hero__metric-num">−38%</div>
-              <div className="hero__metric-lbl">Avg. return rate</div>
-            </div>
-            <div>
-              <div className="hero__metric-num">120+</div>
-              <div className="hero__metric-lbl">Partner labels</div>
-            </div>
-          </div>
+      <div className="hero__stage">
+        <div className="hero__eyebrow">NEW · REAL-TIME FIT AI</div>
+        <h1 className="hero__title">
+          See the fit<br />
+          <span className="hero__title-em">before</span><br />
+          you buy it.
+        </h1>
+        <p className="hero__lede">
+          SureFit puts any garment on a model built from your measurements — in seconds.
+          Returns drop. Confidence climbs.
+        </p>
+        <div className="hero__cta">
+          <button className="btn btn--solid btn--lg" onClick={onSignUp}>
+            Try it free
+            <span className="btn__arrow">→</span>
+          </button>
+          <a href="#how" className="btn btn--link btn--lg">How it works</a>
         </div>
+      </div>
 
+      <div className="hero__stats">
+        <div className="hero__stat">
+          <div className="hero__stat-num">2.4M</div>
+          <div className="hero__stat-lbl">Try-ons rendered</div>
+        </div>
+        <div className="hero__stat">
+          <div className="hero__stat-num">−38%</div>
+          <div className="hero__stat-lbl">Avg. return rate</div>
+        </div>
+        <div className="hero__stat">
+          <div className="hero__stat-num">120+</div>
+          <div className="hero__stat-lbl">Partner labels</div>
+        </div>
+        <div className="hero__stat">
+          <div className="hero__stat-num">4.9</div>
+          <div className="hero__stat-lbl">App rating</div>
+        </div>
+      </div>
+
+      <div className="hero__demo">
+        <div className="hero__demo-head">
+          <span className="hero__demo-tag">DEMO</span>
+          <span>Your body twin · any garment · real-time fit</span>
+        </div>
         <div className="hero__widget">
           <TryOn onSignUp={onSignUp} />
         </div>
@@ -260,30 +271,30 @@ export function Hero({ onSignUp }) {
 
 export function HowItWorks() {
   const steps = [
-    { n: '01', t: 'Build your twin', d: 'Snap two photos or enter four measurements. We generate a private body model — yours, never shared.' },
+    { n: '01', t: 'Build your twin', d: 'Enter four measurements. We generate a private body model — yours alone, never shared with brands or third parties.' },
     { n: '02', t: 'Drop in any garment', d: 'Browse partner catalogs or paste a product link. SureFit reads the spec sheet and renders the drape in real time.' },
     { n: '03', t: 'Read the fit', d: 'Length, ease, stretch, shoulder slope. Get an objective fit score and the size most likely to land — before checkout.' },
   ]
   return (
     <section className="how" id="how">
       <div className="section__head">
-        <div className="section__kicker">
-          <span>HOW IT WORKS</span>
-        </div>
+        <div className="section__kicker"><span>HOW IT WORKS</span></div>
         <h2 className="section__title">
           <span>Three steps.</span>
           <span className="section__title-italic">No guesswork.</span>
         </h2>
       </div>
-      <div className="how__grid">
+      <div className="how__steps">
         {steps.map(s => (
-          <div className="how__card" key={s.n}>
-            <div className="how__num">{s.n}</div>
-            <div className="how__visual" aria-hidden="true">
+          <div className="how__step" key={s.n}>
+            <div className="how__step-num">{s.n}</div>
+            <div>
+              <h3 className="how__step-title">{s.t}</h3>
+              <p className="how__step-desc">{s.d}</p>
+            </div>
+            <div className="how__step-visual" aria-hidden="true">
               <StepVisual which={s.n} />
             </div>
-            <h3 className="how__title">{s.t}</h3>
-            <p className="how__desc">{s.d}</p>
           </div>
         ))}
       </div>
@@ -574,7 +585,11 @@ export function CTA({ onSignUp }) {
         <p className="cta__lede">
           Build your body twin in 90 seconds. First ten try-ons on the house.
         </p>
-        <button className="btn btn--solid btn--lg" onClick={onSignUp}>
+        <button
+          className="btn btn--solid btn--lg"
+          style={{ background: 'var(--accent)', color: 'var(--surface)' }}
+          onClick={onSignUp}
+        >
           Create your twin
           <span className="btn__arrow">→</span>
         </button>

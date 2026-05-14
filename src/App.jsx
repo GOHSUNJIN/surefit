@@ -122,11 +122,11 @@ export default function App() {
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => {
         setBodyTwin(data || null)
-        if (!data) setTwinUser(user)
+        if (!data && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
       })
     supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
-        if (!data?.address_line1) setShippingUser(user)
+        if (!data?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
       })
     supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
@@ -399,6 +399,7 @@ export default function App() {
         onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
         onDeleted={() => { setAccountOpen(false); setUser(null) }}
         onPlanChange={(p) => setPlan(p)}
+        onUpgrade={handleUpgrade}
       />
 
       <CartDrawer

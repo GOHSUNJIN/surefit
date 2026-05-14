@@ -3,9 +3,10 @@ import { supabase } from '../lib/supabase.js'
 
 const ADDR_EMPTY = { full_name: '', phone: '', address_line1: '', address_line2: '', postal_code: '' }
 
-export default function AccountModal({ open, user, displayName, plan, passwordReset, onClose, onUpdate, onDeleted, onPlanChange }) {
+export default function AccountModal({ open, user, displayName, plan, passwordReset, onClose, onUpdate, onDeleted, onPlanChange, onUpgrade }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -64,6 +65,10 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
   async function handleChangePassword(e) {
     e.preventDefault()
     setLoading(true); reset()
+    if (!passwordReset) {
+      const { error: signInErr } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword })
+      if (signInErr) { setLoading(false); setError('Current password is incorrect.'); return }
+    }
     let result
     try {
       const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
@@ -76,6 +81,7 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
     setLoading(false)
     if (result.error) { setError(result.error.message); return }
     setMessage('Password updated.')
+    setCurrentPassword('')
     setNewPassword('')
   }
 
@@ -313,6 +319,16 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
 
           {tab === 'password' && (
             <form onSubmit={handleChangePassword} className="modal__form">
+              {!passwordReset && (
+                <label className="field">
+                  <span className="field__lbl">Current password</span>
+                  <input
+                    type="password" value={currentPassword}
+                    onChange={e => setCurrentPassword(e.target.value)}
+                    placeholder="••••••••" required
+                  />
+                </label>
+              )}
               <label className="field">
                 <span className="field__lbl">New password</span>
                 <input
@@ -409,9 +425,25 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
                 </div>
               )}
 
-              {plan === 'free' && !message && (
-                <div style={{ fontSize: 13, color: 'var(--ink-3)', lineHeight: 1.65 }}>
-                  You're on the Free plan. Upgrade to Member to unlock all features.
+              {plan === 'free' && (
+                <div style={{ padding: '20px', border: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', marginBottom: 4 }}>Upgrade to Member</div>
+                    <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.65 }}>
+                      Unlimited try-ons · 3 body twins · paste-any-link import · detailed fit map
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                    <span style={{ fontFamily: 'var(--display)', fontWeight: 200, fontSize: 36, letterSpacing: '-0.03em' }}>S$9</span>
+                    <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>/month · cancel anytime</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--solid btn--full"
+                    onClick={() => { onClose(); onUpgrade?.() }}
+                  >
+                    Start 14-day trial <span className="btn__arrow">→</span>
+                  </button>
                 </div>
               )}
             </div>
