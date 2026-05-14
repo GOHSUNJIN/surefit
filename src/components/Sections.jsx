@@ -32,7 +32,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       const { data: { session } } = await supabase.auth.getSession()
       const res = await fetch('/api/admin-users', { headers: { Authorization: `Bearer ${session?.access_token}` } })
       const json = await res.json()
-      setSwitcherUsers((json.users || []).filter(u => u.id !== user?.id))
+      setSwitcherUsers((json.users || []).filter(u => u.id !== user?.id && (plan === 'master' || u.plan !== 'master')))
       setSwitcherLoading(false)
     }
   }
