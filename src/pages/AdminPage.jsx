@@ -153,79 +153,85 @@ function UsersView({ adminUser }) {
 
   return (
     <div>
-      <div style={{ marginBottom: 28 }}>
+      <div className="users-toolbar">
         <input
           className="biz-form__input"
-          placeholder="Search by email or name…"
+          type="search"
+          placeholder="Search name or email…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          style={{ maxWidth: 340 }}
+          style={{ maxWidth: 300 }}
         />
+        <span className="users-count">
+          {filtered.length} user{filtered.length !== 1 ? 's' : ''}
+        </span>
       </div>
 
-      <div style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--ink-3)', marginBottom: 16 }}>
-        {filtered.length} user{filtered.length !== 1 ? 's' : ''}
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 160px 160px 100px',
-          padding: '8px 16px', fontFamily: 'var(--mono)', fontSize: 10,
-          letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)',
-          borderBottom: '1px solid var(--hairline)',
-        }}>
+      <div className="users-list">
+        <div className="users-list__head">
+          <span />
           <span>User</span>
           <span>Plan</span>
           <span>Change plan</span>
           <span>Actions</span>
         </div>
 
-        {filtered.map(u => (
-          <div key={u.id} style={{
-            display: 'grid', gridTemplateColumns: '1fr 160px 160px 100px',
-            padding: '14px 16px', alignItems: 'center',
-            borderBottom: '1px solid var(--hairline)',
-            background: u.id === adminUser?.id ? 'var(--surface-2)' : 'transparent',
-          }}>
-            <div>
-              <div style={{ fontSize: 13, color: 'var(--ink)', marginBottom: 2 }}>
-                {u.display_name || <span style={{ color: 'var(--ink-3)' }}>—</span>}
-                {u.id === adminUser?.id && (
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-3)', marginLeft: 8 }}>you</span>
+        {filtered.map(u => {
+          const isSelf = u.id === adminUser?.id
+          const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
+          const initial = (u.display_name || u.email || '?')[0].toUpperCase()
+          return (
+            <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '')}>
+              <div>
+                <div className="users-avatar" style={{ background: pc.bg, color: pc.color }}>
+                  {initial}
+                </div>
+              </div>
+
+              <div>
+                <div className="users-name">
+                  {u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}
+                  {isSelf && <span className="users-self-tag">you</span>}
+                </div>
+                <div className="users-email">{u.email}</div>
+              </div>
+
+              <div><PlanBadge plan={u.plan} /></div>
+
+              <div>
+                <select
+                  className="biz-form__input"
+                  value={u.plan}
+                  onChange={e => handlePlanChange(u.id, e.target.value)}
+                  disabled={saving === u.id || isSelf}
+                  style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: isSelf ? 0.4 : 1 }}
+                >
+                  {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                {!isSelf && (
+                  <button
+                    className="biz-btn-edit"
+                    onClick={() => handleSwitch(u.id)}
+                    disabled={switching === u.id}
+                    style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}
+                    title="Copy a one-time login link"
+                  >
+                    {switching === u.id ? '…' : copiedId === u.id ? '✓ Copied' : 'Login link'}
+                  </button>
                 )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>{u.email}</div>
             </div>
+          )
+        })}
 
-            <div><PlanBadge plan={u.plan} /></div>
-
-            <div>
-              <select
-                className="biz-form__input"
-                value={u.plan}
-                onChange={e => handlePlanChange(u.id, e.target.value)}
-                disabled={saving === u.id || u.id === adminUser?.id}
-                style={{ fontSize: 12, padding: '5px 8px', width: 130 }}
-              >
-                {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </div>
-
-            <div>
-              {u.id !== adminUser?.id && (
-                <button
-                  className="biz-btn-edit"
-                  onClick={() => handleSwitch(u.id)}
-                  disabled={switching === u.id}
-                  style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}
-                  title="Copy a one-time login link for this account"
-                >
-                  {switching === u.id ? '…' : copiedId === u.id ? 'Copied!' : 'Login link'}
-                </button>
-              )}
-            </div>
+        {filtered.length === 0 && (
+          <div style={{ padding: '48px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+            No users found
           </div>
-        ))}
+        )}
       </div>
     </div>
   )

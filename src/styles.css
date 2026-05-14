@@ -2236,6 +2236,51 @@ img, svg { max-width: 100%; }
   .portal__content { padding: 0 16px 48px; }
 }
 
+/* ── Users page ───────────────────────────────────────────── */
+.users-toolbar {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+}
+.users-count {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  letter-spacing: 0.06em; white-space: nowrap; margin-left: auto;
+}
+.users-list { border: 1px solid var(--hairline); }
+.users-list__head {
+  display: grid; grid-template-columns: 44px 1fr 120px 150px 110px;
+  padding: 10px 16px; gap: 12px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--ink-3);
+  background: var(--surface-2); border-bottom: 1px solid var(--hairline);
+}
+.users-row {
+  display: grid; grid-template-columns: 44px 1fr 120px 150px 110px;
+  padding: 12px 16px; gap: 12px; align-items: center;
+  border-bottom: 1px solid var(--hairline); transition: background 120ms;
+}
+.users-row:last-child { border-bottom: none; }
+.users-row:hover { background: var(--surface-2); }
+.users-row--self { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.users-row--self:hover { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.users-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 14px; font-weight: 600;
+}
+.users-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+.users-email { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+.users-self-tag {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--accent); margin-left: 8px;
+}
+@media (max-width: 720px) {
+  .users-list__head { grid-template-columns: 44px 1fr 110px 44px; }
+  .users-list__head > :nth-child(4),
+  .users-list__head > :nth-child(5) { display: none; }
+  .users-row { grid-template-columns: 44px 1fr 110px 44px; }
+  .users-row > :nth-child(4),
+  .users-row > :nth-child(5) { display: none; }
+}
+
 /* ── Settings cards ───────────────────────────────────────── */
 .settings-card { border: 1px solid var(--hairline); margin-bottom: 12px; }
 .settings-card__head {
