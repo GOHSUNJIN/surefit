@@ -152,7 +152,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                       stroke="currentColor" strokeWidth="1.3"
                       fill={isSaved ? 'currentColor' : 'none'}/>
                   </svg>
-                  {isSaved ? 'Saved' : 'Save'}
                 </button>
               )}
               {isShopPlan && onAddToCart && (

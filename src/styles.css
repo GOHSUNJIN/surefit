@@ -1302,6 +1302,7 @@ img, svg { max-width: 100%; }
   display: grid; grid-template-columns: 380px 1fr;
   width: 100%; max-width: 820px; max-height: 88vh;
   background: var(--surface);
+  border-radius: 6px;
   box-shadow: 0 24px 80px rgba(0,0,0,0.22);
   animation: modal-up 220ms cubic-bezier(0.2,0,0,1);
   overflow: hidden;
@@ -1321,6 +1322,7 @@ img, svg { max-width: 100%; }
 /* Visual side */
 .pmodal__visual {
   position: relative;
+  min-height: 460px;
   background: color-mix(in srgb, var(--cat-tone, #2a2622) 7%, var(--surface));
   overflow: hidden; display: flex; align-items: center; justify-content: center;
 }
@@ -1363,6 +1365,14 @@ img, svg { max-width: 100%; }
   color: var(--ink-3); text-decoration: none; transition: color 150ms;
 }
 .pmodal__fullpage-link:hover { color: var(--ink); }
+.pmodal__fullpage-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 3px;
+  color: var(--ink-3); background: none; cursor: pointer;
+  transition: border-color 150ms, color 150ms; white-space: nowrap;
+}
+.pmodal__fullpage-btn:hover { border-color: var(--ink-3); color: var(--ink); }
 
 .pmodal__name {
   font-family: var(--display); font-size: clamp(22px, 3vw, 30px); font-weight: 200;
@@ -1981,10 +1991,6 @@ img, svg { max-width: 100%; }
   transition: background 150ms, opacity 150ms;
 }
 .pp-cart-btn.is-added { background: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
-.pmodal__cart-btn {
-  display: flex; align-items: center; gap: 6px;
-  flex: 1;
-}
 .size-error { border-color: var(--accent) !important; }
 
 /* ── Skeletons ───────────────────────────────────────────── */
