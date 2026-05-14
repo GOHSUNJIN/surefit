@@ -2216,7 +2216,7 @@ img, svg { max-width: 100%; }
 }
 .portal__stat__hint { font-family: var(--mono); font-size: 10px; color: var(--accent); margin-top: 6px; letter-spacing: 0.04em; }
 
-.portal__content { padding: 0 48px 80px; }
+.portal__content { padding: 44px 48px 80px; }
 .portal__content-header {
   display: flex; align-items: flex-start; justify-content: space-between;
   margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--hairline);
