@@ -509,7 +509,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const navAnalytics = () => setView('analytics')
 
   return (
-    <div>
+    <div className="portal-page">
       {success && <div className="biz-toast">{success}</div>}
       {error && (
         <div className="biz-error" style={{ margin: '24px 48px 0' }}>

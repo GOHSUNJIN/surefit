@@ -432,7 +432,7 @@ export default function AdminPage({ user, plan, displayName }) {
   const shortName = displayName || user?.email?.split('@')[0]
 
   return (
-    <div>
+    <div className="portal-page">
 
         {/* ── Overview ── */}
         {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && (
