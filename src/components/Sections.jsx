@@ -34,8 +34,24 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       ? [{ label: 'Dashboard', to: '/business' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Orders', to: null }, { label: 'Settings', to: null }]
       : plan === 'admin'
       ? [{ label: 'Dashboard', to: '/admin' }, { label: 'Users', to: '/users' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Settings', to: '/settings' }]
-      : [{ label: 'Home', to: '/' }, { label: 'Catalog', to: '/catalog' }, { label: 'Saved', to: '/saved' }, { label: 'History', to: '/history' }, { label: 'Plans', to: '/plans' }]
-    : [{ label: 'Home', href: '/' }, { label: 'How it works', href: '#how' }, { label: 'Catalog', href: '#catalog' }, { label: 'Plans', href: '#pricing' }, { label: 'FAQ', href: '#faq' }]
+      : [
+          { label: 'Home', to: '/' },
+          { label: 'Catalog', to: '/catalog' },
+          { label: 'Saved', to: '/saved' },
+          { label: 'History', to: '/history' },
+          { label: 'Plans', to: '/plans' },
+          { label: 'Virtual Fit', soon: true },
+          { label: 'Settings', action: () => { setDrawerOpen(false); onOpenAccount?.() } },
+        ]
+    : [
+          { label: 'Home', href: '/' },
+          { label: 'How it works', href: '#how' },
+          { label: 'Catalog', href: '#catalog' },
+          { label: 'Plans', href: '#pricing' },
+          { label: 'FAQ', href: '#faq' },
+          { label: 'Virtual Fit', soon: true },
+          { label: 'Sign in', action: () => { setDrawerOpen(false); onSignIn?.() } },
+        ]
 
   return (
     <>
@@ -129,6 +145,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 ? <Link key={l.label} to={l.to} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</Link>
                 : l.href
                 ? <a key={l.label} href={l.href} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</a>
+                : l.action
+                ? <button key={l.label} className="nav__drawer-link nav__drawer-link--btn" onClick={l.action}>{l.label}</button>
                 : <span key={l.label} className="nav__drawer-link nav__drawer-link--soon">{l.label} <span className="pmodal__soon">· soon</span></span>
             ))}
           </div>

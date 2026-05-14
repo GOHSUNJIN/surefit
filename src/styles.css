@@ -243,6 +243,10 @@ img, svg { max-width: 100%; }
 .nav__drawer-link:hover { color: var(--accent); padding-left: 6px; }
 .nav__drawer-link--soon { color: var(--ink-3); cursor: default; }
 .nav__drawer-link--soon:hover { color: var(--ink-3); padding-left: 0; }
+.nav__drawer-link--btn {
+  background: none; border: none; cursor: pointer;
+  text-align: left; width: 100%;
+}
 .nav__drawer-foot {
   padding: 24px 40px 0; border-top: 1px solid var(--hairline); margin-top: 24px;
 }
