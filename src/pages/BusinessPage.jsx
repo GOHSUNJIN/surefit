@@ -456,6 +456,13 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
   useEffect(fetchProfileData, [user])
   useEffect(() => { if (view === 'profile') fetchProfileData() }, [view])
 
+  // Auto-save text fields 800ms after the user stops typing
+  useEffect(() => {
+    if (view !== 'profile' || !user) return
+    const t = setTimeout(() => persistProfile({}), 800)
+    return () => clearTimeout(t)
+  }, [profileName, brandBio, view])
+
   const persistProfile = (patch) =>
     supabase.from('profiles')
       .upsert({ user_id: user.id, display_name: profileName.trim(), brand_bio: brandBio, brand_cover_url: brandCoverUrl, avatar_url: profileAvatarUrl, updated_at: new Date().toISOString(), ...patch }, { onConflict: 'user_id' })
