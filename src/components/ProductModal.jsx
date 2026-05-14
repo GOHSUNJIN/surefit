@@ -83,7 +83,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           {/* Top row: kicker + link */}
           <div className="pmodal__top-row">
             <span className="pmodal__kicker">{product.category} · {product.brand}</span>
-            <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-link">
+            <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-btn">
               Full page ↗
             </Link>
           </div>
