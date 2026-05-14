@@ -649,7 +649,7 @@ img, svg { max-width: 100%; }
 }
 
 /* ─────────── Catalog ─────────── */
-.cat { padding: 160px 32px; max-width: 1480px; margin: 0 auto; }
+.cat { padding: 80px 32px 160px; max-width: 1480px; margin: 0 auto; }
 .cat__grid {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
 }
