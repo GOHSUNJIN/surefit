@@ -62,7 +62,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
         {/* Right — cart + user */}
         <div className="nav__right">
-          {plan !== 'business' && plan !== 'admin' && (
+          {user && plan !== 'business' && plan !== 'admin' && (
             <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M4 5h13l-1.5 8H5.5L4 5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
