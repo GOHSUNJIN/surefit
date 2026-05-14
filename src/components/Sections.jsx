@@ -637,38 +637,64 @@ export function Footer() {
             </svg>
             <span>SureFit</span>
           </div>
-          <p>Fit-aware shopping for the next decade of online fashion.</p>
-          <div className="footer__locale">
-            EN · SGD · SINGAPORE
+          <p>Fit-aware shopping for independent fashion. Try before you buy — virtually.</p>
+          <div className="footer__socials">
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="footer__social-link" aria-label="Instagram">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.5"/>
+                <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth="1.5"/>
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>
+              </svg>
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="footer__social-link" aria-label="X / Twitter">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 4l16 16M20 4L4 20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+            </a>
+            <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" className="footer__social-link" aria-label="TikTok">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M9 12a4 4 0 104 4V4a5 5 0 005 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </a>
           </div>
+          <div className="footer__locale">EN · SGD · SINGAPORE</div>
         </div>
+
         <div className="footer__cols">
           <div>
-            <div className="footer__col-h">PRODUCT</div>
-            <a href="#">Try-on widget</a>
-            <a href="#">Body twin</a>
-            <a href="#">Fit score</a>
-            <a href="#">Browser extension</a>
+            <div className="footer__col-h">SHOP</div>
+            <a href="/catalog">Catalog</a>
+            <a href="/catalog?category=Outerwear">New Arrivals</a>
+            <a href="/saved">Saved Items</a>
+            <a href="/history">Try-on History</a>
+          </div>
+          <div>
+            <div className="footer__col-h">BUSINESS</div>
+            <a href="/plans">Pricing &amp; Plans</a>
+            <a href="/business">Brand Dashboard</a>
+            <a href="/settings">Brand Settings</a>
+            <a href="/products">Manage Listings</a>
           </div>
           <div>
             <div className="footer__col-h">COMPANY</div>
-            <a href="#">About</a>
-            <a href="#">Press</a>
+            <a href="#">About SureFit</a>
             <a href="#">Careers</a>
-            <a href="#">Studio (for brands)</a>
+            <a href="#">Press</a>
+            <a href="#">Blog</a>
           </div>
           <div>
-            <div className="footer__col-h">RESOURCES</div>
-            <a href="#">Help center</a>
-            <a href="#">Sizing guide</a>
-            <a href="#">Privacy &amp; data</a>
-            <a href="#">Terms</a>
+            <div className="footer__col-h">SUPPORT</div>
+            <a href="#">Help Center</a>
+            <a href="#">Sizing Guide</a>
+            <a href="#">Privacy &amp; Data</a>
+            <a href="#">Terms of Service</a>
           </div>
         </div>
       </div>
+
       <div className="footer__bottom">
-        <span>© SUREFIT PTE. LTD. · SINGAPORE</span>
-        <span className="footer__bottom-mark">— MADE WITH CARE</span>
+        <span>© 2026 SUREFIT PTE. LTD. · SINGAPORE · UEN 202600000A</span>
+        <span className="footer__bottom-mark">MADE WITH CARE IN SG</span>
       </div>
     </footer>
   )
