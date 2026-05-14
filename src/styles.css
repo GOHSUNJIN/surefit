@@ -2440,6 +2440,20 @@ img, svg { max-width: 100%; }
 .brand-page__cover--editable:hover .brand-page__cover-remove { opacity: 1; }
 
 /* owner inline-edit inputs on brand page */
+.brand-page__avatar-wrap {
+  position: relative; display: inline-block;
+}
+.brand-page__avatar-remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ink); color: var(--surface);
+  border: none; cursor: pointer; font-size: 13px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s;
+  z-index: 2;
+}
+.brand-page__avatar-wrap:hover .brand-page__avatar-remove { opacity: 1; }
+
 .profile-inline-input--brand-name {
   font-family: var(--display); font-size: clamp(28px, 3.5vw, 44px);
   font-weight: 300; line-height: 1.1; color: var(--ink);
