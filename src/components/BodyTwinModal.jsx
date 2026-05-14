@@ -131,7 +131,7 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
         </aside>
 
         <div className="modal__main">
-          <div className="modal__kicker">— Step 1 of 1</div>
+          <div className="modal__kicker">— Step 1 of 2</div>
           <h3 className="modal__title">
             Build your <span className="modal__title-italic">twin.</span>
           </h3>

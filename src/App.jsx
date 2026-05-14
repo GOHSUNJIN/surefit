@@ -131,8 +131,8 @@ export default function App() {
       .then(({ data }) => {
         setBodyTwin(data || null)
         if (!data && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
+        return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
       })
-    supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         if (!data?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
       })

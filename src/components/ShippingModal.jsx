@@ -80,7 +80,7 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
         </aside>
 
         <div className="modal__main">
-          <div className="modal__kicker">— Shipping details · Singapore</div>
+          <div className="modal__kicker">— Step 2 of 2</div>
           <h3 className="modal__title">
             Where do we <span className="modal__title-italic">send it?</span>
           </h3>

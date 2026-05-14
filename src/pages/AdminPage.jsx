@@ -73,8 +73,9 @@ function PlanBadge({ plan }) {
   return (
     <span style={{
       fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em',
-      textTransform: 'uppercase', padding: '3px 9px',
+      textTransform: 'uppercase', padding: '3px 0',
       background: s.bg, color: s.color,
+      display: 'inline-block', width: 72, textAlign: 'center',
     }}>{plan || 'free'}</span>
   )
 }
@@ -168,6 +169,7 @@ function UsersView({ adminUser, adminPlan }) {
   const [switching, setSwitching] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
   const [search, setSearch] = useState('')
+  const [planFilter, setPlanFilter] = useState('all')
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const isMaster = adminPlan === 'master'
@@ -234,12 +236,13 @@ function UsersView({ adminUser, adminPlan }) {
     if (b.id === adminUser?.id) return 1
     return 0
   })
-  const filtered = search.trim()
-    ? sortedUsers.filter(u =>
-        u.email?.toLowerCase().includes(search.toLowerCase()) ||
-        u.display_name?.toLowerCase().includes(search.toLowerCase())
-      )
-    : sortedUsers
+  const filtered = sortedUsers.filter(u => {
+    const matchSearch = !search.trim() ||
+      u.email?.toLowerCase().includes(search.toLowerCase()) ||
+      u.display_name?.toLowerCase().includes(search.toLowerCase())
+    const matchPlan = planFilter === 'all' || u.plan === planFilter
+    return matchSearch && matchPlan
+  })
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
@@ -266,13 +269,33 @@ function UsersView({ adminUser, adminPlan }) {
           placeholder="Search name or email…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          style={{ maxWidth: 300 }}
+          style={{ maxWidth: 260 }}
         />
-        <span className="users-count">
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          {['all', ...PLANS].map(p => {
+            const s = PLAN_COLORS[p] || { bg: 'var(--surface-2)', color: 'var(--ink-3)' }
+            const active = planFilter === p
+            return (
+              <button
+                key={p}
+                onClick={() => setPlanFilter(p)}
+                style={{
+                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
+                  padding: '4px 10px', border: '1px solid',
+                  borderColor: active ? 'transparent' : 'var(--hairline)',
+                  background: active ? s.bg : 'transparent',
+                  color: active ? s.color : 'var(--ink-3)',
+                  cursor: 'pointer', transition: 'all 120ms',
+                }}
+              >{p}</button>
+            )
+          })}
+        </div>
+        <span className="users-count" style={{ whiteSpace: 'nowrap' }}>
           {filtered.length} user{filtered.length !== 1 ? 's' : ''}
         </span>
         <button className="btn btn--solid" onClick={() => setShowCreate(true)}
-          style={{ marginLeft: 'auto', fontSize: 12, padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 6 }}>
+          style={{ marginLeft: 'auto', fontSize: 12, padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
           <IcoPlus /> Create user
         </button>
       </div>
@@ -303,8 +326,8 @@ function UsersView({ adminUser, adminPlan }) {
               <div>
                 <div className="users-name">
                   {u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}
-                  {isSelf && !isTargetMaster && <span className="users-self-tag">you</span>}
-                  {isTargetMaster && <span className="users-self-tag" style={{ background: '#4a0080', color: '#fff' }}>{isSelf ? 'you · master' : 'master'}</span>}
+                  {isSelf && <span className="users-self-tag">you</span>}
+                  {isTargetMaster && !isSelf && <span className="users-self-tag" style={{ background: '#4a0080', color: '#fff' }}>master</span>}
                 </div>
                 <div className="users-email">{u.email}</div>
               </div>
