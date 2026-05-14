@@ -439,12 +439,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
                     onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
                     aria-label={isSaved ? 'Saved' : 'Save'}
+                    title={isSaved ? 'Saved' : 'Save'}
                   >
-                    <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                       <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
                         stroke="currentColor" strokeWidth="1.3" fill={isSaved ? 'currentColor' : 'none'} />
                     </svg>
-                    {isSaved ? 'Saved' : 'Save'}
                   </button>
                   <button
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
