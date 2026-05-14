@@ -432,51 +432,55 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <div className="product-page__divider" />
 
             {/* CTAs */}
-            <div className="product-page__cta-row">
+            <div className="product-page__cta-col">
               {plan !== 'admin' && plan !== 'business' && (
-                <button
-                  className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
-                  onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
-                >
-                  <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                    <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
-                      stroke="currentColor" strokeWidth="1.3" fill={isSaved ? 'currentColor' : 'none'} />
-                  </svg>
-                  {isSaved ? 'Saved' : 'Save'}
-                </button>
+                <div className="product-page__cta-row">
+                  <button
+                    className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
+                    onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
+                    aria-label={isSaved ? 'Saved' : 'Save'}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                      <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
+                        stroke="currentColor" strokeWidth="1.3" fill={isSaved ? 'currentColor' : 'none'} />
+                    </svg>
+                    {isSaved ? 'Saved' : 'Save'}
+                  </button>
+                  <button
+                    className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
+                    onClick={handleAddToCart}
+                    style={{ flex: 1 }}
+                  >
+                    {addedToCart ? (
+                      <>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                        Added to cart
+                      </>
+                    ) : (
+                      <>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M3 4h10l-1.5 7H4.5L3 4z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                          <circle cx="6" cy="13" r="1" fill="currentColor"/>
+                          <circle cx="10.5" cy="13" r="1" fill="currentColor"/>
+                          <path d="M1.5 2h1.5l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                        </svg>
+                        Add to cart
+                      </>
+                    )}
+                  </button>
+                </div>
               )}
-              {plan !== 'admin' && plan !== 'business' && (
-                <button
-                  className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
-                  onClick={handleAddToCart}
-                  style={{ flex: 1 }}
-                >
-                  {addedToCart ? (
-                    <>
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                      Added
-                    </>
-                  ) : (
-                    <>
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M3 4h10l-1.5 7H4.5L3 4z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-                        <circle cx="6" cy="13" r="1" fill="currentColor"/>
-                        <circle cx="10.5" cy="13" r="1" fill="currentColor"/>
-                        <path d="M1.5 2h1.5l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                      </svg>
-                      Add to cart
-                    </>
-                  )}
-                </button>
-              )}
+              <button className="pp-tryon-btn" disabled>
+                <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M9 3C6.5 3 4.5 5 4.5 7.5c0 3.5 4.5 8 4.5 8s4.5-4.5 4.5-8C13.5 5 11.5 3 9 3z" stroke="currentColor" strokeWidth="1.2"/>
+                  <circle cx="9" cy="7.5" r="1.5" fill="currentColor"/>
+                </svg>
+                Try on
+                <span className="pmodal__soon">· soon</span>
+              </button>
             </div>
-
-            <button className="btn btn--ghost" style={{ width: '100%', marginTop: 10 }} disabled>
-              Try on
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.5, marginLeft: 6 }}>· soon</span>
-            </button>
 
             {/* Product details */}
             <div className="product-page__details">
