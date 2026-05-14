@@ -46,8 +46,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
-  console.log('[CatalogPage] plan:', plan, 'user:', user?.id)
-
   const filtered = useMemo(() => {
     let list = products
     if (activeCategory !== 'All') list = list.filter(p => p.category === activeCategory)
@@ -59,7 +57,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         p.category.toLowerCase().includes(q)
       )
     }
-    if ((plan === 'business' || plan === 'admin') && myListings) list = list.filter(p => p.owner_id === user?.id)
+    if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => b.new - a.new)
@@ -118,7 +116,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {cat}
             </button>
           ))}
-          {(plan === 'business' || plan === 'admin') && (
+          {plan === 'business' && (
             <button
               onClick={() => setMyListings(v => !v)}
               className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}
