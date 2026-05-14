@@ -284,7 +284,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                         </svg>
                       </button>
                     )}
-                    {!isOwner && plan !== 'admin' && plan !== 'business' && (
+                    {!isOwner && plan !== 'business' && (
                       <button
                         className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
                         onClick={e => { e.stopPropagation(); user ? onToggleSave?.(product.id, product) : onSignUp?.() }}
