@@ -47,7 +47,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   function homeForPlan(p, uid) {
     if (p === 'admin' || p === 'master') return '/admin'
-    if (p === 'business') return `/brand/${uid}`
+    if (p === 'business') return '/business'
     return '/'
   }
 

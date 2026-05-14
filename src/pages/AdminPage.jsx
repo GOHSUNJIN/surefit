@@ -215,7 +215,7 @@ function UsersView({ adminUser, adminPlan }) {
 
   function homeForPlan(p, uid) {
     if (p === 'admin' || p === 'master') return '/admin'
-    if (p === 'business') return `/brand/${uid}`
+    if (p === 'business') return '/business'
     return '/'
   }
 
