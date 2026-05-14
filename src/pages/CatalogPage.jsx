@@ -200,7 +200,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   )}
                 </div>
                 <div className="cproduct__meta">
-                  <div className="cproduct__brand">{product.brand}</div>
+                  {product.owner_id
+                    ? <Link to={`/brand/${product.owner_id}`} className="cproduct__brand cproduct__brand--link">{product.brand}</Link>
+                    : <div className="cproduct__brand">{product.brand}</div>
+                  }
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                     <div className="cproduct__name" onClick={() => user ? setSelected(product) : onSignUp?.()}>{product.name}</div>
                     {user

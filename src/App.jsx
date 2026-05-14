@@ -14,6 +14,7 @@ import BodyTwinModal from './components/BodyTwinModal.jsx'
 import ShippingModal from './components/ShippingModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
+import BrandPage from './pages/BrandPage.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import SavedPage from './pages/SavedPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
@@ -292,6 +293,11 @@ export default function App() {
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>
             <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} />
+          </main>
+        } />
+        <Route path="/brand/:brandId" element={
+          <main style={{ paddingTop: 76 }}>
+            <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/product/:id" element={

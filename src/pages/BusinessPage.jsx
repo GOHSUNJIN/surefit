@@ -386,6 +386,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const PAGE_SIZE = 10
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandBio, setBrandBio] = useState('')
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
   const [searchParams] = useSearchParams()
@@ -425,14 +426,17 @@ export default function BusinessPage({ user, plan, displayName }) {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('profiles').select('default_size_guide').eq('user_id', user.id).maybeSingle()
-      .then(({ data }) => { if (data?.default_size_guide) setBrandSizeGuide(data.default_size_guide) })
+    supabase.from('profiles').select('default_size_guide, brand_bio').eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => {
+        if (data?.default_size_guide) setBrandSizeGuide(data.default_size_guide)
+        if (data?.brand_bio) setBrandBio(data.brand_bio)
+      })
   }, [user])
 
   const handleSaveBrandSettings = async () => {
     setBrandSaving(true)
     await supabase.from('profiles')
-      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, brand_bio: brandBio, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
       .then(() => {})
     setBrandSaving(false)
     setBrandSaveMsg('Saved.')
@@ -759,6 +763,31 @@ export default function BusinessPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-title">Brand Settings</div>
                 <div className="portal__content-sub">Default values applied across all your products</div>
+              </div>
+            </div>
+
+            <div className="portal__section-title">Brand profile</div>
+
+            <div className="settings-card" style={{ marginBottom: 40 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Bio</div>
+                <div className="settings-card__hint">
+                  Shown on your public brand page. Keep it short — two or three sentences.
+                </div>
+              </div>
+              <div className="settings-card__body--padded">
+                <textarea
+                  className="biz-form__input biz-form__textarea"
+                  value={brandBio}
+                  onChange={e => setBrandBio(e.target.value)}
+                  placeholder="A brief description of your brand, aesthetic, and what you make…"
+                  rows={3}
+                  maxLength={280}
+                  style={{ width: '100%', maxWidth: 560, resize: 'vertical' }}
+                />
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6 }}>
+                  {brandBio.length} / 280
+                </div>
               </div>
             </div>
 
