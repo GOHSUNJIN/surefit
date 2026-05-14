@@ -2293,10 +2293,11 @@ img, svg { max-width: 100%; }
 }
 
 /* ── Settings cards ───────────────────────────────────────── */
-.settings-card { border: 1px solid var(--hairline); margin-bottom: 28px; }
+.settings-card { border: 1px solid var(--hairline); margin-bottom: 28px; background: var(--surface-3, var(--surface)); }
 .settings-card__head {
   padding: 20px 24px 18px;
   border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
 }
 .settings-card__kicker {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
