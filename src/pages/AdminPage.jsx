@@ -312,7 +312,9 @@ function UsersView({ adminUser, adminPlan }) {
         {filtered.map(u => {
           const isSelf = u.id === adminUser?.id
           const isTargetMaster = u.plan === 'master'
+          const isTargetAdmin = u.plan === 'admin'
           const locked = isTargetMaster && !isMaster
+          const canDelete = !isSelf && !locked && (!isTargetAdmin || isMaster)
           const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
           const initial = (u.display_name || u.email || '?')[0].toUpperCase()
           return (
@@ -357,7 +359,7 @@ function UsersView({ adminUser, adminPlan }) {
                     {switching === u.id ? '…' : copiedId === u.id ? '✓ Copied' : 'Login link'}
                   </button>
                 )}
-                {!isSelf && !locked && (
+                {canDelete && (
                   confirmDelete === u.id ? (
                     <>
                       <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Confirm?</button>
