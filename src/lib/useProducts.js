@@ -7,10 +7,9 @@ export function useProducts() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.from('products').select('*').order('id')
+    supabase.from('products').select('*').neq('published', false).order('id')
       .then(({ data, error }) => {
         if (!error && data?.length > 0) {
-          // map is_new → new to match component expectations
           setProducts(data.map(p => ({ ...p, new: p.is_new })))
         }
         setLoading(false)

@@ -21,7 +21,7 @@ const AVAILABLE_TAGS = [
 const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
   variants: [], han: '', is_new: false, gender: 'unisex',
-  tags: [], description: '',
+  tags: [], description: '', published: true,
 }
 
 
@@ -246,6 +246,13 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
             <span className="biz-form__label" style={{ margin: 0 }}>Mark as new</span>
           </label>
         </div>
+        <div className="biz-form__field">
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+            <input type="checkbox" checked={form.published !== false} onChange={e => set('published', e.target.checked)}
+              style={{ width: 14, height: 14 }} />
+            <span className="biz-form__label" style={{ margin: 0 }}>Published <span style={{ opacity: 0.5, fontWeight: 400 }}>— visible in catalog</span></span>
+          </label>
+        </div>
       </div>
 
       <div className="biz-form__actions">
@@ -278,6 +285,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [saveCounts, setSaveCounts] = useState({})
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 10
@@ -307,6 +315,22 @@ export default function BusinessPage({ user, plan, displayName }) {
   }
 
   useEffect(() => { fetchProducts() }, [plan])
+
+  useEffect(() => {
+    if (!products.length) return
+    supabase.from('saved_items').select('product_id').in('product_id', products.map(p => p.id))
+      .then(({ data }) => {
+        const counts = {}
+        data?.forEach(r => { counts[r.product_id] = (counts[r.product_id] || 0) + 1 })
+        setSaveCounts(counts)
+      })
+  }, [products])
+
+  const handleTogglePublished = async (product) => {
+    const next = !product.published
+    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: next } : p))
+    await supabase.from('products').update({ published: next }).eq('id', product.id)
+  }
 
   useEffect(() => {
     if (!pendingEdit || !products.length) return
@@ -355,6 +379,7 @@ export default function BusinessPage({ user, plan, displayName }) {
       gender: form.gender, tags: form.tags,
       description: form.description,
       size_guide: form.size_guide || null,
+      published: form.published !== false,
       ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
     }
 
@@ -422,6 +447,76 @@ export default function BusinessPage({ user, plan, displayName }) {
     )
   }
 
+  if (view === 'analytics') {
+    const analyticsData = [...products]
+      .sort((a, b) => (b.view_count || 0) - (a.view_count || 0))
+    return (
+      <div className="biz-page">
+        <div className="biz-page__toolbar">
+          <button
+            onClick={() => setView('home')}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 6 }}
+          >← Dashboard</button>
+        </div>
+        <div className="biz-section">
+          <div className="biz-section__title">Analytics</div>
+          <div className="biz-home__stats" style={{ marginBottom: 32 }}>
+            {[
+              { label: 'Total views', value: products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString() },
+              { label: 'Total saves', value: Object.values(saveCounts).reduce((s, n) => s + n, 0) },
+              { label: 'Most viewed', value: analyticsData[0]?.name || '—' },
+              { label: 'Most saved', value: Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ? (products.find(p => p.id === Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0][0])?.name || '—') : '—' },
+            ].map(({ label, value }) => (
+              <div key={label} className="biz-stat">
+                <div className="biz-stat__value" style={{ fontSize: 20 }}>{value}</div>
+                <div className="biz-stat__label">{label}</div>
+              </div>
+            ))}
+          </div>
+          <div className="biz-table-wrap">
+            <table className="biz-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Views</th>
+                  <th>Saves</th>
+                  <th>Published</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analyticsData.map(p => (
+                  <tr key={p.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        {p.garment_image_url
+                          ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
+                          : <div className="biz-table__thumb biz-table__thumb--empty" />
+                        }
+                        <div>
+                          <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
+                          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{p.brand}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td><span className="biz-badge">{p.category}</span></td>
+                    <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{(p.view_count || 0).toLocaleString()}</td>
+                    <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{saveCounts[p.id] || 0}</td>
+                    <td>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
+                        {p.published !== false ? 'Live' : 'Draft'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (view === 'home') {
     const newCount = products.filter(p => p.is_new).length
     return (
@@ -435,9 +530,9 @@ export default function BusinessPage({ user, plan, displayName }) {
           <div className="biz-home__stats">
             {[
               { label: 'Total products', value: loading ? '—' : products.length, action: () => setView('products') },
-              { label: 'New arrivals', value: loading ? '—' : newCount },
-              { label: 'Categories', value: loading ? '—' : new Set(products.map(p => p.category)).size },
-              { label: 'Avg. price', value: loading || !products.length ? '—' : `S$${Math.round(products.reduce((s, p) => s + p.price, 0) / products.length)}` },
+              { label: 'Published', value: loading ? '—' : products.filter(p => p.published !== false).length },
+              { label: 'Total views', value: loading ? '—' : products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString() },
+              { label: 'Total saves', value: loading ? '—' : Object.values(saveCounts).reduce((s, n) => s + n, 0) },
             ].map(({ label, value, action }) => (
               <div key={label} className="biz-stat" onClick={action} style={{ cursor: action ? 'pointer' : 'default' }}>
                 <div className="biz-stat__value">{value}</div>
@@ -458,10 +553,10 @@ export default function BusinessPage({ user, plan, displayName }) {
               <div className="biz-home__card-title">Manage products</div>
               <div className="biz-home__card-sub">Edit or remove existing listings</div>
             </button>
-            <button className="biz-home__card" style={{ opacity: 0.45, cursor: 'not-allowed' }}>
+            <button className="biz-home__card" onClick={() => setView('analytics')}>
               <div className="biz-home__card-icon">↗</div>
-              <div className="biz-home__card-title">Analytics <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.7 }}>· soon</span></div>
-              <div className="biz-home__card-sub">Track views and saves per product</div>
+              <div className="biz-home__card-title">Analytics</div>
+              <div className="biz-home__card-sub">Views and saves per product</div>
             </button>
             <button className="biz-home__card" style={{ opacity: 0.45, cursor: 'not-allowed' }}>
               <div className="biz-home__card-icon">⚙</div>
@@ -540,10 +635,11 @@ export default function BusinessPage({ user, plan, displayName }) {
                   <th>ID</th>
                   <th>Image</th>
                   <th>Name</th>
-                  <th>Brand</th>
                   <th>Category</th>
                   <th>Price</th>
-                  <th>New</th>
+                  <th>Views</th>
+                  <th>Saves</th>
+                  <th>Status</th>
                   <th></th>
                 </tr>
               </thead>
@@ -557,11 +653,23 @@ export default function BusinessPage({ user, plan, displayName }) {
                         : <div className="biz-table__thumb biz-table__thumb--empty" />
                       }
                     </td>
-                    <td>{p.name}</td>
-                    <td style={{ color: 'var(--ink-2)' }}>{p.brand}</td>
+                    <td>
+                      <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
+                      {p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px', marginTop: 4, display: 'inline-block' }}>New</span>}
+                    </td>
                     <td><span className="biz-badge">{p.category}</span></td>
                     <td>S${p.price}</td>
-                    <td>{p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px' }}>New</span>}</td>
+                    <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{(p.view_count || 0).toLocaleString()}</td>
+                    <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{saveCounts[p.id] || 0}</td>
+                    <td>
+                      <button
+                        className={'biz-publish-toggle' + (p.published !== false ? ' is-live' : '')}
+                        onClick={() => handleTogglePublished(p)}
+                        title={p.published !== false ? 'Click to unpublish' : 'Click to publish'}
+                      >
+                        {p.published !== false ? 'Live' : 'Draft'}
+                      </button>
+                    </td>
                     <td>
                       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                         <a href={`/product/${p.id}`} target="_blank" rel="noreferrer" className="biz-btn-edit" style={{ textDecoration: 'none' }} title="View full page">↗</a>

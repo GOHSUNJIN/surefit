@@ -17,8 +17,21 @@ const SORT_OPTIONS = [
 const canEdit = (plan, product, user) =>
   plan === 'admin' || (plan === 'business' && product.owner_id === user?.id)
 
-export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan }) {
-  const { products } = useProducts()
+function ProductSkeleton() {
+  return (
+    <div className="cproduct cproduct--skeleton" aria-hidden="true">
+      <div className="cproduct__visual skeleton-block" />
+      <div className="cproduct__meta">
+        <div className="skeleton-line" style={{ width: '38%', marginBottom: 8 }} />
+        <div className="skeleton-line" style={{ width: '72%', marginBottom: 8 }} />
+        <div className="skeleton-line" style={{ width: '28%' }} />
+      </div>
+    </div>
+  )
+}
+
+export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart }) {
+  const { products, loading } = useProducts()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('All')
@@ -112,13 +125,19 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         </div>
       </div>
 
-      <div className="catalog-page__count">
-        {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
-        {activeCategory !== 'All' && <span> in {activeCategory}</span>}
-        {search && <span> matching "{search}"</span>}
-      </div>
+      {!loading && (
+        <div className="catalog-page__count">
+          {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
+          {activeCategory !== 'All' && <span> in {activeCategory}</span>}
+          {search && <span> matching "{search}"</span>}
+        </div>
+      )}
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="catalog-page__grid">
+          {Array.from({ length: 12 }).map((_, i) => <ProductSkeleton key={i} />)}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="catalog-page__empty">
           <div className="catalog-page__empty-title">No results</div>
           <div className="catalog-page__empty-sub">Try a different search or category.</div>
@@ -203,6 +222,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         plan={plan}
         onSignUp={onSignUp}
         onEdit={selected && canEdit(plan, selected, user) ? handleEdit : null}
+        onAddToCart={onAddToCart}
       />
     </div>
   )

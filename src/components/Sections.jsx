@@ -4,7 +4,7 @@ import TryOn from './TryOn.jsx'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, cartCount = 0, onCartOpen }) {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -68,6 +68,17 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         </div>
       )}
       <div className="nav__auth">
+        {plan !== 'business' && plan !== 'admin' && (
+          <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4 5h13l-1.5 8H5.5L4 5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+              <circle cx="7.5" cy="16" r="1.5" fill="currentColor"/>
+              <circle cx="13.5" cy="16" r="1.5" fill="currentColor"/>
+              <path d="M2 3h2l1.5 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+            {cartCount > 0 && <span className="nav__cart-badge">{cartCount}</span>}
+          </button>
+        )}
         {user ? (
           <div className="nav__user" style={{ position: 'relative' }}>
             <button

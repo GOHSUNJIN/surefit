@@ -12,6 +12,43 @@ const FALLBACK_SIZE_GUIDE = {
   XL: { chest: '102–107', waist: '84–89', hip: '108–113' },
 }
 
+const RECENTLY_VIEWED_KEY = 'sf_recently_viewed'
+
+function pushRecentlyViewed(productId) {
+  try {
+    const stored = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]')
+    const next = [productId, ...stored.filter(x => x !== productId)].slice(0, 10)
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(next))
+  } catch {}
+}
+
+function getRecentlyViewedIds(excludeId) {
+  try {
+    return JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]').filter(x => x !== excludeId).slice(0, 6)
+  } catch { return [] }
+}
+
+function ProductPageSkeleton() {
+  return (
+    <div className="product-page">
+      <div className="product-page__breadcrumb">
+        <div className="skeleton-line" style={{ width: 120 }} />
+      </div>
+      <div className="product-page__hero">
+        <div className="skeleton-block" style={{ aspectRatio: '3/4', width: '100%' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
+          <div className="skeleton-line" style={{ width: '40%' }} />
+          <div className="skeleton-line" style={{ width: '70%', height: 36 }} />
+          <div className="skeleton-line" style={{ width: '25%', height: 24 }} />
+          <div className="skeleton-line" style={{ width: '90%' }} />
+          <div className="skeleton-line" style={{ width: '85%' }} />
+          <div className="skeleton-line" style={{ width: '60%' }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Stars({ rating, interactive, onRate, size = 'md' }) {
   const sz = size === 'lg' ? 26 : size === 'sm' ? 13 : 16
   return (
@@ -128,23 +165,32 @@ function RecommendationCard({ product, onClick }) {
   )
 }
 
-export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp }) {
+export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeIdx, setActiveIdx] = useState(0)
   const [size, setSize] = useState(null)
+  const [sizeError, setSizeError] = useState(false)
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
   const [reviews, setReviews] = useState([])
   const [reviewProfiles, setReviewProfiles] = useState({})
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [recs, setRecs] = useState([])
+  const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
   const [copied, setCopied] = useState(false)
+  const [addedToCart, setAddedToCart] = useState(false)
 
   useEffect(() => {
+    setLoading(true)
+    setProduct(null)
+    setSize(null)
+    setActiveIdx(0)
+    setSizeError(false)
+    setAddedToCart(false)
     Promise.all([
       supabase.from('products').select('*').eq('id', id).single(),
       supabase.from('settings').select('size_guide').eq('id', 1).single(),
@@ -155,6 +201,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setSizeGuide(prod.size_guide)
       } else if (settings?.size_guide) {
         setSizeGuide(settings.size_guide)
+      }
+      if (prod) {
+        pushRecentlyViewed(prod.id)
+        supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
       }
     })
   }, [id])
@@ -176,8 +226,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     if (!product) return
     fetchReviews()
-    supabase.from('products').select('*').eq('category', product.category).neq('id', id).limit(4)
+    supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(4)
       .then(({ data }) => setRecs(data || []))
+
+    const recentIds = getRecentlyViewedIds(id)
+    if (recentIds.length) {
+      supabase.from('products').select('*').in('id', recentIds).neq('published', false)
+        .then(({ data }) => {
+          if (data?.length) {
+            const sorted = recentIds.map(rid => data.find(p => p.id === rid)).filter(Boolean)
+            setRecentlyViewed(sorted)
+          }
+        })
+    }
   }, [product])
 
   const handleShare = () => {
@@ -187,11 +248,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     })
   }
 
-  if (loading) return (
-    <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
-      Loading…
-    </div>
-  )
+  const handleAddToCart = () => {
+    if (!size) { setSizeError(true); return }
+    setSizeError(false)
+    onAddToCart?.(product, size)
+    setAddedToCart(true)
+    setTimeout(() => setAddedToCart(false), 2000)
+  }
+
+  if (loading) return <ProductPageSkeleton />
 
   if (!product) return (
     <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
@@ -265,13 +330,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         {/* Info column */}
         <div className="product-page__info">
           <div className="product-page__info-inner">
-            {/* Top row: kicker + share */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
               <div className="product-page__kicker">{product.category} · {product.brand}</div>
               <button onClick={handleShare} className="pp-share-btn">
-                {copied ? (
-                  <>✓ Copied</>
-                ) : (
+                {copied ? '✓ Copied' : (
                   <>
                     <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="M10 2h4v4M14 2l-7 7M6 4H3a1 1 0 00-1 1v8a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -302,7 +364,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             <div className="product-page__divider" />
 
-            {/* Colour picker */}
             {colorVariants.length > 0 && (
               <div className="product-page__section">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
@@ -328,8 +389,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {/* Size */}
             <div className="product-page__section">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <div className="product-page__label" style={{ marginBottom: 0 }}>
-                  Size{size ? ` — ${size}` : ''}
+                <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
+                  {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
                 </div>
                 <button onClick={() => setSizeGuideOpen(v => !v)} className="pp-link-btn">
                   {sizeGuideOpen ? 'Hide guide' : 'Size guide'}
@@ -338,8 +399,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {sizes.map(s => (
                   <button key={s} type="button"
-                    className={'pmodal__size' + (s === size ? ' is-on' : '')}
-                    onClick={() => setSize(s)}
+                    className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '')}
+                    onClick={() => { setSize(s); setSizeError(false) }}
                   >{s}</button>
                 ))}
               </div>
@@ -384,13 +445,41 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   {isSaved ? 'Saved' : 'Save'}
                 </button>
               )}
-              <button className="btn btn--solid" style={{ flex: 1 }} disabled>
-                Try on
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.5, marginLeft: 6 }}>· soon</span>
-              </button>
+              {plan !== 'admin' && plan !== 'business' && (
+                <button
+                  className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
+                  onClick={handleAddToCart}
+                  style={{ flex: 1 }}
+                >
+                  {addedToCart ? (
+                    <>
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      Added
+                    </>
+                  ) : (
+                    <>
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M3 4h10l-1.5 7H4.5L3 4z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                        <circle cx="6" cy="13" r="1" fill="currentColor"/>
+                        <circle cx="10.5" cy="13" r="1" fill="currentColor"/>
+                        <path d="M1.5 2h1.5l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                      </svg>
+                      Add to cart
+                    </>
+                  )}
+                </button>
+              )}
+              {(plan === 'admin' || plan === 'business') && (
+                <button className="btn btn--solid" style={{ flex: 1 }} disabled>
+                  Try on
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.5, marginLeft: 6 }}>· soon</span>
+                </button>
+              )}
             </div>
 
-            {/* Details */}
+            {/* Product details */}
             <div className="product-page__details">
               <div className="product-page__detail-row">
                 <span className="product-page__detail-key">Product ID</span>
@@ -491,6 +580,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>You may also like</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {recs.map(p => (
+              <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recently viewed */}
+      {recentlyViewed.length > 0 && (
+        <div className="product-page__recs">
+          <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>Recently viewed</h2>
+          <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+            {recentlyViewed.map(p => (
               <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
             ))}
           </div>

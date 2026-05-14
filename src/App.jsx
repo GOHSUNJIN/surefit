@@ -7,6 +7,7 @@ import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
+import CartDrawer from './components/CartDrawer.jsx'
 import SavedPage from './pages/SavedPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import PlansPage from './pages/PlansPage.jsx'
@@ -40,6 +41,8 @@ export default function App() {
   const [historyItems, setHistoryItems] = useState([])
   const [maintenance, setMaintenance] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
+  const [cart, setCart] = useState([])
+  const [cartOpen, setCartOpen] = useState(false)
   const pollRef = useRef(null)
 
   useEffect(() => {
@@ -147,6 +150,26 @@ export default function App() {
     return () => clearInterval(pollRef.current)
   }, [user])
 
+  const handleAddToCart = (product, size, qty = 1) => {
+    setCart(prev => {
+      const existing = prev.find(i => i.product.id === product.id && i.size === size)
+      if (existing) {
+        return prev.map(i => i.product.id === product.id && i.size === size ? { ...i, qty: i.qty + qty } : i)
+      }
+      return [...prev, { product, size, qty }]
+    })
+    setCartOpen(true)
+  }
+
+  const handleRemoveFromCart = (productId, size) => {
+    setCart(prev => prev.filter(i => !(i.product.id === productId && i.size === size)))
+  }
+
+  const handleUpdateCartQty = (productId, size, qty) => {
+    if (qty < 1) { handleRemoveFromCart(productId, size); return }
+    setCart(prev => prev.map(i => i.product.id === productId && i.size === size ? { ...i, qty } : i))
+  }
+
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
 
@@ -242,16 +265,16 @@ export default function App() {
 
   return (
     <>
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 72 }}>
-            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} />
+            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/product/:id" element={
           <main style={{ paddingTop: 72 }}>
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/saved" element={
@@ -352,6 +375,14 @@ export default function App() {
         onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
         onDeleted={() => { setAccountOpen(false); setUser(null) }}
         onPlanChange={(p) => setPlan(p)}
+      />
+
+      <CartDrawer
+        open={cartOpen}
+        items={cart}
+        onClose={() => setCartOpen(false)}
+        onRemove={handleRemoveFromCart}
+        onUpdateQty={handleUpdateCartQty}
       />
 
       <TweaksPanel title="Tweaks">

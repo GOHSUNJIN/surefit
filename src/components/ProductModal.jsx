@@ -4,11 +4,12 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
-export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit }) {
+export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit, onAddToCart }) {
   const [size, setSize] = useState('M')
   const [activeIdx, setActiveIdx] = useState(0)
+  const [sizeError, setSizeError] = useState(false)
 
-  useEffect(() => { setActiveIdx(0) }, [product?.id])
+  useEffect(() => { setActiveIdx(0); setSizeError(false) }, [product?.id])
 
   useEffect(() => {
     if (!product) return
@@ -28,7 +29,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const desc = product.description || ''
 
-  // Build a unified colour variant list regardless of data shape
   const colorVariants = product.variants?.length
     ? product.variants
     : (product.swatches?.length
@@ -39,6 +39,13 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const activeTone = activeVariant?.color || product.swatch || '#2a2622'
   const activeImage = activeVariant?.image_url || (colorVariants.length === 0 ? product.garment_image_url : null)
   const sizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : FALLBACK_SIZES)
+
+  const handleAddToCart = () => {
+    if (!size) { setSizeError(true); return }
+    setSizeError(false)
+    onAddToCart?.(product, size)
+    onClose()
+  }
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
@@ -60,11 +67,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           <h2 className="pmodal__name">{product.name}</h2>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
             <div className="pmodal__price">S${product.price}</div>
-            <Link
-              to={`/product/${product.id}`}
-              onClick={onClose}
-              className="pmodal__fullpage-btn"
-            >
+            <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-btn">
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M10 2h4v4M14 2l-7 7M6 4H3a1 1 0 00-1 1v8a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
@@ -75,13 +78,15 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           <p className="pmodal__desc">{desc}</p>
 
           <div className="pmodal__section">
-            <div className="pmodal__label">Size</div>
+            <div className="pmodal__label" style={{ color: sizeError ? 'var(--accent)' : undefined }}>
+              Size{sizeError ? ' — please select' : ''}
+            </div>
             <div className="pmodal__sizes">
               {sizes.map(s => (
                 <button
                   key={s}
                   className={'pmodal__size' + (s === size ? ' is-on' : '')}
-                  onClick={() => setSize(s)}
+                  onClick={() => { setSize(s); setSizeError(false) }}
                 >{s}</button>
               ))}
             </div>
@@ -129,10 +134,17 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               </button>
             )}
 
-            <button className="btn btn--solid pmodal__tryon" disabled>
-              Try on
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em', opacity: 0.6, marginLeft: 6 }}>· soon</span>
-            </button>
+            {plan !== 'admin' && plan !== 'business' && onAddToCart && (
+              <button className="btn btn--solid pmodal__cart-btn" onClick={handleAddToCart}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3 4h10l-1.5 7H4.5L3 4z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                  <circle cx="6" cy="13" r="1" fill="currentColor"/>
+                  <circle cx="10.5" cy="13" r="1" fill="currentColor"/>
+                  <path d="M1.5 2h1.5l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                </svg>
+                Add to cart
+              </button>
+            )}
           </div>
         </div>
       </div>
