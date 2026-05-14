@@ -1543,7 +1543,7 @@ img, svg { max-width: 100%; }
 
 /* Hero header */
 .dash__hero {
-  padding: 48px 0 52px;
+  padding: 28px 0 44px;
   border-bottom: 1px solid var(--hairline);
   margin-bottom: 0;
 }
