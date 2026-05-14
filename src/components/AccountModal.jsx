@@ -149,7 +149,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
 
   const isPrivileged = plan === 'admin' || plan === 'business'
   const tabs = isPrivileged
-    ? ['profile', 'address', 'password', 'plan']
+    ? ['profile', 'password', 'plan']
     : ['profile', 'address', 'password', 'billing']
 
   const setA = (k) => (e) => setAddr(a => ({ ...a, [k]: e.target.value }))
