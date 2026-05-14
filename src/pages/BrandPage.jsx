@@ -563,6 +563,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         plan={plan}
         onSignUp={onSignUp}
         onAddToCart={onAddToCart}
+        onEdit={isOwner ? (p) => { setSelected(null); setEditProduct(p) } : undefined}
       />
 
       {/* Product edit modal */}
