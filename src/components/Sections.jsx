@@ -135,7 +135,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           {user && (
             <div className="nav__drawer-foot">
               <div className="nav__drawer-name">{displayName}</div>
-              <div className="nav__drawer-plan">{plan}</div>
+              <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`} style={{ marginTop: 8, display: 'inline-block' }}>
+                {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
+              </span>
             </div>
           )}
           {!user && (

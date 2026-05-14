@@ -246,11 +246,7 @@ img, svg { max-width: 100%; }
 .nav__drawer-foot {
   padding: 24px 40px 0; border-top: 1px solid var(--hairline); margin-top: 24px;
 }
-.nav__drawer-name { font-size: 16px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
-.nav__drawer-plan {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
-  text-transform: uppercase; color: var(--ink-3);
-}
+.nav__drawer-name { font-size: 16px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
 
 @media (max-width: 600px) {
   .nav { padding: 0 20px; }
