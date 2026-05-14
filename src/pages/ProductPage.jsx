@@ -277,7 +277,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const ownerIsMaster = ownerPlan === 'master'
   const canEdit = isProductOwner
     ? (plan === 'business' || plan === 'admin' || plan === 'master')
-    : (plan === 'admin' || plan === 'master') && !ownerIsMaster
+    : plan === 'master' || (plan === 'admin' && !ownerIsMaster)
 
   const handleProductSave = async (form) => {
     setProductSaving(true)

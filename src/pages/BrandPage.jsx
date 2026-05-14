@@ -65,12 +65,16 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
-  // Product editing (owner only)
+  // Product editing
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandOwnerPlan, setBrandOwnerPlan] = useState(null)
 
   const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin' || plan === 'master')
+  const canEditProducts = isOwner
+    || plan === 'master'
+    || (plan === 'admin' && brandOwnerPlan !== null && brandOwnerPlan !== 'master')
 
   useEffect(() => {
     setLoading(true)
@@ -84,10 +88,13 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditBio('')
     setEditCoverUrl(null)
     setEditAvatarUrl(null)
+    setBrandOwnerPlan(null)
     Promise.all([
       supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url').eq('user_id', brandId).limit(1),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
-    ]).then(async ([{ data: profileRows }, { data: prods }]) => {
+      supabase.from('subscriptions').select('plan').eq('user_id', brandId).single(),
+    ]).then(async ([{ data: profileRows }, { data: prods }, { data: ownerSub }]) => {
+      setBrandOwnerPlan(ownerSub?.plan || 'free')
       const profile = profileRows?.[0] || null
       const list = prods || []
       setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
@@ -114,14 +121,14 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditAvatarUrl(brand.avatar_url || null)
   }, [brand, isOwner])
 
-  // When confirmed as owner: load all products (incl. drafts) and brand size guide.
+  // Owner or admin/master: load all products (incl. drafts) and brand size guide.
   useEffect(() => {
-    if (!isOwner) return
+    if (!isOwner && plan !== 'admin' && plan !== 'master') return
     supabase.from('products').select('*').eq('owner_id', brandId).order('id')
       .then(({ data }) => { if (data) setProducts(data) })
     supabase.from('profiles').select('default_size_guide').eq('user_id', brandId).limit(1)
       .then(({ data }) => { if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide) })
-  }, [isOwner, brandId])
+  }, [isOwner, plan, brandId])
 
   const persistProfile = (patch = {}) =>
     supabase.from('profiles')
@@ -506,7 +513,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     }
                     <span className="cproduct__han">{product.han}</span>
                     {product.is_new && <span className="cproduct__badge">New</span>}
-                    {isOwner && (
+                    {canEditProducts && (
                       <button
                         className="cproduct__edit"
                         onClick={e => { e.stopPropagation(); setEditProduct(product) }}
@@ -576,11 +583,11 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         plan={plan}
         onSignUp={onSignUp}
         onAddToCart={onAddToCart}
-        onEdit={isOwner ? (p) => { setSelected(null); setEditProduct(p) } : undefined}
+        onEdit={canEditProducts ? (p) => { setSelected(null); setEditProduct(p) } : undefined}
       />
 
       {/* Product edit modal */}
-      {isOwner && editProduct !== null && (
+      {canEditProducts && editProduct !== null && (
         <div className="brand-product-modal-overlay" onClick={e => { if (e.target === e.currentTarget) setEditProduct(null) }}>
           <div className="brand-product-modal">
             <div className="brand-product-modal__header">
