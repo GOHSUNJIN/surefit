@@ -330,19 +330,19 @@ export default function App() {
         <Route path="/users" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <AdminPage user={user} plan={plan} />
+            <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <AdminPage user={user} plan={plan} />
+            <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <AdminPage user={user} plan={plan} />
+            <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="*" element={

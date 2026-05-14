@@ -338,7 +338,7 @@ function SettingsView() {
 }
 
 /* ── AdminPage ──────────────────────────────────────────── */
-export default function AdminPage({ user, plan }) {
+export default function AdminPage({ user, plan, displayName }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const adminNavigate = useNavigate()
@@ -404,7 +404,7 @@ export default function AdminPage({ user, plan }) {
   const h = new Date().getHours()
   const greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
   const dateStr = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  const shortName = user?.email?.split('@')[0]
+  const shortName = displayName || user?.email?.split('@')[0]
 
   return (
     <div className="biz-page">
