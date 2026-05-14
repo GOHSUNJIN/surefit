@@ -229,12 +229,17 @@ function UsersView({ adminUser, adminPlan }) {
     }
   }
 
+  const sortedUsers = [...users].sort((a, b) => {
+    if (a.id === adminUser?.id) return -1
+    if (b.id === adminUser?.id) return 1
+    return 0
+  })
   const filtered = search.trim()
-    ? users.filter(u =>
+    ? sortedUsers.filter(u =>
         u.email?.toLowerCase().includes(search.toLowerCase()) ||
         u.display_name?.toLowerCase().includes(search.toLowerCase())
       )
-    : users
+    : sortedUsers
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>

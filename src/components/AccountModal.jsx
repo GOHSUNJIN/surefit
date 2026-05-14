@@ -147,7 +147,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     }
   }
 
-  const isPrivileged = plan === 'admin' || plan === 'business'
+  const isPrivileged = plan === 'admin' || plan === 'master' || plan === 'business'
   const tabs = isPrivileged
     ? ['profile', 'password', 'plan']
     : ['profile', 'address', 'password', 'billing']
@@ -191,7 +191,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
 
         <div className="modal__main">
           <div className="modal__kicker">
-            — {plan === 'admin' ? 'Admin settings' : plan === 'business' ? 'Business settings' : 'Account settings'}
+            — {plan === 'master' ? 'Master settings' : plan === 'admin' ? 'Admin settings' : plan === 'business' ? 'Business settings' : 'Account settings'}
           </div>
           <h3 className="modal__title">Your <span className="modal__title-italic">account.</span></h3>
 
@@ -288,9 +288,9 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 14,
                 }}>Danger zone</div>
 
-                {plan === 'admin' && (
+                {(plan === 'admin' || plan === 'master') && (
                   <div style={{ padding: '12px 14px', background: '#fff8f0', border: '1px solid #f5c07a', marginBottom: 14, fontSize: 12, color: '#92540a', lineHeight: 1.6 }}>
-                    <strong>Admin account warning:</strong> Deleting this account will remove all admin access. Make sure another admin exists before proceeding.
+                    <strong>{plan === 'master' ? 'Master' : 'Admin'} account warning:</strong> Deleting this account will remove all {plan === 'master' ? 'master' : 'admin'} access. Make sure another admin exists before proceeding.
                   </div>
                 )}
 
@@ -432,13 +432,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <span style={{
                     fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
                     padding: '3px 9px',
-                    background: plan === 'member' ? 'var(--accent)'
-                      : plan === 'business' ? '#1a3a5c'
+                    background: plan === 'master' ? '#4a0080'
                       : plan === 'admin' ? 'var(--ink)'
+                      : plan === 'business' ? '#1a3a5c'
+                      : plan === 'member' ? 'var(--accent)'
                       : 'var(--surface-2)',
                     color: plan === 'free' || !plan ? 'var(--ink-3)' : 'var(--surface)',
                   }}>
-                    {plan === 'admin' ? 'Full access' : plan === 'business' ? 'Business' : plan === 'member' ? 'Active' : 'Free tier'}
+                    {plan === 'master' ? 'Full access' : plan === 'admin' ? 'Full access' : plan === 'business' ? 'Business' : plan === 'member' ? 'Active' : 'Free tier'}
                   </span>
                 </div>
               </div>
@@ -533,13 +534,13 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <span style={{
                     fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase',
                     padding: '3px 9px',
-                    background: plan === 'admin' ? 'var(--ink)' : '#1a3a5c',
+                    background: plan === 'master' ? '#4a0080' : plan === 'admin' ? 'var(--ink)' : '#1a3a5c',
                     color: 'var(--surface)',
-                  }}>{plan === 'admin' ? 'Full access' : 'Business'}</span>
+                  }}>{plan === 'master' || plan === 'admin' ? 'Full access' : 'Business'}</span>
                 </div>
               </div>
 
-              {plan === 'admin' && (
+              {(plan === 'admin' || plan === 'master') && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {[
                     { label: 'User management', desc: 'View and manage all user accounts' },
@@ -547,6 +548,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                     { label: 'Catalog access', desc: 'Browse the full product catalog' },
                     { label: 'Analytics', desc: 'Platform analytics and reporting' },
                     { label: 'Settings', desc: 'Platform-wide configuration' },
+                    ...(plan === 'master' ? [{ label: 'Protected account', desc: 'Your account cannot be modified or deleted by other admins' }] : []),
                   ].map(({ label, desc }) => (
                     <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', border: '1px solid var(--hairline)' }}>
                       <div>
@@ -557,7 +559,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                     </div>
                   ))}
                   <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 4, lineHeight: 1.65 }}>
-                    Admin permissions are managed by the platform. Contact the system owner to make changes.
+                    {plan === 'master' ? 'Master permissions are managed by the system owner.' : 'Admin permissions are managed by the platform. Contact the system owner to make changes.'}
                   </div>
                 </div>
               )}
