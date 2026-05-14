@@ -336,10 +336,10 @@ export default function App() {
           </main>
         } />
         <Route path="/settings" element={
-          !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
-            <AdminPage user={user} plan={plan} displayName={displayName} />
-          </main>
+          !user || (plan !== null && plan !== 'admin' && plan !== 'business') ? <Navigate to="/" replace /> :
+          plan === 'business'
+            ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} /></main>
+            : <main style={{ paddingTop: 76 }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :

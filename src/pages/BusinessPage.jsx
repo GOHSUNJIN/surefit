@@ -394,9 +394,10 @@ export default function BusinessPage({ user, plan, displayName }) {
   const location = useLocation()
   const bizNavigate = useNavigate()
   const isProductsRoute = location.pathname === '/products'
+  const isSettingsRoute = location.pathname === '/settings'
   const [view, setView] = useState(() => {
     if (isProductsRoute || searchParams.get('view') === 'products') return 'products'
-    if (searchParams.get('view') === 'settings') return 'settings'
+    if (isSettingsRoute || searchParams.get('view') === 'settings') return 'settings'
     return 'home'
   })
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
@@ -405,7 +406,7 @@ export default function BusinessPage({ user, plan, displayName }) {
     const v = searchParams.get('view')
     setView(
       location.pathname === '/products' || v === 'products' ? 'products' :
-      v === 'settings' ? 'settings' : 'home'
+      location.pathname === '/settings' || v === 'settings' ? 'settings' : 'home'
     )
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
@@ -583,7 +584,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const navProducts = () => { setView('products'); setMode(null) }
   const navAnalytics = () => setView('analytics')
   const navSettings = () => {
-    if (isProductsRoute) bizNavigate('/business?view=settings')
+    if (isProductsRoute || isSettingsRoute) bizNavigate('/settings')
     else { setView('settings'); setMode(null) }
   }
 
