@@ -473,9 +473,18 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         ) : filtered.length === 0 ? (
           <div className="catalog-page__empty">
             <div className="catalog-page__empty-title">No pieces yet</div>
-            <div className="catalog-page__empty-sub">Nothing in this category.</div>
-            {activeCategory !== 'All' && (
-              <button className="btn btn--ghost" onClick={() => setActiveCategory('All')}>Show all</button>
+            {isOwner && products.length === 0 ? (
+              <>
+                <div className="catalog-page__empty-sub">Start building your catalog by adding your first product.</div>
+                <button className="btn btn--solid" onClick={() => setEditProduct({})}>+ Add product</button>
+              </>
+            ) : (
+              <>
+                <div className="catalog-page__empty-sub">Nothing in this category.</div>
+                {activeCategory !== 'All' && (
+                  <button className="btn btn--ghost" onClick={() => setActiveCategory('All')}>Show all</button>
+                )}
+              </>
             )}
           </div>
         ) : (
