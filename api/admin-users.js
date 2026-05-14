@@ -53,6 +53,20 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true })
   }
 
+  // Create new user
+  if (req.method === 'PUT') {
+    const { email, password, plan = 'free' } = req.body
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' })
+    const { data: { user: newUser }, error: createErr } = await supabaseAdmin.auth.admin.createUser({
+      email, password, email_confirm: true,
+    })
+    if (createErr) return res.status(500).json({ error: createErr.message })
+    if (plan !== 'free') {
+      await supabaseAdmin.from('subscriptions').upsert({ user_id: newUser.id, plan }, { onConflict: 'user_id' })
+    }
+    return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: null, plan, created_at: newUser.created_at } })
+  }
+
   // Generate login link (account switching)
   if (req.method === 'POST') {
     const { userId } = req.body
