@@ -18,14 +18,18 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
         {items.length === 0 ? (
           <div className="cart-drawer__empty">
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-              <path d="M8 10h24l-3 14H11L8 10z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-              <circle cx="15" cy="30" r="2" fill="currentColor"/>
-              <circle cx="27" cy="30" r="2" fill="currentColor"/>
-              <path d="M5 6h3l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-            </svg>
-            <p>Your cart is empty.</p>
-            <Link to="/catalog" onClick={onClose} className="btn btn--ghost" style={{ marginTop: 8 }}>
+            <div className="cart-drawer__empty-icon">
+              <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <path d="M14 18c0-5.523 4.477-10 10-10s10 4.477 10 10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                <path d="M8 18h32l-3.5 20H11.5L8 18z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                <path d="M20 28h8M24 24v8" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <div className="cart-drawer__empty-text">
+              <h3>Your bag is empty</h3>
+              <p>Save items you love and they'll appear here ready to checkout.</p>
+            </div>
+            <Link to="/catalog" onClick={onClose} className="btn btn--solid cart-drawer__empty-cta">
               Browse catalog
             </Link>
           </div>
