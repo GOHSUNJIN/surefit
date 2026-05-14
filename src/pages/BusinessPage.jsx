@@ -183,33 +183,33 @@ function VariantManager({ variants, onChange }) {
 /* ── SizeGuideEditor ────────────────────────────────────── */
 function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 520 }}>
+    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 480, fontSize: 13 }}>
       <thead>
         <tr>
-          {['Size', 'Chest (cm)', 'Waist (cm)', 'Hip (cm)'].map(h => (
+          {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
             <th key={h} style={{
               fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em',
               textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left',
-              padding: '0 12px 10px 0', borderBottom: '1px solid var(--hairline)',
+              padding: '5px 10px 5px 0', borderBottom: '1px solid var(--hairline)',
             }}>{h}</th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {ALL_SIZES.map((size, i) => {
+        {ALL_SIZES.map(size => {
           const row = guide?.[size] || { chest: '', waist: '', hip: '' }
           return (
-            <tr key={size} style={{ background: i % 2 === 1 ? 'var(--hairline-2)' : 'transparent' }}>
-              <td style={{ padding: '6px 12px 6px 0', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 500, color: 'var(--ink)', width: 48 }}>{size}</td>
+            <tr key={size}>
+              <td style={{ padding: '4px 10px 4px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
               {['chest', 'waist', 'hip'].map(field => (
-                <td key={field} style={{ padding: '6px 12px 6px 0' }}>
+                <td key={field} style={{ padding: '4px 10px 4px 0' }}>
                   {readOnly
                     ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>
-                        {row[field] || <span style={{ opacity: 0.3 }}>—</span>}
+                        {row[field] || <span style={{ opacity: 0.35 }}>—</span>}
                       </span>
                     : <input className="biz-form__input" value={row[field]}
                         onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
-                        style={{ width: 100, fontSize: 12, padding: '6px 9px' }} placeholder="—" />
+                        style={{ width: 88, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
                   }
                 </td>
               ))}
