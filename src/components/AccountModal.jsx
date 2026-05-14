@@ -37,10 +37,11 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
     )
     if (err) { setLoading(false); setError(err.message); return }
     if (plan === 'business' || plan === 'admin') {
-      await supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
+      const { error: prodErr } = await supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
+      if (prodErr) { setLoading(false); setError(prodErr.message); return }
     }
     setLoading(false)
-    setMessage('Name updated.')
+    setMessage(plan === 'business' ? 'Brand name updated across all products.' : 'Name updated.')
     onUpdate?.(name)
   }
 
@@ -147,22 +148,23 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
                   type="text" value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="Your name"
-                  disabled={plan === 'business'}
-                  style={plan === 'business' ? { opacity: 0.5 } : {}}
                 />
               </label>
+              {plan === 'business' && (
+                <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: -8, marginBottom: 4, lineHeight: 1.6 }}>
+                  Updating your brand name will also rename it on all your existing products.
+                </div>
+              )}
               <label className="field">
                 <span className="field__lbl">Email</span>
                 <input type="email" value={user?.email} disabled style={{ opacity: 0.5 }} />
               </label>
               {message && <div style={{ color: 'var(--accent)', fontSize: 13 }}>{message}</div>}
               {error && <div style={{ color: 'red', fontSize: 13 }}>{error}</div>}
-              {plan !== 'business' && (
-                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
-                  {loading ? 'Saving…' : 'Save changes'}
-                  {!loading && <span className="btn__arrow">→</span>}
-                </button>
-              )}
+              <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
+                {loading ? 'Saving…' : 'Save changes'}
+                {!loading && <span className="btn__arrow">→</span>}
+              </button>
             </form>
           )}
 
