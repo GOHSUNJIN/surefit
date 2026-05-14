@@ -35,8 +35,9 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const activeVariant = colorVariants[activeIdx]
   const activeTone = activeVariant?.color || product.swatch || '#2a2622'
-  const activeImage = activeVariant?.image_url || (colorVariants.length === 0 ? product.garment_image_url : null)
+  const activeImage = activeVariant?.image_url || product.garment_image_url || null
   const sizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : FALLBACK_SIZES)
+  const hasImageVariants = colorVariants.length > 1 && colorVariants.some(v => v.image_url)
 
   const handleAddToCart = () => {
     if (!size) { setSizeError(true); return }
@@ -51,19 +52,21 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     <div className="pmodal" role="dialog" aria-modal="true">
       <div className="pmodal__scrim" onClick={onClose} />
       <div className="pmodal__panel">
-        <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
 
-        {/* Visual */}
+        {/* Visual column — close button lives here to avoid overlapping body */}
         <div className="pmodal__visual" style={{ '--cat-tone': activeTone }}>
+          <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
+
           {activeImage
             ? <img src={activeImage} alt={product.name} className="pmodal__img" />
             : <GarmentSilhouette type={product.category} />
           }
-          {product.new && <span className="cproduct__badge" style={{ top: 20, left: 20, right: 'auto' }}>New</span>}
+          {product.new && (
+            <span className="cproduct__badge" style={{ position: 'absolute', top: 14, left: 14, right: 'auto' }}>New</span>
+          )}
           <span className="pmodal__han">{product.han}</span>
 
-          {/* Colour dots overlay at bottom */}
-          {colorVariants.length > 1 && (
+          {hasImageVariants && (
             <div className="pmodal__visual-swatches">
               {colorVariants.map((v, i) => (
                 <button
@@ -78,9 +81,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           )}
         </div>
 
-        {/* Body */}
+        {/* Body column */}
         <div className="pmodal__body">
-          {/* Top row: kicker + link */}
           <div className="pmodal__top-row">
             <span className="pmodal__kicker">{product.category} · {product.brand}</span>
             <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-btn">
@@ -93,6 +95,25 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
           {product.description && (
             <p className="pmodal__desc">{product.description}</p>
+          )}
+
+          {/* Colourway — always shown when colours exist */}
+          {colorVariants.length > 0 && (
+            <div className="pmodal__section">
+              <div className="pmodal__row-head">
+                <span className="pmodal__label">Colourway</span>
+              </div>
+              <div className="pmodal__swatches">
+                {colorVariants.map((v, i) => (
+                  <button key={v.color} type="button"
+                    className={'pmodal__swatch' + (i === activeIdx ? ' is-on' : '')}
+                    style={{ background: v.color }}
+                    onClick={() => setActiveIdx(i)}
+                    aria-label={v.color}
+                  />
+                ))}
+              </div>
+            </div>
           )}
 
           {/* Size */}
@@ -112,26 +133,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             </div>
           </div>
 
-          {/* Colour picker (if no image variants — text-only swatches) */}
-          {colorVariants.length > 0 && colorVariants.length <= 1 && (
-            <div className="pmodal__section">
-              <div className="pmodal__label">Colourway</div>
-              <div className="pmodal__swatches">
-                {colorVariants.map((v, i) => (
-                  <button key={v.color} type="button"
-                    className={'pmodal__swatch' + (i === activeIdx ? ' is-on' : '')}
-                    style={{ background: v.color }}
-                    onClick={() => setActiveIdx(i)}
-                    aria-label={v.color}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Actions */}
           <div className="pmodal__actions">
-            {/* Row 1: Save + Add to cart (or Edit for owners) */}
             <div className="pmodal__action-row">
               {onEdit && (
                 <button className="pmodal__edit-btn" onClick={() => { onClose(); onEdit(product) }}>
@@ -146,6 +149,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                   className={'pmodal__save-btn' + (isSaved ? ' is-saved' : '')}
                   onClick={() => user ? onToggleSave?.(product.id, product) : onSignUp?.()}
                   aria-label={isSaved ? 'Saved' : 'Save'}
+                  title={isSaved ? 'Saved' : 'Save'}
                 >
                   <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                     <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
@@ -161,7 +165,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               )}
             </div>
 
-            {/* Row 2: Try on */}
             <button className="pmodal__tryon-btn" disabled>
               <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path d="M9 3C6.5 3 4.5 5 4.5 7.5c0 3.5 4.5 8 4.5 8s4.5-4.5 4.5-8C13.5 5 11.5 3 9 3z" stroke="currentColor" strokeWidth="1.2"/>
@@ -172,6 +175,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             </button>
           </div>
         </div>
+
       </div>
     </div>
   )
