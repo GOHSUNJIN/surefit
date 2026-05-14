@@ -34,8 +34,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       ? [{ label: 'Dashboard', to: '/business' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Orders', to: null }, { label: 'Settings', to: null }]
       : plan === 'admin'
       ? [{ label: 'Dashboard', to: '/admin' }, { label: 'Users', to: '/users' }, { label: 'Catalog', to: '/catalog' }, { label: 'Products', to: '/products' }, { label: 'Analytics', to: null }, { label: 'Settings', to: '/settings' }]
-      : [{ label: 'Catalog', to: '/catalog' }, { label: 'Saved', to: '/saved' }, { label: 'History', to: '/history' }, { label: 'Plans', to: '/plans' }]
-    : [{ label: 'How it works', href: '#how' }, { label: 'Catalog', href: '#catalog' }, { label: 'Plans', href: '#pricing' }, { label: 'FAQ', href: '#faq' }]
+      : [{ label: 'Home', to: '/' }, { label: 'Catalog', to: '/catalog' }, { label: 'Saved', to: '/saved' }, { label: 'History', to: '/history' }, { label: 'Plans', to: '/plans' }]
+    : [{ label: 'Home', href: '/' }, { label: 'How it works', href: '#how' }, { label: 'Catalog', href: '#catalog' }, { label: 'Plans', href: '#pricing' }, { label: 'FAQ', href: '#faq' }]
 
   return (
     <>
