@@ -348,15 +348,19 @@ function UsersView({ adminUser, adminPlan }) {
               <div><PlanBadge plan={u.plan} /></div>
 
               <div>
-                <select
-                  className="biz-form__input"
-                  value={u.plan}
-                  onChange={e => handlePlanChange(u.id, e.target.value)}
-                  disabled={saving === u.id || isSelf || locked}
-                  style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: (isSelf || locked) ? 0.4 : 1 }}
-                >
-                  {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
-                </select>
+                {isTargetMaster ? (
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>—</span>
+                ) : (
+                  <select
+                    className="biz-form__input"
+                    value={u.plan}
+                    onChange={e => handlePlanChange(u.id, e.target.value)}
+                    disabled={saving === u.id || isSelf}
+                    style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: isSelf ? 0.4 : 1 }}
+                  >
+                    {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
