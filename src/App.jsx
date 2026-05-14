@@ -42,6 +42,7 @@ export default function App() {
   const [twinUser, setTwinUser] = useState(null)
   const [bodyTwin, setBodyTwin] = useState(null)
   const [displayName, setDisplayName] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
   const [savedItems, setSavedItems] = useState([])
@@ -121,7 +122,7 @@ export default function App() {
   }, [authOpen])
 
   useEffect(() => {
-    if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setSavedItems([]); return }
+    if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); return }
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => setPlan(data?.plan || 'free'))
 
@@ -134,7 +135,7 @@ export default function App() {
       .then(({ data }) => {
         if (!data?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
       })
-    supabase.from('profiles').select('display_name').eq('user_id', user.id).maybeSingle()
+    supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         const name = data?.display_name
           || user.user_metadata?.full_name
@@ -142,6 +143,7 @@ export default function App() {
           || user.email?.split('@')[0]
           || 'there'
         setDisplayName(name)
+        setAvatarUrl(data?.avatar_url || null)
       })
     supabase.from('saved_items').select('product_id').eq('user_id', user.id)
       .then(({ data }) => {
@@ -285,7 +287,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>
@@ -400,10 +402,12 @@ export default function App() {
         open={accountOpen}
         user={user}
         displayName={displayName}
+        avatarUrl={avatarUrl}
         plan={plan}
         passwordReset={passwordReset}
         onClose={() => { setAccountOpen(false); setPasswordReset(false) }}
         onUpdate={(name) => setDisplayName(name || user?.email?.split('@')[0] || '')}
+        onAvatarUpdate={(url) => setAvatarUrl(url)}
         onDeleted={() => { setAccountOpen(false); setUser(null) }}
         onPlanChange={(p) => setPlan(p)}
         onUpgrade={handleUpgrade}

@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase.js'
 
 const ADDR_EMPTY = { full_name: '', phone: '', address_line1: '', address_line2: '', postal_code: '' }
 
-export default function AccountModal({ open, user, displayName, plan, passwordReset, onClose, onUpdate, onDeleted, onPlanChange, onUpgrade }) {
+export default function AccountModal({ open, user, displayName, avatarUrl, plan, passwordReset, onClose, onUpdate, onAvatarUpdate, onDeleted, onPlanChange, onUpgrade }) {
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
   const [currentPassword, setCurrentPassword] = useState('')
@@ -19,6 +19,9 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
   const [addrLoading, setAddrLoading] = useState(false)
   const [addrMessage, setAddrMessage] = useState('')
   const [addrError, setAddrError] = useState('')
+  const [avatarPreview, setAvatarPreview] = useState(null)
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  const avatarRef = useRef(null)
 
   useEffect(() => {
     if (open) {
@@ -27,6 +30,7 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
       setError('')
       setConfirmDelete(false)
       setConfirmCancel(false)
+      setAvatarPreview(avatarUrl || null)
       if (passwordReset) setTab('password')
     }
   }, [open])
@@ -150,6 +154,34 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
 
   const setA = (k) => (e) => setAddr(a => ({ ...a, [k]: e.target.value }))
 
+  async function handleAvatarUpload(file) {
+    if (!file || !file.type.startsWith('image/')) return
+    setAvatarUploading(true)
+    setError('')
+    const ext = file.name.split('.').pop()
+    const path = `${user.id}/avatar.${ext}`
+    const { error: uploadError } = await supabase.storage
+      .from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+    if (uploadError) { setError(uploadError.message); setAvatarUploading(false); return }
+    const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
+    await supabase.from('profiles').upsert(
+      { user_id: user.id, avatar_url: publicUrl, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' }
+    )
+    setAvatarPreview(publicUrl)
+    onAvatarUpdate?.(publicUrl)
+    setAvatarUploading(false)
+  }
+
+  async function handleRemoveAvatar() {
+    await supabase.from('profiles').upsert(
+      { user_id: user.id, avatar_url: null, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' }
+    )
+    setAvatarPreview(null)
+    onAvatarUpdate?.(null)
+  }
+
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
@@ -181,6 +213,28 @@ export default function AccountModal({ open, user, displayName, plan, passwordRe
 
           {tab === 'profile' && (
             <div className="modal__form">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24, paddingBottom: 24, borderBottom: '1px solid var(--hairline)' }}>
+                {avatarPreview
+                  ? <img src={avatarPreview} alt="" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--hairline)', flexShrink: 0 }} />
+                  : <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 24, color: 'var(--ink-2)', flexShrink: 0 }}>{name?.[0]?.toUpperCase() || '?'}</div>
+                }
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', marginBottom: 8 }}>Profile photo</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => handleAvatarUpload(e.target.files[0])} />
+                    <button type="button" className="btn btn--ghost" style={{ fontSize: 12, padding: '6px 14px' }}
+                      onClick={() => avatarRef.current?.click()} disabled={avatarUploading}>
+                      {avatarUploading ? 'Uploading…' : avatarPreview ? 'Change photo' : 'Upload photo'}
+                    </button>
+                    {avatarPreview && !avatarUploading && (
+                      <button type="button" className="btn btn--ghost" style={{ fontSize: 12, padding: '6px 14px', color: 'var(--ink-3)' }}
+                        onClick={handleRemoveAvatar}>
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
               <form onSubmit={handleSaveName} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <label className="field">
                   <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>

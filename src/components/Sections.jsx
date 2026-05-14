@@ -4,7 +4,7 @@ import TryOn from './TryOn.jsx'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, cartCount = 0, onCartOpen }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen }) {
   const [scrolled, setScrolled] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -32,24 +32,22 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const navLinks = user
     ? plan === 'business'
       ? [
+          { label: 'Catalog', to: '/catalog' },
           { header: 'Business Portal' },
           { label: 'Dashboard', to: '/business' },
           { label: 'Products', to: '/products' },
           { label: 'Analytics', soon: true },
           { label: 'Settings', soon: true },
-          { divider: true },
-          { label: 'Catalog', to: '/catalog' },
         ]
       : plan === 'admin'
       ? [
+          { label: 'Catalog', to: '/catalog' },
           { header: 'Admin Portal' },
           { label: 'Dashboard', to: '/admin' },
           { label: 'Users', to: '/users' },
           { label: 'Products', to: '/products' },
           { label: 'Settings', to: '/settings' },
           { label: 'Analytics', soon: true },
-          { divider: true },
-          { label: 'Catalog', to: '/catalog' },
         ]
       : [
           { label: 'Home', to: '/' },
@@ -173,11 +171,17 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           {user && (
             <div className="nav__drawer-foot">
               <div className="nav__drawer-foot-top">
-                <div>
-                  <div className="nav__drawer-name">{displayName}</div>
-                  <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
-                    {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {avatarUrl
+                    ? <img src={avatarUrl} alt="" className="nav__drawer-avatar" />
+                    : <div className="nav__drawer-avatar nav__drawer-avatar--init">{displayName?.[0]?.toUpperCase()}</div>
+                  }
+                  <div>
+                    <div className="nav__drawer-name">{displayName}</div>
+                    <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
+                      {plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
+                    </span>
+                  </div>
                 </div>
                 <button
                   className="nav__drawer-settings"

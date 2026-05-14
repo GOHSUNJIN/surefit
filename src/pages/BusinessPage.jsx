@@ -59,6 +59,17 @@ const IcoPlus = () => (
   </svg>
 )
 
+/* ── NavItem ────────────────────────────────────────────── */
+function NavItem({ icon, label, active, onClick, soon }) {
+  return (
+    <button className={'portal__nav-item' + (active ? ' is-active' : '')} onClick={onClick} disabled={soon}>
+      {icon}
+      <span>{label}</span>
+      {soon && <span className="portal__nav-soon">soon</span>}
+    </button>
+  )
+}
+
 /* ── VariantRow ─────────────────────────────────────────── */
 function VariantRow({ variant, onUpdate, onRemove }) {
   const fileRef = useRef(null)
@@ -498,10 +509,28 @@ export default function BusinessPage({ user, plan, displayName }) {
   const navAnalytics = () => setView('analytics')
 
   return (
-    <div className="biz-page">
+    <div className="portal">
+      <aside className="portal__sidebar">
+        <div className="portal__sidebar-brand">
+          <div className="portal__sidebar-logo">SureFit</div>
+          <div className="portal__sidebar-type">{plan === 'admin' ? 'Admin Portal' : 'Business Portal'}</div>
+        </div>
+        <nav className="portal__nav">
+          <NavItem icon={<IcoOverview />} label="Overview" active={view === 'home' && !isProductsRoute} onClick={navOverview} />
+          <NavItem icon={<IcoProducts />} label="Products" active={view === 'products' || isProductsRoute} onClick={navProducts} />
+          <NavItem icon={<IcoAnalytics />} label="Analytics" active={view === 'analytics'} onClick={navAnalytics} />
+          <hr className="portal__nav-sep" />
+          <NavItem icon={<IcoSettings />} label="Settings" soon />
+        </nav>
+        <div className="portal__sidebar-user">
+          <div className="portal__sidebar-user-name">{shortName}</div>
+          <div className="portal__sidebar-user-email">{user?.email}</div>
+        </div>
+      </aside>
+      <div className="portal__main">
       {success && <div className="biz-toast">{success}</div>}
       {error && (
-        <div className="biz-error" style={{ marginBottom: 20 }}>
+        <div className="biz-error" style={{ margin: '24px 48px 0' }}>
           <strong>Error:</strong> {error}
           <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: 12, opacity: 0.6 }}>×</button>
         </div>
@@ -801,6 +830,7 @@ export default function BusinessPage({ user, plan, displayName }) {
             </div>
           </div>
         )}
+      </div>
     </div>
   )
 }
