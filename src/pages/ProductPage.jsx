@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 
-const SIZE_GUIDE = {
+const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
   S:  { chest: '84–89', waist: '66–71', hip: '90–95' },
   M:  { chest: '90–95', waist: '72–77', hip: '96–101' },
@@ -110,10 +110,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [recs, setRecs] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
+  const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
 
   useEffect(() => {
     supabase.from('products').select('*').eq('id', id).single()
       .then(({ data }) => { setProduct(data || null); setLoading(false) })
+    supabase.from('settings').select('size_guide').eq('id', 1).single()
+      .then(({ data }) => { if (data?.size_guide) setSizeGuide(data.size_guide) })
   }, [id])
 
   useEffect(() => {
@@ -246,12 +249,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   </tr>
                 </thead>
                 <tbody>
-                  {sizes.filter(s => SIZE_GUIDE[s]).map(s => (
+                  {sizes.filter(s => sizeGuide[s]).map(s => (
                     <tr key={s} style={{ background: s === size ? 'var(--surface-2)' : 'transparent' }}>
                       <td>{s}</td>
-                      <td>{SIZE_GUIDE[s].chest}</td>
-                      <td>{SIZE_GUIDE[s].waist}</td>
-                      <td>{SIZE_GUIDE[s].hip}</td>
+                      <td>{sizeGuide[s].chest}</td>
+                      <td>{sizeGuide[s].waist}</td>
+                      <td>{sizeGuide[s].hip}</td>
                     </tr>
                   ))}
                 </tbody>

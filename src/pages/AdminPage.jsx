@@ -293,6 +293,39 @@ function SettingsView() {
       </div>
 
       <div style={{ marginBottom: 36 }}>
+        <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Size guide (cm)</div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+            <thead>
+              <tr>
+                {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
+                  <th key={h} style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left', padding: '6px 12px 6px 0', borderBottom: '1px solid var(--hairline)' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {['XS', 'S', 'M', 'L', 'XL'].map(size => {
+                const row = settings.size_guide?.[size] || { chest: '', waist: '', hip: '' }
+                const setRow = (field, val) => set('size_guide', { ...settings.size_guide, [size]: { ...row, [field]: val } })
+                return (
+                  <tr key={size}>
+                    <td style={{ padding: '6px 12px 6px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
+                    {['chest', 'waist', 'hip'].map(field => (
+                      <td key={field} style={{ padding: '4px 12px 4px 0' }}>
+                        <input className="biz-form__input" value={row[field]} onChange={e => setRow(field, e.target.value)}
+                          style={{ width: 90, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 10 }}>Shown on all product pages when a customer opens the size guide.</div>
+      </div>
+
+      <div style={{ marginBottom: 36 }}>
         <div className="biz-form__label" style={{ fontSize: 12, letterSpacing: '0.1em', marginBottom: 20, textTransform: 'uppercase', borderBottom: '1px solid var(--hairline)', paddingBottom: 10 }}>Access</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 14, cursor: 'pointer' }}>
