@@ -213,14 +213,22 @@ function UsersView({ adminUser, adminPlan }) {
     if (res.ok) { setUsers(u => u.filter(x => x.id !== userId)); setConfirmDelete(null) }
   }
 
+  function homeForPlan(p, uid) {
+    if (p === 'admin' || p === 'master') return '/admin'
+    if (p === 'business') return `/brand/${uid}`
+    return '/'
+  }
+
   const handleSwitch = async (userId) => {
     setSwitching(userId)
     const { data: { session } } = await supabase.auth.getSession()
     const token = session?.access_token
+    const targetUser = users.find(u => u.id === userId)
+    const redirectTo = window.location.origin + homeForPlan(targetUser?.plan, userId)
     const res = await fetch('/api/admin-users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId, redirectTo: window.location.origin }),
+      body: JSON.stringify({ userId, redirectTo }),
     })
     const json = await res.json()
     setSwitching(null)

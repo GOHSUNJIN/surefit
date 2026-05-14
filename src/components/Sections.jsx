@@ -45,13 +45,21 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     setSwitchError('')
   }
 
+  function homeForPlan(p, uid) {
+    if (p === 'admin' || p === 'master') return '/admin'
+    if (p === 'business') return `/brand/${uid}`
+    return '/'
+  }
+
   async function handleSwitch(userId) {
     setSwitchingId(userId)
+    const targetUser = switcherUsers.find(u => u.id === userId)
+    const redirectTo = window.location.origin + homeForPlan(targetUser?.plan, userId)
     const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/admin-users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ userId, redirectTo: window.location.origin }),
+      body: JSON.stringify({ userId, redirectTo }),
     })
     const json = await res.json()
     setSwitchingId(null)
@@ -62,10 +70,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     e.preventDefault()
     setSwitchingCreds(true)
     setSwitchError('')
-    const { error } = await supabase.auth.signInWithPassword({ email: switchEmail.trim(), password: switchPassword })
+    const { data, error } = await supabase.auth.signInWithPassword({ email: switchEmail.trim(), password: switchPassword })
     setSwitchingCreds(false)
     if (error) { setSwitchError('Incorrect email or password.'); return }
     closeSwitcher()
+    const userId = data.user?.id
+    const { data: sub } = await supabase.from('subscriptions').select('plan').eq('user_id', userId).single()
+    window.location.href = window.location.origin + homeForPlan(sub?.plan, userId)
   }
 
   const filteredSwitcher = switcherUsers.filter(u =>
@@ -256,8 +267,11 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                             onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
                             onMouseLeave={e => e.currentTarget.style.background = 'none'}
                           >
-                            <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)' }}>
-                              {(u.display_name || u.email || '?')[0].toUpperCase()}
+                            <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)', overflow: 'hidden' }}>
+                              {u.avatar_url
+                                ? <img src={u.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                : (u.display_name || u.email || '?')[0].toUpperCase()
+                              }
                             </div>
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}</div>
