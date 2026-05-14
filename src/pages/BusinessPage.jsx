@@ -444,11 +444,12 @@ export default function BusinessPage({ user, plan, displayName }) {
     if (!user) return
     supabase.from('profiles').select('display_name, avatar_url, default_size_guide, brand_bio, brand_cover_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
-        if (data?.default_size_guide) setBrandSizeGuide(data.default_size_guide)
-        if (data?.brand_bio) setBrandBio(data.brand_bio)
-        if (data?.brand_cover_url) setBrandCoverUrl(data.brand_cover_url)
-        if (data?.display_name) setProfileName(data.display_name)
-        if (data?.avatar_url) setProfileAvatarUrl(data.avatar_url)
+        if (!data) return
+        if (data.default_size_guide) setBrandSizeGuide(data.default_size_guide)
+        setBrandBio(data.brand_bio || '')
+        setBrandCoverUrl(data.brand_cover_url || null)
+        setProfileName(data.display_name || '')
+        setProfileAvatarUrl(data.avatar_url || null)
       })
   }, [user])
 
@@ -960,78 +961,8 @@ export default function BusinessPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <div className="portal__content-title">Brand Settings</div>
-                <div className="portal__content-sub">Default values applied across all your products</div>
-              </div>
-            </div>
-
-            <div className="portal__section-title">Brand profile</div>
-
-            <div className="settings-card" style={{ marginBottom: 40 }}>
-              <div className="settings-card__head">
-                <div className="settings-card__kicker">Cover image</div>
-                <div className="settings-card__hint">
-                  Displayed as a banner at the top of your brand page. Recommended: 1400 × 400px.
-                </div>
-              </div>
-              <div className="settings-card__body--padded" style={{ paddingBottom: 20 }}>
-                <div
-                  className={'brand-cover-upload' + (brandCoverUrl ? ' has-cover' : '')}
-                  onClick={() => !coverUploading && coverRef.current?.click()}
-                >
-                  {brandCoverUrl
-                    ? <img src={brandCoverUrl} alt="" className="brand-cover-upload__img" />
-                    : <div className="brand-cover-upload__empty">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-                          <rect x="3" y="3" width="18" height="18" rx="2"/>
-                          <circle cx="8.5" cy="8.5" r="1.5"/>
-                          <polyline points="21 15 16 10 5 21"/>
-                        </svg>
-                        <span>Upload cover image</span>
-                      </div>
-                  }
-                  {coverUploading && (
-                    <div className="brand-cover-upload__overlay">
-                      <div className="avatar-upload__spinner" />
-                    </div>
-                  )}
-                </div>
-                {brandCoverUrl && (
-                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                    <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px' }}
-                      onClick={() => coverRef.current?.click()} disabled={coverUploading}>
-                      Replace
-                    </button>
-                    <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px', color: 'var(--ink-3)' }}
-                      onClick={async () => {
-                        setBrandCoverUrl(null)
-                        await supabase.from('profiles').upsert({ user_id: user.id, brand_cover_url: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
-                      }}>
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="settings-card__head" style={{ borderTop: '1px solid var(--hairline)', borderBottom: 'none' }}>
-                <div className="settings-card__kicker">Bio</div>
-                <div className="settings-card__hint">
-                  Shown on your public brand page. Keep it short — two or three sentences.
-                </div>
-              </div>
-              <div className="settings-card__body--padded">
-                <textarea
-                  className="biz-form__input biz-form__textarea"
-                  value={brandBio}
-                  onChange={e => setBrandBio(e.target.value)}
-                  placeholder="A brief description of your brand, aesthetic, and what you make…"
-                  rows={3}
-                  maxLength={280}
-                  style={{ width: '100%', maxWidth: 560, resize: 'vertical' }}
-                />
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6 }}>
-                  {brandBio.length} / 280
-                </div>
+                <div className="portal__content-title">Settings</div>
+                <div className="portal__content-sub">Default size guide applied across all your products</div>
               </div>
             </div>
 
