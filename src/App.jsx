@@ -96,6 +96,11 @@ export default function App() {
         }
         setUser(session.user)
         setAuthOpen(false)
+        const switchRedirect = sessionStorage.getItem('sf_switch_redirect')
+        if (switchRedirect) {
+          sessionStorage.removeItem('sf_switch_redirect')
+          navigate(switchRedirect, { replace: true })
+        }
       } else {
         setUser(session?.user ?? null)
       }

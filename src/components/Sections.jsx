@@ -54,16 +54,18 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   async function handleSwitch(userId) {
     setSwitchingId(userId)
     const targetUser = switcherUsers.find(u => u.id === userId)
-    const redirectTo = window.location.origin + homeForPlan(targetUser?.plan, userId)
     const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/admin-users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ userId, redirectTo }),
+      body: JSON.stringify({ userId, redirectTo: window.location.origin }),
     })
     const json = await res.json()
     setSwitchingId(null)
-    if (json.link) window.location.href = json.link
+    if (json.link) {
+      sessionStorage.setItem('sf_switch_redirect', homeForPlan(targetUser?.plan, userId))
+      window.location.href = json.link
+    }
   }
 
   async function handleSwitchWithCreds(e) {

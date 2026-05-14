@@ -223,12 +223,10 @@ function UsersView({ adminUser, adminPlan }) {
     setSwitching(userId)
     const { data: { session } } = await supabase.auth.getSession()
     const token = session?.access_token
-    const targetUser = users.find(u => u.id === userId)
-    const redirectTo = window.location.origin + homeForPlan(targetUser?.plan, userId)
     const res = await fetch('/api/admin-users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId, redirectTo }),
+      body: JSON.stringify({ userId, redirectTo: window.location.origin }),
     })
     const json = await res.json()
     setSwitching(null)
