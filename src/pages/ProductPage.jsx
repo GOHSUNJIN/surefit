@@ -194,11 +194,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     Promise.all([
       supabase.from('products').select('*').eq('id', id).single(),
       supabase.from('settings').select('size_guide').eq('id', 1).single(),
-    ]).then(([{ data: prod }, { data: settings }]) => {
+    ]).then(async ([{ data: prod }, { data: settings }]) => {
       setProduct(prod || null)
       setLoading(false)
       if (prod?.size_guide) {
         setSizeGuide(prod.size_guide)
+      } else if (prod?.owner_id) {
+        const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
+        if (profile?.default_size_guide) setSizeGuide(profile.default_size_guide)
+        else if (settings?.size_guide) setSizeGuide(settings.size_guide)
       } else if (settings?.size_guide) {
         setSizeGuide(settings.size_guide)
       }

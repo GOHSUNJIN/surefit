@@ -180,12 +180,56 @@ function VariantManager({ variants, onChange }) {
   )
 }
 
+/* ── SizeGuideEditor ────────────────────────────────────── */
+function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
+  return (
+    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 480, fontSize: 13 }}>
+      <thead>
+        <tr>
+          {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
+            <th key={h} style={{
+              fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em',
+              textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left',
+              padding: '5px 10px 5px 0', borderBottom: '1px solid var(--hairline)',
+            }}>{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {ALL_SIZES.map(size => {
+          const row = guide?.[size] || { chest: '', waist: '', hip: '' }
+          return (
+            <tr key={size}>
+              <td style={{ padding: '4px 10px 4px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
+              {['chest', 'waist', 'hip'].map(field => (
+                <td key={field} style={{ padding: '4px 10px 4px 0' }}>
+                  {readOnly
+                    ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>
+                        {row[field] || <span style={{ opacity: 0.35 }}>—</span>}
+                      </span>
+                    : <input className="biz-form__input" value={row[field]}
+                        onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
+                        style={{ width: 88, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
+                  }
+                </td>
+              ))}
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 /* ── ProductForm ────────────────────────────────────────── */
-function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness }) {
+function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandSizeGuide }) {
   const initVariants = initial.variants?.length
     ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
     : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '', sizes: [...ALL_SIZES] })) : [])
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [sizeGuideMode, setSizeGuideMode] = useState(
+    initial.size_guide && Object.keys(initial.size_guide).length > 0 ? 'custom' : 'default'
+  )
   const autoId = initial.id || `p${Math.random().toString(36).slice(2, 7)}`
   const [form, setForm] = useState({
     ...EMPTY_FORM, ...initial,
@@ -207,6 +251,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
       ...form,
       price: parseInt(form.price, 10),
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
+      size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
     })
   }
 
@@ -259,33 +304,36 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
         <div className="biz-form__field biz-form__field--full">
-          <label className="biz-form__label">Size guide (cm) <span style={{ opacity: 0.5, fontWeight: 400 }}>— shown on product page</span></label>
-          <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 480, fontSize: 13 }}>
-            <thead>
-              <tr>
-                {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
-                  <th key={h} style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left', padding: '5px 10px 5px 0', borderBottom: '1px solid var(--hairline)' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ALL_SIZES.map(size => {
-                const row = form.size_guide?.[size] || { chest: '', waist: '', hip: '' }
-                const setRow = (field, val) => set('size_guide', { ...form.size_guide, [size]: { ...row, [field]: val } })
-                return (
-                  <tr key={size}>
-                    <td style={{ padding: '4px 10px 4px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-2)' }}>{size}</td>
-                    {['chest', 'waist', 'hip'].map(field => (
-                      <td key={field} style={{ padding: '4px 10px 4px 0' }}>
-                        <input className="biz-form__input" value={row[field]} onChange={e => setRow(field, e.target.value)}
-                          style={{ width: 88, fontSize: 12, padding: '5px 8px' }} placeholder="e.g. 84–89" />
-                      </td>
-                    ))}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <label className="biz-form__label" style={{ marginBottom: 10 }}>
+            Size guide (cm) <span style={{ opacity: 0.5, fontWeight: 400 }}>— shown on product page</span>
+          </label>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+            <button type="button"
+              className={'pmodal__size' + (sizeGuideMode === 'default' ? ' is-on' : '')}
+              style={{ fontSize: 12, padding: '5px 14px', height: 32 }}
+              onClick={() => setSizeGuideMode('default')}
+            >
+              Brand default
+            </button>
+            <button type="button"
+              className={'pmodal__size' + (sizeGuideMode === 'custom' ? ' is-on' : '')}
+              style={{ fontSize: 12, padding: '5px 14px', height: 32 }}
+              onClick={() => setSizeGuideMode('custom')}
+            >
+              Custom
+            </button>
+          </div>
+          {sizeGuideMode === 'custom'
+            ? <SizeGuideEditor
+                guide={form.size_guide || {}}
+                onChange={v => set('size_guide', v)}
+              />
+            : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
+              ? <SizeGuideEditor guide={brandSizeGuide} readOnly />
+              : <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', padding: '10px 0' }}>
+                  No brand default set — configure one in Settings.
+                </div>
+          }
         </div>
         <div className="biz-form__field">
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
@@ -339,15 +387,26 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 10
   const [success, setSuccess] = useState(null)
+  const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandSaving, setBrandSaving] = useState(false)
+  const [brandSaveMsg, setBrandSaveMsg] = useState(null)
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
   const isProductsRoute = location.pathname === '/products'
-  const [view, setView] = useState(() => isProductsRoute || searchParams.get('view') === 'products' ? 'products' : 'home')
+  const [view, setView] = useState(() => {
+    if (isProductsRoute || searchParams.get('view') === 'products') return 'products'
+    if (searchParams.get('view') === 'settings') return 'settings'
+    return 'home'
+  })
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
 
   useEffect(() => {
-    setView(location.pathname === '/products' || searchParams.get('view') === 'products' ? 'products' : 'home')
+    const v = searchParams.get('view')
+    setView(
+      location.pathname === '/products' || v === 'products' ? 'products' :
+      v === 'settings' ? 'settings' : 'home'
+    )
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
   }, [location.key])
@@ -364,6 +423,22 @@ export default function BusinessPage({ user, plan, displayName }) {
   }
 
   useEffect(() => { fetchProducts() }, [plan])
+
+  useEffect(() => {
+    if (!user) return
+    supabase.from('profiles').select('default_size_guide').eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => { if (data?.default_size_guide) setBrandSizeGuide(data.default_size_guide) })
+  }, [user])
+
+  const handleSaveBrandSettings = async () => {
+    setBrandSaving(true)
+    await supabase.from('profiles')
+      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .then(() => {})
+    setBrandSaving(false)
+    setBrandSaveMsg('Saved.')
+    setTimeout(() => setBrandSaveMsg(null), 2500)
+  }
 
   useEffect(() => {
     if (!products.length) return
@@ -507,6 +582,10 @@ export default function BusinessPage({ user, plan, displayName }) {
   }
   const navProducts = () => { setView('products'); setMode(null) }
   const navAnalytics = () => setView('analytics')
+  const navSettings = () => {
+    if (isProductsRoute) bizNavigate('/business?view=settings')
+    else { setView('settings'); setMode(null) }
+  }
 
   return (
     <div className="portal-page">
@@ -570,11 +649,11 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Views and saves per product</div>
                   </div>
                 </button>
-                <button className="portal__action" disabled>
+                <button className="portal__action" onClick={navSettings}>
                   <div className="portal__action__icon"><IcoSettings /></div>
                   <div>
-                    <div className="portal__action__title">Settings <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.6 }}>· soon</span></div>
-                    <div className="portal__action__sub">Store details and preferences</div>
+                    <div className="portal__action__title">Settings</div>
+                    <div className="portal__action__sub">Size guides and brand defaults</div>
                   </div>
                 </button>
               </div>
@@ -674,6 +753,41 @@ export default function BusinessPage({ user, plan, displayName }) {
           </div>
         )}
 
+        {/* ── Settings ── */}
+        {view === 'settings' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Brand Settings</div>
+                <div className="portal__content-sub">Defaults applied to products without custom overrides</div>
+              </div>
+            </div>
+
+            <div className="settings-card">
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Default Size Guide</div>
+                <div className="settings-card__hint">
+                  Used for any product set to "Brand default". Updating this won't affect products with their own custom size guide.
+                </div>
+              </div>
+              <div className="settings-card__body--padded">
+                <SizeGuideEditor guide={brandSizeGuide} onChange={setBrandSizeGuide} />
+                <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <button
+                    type="button"
+                    className="settings-save"
+                    onClick={handleSaveBrandSettings}
+                    disabled={brandSaving}
+                  >
+                    {brandSaving ? 'Saving…' : 'Save defaults'}
+                  </button>
+                  {brandSaveMsg && <span className="settings-save__feedback">{brandSaveMsg}</span>}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── Products ── */}
         {view === 'products' && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
@@ -692,14 +806,14 @@ export default function BusinessPage({ user, plan, displayName }) {
             {mode === 'add' && (
               <div className="biz-section">
                 <div className="biz-section__title">Add new product</div>
-                <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
+                <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
               </div>
             )}
 
             {mode?.edit && (
               <div className="biz-section">
                 <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} />
+                <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
               </div>
             )}
 

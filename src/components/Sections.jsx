@@ -37,7 +37,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Products', to: '/products' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'Analytics', soon: true },
-          { label: 'Settings', soon: true },
+          { label: 'Settings', to: '/business?view=settings' },
         ]
       : plan === 'admin'
       ? [
