@@ -2362,6 +2362,25 @@ img, svg { max-width: 100%; }
 
 /* ── Brand Page ───────────────────────────────────────────── */
 .brand-page { max-width: 1280px; margin: 0 auto; }
+.brand-page__owner-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 48px;
+  background: var(--ink); color: var(--surface);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+}
+.brand-page__owner-label { opacity: 0.5; text-transform: uppercase; }
+.brand-page__owner-actions { display: flex; gap: 8px; }
+.brand-page__owner-btn {
+  padding: 6px 14px; font-family: var(--mono); font-size: 11px;
+  border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.75);
+  background: transparent; cursor: pointer; letter-spacing: 0.06em;
+  transition: border-color 0.15s, color 0.15s;
+}
+.brand-page__owner-btn:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+.brand-page__owner-btn--primary {
+  background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.3);
+}
+.brand-page__owner-btn--primary:hover { background: rgba(255,255,255,0.18); }
 .brand-page__cover {
   width: 100%; height: 300px; overflow: hidden; background: var(--surface-2);
 }

@@ -379,7 +379,7 @@ function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving,
 }
 
 /* ── BusinessPage ───────────────────────────────────────── */
-export default function BusinessPage({ user, plan, displayName, onDisplayNameChange }) {
+export default function BusinessPage({ user, plan, displayName, onDisplayNameChange, onAvatarChange }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState(null)
@@ -440,7 +440,7 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
 
   useEffect(() => { fetchProducts() }, [plan])
 
-  useEffect(() => {
+  const fetchProfileData = () => {
     if (!user) return
     supabase.from('profiles').select('display_name, avatar_url, default_size_guide, brand_bio, brand_cover_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
@@ -451,7 +451,10 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
         setProfileName(data.display_name || '')
         setProfileAvatarUrl(data.avatar_url || null)
       })
-  }, [user])
+  }
+
+  useEffect(fetchProfileData, [user])
+  useEffect(() => { if (view === 'profile') fetchProfileData() }, [view])
 
   const handleCoverUpload = async (file) => {
     if (!file || !file.type.startsWith('image/')) return
@@ -475,6 +478,7 @@ export default function BusinessPage({ user, plan, displayName, onDisplayNameCha
     const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
     const url = `${publicUrl}?t=${Date.now()}`
     setProfileAvatarUrl(url)
+    onAvatarChange?.(url)
     await supabase.from('profiles').upsert({ user_id: user.id, avatar_url: url, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {})
     setAvatarUploading(false)
   }

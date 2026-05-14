@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -104,9 +104,22 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
   const brandName = brand?.display_name || '—'
   const initial = brandName[0]?.toUpperCase()
+  const isOwner = user?.id === brandId
+  const navigate = useNavigate()
 
   return (
     <div className="brand-page">
+
+      {/* Owner bar */}
+      {isOwner && !loading && (
+        <div className="brand-page__owner-bar">
+          <span className="brand-page__owner-label">Your brand page</span>
+          <div className="brand-page__owner-actions">
+            <Link to="/profile" className="brand-page__owner-btn">Edit profile</Link>
+            <Link to="/products" className="brand-page__owner-btn brand-page__owner-btn--primary">+ Add product</Link>
+          </div>
+        </div>
+      )}
 
       {/* Cover image — full bleed */}
       {!loading && brand?.brand_cover_url && (
@@ -260,7 +273,18 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     }
                     <span className="cproduct__han">{product.han}</span>
                     {product.is_new && <span className="cproduct__badge">New</span>}
-                    {plan !== 'admin' && plan !== 'business' && (
+                    {isOwner && (
+                      <button
+                        className="cproduct__edit"
+                        onClick={e => { e.stopPropagation(); navigate(`/products?edit=${product.id}`) }}
+                        aria-label="Edit product"
+                      >
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                        </svg>
+                      </button>
+                    )}
+                    {!isOwner && plan !== 'admin' && plan !== 'business' && (
                       <button
                         className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
                         onClick={e => { e.stopPropagation(); user ? onToggleSave?.(product.id, product) : onSignUp?.() }}

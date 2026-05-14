@@ -326,13 +326,13 @@ export default function App() {
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} />
           </main>
         } />
         <Route path="/products" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} />
           </main>
         } />
         <Route path="/users" element={
@@ -344,12 +344,12 @@ export default function App() {
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
-            ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} /></main>
+            ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} /></main>
             : <main style={{ paddingTop: 76 }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/profile" element={
           !user || (plan !== null && plan !== 'business') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} /></main>
+          <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} /></main>
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin') ? <Navigate to="/" replace /> :
