@@ -1260,11 +1260,13 @@ img, svg { max-width: 100%; }
 }
 .catalog-page__search {
   width: 100%; padding: 9px 34px 9px 34px;
-  border: 1px solid var(--hairline); background: var(--surface);
+  border: 1px solid var(--hairline); background: var(--surface-2);
   font-family: var(--sans); font-size: 13px; color: var(--ink);
   outline: none; transition: border-color 160ms;
+  -webkit-appearance: none; appearance: none;
 }
-.catalog-page__search:focus { border-color: var(--ink-3); }
+.catalog-page__search:focus { border-color: var(--ink-3); background: var(--surface); }
+.catalog-page__search::placeholder { color: var(--ink-3); opacity: 1; }
 .catalog-page__search-clear {
   position: absolute; right: 10px; color: var(--ink-3); font-size: 18px; line-height: 1;
   background: none; border: none; cursor: pointer; padding: 0;

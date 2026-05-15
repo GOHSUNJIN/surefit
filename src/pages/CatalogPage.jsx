@@ -23,7 +23,7 @@ const PRICE_RANGES = [
 ]
 
 const canEdit = (plan, product, user) =>
-  plan === 'admin' || (plan === 'business' && product.owner_id === user?.id)
+  plan === 'admin' || plan === 'master' || (plan === 'business' && product.owner_id === user?.id)
 
 function ProductSkeleton() {
   return (
