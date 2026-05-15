@@ -5,10 +5,10 @@ const ADDR_EMPTY = { full_name: '', phone: '', address_line1: '', address_line2:
 
 const PLAN_COLORS = {
   master:   { bg: '#4a0080', color: '#fff' },
-  admin:    { bg: 'var(--ink)', color: 'var(--surface)' },
+  admin:    { bg: '#9a7a3a', color: '#fff' },
   business: { bg: '#1a3a5c', color: '#fff' },
   member:   { bg: 'var(--accent)', color: 'var(--surface)' },
-  free:     { bg: 'var(--surface-2)', color: 'var(--ink-3)' },
+  free:     { bg: '#5c4a3a', color: '#e8ddd0' },
 }
 
 export default function AccountModal({ open, user, displayName, avatarUrl, plan, passwordReset, onClose, onUpdate, onAvatarUpdate, onDeleted, onPlanChange, onUpgrade }) {

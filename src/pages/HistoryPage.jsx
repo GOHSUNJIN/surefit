@@ -21,9 +21,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
   const navigate = useNavigate()
 
   return (
-    <div className="catalog-page">
-      <div className="catalog-page__head">
-        <div className="catalog-page__breadcrumb">
+    <div className="history-page">
+      <div className="history-page__head">
+        <div className="history-page__breadcrumb">
           <Link to="/" className="catalog-page__back">
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
@@ -33,50 +33,42 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
           <span className="catalog-page__sep">/</span>
           <span>History</span>
         </div>
-        <div className="catalog-page__title-row">
+
+        <div className="history-page__hero">
           <div>
-            <div className="section__kicker"><span>BROWSE HISTORY</span></div>
-            <h1 className="catalog-page__title">Recently<br/><em>added.</em></h1>
+            <div className="section__kicker" style={{ marginBottom: 18 }}><span>BROWSE HISTORY</span></div>
+            <h1 className="history-page__title">Recently<br/><em>viewed.</em></h1>
           </div>
           {historyItems.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
-              <p className="catalog-page__sub" style={{ textAlign: 'right', margin: 0 }}>
-                {historyItems.length} {historyItems.length === 1 ? 'item' : 'items'} in your history.
-              </p>
-              <button
-                onClick={onClearHistory}
-                style={{
-                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase',
-                  color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)',
-                  padding: '7px 14px', cursor: 'pointer', transition: 'all 150ms',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--ink-3)'; e.currentTarget.style.color = 'var(--ink)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--hairline)'; e.currentTarget.style.color = 'var(--ink-3)' }}
-              >Clear history</button>
+            <div className="history-page__hero-right">
+              <div className="history-page__big-num">{historyItems.length}</div>
+              <div className="history-page__num-label">{historyItems.length === 1 ? 'item' : 'items'} in history</div>
+              <button className="history-page__clear-btn" onClick={onClearHistory}>Clear history</button>
             </div>
           )}
         </div>
       </div>
 
       {historyItems.length === 0 ? (
-        <div className="catalog-page__empty">
-          <div style={{ marginBottom: 24 }}>
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-              <circle cx="20" cy="20" r="16" stroke="var(--hairline)" strokeWidth="1.5"/>
-              <path d="M20 12v9l6 4" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-          </div>
-          <div className="catalog-page__empty-title">No history yet</div>
-          <div className="catalog-page__empty-sub">Items you add to cart will appear here.</div>
+        <div className="saved-page__empty">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="18" stroke="var(--hairline)" strokeWidth="1.5"/>
+            <path d="M24 14v11l7 4.5" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+          <div className="saved-page__empty-title">No history yet</div>
+          <div className="saved-page__empty-sub">Items you view will appear here.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
             Browse catalog <span className="btn__arrow">→</span>
           </Link>
         </div>
       ) : (
-        <div className="history-page">
+        <div className="history-page__groups">
           {groups.map(([date, items]) => (
             <div key={date} className="history-group">
-              <div className="history-group__date">{date}</div>
+              <div className="history-group__date">
+                <span className="history-group__date-label">{date}</span>
+                <span className="history-group__date-count">{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+              </div>
               <div className="catalog-page__grid">
                 {items.map((item, i) => {
                   const tone = TONE_MAP[item.category] || '#2a2622'
