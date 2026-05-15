@@ -586,6 +586,7 @@ const TOP_N_OPTIONS = [5, 10, 20, 50]
 
 /* ── AnalyticsView ──────────────────────────────────────── */
 function AnalyticsView() {
+  const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [sortBy, setSortBy] = useState('views')
@@ -735,7 +736,7 @@ function AnalyticsView() {
             {filteredProducts.length === 0 ? (
               <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
             ) : filteredProducts.map((p, i) => (
-              <tr key={p.id}>
+              <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${p.id}`)}>
                 <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
                 <td style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</td>
                 <td style={{ fontSize: 12, color: 'var(--ink-2)' }}>{p.brand}</td>

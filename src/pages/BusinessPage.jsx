@@ -80,6 +80,10 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
+  const [bizAnalyticsSortBy, setBizAnalyticsSortBy] = useState('views')
+  const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
+  const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
+  const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -407,70 +411,139 @@ export default function BusinessPage({ user, plan, displayName }) {
         )}
 
         {/* ── Analytics ── */}
-        {view === 'analytics' && (
-          <div className="portal__content" style={{ paddingTop: 48 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Analytics</div>
-                <div className="portal__content-sub">Views and saves across your catalog</div>
+        {view === 'analytics' && (() => {
+          const [aSortBy, setASortBy] = [bizAnalyticsSortBy, setBizAnalyticsSortBy]
+          const [aCatFilter, setACatFilter] = [bizAnalyticsCat, setBizAnalyticsCat]
+          const [aStatusFilter, setAStatusFilter] = [bizAnalyticsStatus, setBizAnalyticsStatus]
+          const [aTopN, setATopN] = [bizAnalyticsTopN, setBizAnalyticsTopN]
+
+          const cats = ['All', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
+          const totalViews = products.reduce((s, p) => s + (p.view_count || 0), 0)
+          const totalSaves = Object.values(saveCounts).reduce((s, n) => s + n, 0)
+          const mostViewed = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]?.name || '—'
+          const topSaveEntry = Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]
+          const mostSaved = topSaveEntry ? (products.find(p => p.id === topSaveEntry[0])?.name || '—') : '—'
+
+          const enriched = products.map(p => ({ ...p, saves: saveCounts[p.id] || 0 }))
+          const filtered = enriched
+            .filter(p => aCatFilter === 'All' || p.category === aCatFilter)
+            .filter(p => aStatusFilter === 'all' || (aStatusFilter === 'live' ? p.published !== false : p.published === false))
+            .sort((a, b) => aSortBy === 'views' ? (b.view_count || 0) - (a.view_count || 0) : b.saves - a.saves)
+            .slice(0, aTopN)
+
+          const chip = (active) => ({
+            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
+            padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 120ms',
+            borderColor: active ? 'var(--ink)' : 'var(--hairline)',
+            background: active ? 'var(--ink)' : 'transparent',
+            color: active ? 'var(--surface)' : 'var(--ink-3)',
+          })
+
+          return (
+            <div className="portal__content" style={{ paddingTop: 48 }}>
+              <div className="portal__content-header">
+                <div>
+                  <div className="portal__content-title">Analytics</div>
+                  <div className="portal__content-sub">Views and saves across your catalog</div>
+                </div>
+              </div>
+
+              <div className="portal__stats" style={{ margin: '0 0 32px' }}>
+                {[
+                  { label: 'Total views',  value: totalViews.toLocaleString() },
+                  { label: 'Total saves',  value: totalSaves },
+                  { label: 'Most viewed',  value: mostViewed },
+                  { label: 'Most saved',   value: mostSaved },
+                ].map(({ label, value }) => (
+                  <div key={label} className="portal__stat">
+                    <div className="portal__stat__num" style={{ fontSize: String(value).length > 10 ? 16 : 28 }}>{value}</div>
+                    <div className="portal__stat__label">{label}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Filters */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
+                  {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }].map(({ v, l }) => (
+                    <button key={v} onClick={() => setASortBy(v)} style={chip(aSortBy === v)}>{l}</button>
+                  ))}
+                </div>
+                <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Category</span>
+                  {cats.map(c => <button key={c} onClick={() => setACatFilter(c)} style={chip(aCatFilter === c)}>{c}</button>)}
+                </div>
+                <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Status</span>
+                  {[{ v: 'all', l: 'All' }, { v: 'live', l: 'Live' }, { v: 'draft', l: 'Draft' }].map(({ v, l }) => (
+                    <button key={v} onClick={() => setAStatusFilter(v)} style={chip(aStatusFilter === v)}>{l}</button>
+                  ))}
+                </div>
+                <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Show</span>
+                  {[5, 10, 20, 50].map(n => (
+                    <button key={n} onClick={() => setATopN(n)} style={chip(aTopN === n)}>Top {n}</button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
+                Showing {filtered.length} product{filtered.length !== 1 ? 's' : ''}
+                {aCatFilter !== 'All' && ` in ${aCatFilter}`}
+                {aStatusFilter !== 'all' && ` · ${aStatusFilter}`}
+                {' · '}ranked by {aSortBy}
+              </div>
+
+              <div className="biz-table-wrap">
+                <table className="biz-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('views')}>Views {aSortBy === 'views' && '↓'}</th>
+                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('saves')}>Saves {aSortBy === 'saves' && '↓'}</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.length === 0 ? (
+                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
+                    ) : filtered.map((p, i) => (
+                      <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            {p.garment_image_url
+                              ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
+                              : <div className="biz-table__thumb biz-table__thumb--empty" />
+                            }
+                            <div>
+                              <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
+                              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{p.brand}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td><span className="biz-badge">{p.category}</span></td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
+                        <td>
+                          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
+                            {p.published !== false ? 'Live' : 'Draft'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
-
-            <div className="portal__stats" style={{ margin: '0 0 32px' }}>
-              {[
-                { label: 'Total views', value: products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString() },
-                { label: 'Total saves', value: Object.values(saveCounts).reduce((s, n) => s + n, 0) },
-                { label: 'Most viewed', value: [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]?.name || '—' },
-                { label: 'Most saved', value: (() => { const top = Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]; return top ? (products.find(p => p.id === top[0])?.name || '—') : '—' })() },
-              ].map(({ label, value }) => (
-                <div key={label} className="portal__stat">
-                  <div className="portal__stat__num" style={{ fontSize: value.length > 10 ? 16 : 28 }}>{value}</div>
-                  <div className="portal__stat__label">{label}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="biz-table-wrap">
-              <table className="biz-table">
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Category</th>
-                    <th>Views</th>
-                    <th>Saves</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).map(p => (
-                    <tr key={p.id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          {p.garment_image_url
-                            ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
-                            : <div className="biz-table__thumb biz-table__thumb--empty" />
-                          }
-                          <div>
-                            <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
-                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{p.brand}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td><span className="biz-badge">{p.category}</span></td>
-                      <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{(p.view_count || 0).toLocaleString()}</td>
-                      <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{saveCounts[p.id] || 0}</td>
-                      <td>
-                        <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
-                          {p.published !== false ? 'Live' : 'Draft'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+          )
+        })()}
 
 
         {/* ── Settings ── */}
