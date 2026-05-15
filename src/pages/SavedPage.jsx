@@ -5,7 +5,7 @@ import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 
-export default function SavedPage({ savedItems = [], onToggleSave, user, plan }) {
+export default function SavedPage({ savedItems = [], onToggleSave, user, plan, onAddToHistory }) {
   const { products } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
   const [selected, setSelected] = useState(null)
@@ -114,7 +114,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan })
                     )}
                     <button
                       className="cproduct__quickview"
-                      onClick={e => { e.stopPropagation(); setSelected(product) }}
+                      onClick={e => { e.stopPropagation(); setSelected(product); onAddToHistory?.(product) }}
                     >
                       Quick view
                     </button>

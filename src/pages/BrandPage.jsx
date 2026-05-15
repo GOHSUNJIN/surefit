@@ -43,7 +43,7 @@ function Stars({ rating, size = 'sm' }) {
   )
 }
 
-export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onDisplayNameChange, onAvatarChange }) {
+export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onDisplayNameChange, onAvatarChange, onAddToHistory }) {
   const { brandId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -546,7 +546,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     )}
                     <button
                       className="cproduct__quickview"
-                      onClick={e => { e.stopPropagation(); user ? setSelected(product) : onSignUp?.() }}
+                      onClick={e => { e.stopPropagation(); user ? (setSelected(product), onAddToHistory?.(product)) : onSignUp?.() }}
                     >
                       Quick view
                     </button>

@@ -289,13 +289,24 @@ export default function App() {
     setSavedItems(prev => {
       const isSaving = !prev.includes(id)
       if (isSaving) {
-        if (product) setHistoryItems(h => [{ ...product, addedAt: new Date().toISOString() }, ...h.filter(p => p.id !== id)])
         if (user) supabase.from('saved_items').insert({ user_id: user.id, product_id: id }).then(() => {})
       } else {
         if (user) supabase.from('saved_items').delete().eq('user_id', user.id).eq('product_id', id).then(() => {})
       }
       return isSaving ? [...prev, id] : prev.filter(x => x !== id)
     })
+  }
+
+  const handleAddToHistory = (product) => {
+    if (!product) return
+    setHistoryItems(h => [
+      { ...product, addedAt: new Date().toISOString() },
+      ...h.filter(p => p.id !== product.id)
+    ])
+  }
+
+  const handleRemoveHistory = (id) => {
+    setHistoryItems(h => h.filter(p => p.id !== id))
   }
 
   if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {
@@ -364,29 +375,29 @@ export default function App() {
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>
-            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} />
+            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/brand/:brandId" element={
           <main style={{ paddingTop: 76 }}>
-            <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} />
+            <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/product/:id" element={
           <main style={{ paddingTop: 76 }}>
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/saved" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} />
+            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/history" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} user={user} plan={plan} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
           </main>
         } />
         <Route path="/plans" element={

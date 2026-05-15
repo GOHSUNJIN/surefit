@@ -38,7 +38,7 @@ function ProductSkeleton() {
   )
 }
 
-export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart }) {
+export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory }) {
   const { products, loading } = useProducts()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -230,7 +230,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   )}
                   <button
                     className="cproduct__quickview"
-                    onClick={e => { e.stopPropagation(); user ? setSelected(product) : onSignUp?.() }}
+                    onClick={e => { e.stopPropagation(); user ? (setSelected(product), onAddToHistory?.(product)) : onSignUp?.() }}
                   >
                     Quick view
                   </button>

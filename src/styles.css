@@ -186,10 +186,10 @@ img, svg { max-width: 100%; }
   text-transform: uppercase; padding: 3px 8px; border-radius: 2px;
   white-space: nowrap;
 }
-.nav__plan-badge--free    { background: var(--surface-2); color: var(--ink-3); }
+.nav__plan-badge--free    { background: #5c4a3a; color: #e8ddd0; }
 .nav__plan-badge--member  { background: var(--accent); color: #fff; }
 .nav__plan-badge--business{ background: #1a3a5c; color: #fff; }
-.nav__plan-badge--admin   { background: var(--ink); color: var(--surface); }
+.nav__plan-badge--admin   { background: #9a7a3a; color: #fff; }
 .nav__plan-badge--master  { background: #4a0080; color: #fff; }
 .nav__avatar:hover { opacity: 0.8; }
 .nav__user-dropdown {
@@ -1813,6 +1813,17 @@ img, svg { max-width: 100%; }
 
 .history-page__groups { }
 .history-group { margin-bottom: 64px; }
+
+.history-item__remove {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  width: 24px; height: 24px; font-size: 15px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.75);
+  border: none; cursor: pointer; border-radius: 2px;
+  opacity: 0; transition: opacity 150ms, color 150ms;
+}
+.cproduct:hover .history-item__remove { opacity: 1; }
+.history-item__remove:hover { color: #fff; }
 .history-group__date {
   display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
   padding-bottom: 14px; border-bottom: 1px solid var(--hairline); margin-bottom: 28px;

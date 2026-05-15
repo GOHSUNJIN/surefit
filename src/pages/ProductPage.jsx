@@ -169,7 +169,7 @@ function RecommendationCard({ product, onClick }) {
   )
 }
 
-export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart }) {
+export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -211,6 +211,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     ]).then(async ([{ data: prod }, { data: settings }]) => {
       setProduct(prod || null)
       setLoading(false)
+      if (prod) onAddToHistory?.(prod)
       if (prod?.size_guide) {
         setSizeGuide(prod.size_guide)
       } else if (prod?.owner_id) {

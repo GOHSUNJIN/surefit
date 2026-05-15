@@ -15,7 +15,7 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
-export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, user, plan }) {
+export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, onRemoveHistory, user, plan }) {
   const groups = groupByDate(historyItems)
   const [selected, setSelected] = useState(null)
   const navigate = useNavigate()
@@ -80,6 +80,11 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         style={{ '--cat-tone': tone }}
                         onClick={() => navigate(`/product/${item.id}`)}
                       >
+                        <button
+                          className="history-item__remove"
+                          onClick={e => { e.stopPropagation(); onRemoveHistory?.(item.id) }}
+                          aria-label="Remove from history"
+                        >×</button>
                         <div className="cproduct__visual-inner" />
                         {item.garment_image_url
                           ? <img src={item.garment_image_url} alt={item.name} className="cproduct__img" />
