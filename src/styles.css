@@ -1518,18 +1518,20 @@ img, svg { max-width: 100%; }
 
 .catalog-page__search-wrap {
   position: relative; display: flex; align-items: center;
-  flex-shrink: 0; width: 220px;
+  flex-shrink: 0; width: 260px;
 }
 .catalog-page__search-icon {
   position: absolute; left: 12px; color: var(--ink-3); pointer-events: none;
 }
 .catalog-page__search {
-  width: 100%; padding: 9px 34px 9px 34px;
+  width: 100%; padding: 9px 32px 9px 34px;
   border: 1px solid var(--hairline); background: var(--surface-2);
   font-family: var(--sans); font-size: 13px; color: var(--ink);
   outline: none; transition: border-color 160ms;
   -webkit-appearance: none; appearance: none;
 }
+.catalog-page__search::-webkit-search-cancel-button { display: none; }
+.catalog-page__search::-webkit-search-decoration { display: none; }
 .catalog-page__search:focus { border-color: var(--ink-3); background: var(--surface); }
 .catalog-page__search::placeholder { color: var(--ink-3); opacity: 1; }
 .catalog-page__search-clear {
