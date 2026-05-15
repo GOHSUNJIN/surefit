@@ -115,8 +115,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'My Profile', to: user?.id ? `/brand/${user.id}` : '/business' },
           { label: 'Products', to: '/products' },
           { label: 'Orders', to: '/business?view=orders' },
+          { label: 'Analytics', to: '/business?view=analytics' },
           { label: 'Catalog', to: '/catalog' },
-          { label: 'Analytics', soon: true },
           { label: 'Settings', to: '/settings' },
         ]
       : (plan === 'admin' || plan === 'master')
@@ -126,9 +126,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Users', to: '/users' },
           { label: 'Products', to: '/products' },
           { label: 'Orders', to: '/admin?view=orders' },
+          { label: 'Analytics', to: '/admin?view=analytics' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'Settings', to: '/settings' },
-          { label: 'Analytics', soon: true },
         ]
       : [
           { label: 'Home', to: '/' },

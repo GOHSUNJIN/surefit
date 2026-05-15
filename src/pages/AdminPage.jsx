@@ -581,6 +581,156 @@ function SettingsView() {
   )
 }
 
+/* ── AnalyticsView ──────────────────────────────────────── */
+function AnalyticsView() {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('products').select('id, name, brand, category, view_count, published'),
+      supabase.from('saved_items').select('product_id'),
+      supabase.from('subscriptions').select('plan'),
+    ]).then(([{ data: products }, { data: saved }, { data: subs }]) => {
+      const saveCounts = {}
+      saved?.forEach(r => { saveCounts[r.product_id] = (saveCounts[r.product_id] || 0) + 1 })
+
+      const planCounts = {}
+      subs?.forEach(s => { planCounts[s.plan] = (planCounts[s.plan] || 0) + 1 })
+
+      const catCounts = {}
+      products?.forEach(p => { catCounts[p.category] = (catCounts[p.category] || 0) + 1 })
+
+      const enriched = (products || []).map(p => ({ ...p, saves: saveCounts[p.id] || 0 }))
+
+      setData({
+        products: enriched,
+        planCounts,
+        catCounts,
+        totalViews: enriched.reduce((s, p) => s + (p.view_count || 0), 0),
+        totalSaves: enriched.reduce((s, p) => s + p.saves, 0),
+      })
+      setLoading(false)
+    })
+  }, [])
+
+  if (loading) return (
+    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      Loading analytics…
+    </div>
+  )
+
+  const { products, planCounts, catCounts, totalViews, totalSaves } = data
+  const topByViews = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).slice(0, 10)
+  const totalUsers = Object.values(planCounts).reduce((s, n) => s + n, 0)
+
+  return (
+    <div>
+      {/* Summary stats */}
+      <div className="portal__stats" style={{ margin: '0 0 40px' }}>
+        {[
+          { label: 'Total products', value: products.length },
+          { label: 'Total views',    value: totalViews.toLocaleString() },
+          { label: 'Total saves',    value: totalSaves },
+          { label: 'Total users',    value: totalUsers },
+        ].map(({ label, value }) => (
+          <div key={label} className="portal__stat">
+            <div className="portal__stat__num">{value}</div>
+            <div className="portal__stat__label">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Top products */}
+      <div className="portal__section-title">Top products by views</div>
+      <div className="biz-table-wrap" style={{ marginBottom: 40 }}>
+        <table className="biz-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th>Brand</th>
+              <th>Category</th>
+              <th>Views</th>
+              <th>Saves</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {topByViews.length === 0 ? (
+              <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No data yet.</td></tr>
+            ) : topByViews.map((p, i) => (
+              <tr key={p.id}>
+                <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
+                <td style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</td>
+                <td style={{ fontSize: 12, color: 'var(--ink-2)' }}>{p.brand}</td>
+                <td><span className="biz-badge">{p.category}</span></td>
+                <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{(p.view_count || 0).toLocaleString()}</td>
+                <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{p.saves}</td>
+                <td>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
+                    {p.published !== false ? 'Live' : 'Draft'}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Plan distribution + Category breakdown */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40, alignItems: 'start' }}>
+        <div>
+          <div className="portal__section-title">User plan distribution</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {PLANS.map(p => {
+              const count = planCounts[p] || 0
+              const pct = totalUsers > 0 ? Math.round((count / totalUsers) * 100) : 0
+              const s = PLAN_COLORS[p] || PLAN_COLORS.free
+              return (
+                <div key={p} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{
+                    fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em',
+                    textTransform: 'uppercase', width: 60, flexShrink: 0,
+                    background: s.bg, color: s.color, textAlign: 'center', padding: '3px 0',
+                  }}>{p}</span>
+                  <div style={{ flex: 1, height: 6, background: 'var(--hairline)', borderRadius: 3 }}>
+                    <div style={{ height: '100%', width: `${pct}%`, background: 'var(--ink)', borderRadius: 3, minWidth: count > 0 ? 4 : 0 }} />
+                  </div>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 28, textAlign: 'right' }}>{count}</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', width: 32, textAlign: 'right' }}>{pct}%</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div>
+          <div className="portal__section-title">Products by category</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {Object.entries(catCounts).sort((a, b) => b[1] - a[1]).map(([cat, count]) => {
+              const pct = products.length > 0 ? Math.round((count / products.length) * 100) : 0
+              return (
+                <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{
+                    fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em',
+                    textTransform: 'uppercase', color: 'var(--ink-3)', width: 76, flexShrink: 0,
+                  }}>{cat}</span>
+                  <div style={{ flex: 1, height: 6, background: 'var(--hairline)', borderRadius: 3 }}>
+                    <div style={{ height: '100%', width: `${pct}%`, background: 'var(--ink-2)', borderRadius: 3, minWidth: count > 0 ? 4 : 0 }} />
+                  </div>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 28, textAlign: 'right' }}>{count}</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', width: 32, textAlign: 'right' }}>{pct}%</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ── AdminPage ──────────────────────────────────────────── */
 export default function AdminPage({ user, plan, displayName }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -641,7 +791,8 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'products') { adminNavigate('/products'); return }
     if (v === 'users')    { adminNavigate('/users'); return }
     if (v === 'settings') { adminNavigate('/settings'); return }
-    if (v === 'orders')   { adminNavigate('/admin?view=orders'); return }
+    if (v === 'orders')    { adminNavigate('/admin?view=orders'); return }
+    if (v === 'analytics') { adminNavigate('/admin?view=analytics'); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
@@ -700,10 +851,10 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Browse and manage the full catalog</div>
                   </div>
                 </button>
-                <button className="portal__action" disabled>
+                <button className="portal__action" onClick={() => nav('analytics')}>
                   <div className="portal__action__icon"><IcoAnalytics /></div>
                   <div>
-                    <div className="portal__action__title">Analytics <span style={{ fontFamily: 'var(--mono)', fontSize: 9, opacity: 0.6 }}>· soon</span></div>
+                    <div className="portal__action__title">Analytics</div>
                     <div className="portal__action__sub">Platform-wide stats and reporting</div>
                   </div>
                 </button>
@@ -752,14 +903,16 @@ export default function AdminPage({ user, plan, displayName }) {
           </div>
         )}
 
-        {/* ── Analytics (coming soon) ── */}
+        {/* ── Analytics ── */}
         {view === 'analytics' && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div style={{ textAlign: 'center', padding: '80px 0' }}>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 16 }}>Analytics</div>
-              <div style={{ fontFamily: 'var(--display)', fontSize: 36, fontWeight: 200, color: 'var(--ink)', marginBottom: 12 }}>Coming <em>soon.</em></div>
-              <div style={{ fontSize: 14, color: 'var(--ink-3)' }}>Platform-wide reporting is under construction.</div>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Analytics</div>
+                <div className="portal__content-sub">Platform-wide product and user statistics</div>
+              </div>
             </div>
+            <AnalyticsView />
           </div>
         )}
 
