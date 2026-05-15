@@ -464,7 +464,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                     {products.slice(0, 5).map(p => {
                       const oc = orderCounts[p.id]
                       return (
-                        <div key={p.id} className="portal__recent-row">
+                        <div key={p.id} className="portal__recent-row" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           {p.garment_image_url
                             ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" />
                             : <div className="portal__recent-thumb portal__recent-thumb--empty" />
@@ -487,7 +487,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                           <span className={'portal__recent-status' + (p.published !== false ? ' is-live' : '')}>
                             {p.published !== false ? 'Live' : 'Draft'}
                           </span>
-                          <button className="biz-btn-edit" onClick={() => { setView('products'); setMode({ edit: p }) }}>Edit</button>
+                          <button className="biz-btn-edit" onClick={e => { e.stopPropagation(); setView('products'); setMode({ edit: p }) }}>Edit</button>
                         </div>
                       )
                     })}
@@ -788,14 +788,14 @@ export default function BusinessPage({ user, plan, displayName }) {
                     const isLive = p.published !== false
                     return (
                       <div key={p.id} className={'prod-card' + (mode?.edit?.id === p.id ? ' is-editing' : '')}>
-                        <div className="prod-card__image">
+                        <div className="prod-card__image" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           {p.garment_image_url
                             ? <img src={p.garment_image_url} alt={p.name} />
                             : <div className="prod-card__image-empty" />
                           }
                           <button
                             className={'prod-card__live-chip' + (isLive ? ' is-live' : '')}
-                            onClick={() => handleTogglePublished(p)}
+                            onClick={e => { e.stopPropagation(); handleTogglePublished(p) }}
                             title={isLive ? 'Click to unpublish' : 'Click to publish'}
                           >
                             {isLive ? 'Live' : 'Draft'}
@@ -803,7 +803,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                           {p.is_new && <span className="prod-card__new-badge">New</span>}
                         </div>
 
-                        <div className="prod-card__body">
+                        <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           <div className="prod-card__name">{p.name}</div>
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
 
