@@ -102,76 +102,81 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       </div>
 
       <div className="catalog-page__toolbar">
-        <div className="catalog-page__search-wrap">
-          <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="catalog-page__search-icon">
-            <circle cx="7.5" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.4"/>
-            <path d="M12 12l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-          </svg>
-          <input
-            className="catalog-page__search"
-            type="search"
-            placeholder="Search garments, brands…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-          {search && (
-            <button className="catalog-page__search-clear" onClick={() => setSearch('')} aria-label="Clear search">×</button>
-          )}
-        </div>
+        {/* Row 1: search + categories + sort */}
+        <div className="catalog-page__toolbar-main">
+          <div className="catalog-page__search-wrap">
+            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="catalog-page__search-icon">
+              <circle cx="7.5" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.4"/>
+              <path d="M12 12l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+            <input
+              className="catalog-page__search"
+              type="search"
+              placeholder="Search garments, brands…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            {search && (
+              <button className="catalog-page__search-clear" onClick={() => setSearch('')} aria-label="Clear search">×</button>
+            )}
+          </div>
 
-        <div className="catalog-page__filters">
-          {CATEGORIES.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={'catalog-page__filter' + (cat === activeCategory ? ' is-on' : '')}
-            >
-              {cat}
-            </button>
-          ))}
-          {plan === 'business' && (
-            <button
-              onClick={() => setMyListings(v => !v)}
-              className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}
-            >
-              My listings
-            </button>
-          )}
-        </div>
-
-        <div className="catalog-page__filters catalog-page__filters--price">
-          {PRICE_RANGES.map(r => (
-            <button
-              key={r.key}
-              onClick={() => setPriceFilter(r.key)}
-              className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="catalog-page__sort-wrap">
-          <span className="catalog-page__sort-label">Sort</span>
-          <select
-            className="catalog-page__sort"
-            value={sort}
-            onChange={e => setSort(e.target.value)}
-          >
-            {SORT_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+          <div className="catalog-page__filters">
+            {CATEGORIES.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={'catalog-page__filter' + (cat === activeCategory ? ' is-on' : '')}
+              >
+                {cat}
+              </button>
             ))}
-          </select>
+            {plan === 'business' && (
+              <button
+                onClick={() => setMyListings(v => !v)}
+                className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}
+              >
+                My listings
+              </button>
+            )}
+          </div>
+
+          <div className="catalog-page__sort-wrap">
+            <span className="catalog-page__sort-label">Sort</span>
+            <select
+              className="catalog-page__sort"
+              value={sort}
+              onChange={e => setSort(e.target.value)}
+            >
+              {SORT_OPTIONS.map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Row 2: price filters + count */}
+        <div className="catalog-page__toolbar-sub">
+          <div className="catalog-page__filters catalog-page__filters--price">
+            {PRICE_RANGES.map(r => (
+              <button
+                key={r.key}
+                onClick={() => setPriceFilter(r.key)}
+                className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          {!loading && (
+            <div className="catalog-page__count">
+              {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
+              {activeCategory !== 'All' && <span> in {activeCategory}</span>}
+              {search && <span> · "{search}"</span>}
+            </div>
+          )}
         </div>
       </div>
-
-      {!loading && (
-        <div className="catalog-page__count">
-          {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
-          {activeCategory !== 'All' && <span> in {activeCategory}</span>}
-          {search && <span> matching "{search}"</span>}
-        </div>
-      )}
 
       {loading ? (
         <div className="catalog-page__grid">
@@ -223,6 +228,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       </svg>
                     </button>
                   )}
+                  <button
+                    className="cproduct__quickview"
+                    onClick={e => { e.stopPropagation(); user ? setSelected(product) : onSignUp?.() }}
+                  >
+                    Quick view
+                  </button>
                 </div>
                 <div className="cproduct__meta">
                   {product.owner_id
