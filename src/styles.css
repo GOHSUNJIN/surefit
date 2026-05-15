@@ -1611,8 +1611,17 @@ img, svg { max-width: 100%; }
   opacity: 0; z-index: 2;
 }
 .cproduct:hover .cproduct__save { opacity: 1; }
-.cproduct__save:hover, .cproduct__save.is-saved { color: #fff; background: rgba(0,0,0,0.6); opacity: 1; }
-.cproduct__save.is-saved { color: var(--accent); }
+.cproduct__save:hover { color: #fff; background: rgba(0,0,0,0.6); opacity: 1; }
+.cproduct__save.is-saved {
+  opacity: 1;
+  background: transparent;
+  color: var(--accent);
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55));
+}
+.cproduct:hover .cproduct__save.is-saved {
+  background: rgba(0,0,0,0.55);
+  filter: none;
+}
 
 .cproduct__quickview {
   position: absolute; bottom: 0; left: 0; right: 0;
