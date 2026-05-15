@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase.js'
 
 const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
 
+const STATUS_PRIORITY = { pending: 0, confirmed: 1, shipped: 2, delivered: 3, cancelled: 4 }
+
 const STATUS_NEXT = {
   pending:   ['confirmed', 'cancelled'],
   confirmed: ['shipped', 'cancelled'],
@@ -84,7 +86,13 @@ export default function OrdersView({ plan }) {
     setUpdating(null)
   }
 
-  const filtered = statusFilter === 'all' ? orders : orders.filter(o => o.status === statusFilter)
+  const filtered = (statusFilter === 'all' ? orders : orders.filter(o => o.status === statusFilter))
+    .slice()
+    .sort((a, b) => {
+      const pd = (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
+      if (pd !== 0) return pd
+      return new Date(b.created_at) - new Date(a.created_at)
+    })
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>

@@ -224,6 +224,7 @@ export default function App() {
   const handleNotificationsRead = () => {
     if (user) localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
     setPendingOrders(0)
+    setPendingOrdersList([])
   }
 
   useEffect(() => {
@@ -236,13 +237,12 @@ export default function App() {
         .then(r => r.json())
         .then(json => {
           if (!json.orders) return
-          const pending = json.orders.filter(o => o.status === 'pending')
-          setPendingOrdersList(pending)
           const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
-          const unread = clearedAt
-            ? pending.filter(o => new Date(o.created_at) > new Date(clearedAt)).length
-            : pending.length
-          setPendingOrders(unread)
+          const unread = json.orders.filter(o =>
+            o.status === 'pending' && (!clearedAt || new Date(o.created_at) > new Date(clearedAt))
+          )
+          setPendingOrdersList(unread)
+          setPendingOrders(unread.length)
         })
         .catch(() => {})
     })

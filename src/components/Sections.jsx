@@ -196,7 +196,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             <div className="nav__bell-wrap" ref={notifRef}>
               <button
                 className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
-                onClick={() => { const opening = !notifOpen; setNotifOpen(opening); if (opening) onNotificationsRead?.() }}
+                onClick={() => setNotifOpen(v => !v)}
                 aria-label="Notifications"
               >
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -209,12 +209,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               {notifOpen && (
                 <div className="nav__notif-panel">
                   <div className="nav__notif-head">
-                    <span className="nav__notif-title">Pending orders</span>
-                    {pendingOrdersList.length > 0 && (
-                      <button className="nav__notif-clear" onClick={() => { onNotificationsRead?.() }}>
-                        Mark read
-                      </button>
-                    )}
+                    <span className="nav__notif-title">
+                      Pending orders
+                      {pendingOrdersList.length > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, marginLeft: 8, opacity: 0.5 }}>{pendingOrdersList.length}</span>}
+                    </span>
+                    <button className="nav__notif-clear" onClick={() => onNotificationsRead?.()}>
+                      Clear all
+                    </button>
                   </div>
                   {pendingOrdersList.length === 0 ? (
                     <div className="nav__notif-empty">
