@@ -332,120 +332,145 @@ export default function BusinessPage({ user, plan, displayName }) {
       )}
 
         {/* ── Overview ── */}
-        {view === 'home' && (
-          <>
-            <div className="portal__header">
-              <div className="portal__header-eyebrow">{dateStr}</div>
-              <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
-            </div>
+        {view === 'home' && (() => {
+          const totalRevenue = Object.values(orderCounts).reduce((s, c) => s + c.revenue, 0)
+          const totalUnits   = Object.values(orderCounts).reduce((s, c) => s + c.units, 0)
+          const totalOrders  = Object.values(orderCounts).reduce((s, c) => s + c.orders, 0)
+          const totalViews   = products.reduce((s, p) => s + (p.view_count || 0), 0)
+          const totalSaves   = Object.values(saveCounts).reduce((s, n) => s + n, 0)
+          const liveCount    = products.filter(p => p.published !== false).length
 
-            <div className="portal__stats" style={{ margin: '0 0 0' }}>
-              <div className="portal__stat portal__stat--link" onClick={navProducts}>
-                <div className="portal__stat__num">{loading ? '—' : products.length}</div>
-                <div className="portal__stat__label">Products</div>
-                <div className="portal__stat__hint">View all →</div>
+          return (
+            <>
+              <div className="portal__header">
+                <div className="portal__header-eyebrow">{dateStr}</div>
+                <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
               </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num">{loading ? '—' : products.filter(p => p.published !== false).length}</div>
-                <div className="portal__stat__label">Published</div>
-              </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num">
-                  {Object.values(orderCounts).reduce((s, c) => s + c.units, 0)}
+
+              {/* ── KPI row ── */}
+              <div className="portal__kpi-row">
+                <div className="portal__kpi">
+                  <div className="portal__kpi__label">Revenue</div>
+                  <div className="portal__kpi__num">S${totalRevenue.toFixed(2)}</div>
+                  <div className="portal__kpi__sub">excl. cancelled orders</div>
                 </div>
-                <div className="portal__stat__label">Units sold</div>
-              </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num" style={{ fontSize: 20 }}>
-                  S${Object.values(orderCounts).reduce((s, c) => s + c.revenue, 0).toFixed(2)}
+                <div className="portal__kpi">
+                  <div className="portal__kpi__label">Units sold</div>
+                  <div className="portal__kpi__num">{totalUnits}</div>
+                  <div className="portal__kpi__sub">{totalOrders} order{totalOrders !== 1 ? 's' : ''}</div>
                 </div>
-                <div className="portal__stat__label">Revenue</div>
-              </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num">{loading ? '—' : products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString()}</div>
-                <div className="portal__stat__label">Total views</div>
-              </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num">{loading ? '—' : Object.values(saveCounts).reduce((s, n) => s + n, 0)}</div>
-                <div className="portal__stat__label">Total saves</div>
-              </div>
-            </div>
-
-            <div className="portal__content" style={{ paddingTop: 40 }}>
-              <div className="portal__section-title">Quick actions</div>
-              <div className="portal__actions">
-                <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
-                  <div className="portal__action__icon"><IcoPlus /></div>
-                  <div>
-                    <div className="portal__action__title">Add product</div>
-                    <div className="portal__action__sub">List a new item in the catalog</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={navProducts}>
-                  <div className="portal__action__icon"><IcoProducts /></div>
-                  <div>
-                    <div className="portal__action__title">Manage products</div>
-                    <div className="portal__action__sub">Edit, publish, or remove listings</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={navAnalytics}>
-                  <div className="portal__action__icon"><IcoAnalytics /></div>
-                  <div>
-                    <div className="portal__action__title">Analytics</div>
-                    <div className="portal__action__sub">Views and saves per product</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={navProfile}>
-                  <div className="portal__action__icon"><IcoProfile /></div>
-                  <div>
-                    <div className="portal__action__title">Edit profile</div>
-                    <div className="portal__action__sub">Cover, logo, name and bio</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={navSettings}>
-                  <div className="portal__action__icon"><IcoSettings /></div>
-                  <div>
-                    <div className="portal__action__title">Settings</div>
-                    <div className="portal__action__sub">Size guides and brand defaults</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={navOrders}>
-                  <div className="portal__action__icon"><IcoOrders /></div>
-                  <div>
-                    <div className="portal__action__title">Orders</div>
-                    <div className="portal__action__sub">Track and update order statuses</div>
-                  </div>
-                </button>
+                <div className="portal__kpi portal__kpi--clickable" onClick={navProducts}>
+                  <div className="portal__kpi__label">Products</div>
+                  <div className="portal__kpi__num">{loading ? '—' : products.length}</div>
+                  <div className="portal__kpi__sub">{liveCount} live · View all →</div>
+                </div>
               </div>
 
-              {!loading && products.length > 0 && (
-                <>
-                  <div className="portal__section-title">
-                    Recent products
-                    <button className="portal__section-link" onClick={navProducts}>View all →</button>
+              {/* ── Engagement strip ── */}
+              <div className="portal__meta-strip">
+                {[
+                  { num: totalViews.toLocaleString(), label: 'Views' },
+                  { num: totalSaves,                  label: 'Saves' },
+                  { num: liveCount,                   label: 'Live' },
+                  { num: loading ? '—' : products.filter(p => p.published === false).length, label: 'Draft' },
+                ].map(({ num, label }) => (
+                  <div key={label} className="portal__meta-item">
+                    <span className="portal__meta-num">{num}</span>
+                    <span className="portal__meta-label">{label}</span>
                   </div>
-                  {products.slice(0, 5).map(p => (
-                    <div key={p.id} className="portal__recent-row">
-                      {p.garment_image_url
-                        ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" />
-                        : <div className="portal__recent-thumb portal__recent-thumb--empty" />
-                      }
-                      <div className="portal__recent-info">
-                        <div className="portal__recent-name">{p.name}</div>
-                        <div className="portal__recent-meta">{p.brand} · {p.category}</div>
-                      </div>
-                      <div className="portal__recent-price">S${p.price}</div>
-                      <span className={'portal__recent-status' + (p.published !== false ? ' is-live' : '')}>
-                        {p.published !== false ? 'Live' : 'Draft'}
-                      </span>
-                      <button className="biz-btn-edit" onClick={() => { setView('products'); setMode({ edit: p }) }}>Edit</button>
+                ))}
+              </div>
+
+              {/* ── Content ── */}
+              <div className="portal__content" style={{ paddingTop: 40 }}>
+                <div className="portal__section-title">Quick actions</div>
+                <div className="portal__actions portal__actions--3col">
+                  <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
+                    <div className="portal__action__icon"><IcoPlus /></div>
+                    <div>
+                      <div className="portal__action__title">Add product</div>
+                      <div className="portal__action__sub">List a new item in the catalog</div>
                     </div>
-                  ))}
-                </>
-              )}
-            </div>
-          </>
-        )}
+                  </button>
+                  <button className="portal__action" onClick={navProducts}>
+                    <div className="portal__action__icon"><IcoProducts /></div>
+                    <div>
+                      <div className="portal__action__title">Manage products</div>
+                      <div className="portal__action__sub">Edit, publish, or remove listings</div>
+                    </div>
+                  </button>
+                  <button className="portal__action" onClick={navAnalytics}>
+                    <div className="portal__action__icon"><IcoAnalytics /></div>
+                    <div>
+                      <div className="portal__action__title">Analytics</div>
+                      <div className="portal__action__sub">Views and saves per product</div>
+                    </div>
+                  </button>
+                  <button className="portal__action" onClick={navProfile}>
+                    <div className="portal__action__icon"><IcoProfile /></div>
+                    <div>
+                      <div className="portal__action__title">Edit profile</div>
+                      <div className="portal__action__sub">Cover, logo, name and bio</div>
+                    </div>
+                  </button>
+                  <button className="portal__action" onClick={navSettings}>
+                    <div className="portal__action__icon"><IcoSettings /></div>
+                    <div>
+                      <div className="portal__action__title">Settings</div>
+                      <div className="portal__action__sub">Size guides and brand defaults</div>
+                    </div>
+                  </button>
+                  <button className="portal__action" onClick={navOrders}>
+                    <div className="portal__action__icon"><IcoOrders /></div>
+                    <div>
+                      <div className="portal__action__title">Orders</div>
+                      <div className="portal__action__sub">Track and update order statuses</div>
+                    </div>
+                  </button>
+                </div>
+
+                {!loading && products.length > 0 && (
+                  <>
+                    <div className="portal__section-title">
+                      Recent products
+                      <button className="portal__section-link" onClick={navProducts}>View all →</button>
+                    </div>
+                    {products.slice(0, 5).map(p => {
+                      const oc = orderCounts[p.id]
+                      return (
+                        <div key={p.id} className="portal__recent-row">
+                          {p.garment_image_url
+                            ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" />
+                            : <div className="portal__recent-thumb portal__recent-thumb--empty" />
+                          }
+                          <div className="portal__recent-info">
+                            <div className="portal__recent-name">{p.name}</div>
+                            <div className="portal__recent-meta">{p.brand} · {p.category}</div>
+                          </div>
+                          {oc ? (
+                            <div className="portal__recent-sold">
+                              <div className="portal__recent-sold__num">{oc.units} sold</div>
+                              <div className="portal__recent-sold__rev">S${oc.revenue.toFixed(2)}</div>
+                            </div>
+                          ) : (
+                            <div className="portal__recent-sold">
+                              <div className="portal__recent-sold__num" style={{ opacity: 0.3 }}>—</div>
+                            </div>
+                          )}
+                          <div className="portal__recent-price">S${p.price}</div>
+                          <span className={'portal__recent-status' + (p.published !== false ? ' is-live' : '')}>
+                            {p.published !== false ? 'Live' : 'Draft'}
+                          </span>
+                          <button className="biz-btn-edit" onClick={() => { setView('products'); setMode({ edit: p }) }}>Edit</button>
+                        </div>
+                      )
+                    })}
+                  </>
+                )}
+              </div>
+            </>
+          )
+        })()}
 
         {/* ── Analytics ── */}
         {view === 'analytics' && (() => {
