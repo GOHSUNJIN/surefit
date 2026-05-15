@@ -242,6 +242,15 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   }
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                     <div className="cproduct__name" onClick={() => user ? setSelected(product) : onSignUp?.()}>{product.name}</div>
+                    {canEdit(plan, product, user) && (
+                      <button
+                        onClick={e => { e.stopPropagation(); handleEdit(product) }}
+                        style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em' }}
+                        title="Edit product"
+                      >
+                        Edit
+                      </button>
+                    )}
                     {user
                       ? <Link to={`/product/${product.id}`} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0 }} title="View full page">↗</Link>
                       : <button onClick={onSignUp} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} title="Sign up to view">↗</button>
