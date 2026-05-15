@@ -85,6 +85,9 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
+  const [socialLinks, setSocialLinks] = useState({ instagram: '', tiktok: '', twitter: '', facebook: '', website: '' })
+  const [socialSaving, setSocialSaving] = useState(false)
+  const [socialSaveMsg, setSocialSaveMsg] = useState(null)
   const [bizAnalyticsSortBy, setBizAnalyticsSortBy] = useState('views')
   const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
@@ -130,11 +133,26 @@ export default function BusinessPage({ user, plan, displayName }) {
 
   const fetchSizeGuide = () => {
     if (!user) return
-    supabase.from('profiles').select('default_size_guide').eq('user_id', user.id).limit(1)
-      .then(({ data }) => { if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide) })
+    supabase.from('profiles').select('default_size_guide, social_links').eq('user_id', user.id).limit(1)
+      .then(({ data }) => {
+        if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide)
+        if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
+      })
   }
 
   useEffect(fetchSizeGuide, [user])
+
+  const handleSaveSocialLinks = async () => {
+    setSocialSaving(true)
+    const cleaned = {}
+    for (const [k, v] of Object.entries(socialLinks)) { if (v.trim()) cleaned[k] = v.trim() }
+    await supabase.from('profiles')
+      .upsert({ user_id: user.id, social_links: cleaned, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .then(() => {})
+    setSocialSaving(false)
+    setSocialSaveMsg('Saved.')
+    setTimeout(() => setSocialSaveMsg(null), 2500)
+  }
 
   const handleSaveBrandSettings = async () => {
     setBrandSaving(true)
@@ -641,6 +659,54 @@ export default function BusinessPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-title">Settings</div>
                 <div className="portal__content-sub">Default size guide applied across all your products</div>
+              </div>
+            </div>
+
+            <div className="portal__section-title">Social links</div>
+
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Social media presence</div>
+                <div className="settings-card__hint">
+                  Links appear on your public brand profile. Use full URLs (e.g. https://instagram.com/yourbrand).
+                </div>
+              </div>
+              <div className="settings-card__body--padded">
+                <div className="social-links-grid">
+                  {[
+                    { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/yourbrand' },
+                    { key: 'tiktok',    label: 'TikTok',    placeholder: 'https://tiktok.com/@yourbrand' },
+                    { key: 'twitter',   label: 'X / Twitter', placeholder: 'https://x.com/yourbrand' },
+                    { key: 'facebook',  label: 'Facebook',  placeholder: 'https://facebook.com/yourbrand' },
+                    { key: 'website',   label: 'Website',   placeholder: 'https://yourbrand.com' },
+                  ].map(({ key, label, placeholder }) => (
+                    <label key={key} className="field" style={{ marginBottom: 0 }}>
+                      <span className="field__lbl">{label}</span>
+                      <input
+                        type="url"
+                        value={socialLinks[key] || ''}
+                        onChange={e => setSocialLinks(prev => ({ ...prev, [key]: e.target.value }))}
+                        placeholder={placeholder}
+                        style={{
+                          background: 'var(--surface-3)', border: '1px solid var(--line)',
+                          padding: '10px 14px', font: 'inherit', fontSize: 14, color: 'var(--ink)',
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <div className="settings-footer">
+                  <button
+                    type="button"
+                    className="btn btn--solid"
+                    onClick={handleSaveSocialLinks}
+                    disabled={socialSaving}
+                    style={{ fontSize: 12, padding: '9px 22px' }}
+                  >
+                    {socialSaving ? 'Saving…' : 'Save'}
+                  </button>
+                  {socialSaveMsg && <span className="settings-footer__feedback">{socialSaveMsg}</span>}
+                </div>
               </div>
             </div>
 

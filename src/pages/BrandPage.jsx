@@ -7,6 +7,36 @@ import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 
+const SOCIAL_PLATFORMS = [
+  { key: 'instagram', label: 'Instagram', icon: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/>
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+    </svg>
+  )},
+  { key: 'tiktok', label: 'TikTok', icon: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
+    </svg>
+  )},
+  { key: 'twitter', label: 'X / Twitter', icon: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.74l7.73-8.835L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+    </svg>
+  )},
+  { key: 'facebook', label: 'Facebook', icon: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+    </svg>
+  )},
+  { key: 'website', label: 'Website', icon: (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+    </svg>
+  )},
+]
+
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
   { value: 'price-asc', label: 'Price: Low to High' },
@@ -70,6 +100,9 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
+  const [socialsOpen, setSocialsOpen] = useState(false)
+  const socialsRef = useRef(null)
+
   // Product editing
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
@@ -95,7 +128,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditAvatarUrl(null)
     setBrandOwnerPlan(null)
     Promise.all([
-      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url').eq('user_id', brandId).limit(1),
+      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url, social_links').eq('user_id', brandId).limit(1),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
       supabase.from('subscriptions').select('plan').eq('user_id', brandId).single(),
     ]).then(async ([{ data: profileRows }, { data: prods }, { data: ownerSub }]) => {
@@ -115,6 +148,13 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       setLoading(false)
     })
   }, [brandId])
+
+  useEffect(() => {
+    if (!socialsOpen) return
+    const handler = (e) => { if (socialsRef.current && !socialsRef.current.contains(e.target)) setSocialsOpen(false) }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [socialsOpen])
 
   // Initialize owner edit state once both brand data and auth are ready.
   // Runs in a separate effect so it still fires even if auth resolves after the fetch.
@@ -251,6 +291,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     })
   }
 
+  const hasSocials = !isOwner && brand?.social_links && Object.values(brand.social_links).some(v => v?.trim())
   const brandName = isOwner ? (editName || '—') : (brand?.display_name || '—')
   usePageTitle(brand ? brandName : null)
   const initial = brandName[0]?.toUpperCase()
@@ -463,6 +504,35 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                 ))}
               </select>
             </div>
+
+            {hasSocials && (
+              <div ref={socialsRef} style={{ position: 'relative' }}>
+                <button className="brand-page__share" onClick={() => setSocialsOpen(s => !s)}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                  </svg>
+                  <span>Socials</span>
+                </button>
+                {socialsOpen && (
+                  <div className="brand-socials-popup">
+                    {SOCIAL_PLATFORMS.map(({ key, label, icon }) => {
+                      const val = brand?.social_links?.[key]?.trim()
+                      if (!val) return null
+                      return (
+                        <a key={key} href={val} target="_blank" rel="noopener noreferrer" className="brand-socials-link">
+                          <span className="brand-socials-link__icon">{icon}</span>
+                          <span>{label}</span>
+                          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="brand-socials-link__ext">
+                            <path d="M2 2h8v8M10 2L2 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                          </svg>
+                        </a>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             <button className="brand-page__share" onClick={handleShare}>
               {shareCopied ? (
