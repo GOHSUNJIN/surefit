@@ -826,7 +826,12 @@ export default function AdminPage({ user, plan, displayName }) {
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
-  const [stats, setStats] = useState({ products: 0, newProducts: 0, members: 0, users: 0 })
+  const [stats, setStats] = useState({
+    products: 0, newProducts: 0, liveProducts: 0,
+    members: 0, users: 0, planCounts: {},
+    orders: 0, pendingOrders: 0,
+    maintenanceMode: false, businessSignupsOpen: true,
+  })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -837,19 +842,33 @@ export default function AdminPage({ user, plan, displayName }) {
   }, [searchParams, location.pathname])
 
   useEffect(() => {
-    Promise.all([
-      supabase.from('products').select('id, is_new'),
-      supabase.from('subscriptions').select('*', { count: 'exact', head: true }).eq('plan', 'member'),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }),
-    ]).then(([products, members, users]) => {
+    const load = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      const [prodsRes, subsRes, settingsRes, ordersRes] = await Promise.all([
+        supabase.from('products').select('id, is_new, published'),
+        supabase.from('subscriptions').select('plan'),
+        supabase.from('settings').select('maintenance_mode, business_signups_open').eq('id', 1).single(),
+        fetch('/api/orders', { headers: { Authorization: `Bearer ${session?.access_token}` } })
+          .then(r => r.json()).catch(() => ({ orders: [] })),
+      ])
+      const planCounts = {}
+      subsRes.data?.forEach(s => { planCounts[s.plan] = (planCounts[s.plan] || 0) + 1 })
+      const orders = ordersRes.orders || []
       setStats({
-        products: products.data?.length || 0,
-        newProducts: products.data?.filter(p => p.is_new).length || 0,
-        members: members.count ?? 0,
-        users: users.count ?? 0,
+        products: prodsRes.data?.length || 0,
+        newProducts: prodsRes.data?.filter(p => p.is_new).length || 0,
+        liveProducts: prodsRes.data?.filter(p => p.published !== false).length || 0,
+        members: planCounts.member || 0,
+        users: subsRes.data?.length || 0,
+        planCounts,
+        orders: orders.length,
+        pendingOrders: orders.filter(o => o.status === 'pending').length,
+        maintenanceMode: settingsRes.data?.maintenance_mode || false,
+        businessSignupsOpen: settingsRes.data?.business_signups_open ?? true,
       })
       setLoading(false)
-    })
+    }
+    load()
   }, [])
 
   if (plan !== null && plan !== 'admin' && plan !== 'master') {
@@ -893,35 +912,65 @@ export default function AdminPage({ user, plan, displayName }) {
               <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
             </div>
 
-            <div className="portal__stats">
-              <div className="portal__stat portal__stat--link" onClick={() => nav('products')}>
-                <div className="portal__stat__num">{loading ? '—' : stats.products}</div>
-                <div className="portal__stat__label">Total products</div>
-                <div className="portal__stat__hint">View →</div>
+            {/* ── KPI row ── */}
+            <div className="portal__kpi-row">
+              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('users')}>
+                <div className="portal__kpi__label">Total users</div>
+                <div className="portal__kpi__num">{loading ? '—' : stats.users}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.members} member${stats.members !== 1 ? 's' : ''} · View all →`}</div>
               </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num">{loading ? '—' : stats.newProducts}</div>
-                <div className="portal__stat__label">New arrivals</div>
+              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('products')}>
+                <div className="portal__kpi__label">Catalog</div>
+                <div className="portal__kpi__num">{loading ? '—' : stats.products}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.liveProducts} live · ${stats.newProducts} new · View →`}</div>
               </div>
-              <div className="portal__stat">
-                <div className="portal__stat__num">{loading ? '—' : stats.members}</div>
-                <div className="portal__stat__label">Members</div>
-              </div>
-              <div className="portal__stat portal__stat--link" onClick={() => nav('users')}>
-                <div className="portal__stat__num">{loading ? '—' : stats.users}</div>
-                <div className="portal__stat__label">Total users</div>
-                <div className="portal__stat__hint">View →</div>
+              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('orders')}>
+                <div className="portal__kpi__label">Orders</div>
+                <div className="portal__kpi__num">{loading ? '—' : stats.orders}</div>
+                <div className="portal__kpi__sub">{!loading && (stats.pendingOrders > 0 ? `${stats.pendingOrders} pending` : 'All clear')}</div>
               </div>
             </div>
 
-            <div className="portal__content">
+            {/* ── Plan distribution + platform status strip ── */}
+            <div className="portal__meta-strip">
+              {['free', 'member', 'business', 'admin', 'master'].map(p => (
+                <div key={p} className="portal__meta-item">
+                  <span className="portal__meta-num">{loading ? '—' : (stats.planCounts?.[p] || 0)}</span>
+                  <span className="portal__meta-label">{p}</span>
+                </div>
+              ))}
+              <div className="portal__meta-item" style={{ marginLeft: 'auto' }}>
+                <span className="portal__meta-label">Maintenance</span>
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
+                  color: stats.maintenanceMode ? '#d63031' : 'var(--ink-3)' }}>
+                  {loading ? '—' : stats.maintenanceMode ? 'ON' : 'OFF'}
+                </span>
+              </div>
+              <div className="portal__meta-item">
+                <span className="portal__meta-label">Biz signups</span>
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
+                  color: stats.businessSignupsOpen ? 'var(--accent)' : 'var(--ink-3)' }}>
+                  {loading ? '—' : stats.businessSignupsOpen ? 'OPEN' : 'CLOSED'}
+                </span>
+              </div>
+            </div>
+
+            {/* ── Content ── */}
+            <div className="portal__content" style={{ paddingTop: 40 }}>
               <div className="portal__section-title">Quick actions</div>
-              <div className="portal__actions">
+              <div className="portal__actions portal__actions--3col">
                 <button className="portal__action" onClick={() => nav('users')}>
                   <div className="portal__action__icon"><IcoUsers /></div>
                   <div>
                     <div className="portal__action__title">Users</div>
                     <div className="portal__action__sub">Manage accounts and access levels</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('orders')}>
+                  <div className="portal__action__icon"><IcoOrders /></div>
+                  <div>
+                    <div className="portal__action__title">Orders</div>
+                    <div className="portal__action__sub">Track and update order statuses</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('products')}>
@@ -943,13 +992,6 @@ export default function AdminPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Settings</div>
                     <div className="portal__action__sub">Maintenance mode, badge threshold</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('orders')}>
-                  <div className="portal__action__icon"><IcoOrders /></div>
-                  <div>
-                    <div className="portal__action__title">Orders</div>
-                    <div className="portal__action__sub">Track and update order statuses</div>
                   </div>
                 </button>
               </div>
