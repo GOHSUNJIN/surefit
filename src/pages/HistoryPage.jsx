@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../lib/usePageTitle.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
@@ -16,6 +17,7 @@ function groupByDate(items) {
 }
 
 export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, onRemoveHistory, user, plan }) {
+  usePageTitle('History')
   const groups = groupByDate(historyItems)
   const [selected, setSelected] = useState(null)
   const navigate = useNavigate()
@@ -87,7 +89,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         >×</button>
                         <div className="cproduct__visual-inner" />
                         {item.garment_image_url
-                          ? <img src={item.garment_image_url} alt={item.name} className="cproduct__img" />
+                          ? <img src={item.garment_image_url} alt={item.name} className="cproduct__img" loading="lazy" />
                           : <GarmentSilhouette type={item.category} />
                         }
                         <span className="cproduct__han">{item.han}</span>

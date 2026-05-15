@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 const FREE_FEATURES = [
@@ -26,6 +27,7 @@ function Check() {
 }
 
 export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
+  useEffect(() => { document.title = 'Plans & Pricing — SureFit'; return () => { document.title = 'SureFit' } }, [])
   return (
     <div className="plans-page">
       <div className="plans-page__head">

@@ -192,11 +192,11 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Settings', action: () => { setDrawerOpen(false); onOpenAccount?.() } },
         ]
     : [
-          { label: 'Home', href: '/' },
+          { label: 'Home', to: '/' },
           { label: 'Catalog', to: '/catalog' },
-          { label: 'How it works', href: '#how' },
-          { label: 'Plans & Pricing', href: '#pricing' },
-          { label: 'FAQ', href: '#faq' },
+          { label: 'How it works', hash: 'how' },
+          { label: 'Plans & Pricing', hash: 'pricing' },
+          { label: 'FAQ', hash: 'faq' },
           { label: 'Virtual Fit', soon: true },
         ]
 
@@ -466,8 +466,16 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 ? <hr key={i} className="nav__drawer-divider" />
                 : l.to
                 ? <Link key={l.label} to={l.to} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</Link>
-                : l.href
-                ? <a key={l.label} href={l.href} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</a>
+                : l.hash
+                ? <button key={l.label} className="nav__drawer-link nav__drawer-link--btn" onClick={() => {
+                    setDrawerOpen(false)
+                    if (window.location.pathname === '/') {
+                      document.getElementById(l.hash)?.scrollIntoView({ behavior: 'smooth' })
+                    } else {
+                      navNavigate('/')
+                      setTimeout(() => document.getElementById(l.hash)?.scrollIntoView({ behavior: 'smooth' }), 300)
+                    }
+                  }}>{l.label}</button>
                 : l.action
                 ? <button key={l.label} className="nav__drawer-link nav__drawer-link--btn" onClick={l.action}>{l.label}</button>
                 : <span key={l.label} className="nav__drawer-link nav__drawer-link--soon">{l.label} <span className="pmodal__soon">· soon</span></span>

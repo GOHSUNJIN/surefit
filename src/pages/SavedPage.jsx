@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../lib/usePageTitle.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 
 export default function SavedPage({ savedItems = [], onToggleSave, user, plan, onAddToHistory }) {
+  usePageTitle('Saved')
   const { products } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
   const [selected, setSelected] = useState(null)
@@ -95,7 +97,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                   >
                     <div className="cproduct__visual-inner" />
                     {product.garment_image_url
-                      ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" />
+                      ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" loading="lazy" />
                       : <GarmentSilhouette type={product.category} />
                     }
                     <span className="cproduct__han">{product.han}</span>

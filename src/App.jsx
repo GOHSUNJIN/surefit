@@ -23,6 +23,7 @@ import BusinessPage from './pages/BusinessPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
+import Toast from './components/Toast.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -53,6 +54,8 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
   const [cartOpen, setCartOpen] = useState(false)
+  const [toast, setToast] = useState({ message: '', visible: false })
+  const toastTimer = useRef(null)
   const [pendingOrders, setPendingOrders] = useState(0)
   const [pendingOrdersList, setPendingOrdersList] = useState([])
   const [shippingOpen, setShippingOpen] = useState(false)
@@ -192,6 +195,7 @@ export default function App() {
       }
       return [...prev, { product, size, qty }]
     })
+    showToast('Added to bag')
     setCartOpen(true)
   }
 
@@ -272,6 +276,12 @@ export default function App() {
     try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
   }, [cart])
 
+  function showToast(message) {
+    clearTimeout(toastTimer.current)
+    setToast({ message, visible: true })
+    toastTimer.current = setTimeout(() => setToast(t => ({ ...t, visible: false })), 2500)
+  }
+
   const handleUpgrade = async () => {
     if (!user) { openSignUp(); return }
     const res = await fetch('/api/checkout', {
@@ -295,8 +305,10 @@ export default function App() {
       const isSaving = !prev.includes(id)
       if (isSaving) {
         if (user) supabase.from('saved_items').insert({ user_id: user.id, product_id: id }).then(() => {})
+        showToast('Saved')
       } else {
         if (user) supabase.from('saved_items').delete().eq('user_id', user.id).eq('product_id', id).then(() => {})
+        showToast('Removed from saved')
       }
       return isSaving ? [...prev, id] : prev.filter(x => x !== id)
     })
@@ -376,6 +388,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <Toast message={toast.message} visible={toast.visible} />
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
       <Routes>
         <Route path="/catalog" element={
@@ -394,12 +407,14 @@ export default function App() {
           </main>
         } />
         <Route path="/saved" element={
+          !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
             <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/history" element={
+          !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
             <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />

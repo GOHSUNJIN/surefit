@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { usePageTitle } from '../lib/usePageTitle.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -43,6 +44,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
+  usePageTitle('Catalog')
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [activeCategory, setActiveCategory] = useState(() => {
     const c = searchParams.get('category')
@@ -52,8 +54,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [priceFilter, setPriceFilter] = useState('all')
   const [myListings, setMyListings] = useState(false)
   const [selected, setSelected] = useState(null)
+  const [visibleCount, setVisibleCount] = useState(24)
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
+
+  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter])
 
   const filtered = useMemo(() => {
     let list = products
@@ -189,8 +194,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <button className="btn btn--ghost" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>Clear filters</button>
         </div>
       ) : (
+        <>
         <div className="catalog-page__grid">
-          {filtered.map(product => {
+          {filtered.slice(0, visibleCount).map(product => {
             const tone = TONE_MAP[product.category] || '#2a2622'
             const isSaved = savedItems.includes(product.id)
             return (
@@ -198,7 +204,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => navigate(`/product/${product.id}`)}>
                   <div className="cproduct__visual-inner" />
                   {product.garment_image_url
-                    ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" />
+                    ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" loading="lazy" />
                     : <GarmentSilhouette type={product.category} />
                   }
                   <span className="cproduct__han">{product.han}</span>
@@ -273,6 +279,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             )
           })}
         </div>
+        {filtered.length > visibleCount && (
+          <div className="catalog-page__loadmore">
+            <button className="btn btn--ghost catalog-page__loadmore-btn" onClick={() => setVisibleCount(v => v + 24)}>
+              Load more <span style={{ color: 'var(--ink-3)', marginLeft: 6, fontFamily: 'var(--mono)', fontSize: 10 }}>({filtered.length - visibleCount} remaining)</span>
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       <ProductModal

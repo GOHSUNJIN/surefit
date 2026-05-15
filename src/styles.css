@@ -3958,6 +3958,20 @@ img, svg { max-width: 100%; }
   .order-row__img, .order-row__img-placeholder { width: 44px; height: 44px; }
 }
 
+/* ─────────── Toast ─────────── */
+.toast {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(16px);
+  z-index: 500; background: var(--ink); color: var(--surface);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 10px 20px; pointer-events: none;
+  opacity: 0; transition: opacity 220ms ease, transform 220ms ease;
+}
+.toast--visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ─────────── Catalog load more ─────────── */
+.catalog-page__loadmore { display: flex; justify-content: center; padding: 48px 0 0; }
+.catalog-page__loadmore-btn { min-width: 200px; }
+
 /* ─────────── Nav search ─────────── */
 .nav__search-btn {
   background: none; border: 1px solid var(--hairline);

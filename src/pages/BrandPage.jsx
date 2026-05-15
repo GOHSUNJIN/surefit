@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../lib/usePageTitle.js'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -251,6 +252,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   }
 
   const brandName = isOwner ? (editName || '—') : (brand?.display_name || '—')
+  usePageTitle(brand ? brandName : null)
   const initial = brandName[0]?.toUpperCase()
 
   return (
@@ -514,7 +516,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   >
                     <div className="cproduct__visual-inner" />
                     {product.garment_image_url
-                      ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" />
+                      ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" loading="lazy" />
                       : <GarmentSilhouette type={product.category} />
                     }
                     <span className="cproduct__han">{product.han}</span>

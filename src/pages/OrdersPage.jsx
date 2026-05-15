@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { usePageTitle } from '../lib/usePageTitle.js'
 
 const STATUS_LABEL = {
   pending:   { label: 'Pending',   color: 'var(--ink-3)' },
@@ -11,6 +12,7 @@ const STATUS_LABEL = {
 }
 
 export default function OrdersPage({ user }) {
+  usePageTitle('Orders')
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
 

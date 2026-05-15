@@ -466,7 +466,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                       return (
                         <div key={p.id} className="portal__recent-row" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           {p.garment_image_url
-                            ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" />
+                            ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" loading="lazy" />
                             : <div className="portal__recent-thumb portal__recent-thumb--empty" />
                           }
                           <div className="portal__recent-info">

@@ -5,6 +5,7 @@ import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductModal from '../components/ProductModal.jsx'
+import { usePageTitle } from '../lib/usePageTitle.js'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -149,7 +150,7 @@ function RecommendationCard({ product, onNavigate, isSaved, onToggleSave, onQuic
       <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
         <div className="cproduct__visual-inner" />
         {product.garment_image_url
-          ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" />
+          ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" loading="lazy" />
           : <GarmentSilhouette type={product.category} />
         }
         <span className="cproduct__han">{product.han}</span>
@@ -219,6 +220,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recSelected, setRecSelected] = useState(null)
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
+  usePageTitle(product ? `${product.name} by ${product.brand}` : null)
 
   useEffect(() => {
     setLoading(true)
@@ -306,6 +308,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   }
 
   const handleAddToCart = () => {
+    if (!user) { onSignUp?.(); return }
     if (!size) { setSizeError(true); return }
     setSizeError(false)
     onAddToCart?.(product, size)
