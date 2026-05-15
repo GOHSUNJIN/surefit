@@ -1980,10 +1980,23 @@ img, svg { max-width: 100%; }
 
 /* ── Product card grid ───────────────────────────────────── */
 .prod-toolbar {
-  display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;
+  display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px;
 }
+.prod-toolbar__row1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.prod-toolbar__row2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .prod-toolbar__search { max-width: 300px; flex: 1; min-width: 160px; }
 .prod-toolbar__filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.prod-toolbar__cats { border-left: 1px solid var(--hairline); padding-left: 10px; }
+.prod-sort-select {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  padding: 6px 10px; border: 1px solid var(--hairline);
+  background: var(--surface); color: var(--ink); cursor: pointer;
+  outline: none; flex-shrink: 0;
+}
+.prod-card__date {
+  font-family: var(--mono); font-size: 9px; color: var(--ink-3);
+  margin-top: 8px; letter-spacing: 0.04em;
+}
 .prod-filter-chip {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
   padding: 5px 12px; border: 1px solid var(--hairline);

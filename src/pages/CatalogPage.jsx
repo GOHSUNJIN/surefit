@@ -8,10 +8,18 @@ import ProductModal from '../components/ProductModal.jsx'
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 
 const SORT_OPTIONS = [
-  { value: 'featured', label: 'Featured' },
-  { value: 'price-asc', label: 'Price: Low to High' },
+  { value: 'featured',   label: 'Featured' },
+  { value: 'price-asc',  label: 'Price: Low to High' },
   { value: 'price-desc', label: 'Price: High to Low' },
-  { value: 'newest', label: 'Newest' },
+  { value: 'newest',     label: 'Newest' },
+]
+
+const PRICE_RANGES = [
+  { key: 'all',    label: 'Any price',   min: 0,   max: Infinity },
+  { key: 'u50',    label: 'Under S$50',  min: 0,   max: 49.99 },
+  { key: '50-100', label: 'S$50–100',    min: 50,  max: 100 },
+  { key: '100-200',label: 'S$100–200',   min: 100, max: 200 },
+  { key: '200p',   label: 'S$200+',      min: 200, max: Infinity },
 ]
 
 const canEdit = (plan, product, user) =>
@@ -41,6 +49,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     return c && CATEGORIES.includes(c) ? c : 'All'
   })
   const [sort, setSort] = useState('featured')
+  const [priceFilter, setPriceFilter] = useState('all')
   const [myListings, setMyListings] = useState(false)
   const [selected, setSelected] = useState(null)
 
@@ -57,12 +66,16 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         p.category.toLowerCase().includes(q)
       )
     }
+    if (priceFilter !== 'all') {
+      const range = PRICE_RANGES.find(r => r.key === priceFilter)
+      if (range) list = list.filter(p => p.price >= range.min && p.price <= range.max)
+    }
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => b.new - a.new)
     return list
-  }, [products, search, activeCategory, sort, plan, myListings, user])
+  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, user])
 
   return (
     <div className="catalog-page">
@@ -126,6 +139,18 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           )}
         </div>
 
+        <div className="catalog-page__filters catalog-page__filters--price">
+          {PRICE_RANGES.map(r => (
+            <button
+              key={r.key}
+              onClick={() => setPriceFilter(r.key)}
+              className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+
         <div className="catalog-page__sort-wrap">
           <span className="catalog-page__sort-label">Sort</span>
           <select
@@ -156,7 +181,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         <div className="catalog-page__empty">
           <div className="catalog-page__empty-title">No results</div>
           <div className="catalog-page__empty-sub">Try a different search or category.</div>
-          <button className="btn btn--ghost" onClick={() => { setSearch(''); setActiveCategory('All') }}>Clear filters</button>
+          <button className="btn btn--ghost" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>Clear filters</button>
         </div>
       ) : (
         <div className="catalog-page__grid">

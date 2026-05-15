@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
@@ -76,7 +76,10 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [orderCounts, setOrderCounts] = useState({})
   const [search, setSearch] = useState('')
   const [prodFilter, setProdFilter] = useState('all')
+  const [prodCategory, setProdCategory] = useState('all')
+  const [prodSort, setProdSort] = useState('newest')
   const [page, setPage] = useState(1)
+  const formRef = useRef(null)
   const PAGE_SIZE = 12
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
@@ -259,6 +262,8 @@ export default function BusinessPage({ user, plan, displayName }) {
     flash('Product deleted.')
   }
 
+  const prodCategories = ['all', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
+
   const filtered = products
     .filter(p =>
       !search.trim() || (
@@ -272,6 +277,18 @@ export default function BusinessPage({ user, plan, displayName }) {
       (prodFilter === 'live' && p.published !== false) ||
       (prodFilter === 'draft' && p.published === false)
     )
+    .filter(p => prodCategory === 'all' || p.category === prodCategory)
+    .sort((a, b) => {
+      if (prodSort === 'newest')   return new Date(b.created_at || 0) - new Date(a.created_at || 0)
+      if (prodSort === 'oldest')   return new Date(a.created_at || 0) - new Date(b.created_at || 0)
+      if (prodSort === 'name')     return (a.name || '').localeCompare(b.name || '')
+      if (prodSort === 'price-hi') return a.price - b.price
+      if (prodSort === 'price-lo') return b.price - a.price
+      if (prodSort === 'views')    return (b.view_count || 0) - (a.view_count || 0)
+      if (prodSort === 'saves')    return (saveCounts[b.id] || 0) - (saveCounts[a.id] || 0)
+      if (prodSort === 'revenue')  return (orderCounts[b.id]?.projectedRevenue || 0) - (orderCounts[a.id]?.projectedRevenue || 0)
+      return 0
+    })
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
@@ -684,14 +701,14 @@ export default function BusinessPage({ user, plan, displayName }) {
             </div>
 
             {mode === 'add' && (
-              <div className="biz-section">
+              <div className="biz-section" ref={formRef}>
                 <div className="biz-section__title">Add new product</div>
                 <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
               </div>
             )}
 
             {mode?.edit && (
-              <div className="biz-section">
+              <div className="biz-section" ref={formRef}>
                 <div className="biz-section__title">Editing: {mode.edit.name}</div>
                 <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
               </div>
@@ -700,27 +717,58 @@ export default function BusinessPage({ user, plan, displayName }) {
             <div className="biz-section">
               {mode === null && (
                 <div className="prod-toolbar">
-                  <input
-                    className="catalog-page__search prod-toolbar__search"
-                    type="search"
-                    placeholder="Search by name, brand, category…"
-                    value={search}
-                    onChange={e => { setSearch(e.target.value); setPage(1) }}
-                  />
-                  <div className="prod-toolbar__filters">
-                    {[
-                      { key: 'all',   label: `All · ${products.length}` },
-                      { key: 'live',  label: `Live · ${products.filter(p => p.published !== false).length}` },
-                      { key: 'draft', label: `Draft · ${products.filter(p => p.published === false).length}` },
-                    ].map(f => (
-                      <button
-                        key={f.key}
-                        className={'prod-filter-chip' + (prodFilter === f.key ? ' is-active' : '')}
-                        onClick={() => { setProdFilter(f.key); setPage(1) }}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                  <div className="prod-toolbar__row1">
+                    <input
+                      className="catalog-page__search prod-toolbar__search"
+                      type="search"
+                      placeholder="Search by name, brand, category…"
+                      value={search}
+                      onChange={e => { setSearch(e.target.value); setPage(1) }}
+                    />
+                    <select
+                      className="prod-sort-select"
+                      value={prodSort}
+                      onChange={e => { setProdSort(e.target.value); setPage(1) }}
+                    >
+                      <option value="newest">Newest first</option>
+                      <option value="oldest">Oldest first</option>
+                      <option value="name">Name A–Z</option>
+                      <option value="price-hi">Price: low → high</option>
+                      <option value="price-lo">Price: high → low</option>
+                      <option value="views">Most views</option>
+                      <option value="saves">Most saves</option>
+                      <option value="revenue">Most revenue</option>
+                    </select>
+                  </div>
+                  <div className="prod-toolbar__row2">
+                    <div className="prod-toolbar__filters">
+                      {[
+                        { key: 'all',   label: `All · ${products.length}` },
+                        { key: 'live',  label: `Live · ${products.filter(p => p.published !== false).length}` },
+                        { key: 'draft', label: `Draft · ${products.filter(p => p.published === false).length}` },
+                      ].map(f => (
+                        <button
+                          key={f.key}
+                          className={'prod-filter-chip' + (prodFilter === f.key ? ' is-active' : '')}
+                          onClick={() => { setProdFilter(f.key); setPage(1) }}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    {prodCategories.length > 2 && (
+                      <div className="prod-toolbar__filters prod-toolbar__cats">
+                        {prodCategories.map(c => (
+                          <button
+                            key={c}
+                            className={'prod-filter-chip' + (prodCategory === c ? ' is-active' : '')}
+                            onClick={() => { setProdCategory(c); setPage(1) }}
+                          >
+                            {c === 'all' ? 'All categories' : c}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -783,6 +831,11 @@ export default function BusinessPage({ user, plan, displayName }) {
                               S${(oc.projectedRevenue || 0).toFixed(2)} revenue
                             </div>
                           )}
+                          {p.created_at && (
+                            <div className="prod-card__date">
+                              Added {new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </div>
+                          )}
                         </div>
 
                         <div className="prod-card__foot">
@@ -795,8 +848,10 @@ export default function BusinessPage({ user, plan, displayName }) {
                           >↗</a>
                           <button
                             className="prod-card__action"
-                            onClick={() => setMode({ edit: p })}
-                            disabled={!!mode?.edit}
+                            onClick={() => {
+                              setMode({ edit: p })
+                              setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+                            }}
                           >Edit</button>
                           <button
                             className={'prod-card__action prod-card__action--delete' + (deleting === p.id ? ' is-confirm' : '')}
