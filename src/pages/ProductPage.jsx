@@ -235,7 +235,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     ]).then(async ([{ data: prod }, { data: settings }]) => {
       setProduct(prod || null)
       setLoading(false)
-      if (prod) onAddToHistory?.(prod)
+      if (prod) {
+        onAddToHistory?.(prod)
+        if (user) pushRecentlyViewed(prod.id)
+      }
       if (prod?.size_guide) {
         setSizeGuide(prod.size_guide)
       } else if (prod?.owner_id) {
@@ -246,7 +249,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setSizeGuide(settings.size_guide)
       }
       if (prod) {
-        pushRecentlyViewed(prod.id)
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
         if (prod.owner_id) {
           supabase.from('subscriptions').select('plan').eq('user_id', prod.owner_id).single()
@@ -288,7 +290,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(4)
       .then(({ data }) => setRecs(data || []))
 
-    const recentIds = getRecentlyViewedIds(id)
+    const recentIds = user ? getRecentlyViewedIds(id) : []
     if (recentIds.length) {
       supabase.from('products').select('*').in('id', recentIds).neq('published', false)
         .then(({ data }) => {
