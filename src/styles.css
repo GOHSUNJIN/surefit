@@ -1261,7 +1261,7 @@ img, svg { max-width: 100%; }
   word-break: break-all; margin-top: 4px;
 }
 .acct-modal__aside-badge {
-  display: inline-block; align-self: flex-start;
+  display: inline-block; align-self: center;
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em;
   text-transform: uppercase; padding: 4px 10px; margin-bottom: 24px;
 }
