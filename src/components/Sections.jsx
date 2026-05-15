@@ -226,7 +226,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
         {/* Right — cart + user */}
         <div className="nav__right">
-          {user && plan === 'business' && (
+          {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
             <div className="nav__bell-wrap" ref={notifRef}>
               <button
                 className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
