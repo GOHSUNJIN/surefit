@@ -2945,9 +2945,9 @@ img, svg { max-width: 100%; }
 }
 .profile-inline-input--brand-bio:hover { border-color: var(--hairline); background: var(--surface-2); }
 .profile-inline-input--brand-bio:focus { border-color: var(--ink-3); background: var(--surface); }
-.brand-page__inner { padding: 0 48px 120px; }
+.brand-page__inner { padding: 48px 48px 120px; }
 .brand-page__crumb {
-  padding: 28px 0 32px;
+  padding: 0 0 32px;
   display: flex; align-items: center; gap: 8px;
 }
 .brand-page__head {
@@ -2956,7 +2956,7 @@ img, svg { max-width: 100%; }
   margin-bottom: 36px;
 }
 .brand-page__hero {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 48px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 48px;
 }
 .brand-page__hero-left { flex: 1; min-width: 0; }
 .brand-page__identity {
@@ -3160,13 +3160,13 @@ img, svg { max-width: 100%; }
 
 @media (max-width: 768px) {
   .brand-page__cover { height: 200px; }
-  .brand-page__inner { padding: 0 24px 80px; }
+  .brand-page__inner { padding: 36px 24px 80px; }
   .brand-page__hero { flex-direction: column; align-items: flex-start; gap: 24px; }
   .brand-page__hero-right { display: none; }
 }
 @media (max-width: 480px) {
   .brand-page__cover { height: 140px; }
-  .brand-page__inner { padding: 0 16px 60px; }
+  .brand-page__inner { padding: 28px 16px 60px; }
   .brand-page__name { font-size: 30px; }
 }
 
