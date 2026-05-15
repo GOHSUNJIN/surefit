@@ -75,8 +75,9 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [saveCounts, setSaveCounts] = useState({})
   const [orderCounts, setOrderCounts] = useState({})
   const [search, setSearch] = useState('')
+  const [prodFilter, setProdFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const PAGE_SIZE = 10
+  const PAGE_SIZE = 12
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
@@ -258,13 +259,19 @@ export default function BusinessPage({ user, plan, displayName }) {
     flash('Product deleted.')
   }
 
-  const filtered = search.trim()
-    ? products.filter(p =>
+  const filtered = products
+    .filter(p =>
+      !search.trim() || (
         p.name?.toLowerCase().includes(search.toLowerCase()) ||
         p.brand?.toLowerCase().includes(search.toLowerCase()) ||
         p.category?.toLowerCase().includes(search.toLowerCase())
       )
-    : products
+    )
+    .filter(p =>
+      prodFilter === 'all' ||
+      (prodFilter === 'live' && p.published !== false) ||
+      (prodFilter === 'draft' && p.published === false)
+    )
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
@@ -692,15 +699,29 @@ export default function BusinessPage({ user, plan, displayName }) {
 
             <div className="biz-section">
               {mode === null && (
-                <div style={{ marginBottom: 20 }}>
+                <div className="prod-toolbar">
                   <input
-                    className="catalog-page__search"
+                    className="catalog-page__search prod-toolbar__search"
                     type="search"
                     placeholder="Search by name, brand, category…"
                     value={search}
                     onChange={e => { setSearch(e.target.value); setPage(1) }}
-                    style={{ maxWidth: 360 }}
                   />
+                  <div className="prod-toolbar__filters">
+                    {[
+                      { key: 'all',   label: `All · ${products.length}` },
+                      { key: 'live',  label: `Live · ${products.filter(p => p.published !== false).length}` },
+                      { key: 'draft', label: `Draft · ${products.filter(p => p.published === false).length}` },
+                    ].map(f => (
+                      <button
+                        key={f.key}
+                        className={'prod-filter-chip' + (prodFilter === f.key ? ' is-active' : '')}
+                        onClick={() => { setProdFilter(f.key); setPage(1) }}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -708,94 +729,93 @@ export default function BusinessPage({ user, plan, displayName }) {
                 <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
                   Loading products…
                 </div>
+              ) : filtered.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+                  No products found.
+                </div>
               ) : (
-                <div className="biz-table-wrap">
-                  <table className="biz-table">
-                    <thead>
-                      <tr>
-                        <th>Image</th>
-                        <th>Name</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th>Views</th>
-                        <th>Saves</th>
-                        <th>Sold</th>
-                        <th>Status</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginated.map(p => (
-                        <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
-                          <td>
-                            {p.garment_image_url
-                              ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
-                              : <div className="biz-table__thumb biz-table__thumb--empty" />
-                            }
-                          </td>
-                          <td>
-                            <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
-                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>{p.brand}</div>
-                            {p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px', marginTop: 4, display: 'inline-block' }}>New</span>}
-                          </td>
-                          <td><span className="biz-badge">{p.category}</span></td>
-                          <td style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>S${p.price}</td>
-                          <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{(p.view_count || 0).toLocaleString()}</td>
-                          <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{saveCounts[p.id] || 0}</td>
-                          <td>
-                            {orderCounts[p.id] ? (
-                              <div>
-                                <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 500, color: 'var(--ink)' }}>
-                                  {orderCounts[p.id].units}
-                                </div>
-                                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>
-                                  {orderCounts[p.id].orders} order{orderCounts[p.id].orders !== 1 ? 's' : ''}
-                                </div>
-                              </div>
-                            ) : (
-                              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>—</span>
-                            )}
-                          </td>
-                          <td>
-                            <button
-                              className={'biz-publish-toggle' + (p.published !== false ? ' is-live' : '')}
-                              onClick={() => handleTogglePublished(p)}
-                              title={p.published !== false ? 'Click to unpublish' : 'Click to publish'}
-                            >
-                              {p.published !== false ? 'Live' : 'Draft'}
-                            </button>
-                          </td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                              <a href={`/product/${p.id}`} target="_blank" rel="noreferrer" className="biz-btn-edit" style={{ textDecoration: 'none' }} title="View full page">↗</a>
-                              <button className="biz-btn-edit" onClick={() => setMode({ edit: p })} disabled={!!mode?.edit}>Edit</button>
-                              <button
-                                className={'biz-btn-delete' + (deleting === p.id ? ' is-confirm' : '')}
-                                onClick={() => handleDelete(p.id)}
-                              >
-                                {deleting === p.id ? 'Confirm?' : 'Delete'}
-                              </button>
-                              {deleting === p.id && (
-                                <button className="biz-btn-cancel" onClick={() => setDeleting(null)}>×</button>
-                              )}
+                <div className="prod-grid">
+                  {paginated.map(p => {
+                    const oc = orderCounts[p.id]
+                    const isLive = p.published !== false
+                    return (
+                      <div key={p.id} className={'prod-card' + (mode?.edit?.id === p.id ? ' is-editing' : '')}>
+                        <div className="prod-card__image">
+                          {p.garment_image_url
+                            ? <img src={p.garment_image_url} alt={p.name} />
+                            : <div className="prod-card__image-empty" />
+                          }
+                          <button
+                            className={'prod-card__live-chip' + (isLive ? ' is-live' : '')}
+                            onClick={() => handleTogglePublished(p)}
+                            title={isLive ? 'Click to unpublish' : 'Click to publish'}
+                          >
+                            {isLive ? 'Live' : 'Draft'}
+                          </button>
+                          {p.is_new && <span className="prod-card__new-badge">New</span>}
+                        </div>
+
+                        <div className="prod-card__body">
+                          <div className="prod-card__name">{p.name}</div>
+                          <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
+
+                          <div className="prod-card__stats">
+                            <div className="prod-card__stat">
+                              <div className="prod-card__stat-val">S${p.price}</div>
+                              <div className="prod-card__stat-lbl">Price</div>
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                      {filtered.length === 0 && (
-                        <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--ink-3)' }}>
-                            No products found.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                            <div className="prod-card__stat">
+                              <div className="prod-card__stat-val">{(p.view_count || 0).toLocaleString()}</div>
+                              <div className="prod-card__stat-lbl">Views</div>
+                            </div>
+                            <div className="prod-card__stat">
+                              <div className="prod-card__stat-val">{saveCounts[p.id] || 0}</div>
+                              <div className="prod-card__stat-lbl">Saves</div>
+                            </div>
+                            <div className="prod-card__stat">
+                              <div className="prod-card__stat-val">{oc ? oc.units : '—'}</div>
+                              <div className="prod-card__stat-lbl">{oc ? `${oc.orders} order${oc.orders !== 1 ? 's' : ''}` : 'Sold'}</div>
+                            </div>
+                          </div>
+
+                          {oc && (
+                            <div className="prod-card__revenue">
+                              S${(oc.projectedRevenue || 0).toFixed(2)} revenue
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="prod-card__foot">
+                          <a
+                            href={`/product/${p.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="prod-card__action"
+                            title="View listing"
+                          >↗</a>
+                          <button
+                            className="prod-card__action"
+                            onClick={() => setMode({ edit: p })}
+                            disabled={!!mode?.edit}
+                          >Edit</button>
+                          <button
+                            className={'prod-card__action prod-card__action--delete' + (deleting === p.id ? ' is-confirm' : '')}
+                            onClick={() => handleDelete(p.id)}
+                          >
+                            {deleting === p.id ? 'Confirm?' : 'Delete'}
+                          </button>
+                          {deleting === p.id && (
+                            <button className="prod-card__action" onClick={() => setDeleting(null)}>×</button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
 
               {totalPages > 1 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 24 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28 }}>
                   <button className="btn btn--ghost" style={{ padding: '5px 12px', fontSize: 12 }}
                     onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>←</button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
