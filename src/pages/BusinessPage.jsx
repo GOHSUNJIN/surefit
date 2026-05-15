@@ -710,7 +710,7 @@ export default function BusinessPage({ user, plan, displayName }) {
             {mode?.edit && (
               <div className="biz-section" ref={formRef}>
                 <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                <ProductForm initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
+                <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
               </div>
             )}
 
