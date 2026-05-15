@@ -6,6 +6,14 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
 
 
+const PLAN_COLORS = {
+  master:   { bg: '#4a0080', color: '#fff' },
+  admin:    { bg: 'var(--ink)', color: 'var(--surface)' },
+  business: { bg: '#1a3a5c', color: '#fff' },
+  member:   { bg: 'var(--accent)', color: 'var(--surface)' },
+  free:     { bg: 'var(--surface-2)', color: 'var(--ink-3)' },
+}
+
 function timeAgo(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime()
   const m = Math.floor(diff / 60000)
@@ -369,9 +377,17 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                               <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}</div>
                               <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
                             </div>
-                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', flexShrink: 0 }}>
-                              {switchingId === u.id ? '…' : u.plan || 'free'}
-                            </div>
+                            {switchingId === u.id ? (
+                              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', flexShrink: 0 }}>…</span>
+                            ) : (() => {
+                              const p = u.plan || 'free'
+                              const s = PLAN_COLORS[p] || PLAN_COLORS.free
+                              return (
+                                <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', padding: '3px 0', background: s.bg, color: s.color, display: 'inline-block', width: 64, textAlign: 'center', flexShrink: 0 }}>
+                                  {p}
+                                </span>
+                              )
+                            })()}
                           </button>
                         ))}
                       </div>
