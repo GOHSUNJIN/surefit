@@ -91,7 +91,10 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan })
                   </button>
                 </div>
                 <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`)}>
-                  <div className="cproduct__brand">{product.brand}</div>
+                  {product.owner_id
+                    ? <Link to={`/brand/${product.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
+                    : <div className="cproduct__brand">{product.brand}</div>
+                  }
                   <div className="cproduct__name">{product.name}</div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">S${product.price}</span>

@@ -3019,6 +3019,10 @@ img, svg { max-width: 100%; }
   color: inherit; text-decoration: none;
 }
 .pp-brand-link:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.pmodal__brand-link {
+  color: inherit; text-decoration: none;
+}
+.pmodal__brand-link:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .brand-cover-upload {
   width: 100%; max-width: 560px; height: 160px;
   border: 1px dashed var(--hairline); cursor: pointer;

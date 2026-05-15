@@ -155,7 +155,10 @@ function RecommendationCard({ product, onClick }) {
         {product.is_new && <span className="cproduct__badge">New</span>}
       </div>
       <div className="cproduct__meta">
-        <div className="cproduct__brand">{product.brand}</div>
+        {product.owner_id
+          ? <Link to={`/brand/${product.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
+          : <div className="cproduct__brand">{product.brand}</div>
+        }
         <div className="cproduct__name">{product.name}</div>
         <div className="cproduct__footer">
           <span className="cproduct__price">S${product.price}</span>
@@ -588,7 +591,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
               <div className="product-page__detail-row">
                 <span className="product-page__detail-key">Brand</span>
-                <span className="product-page__detail-val">{product.brand}</span>
+                <span className="product-page__detail-val">
+                  {product.owner_id
+                    ? <Link to={`/brand/${product.owner_id}`} className="pp-brand-link">{product.brand}</Link>
+                    : product.brand
+                  }
+                </span>
               </div>
             </div>
 
