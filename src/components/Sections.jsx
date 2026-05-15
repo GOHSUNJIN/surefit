@@ -26,6 +26,7 @@ function timeAgo(dateStr) {
 
 export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick }) {
   const [scrolled, setScrolled] = useState(false)
+  const [showScrollTop, setShowScrollTop] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -112,7 +113,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   )
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12)
+      setShowScrollTop(window.scrollY > 600)
+    }
     window.addEventListener('scroll', onScroll)
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
@@ -226,7 +230,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         </div>
 
         {/* Centre — logo */}
-        <Link to="/" className="nav__brand" style={{ textDecoration: 'none' }} onClick={() => setDrawerOpen(false)}>
+        <Link to="/" className="nav__brand" style={{ textDecoration: 'none' }} onClick={() => { setDrawerOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
           <svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true">
             <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
             <circle cx="11" cy="11" r="3" fill="currentColor" />
@@ -579,6 +583,16 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           </form>
         </div>
       )}
+
+      <button
+        className={'nav__scroll-top' + (showScrollTop ? ' is-visible' : '')}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label="Back to top"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 12V4M4 8l4-4 4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
     </>
   )
 }
@@ -861,7 +875,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
     },
     {
       name: 'Business',
-      price: 'Custom', cadence: 'pricing',
+      price: 'Let\'s', cadence: 'talk →',
       blurb: 'For brands and multi-label retailers.',
       feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics dashboard', 'Dedicated success lead'],
       cta: 'Book a call',

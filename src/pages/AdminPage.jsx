@@ -1073,6 +1073,17 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Manage accounts and access levels</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('reports')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M2 2h12v10H9l-3 3v-3H2z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="portal__action__title">Reports</div>
+                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
+                  </div>
+                </button>
                 <button className="portal__action" onClick={() => nav('orders')}>
                   <div className="portal__action__icon"><IcoOrders /></div>
                   <div>
@@ -1099,17 +1110,6 @@ export default function AdminPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Settings</div>
                     <div className="portal__action__sub">Maintenance mode, badge threshold</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('reports')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M2 2h12v10H9l-3 3v-3H2z"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Reports</div>
-                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
                   </div>
                 </button>
               </div>

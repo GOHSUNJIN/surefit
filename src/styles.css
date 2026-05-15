@@ -329,15 +329,17 @@ img, svg { max-width: 100%; }
 
 .hero__stage {
   display: grid; grid-template-columns: 1fr 0.6fr;
-  align-items: end; gap: 0;
+  align-items: stretch; gap: 0;
   border-bottom: 1px solid var(--hairline);
 }
 .hero__stage-body {
   padding: 72px 80px 80px 80px;
   border-right: 1px solid var(--hairline);
+  display: flex; flex-direction: column; justify-content: center;
 }
 .hero__stage-index {
   display: grid; grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
 }
 .hero__index-stat {
   padding: 32px 36px;
@@ -4169,6 +4171,23 @@ img, svg { max-width: 100%; }
   transition: color 120ms;
 }
 .nav__search-clear:hover { color: var(--ink); }
+
+/* ─────────── Scroll-to-top button ─────────── */
+.nav__scroll-top {
+  position: fixed; bottom: 32px; right: 32px; z-index: 200;
+  width: 40px; height: 40px;
+  background: var(--ink); color: var(--surface);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 220ms, transform 220ms, background 140ms;
+  pointer-events: none;
+}
+.nav__scroll-top.is-visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.nav__scroll-top:hover { background: var(--accent); }
+@media (max-width: 600px) {
+  .nav__scroll-top { bottom: 20px; right: 20px; }
+}
 
 /* ─────────── Report Page ─────────── */
 .report-page { padding: 48px 64px 120px; max-width: 860px; margin: 0 auto; }
