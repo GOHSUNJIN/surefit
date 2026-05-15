@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
@@ -18,6 +18,7 @@ function groupByDate(items) {
 export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, user, plan }) {
   const groups = groupByDate(historyItems)
   const [selected, setSelected] = useState(null)
+  const navigate = useNavigate()
 
   return (
     <div className="catalog-page">
@@ -82,31 +83,55 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                   const isSaved = savedItems.includes(item.id)
                   return (
                     <div key={item.id + '-' + i} className="cproduct">
-                      <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => setSelected(item)}>
+                      <div
+                        className="cproduct__visual"
+                        style={{ '--cat-tone': tone }}
+                        onClick={() => navigate(`/product/${item.id}`)}
+                      >
                         <div className="cproduct__visual-inner" />
                         {item.garment_image_url
                           ? <img src={item.garment_image_url} alt={item.name} className="cproduct__img" />
                           : <GarmentSilhouette type={item.category} />
                         }
                         <span className="cproduct__han">{item.han}</span>
-                        {plan !== 'admin' && plan !== 'master' && plan !== 'business' && <button
-                          className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-                          onClick={e => { e.stopPropagation(); onToggleSave?.(item.id, item) }}
-                          aria-label={isSaved ? 'Remove from saved' : 'Save'}
+                        {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
+                          <button
+                            className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
+                            onClick={e => { e.stopPropagation(); onToggleSave?.(item.id, item) }}
+                            aria-label={isSaved ? 'Remove from saved' : 'Save'}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                              <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
+                                stroke="currentColor" strokeWidth="1.3"
+                                fill={isSaved ? 'currentColor' : 'none'}/>
+                            </svg>
+                          </button>
+                        )}
+                        <button
+                          className="cproduct__quickview"
+                          onClick={e => { e.stopPropagation(); setSelected(item) }}
                         >
-                          <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                            <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
-                              stroke="currentColor" strokeWidth="1.3"
-                              fill={isSaved ? 'currentColor' : 'none'}/>
-                          </svg>
-                        </button>}
+                          Quick view
+                        </button>
                       </div>
-                      <div className="cproduct__meta">
+                      <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${item.id}`)}>
                         <div className="cproduct__brand">{item.brand}</div>
-                        <div className="cproduct__name" onClick={() => setSelected(item)}>{item.name}</div>
+                        <div className="cproduct__name">{item.name}</div>
                         <div className="cproduct__footer">
                           <span className="cproduct__price">S${item.price}</span>
-                          <span className="cproduct__cat">{item.category}</span>
+                          {item.swatches?.length > 0
+                            ? (
+                              <div className="cproduct__swatches">
+                                {item.swatches.slice(0, 5).map(c => (
+                                  <span key={c} className="cproduct__swatch-dot" style={{ background: c }} title={c} />
+                                ))}
+                                {item.swatches.length > 5 && (
+                                  <span className="cproduct__swatch-more">+{item.swatches.length - 5}</span>
+                                )}
+                              </div>
+                            )
+                            : <span className="cproduct__cat">{item.category}</span>
+                          }
                         </div>
                       </div>
                     </div>
