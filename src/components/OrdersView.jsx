@@ -17,6 +17,7 @@ const STATUS_PREV = {
   confirmed: 'pending',
   shipped:   'confirmed',
   delivered: 'shipped',
+  cancelled: 'pending',
 }
 
 const STATUS_STYLE = {
