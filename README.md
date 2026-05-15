@@ -13,6 +13,7 @@ Virtual try-on for the way you actually shop. Browse a curated catalog, save pie
 - **Database** — Supabase Postgres
 - **Storage** — Supabase Storage (product images)
 - **Payments** — Stripe (subscription billing)
+- **Email** — Resend (transactional — order confirmation + status change notifications)
 - **Deployment** — Vercel
 
 ## Getting Started
@@ -34,6 +35,8 @@ STRIPE_SECRET_KEY=
 STRIPE_MEMBER_PRICE_ID=
 STRIPE_WEBHOOK_SECRET=
 VITE_APP_URL=
+RESEND_API_KEY=
+FROM_EMAIL=
 ```
 
 ## Project Structure
@@ -41,23 +44,27 @@ VITE_APP_URL=
 ```
 src/
   main.jsx                  # Entry point
-  App.jsx                   # Root — auth, plan, routing, maintenance mode, saved/history state, ScrollToTop
+  App.jsx                   # Root — auth, plan, routing, cart state, pending orders / notifications, checkout
   styles.css                # Global design system
   components/
-    Sections.jsx            # Nav, Hero, HowItWorks, Catalog, Pricing, FAQ, CTA, Footer, Dashboard
+    Sections.jsx            # Nav (bell notifications, cart), Hero, HowItWorks, Catalog, Pricing, FAQ, CTA, Footer, Dashboard
     AuthModal.jsx           # Sign-in / sign-up modal (email + Google)
     BodyTwinModal.jsx       # Body measurements input (imperial / metric) + "don't remind me again"
     ShippingModal.jsx       # Shipping address input — shown after body twin on first login
     AccountModal.jsx        # Profile, address, password (with current-password verify), billing, delete account
+    CartDrawer.jsx          # Slide-out cart with quantity controls, checkout, success state
+    OrdersView.jsx          # Orders card list — filter tabs, status actions, revert, detail modal
     ProductModal.jsx        # Product detail overlay (description, sizes, save, try-on)
     GarmentSilhouette.jsx   # SVG silhouette fallback per category
     TweaksPanel.jsx         # Dev theme tweaker
   pages/
     CatalogPage.jsx         # Full catalog with search, filter, sort; category pre-filter via ?category=
+    ProductPage.jsx         # Full product detail page
+    BrandPage.jsx           # Brand / seller profile page
     SavedPage.jsx           # User's saved items
     HistoryPage.jsx         # Save history grouped by date
     PlansPage.jsx           # Pricing tiers
-    BusinessPage.jsx        # Business portal — product CRUD, pagination, variant management
+    BusinessPage.jsx        # Business portal — product card grid, orders, analytics, dashboard KPIs
     AdminPage.jsx           # Admin portal — user management, settings, platform overview
   lib/
     supabase.js             # Supabase client
@@ -65,6 +72,8 @@ src/
     useProducts.js          # Hook — fetches products from Supabase, falls back to static
 api/
   checkout.js               # Stripe checkout session
+  checkout-order.js         # Place order — JWT-verified, inserts order records, sends confirmation email
+  orders.js                 # Orders CRUD — GET (scoped by plan), PATCH status + transactional email
   webhook.js                # Stripe webhook → subscription sync
   cancel-subscription.js    # Cancel Stripe subscription
   delete-account.js         # Authenticated account deletion (cleans up products + storage)
@@ -78,11 +87,12 @@ scripts/
 
 | Table | Description |
 |-------|-------------|
-| `profiles` | Display name, avatar URL, phone, shipping address, and `created_by` (admin who created the account) per user |
+| `profiles` | Display name, avatar URL, phone, shipping address (`full_name`, `address_line1/2`, `postal_code`, `city`, `country`), and `created_by` (admin who created the account) per user |
 | `body_twins` | Height, chest, waist, hip measurements |
 | `subscriptions` | Plan per user — auto-created as `free` on sign-up via trigger |
 | `saved_items` | Per-user saved product IDs |
-| `products` | Catalog — name, brand, category, price, variants (jsonb), sizes, tags, owner_id |
+| `products` | Catalog — name, brand, category, price, variants (jsonb), sizes, tags, owner_id, view_count |
+| `orders` | Order records — buyer_email, user_id, product_id/name/brand, owner_id, size, colour, quantity, total_price, status, timestamps |
 | `settings` | Single-row platform config — maintenance mode, new badge days, business signups |
 
 ## Supabase Storage
@@ -96,9 +106,9 @@ scripts/
 | Plan | Access |
 |------|--------|
 | **Guest** | Marketing landing page only; catalog is visible but interactions require sign-up |
-| **Free** | Catalog (save, view, add to cart), Saved, History, Plans; upgrade prompt in billing settings |
+| **Free** | Catalog (save, view, add to cart, checkout), Saved, History, Plans |
 | **Member** | Same as Free (expanded try-on limits coming) |
-| **Business** | Business Portal — manage own products only; catalog browsing (no save) |
+| **Business** | Business Portal — product CRUD, orders, analytics, notification bell for pending orders |
 | **Admin** | Full access — all routes, user management, platform settings; cannot modify other admin or master accounts |
 | **Master** | Same as Admin but protected — cannot be modified or deleted by other admins; only masters can act on master accounts |
 
@@ -109,6 +119,26 @@ Only shown for **Free** and **Member** accounts. Admin, Master, and Business acc
 1. **Auth modal** — signs user in or creates account
 2. **Body twin modal** — prompts for measurements if not yet saved; "don't remind me again" checkbox skips future prompts (stored in `localStorage` per user ID)
 3. **Shipping modal** — prompts for delivery address if not yet saved; same "don't remind me again" opt-out
+
+## Order Flow
+
+1. Customer adds items to cart → opens CartDrawer
+2. Clicks "Place order" → POST `/api/checkout-order` (JWT-verified)
+3. Order records inserted with status `pending`; confirmation email sent via Resend
+4. Business owner sees pending count badge on bell icon in nav
+5. Business owner opens notification panel → per-order dismiss or "Clear all"
+6. Business owner navigates to Orders view → confirms, ships, delivers, or cancels
+7. Each status change fires a transactional email to the buyer
+8. Cancelled or incorrectly advanced orders can be reverted one step back
+
+## Notification Persistence
+
+The bell badge and panel state are persisted per-user in `localStorage`:
+
+| Key | Purpose |
+|-----|---------|
+| `sf_notif_cleared_{userId}` | ISO timestamp of last "Clear all" — orders before this are hidden |
+| `sf_dismissed_notifs_{userId}` | Array of individually dismissed order IDs |
 
 ## Required SQL Migrations
 
@@ -126,6 +156,27 @@ alter table public.profiles add column if not exists address_line2 text;
 alter table public.profiles add column if not exists postal_code text;
 alter table public.profiles add column if not exists city text;
 alter table public.profiles add column if not exists country text;
+
+-- Orders table
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  buyer_email text,
+  owner_id uuid references auth.users(id) on delete set null,
+  product_id text,
+  product_name text,
+  product_brand text,
+  size text,
+  color text,
+  quantity int not null default 1,
+  total_price numeric(10,2),
+  status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.orders enable row level security;
+create policy "owners read own orders" on public.orders for select using (owner_id = auth.uid());
+create policy "buyers read own orders" on public.orders for select using (user_id = auth.uid());
 
 -- Cascade deletes so user deletion propagates
 alter table public.saved_items drop constraint if exists saved_items_user_id_fkey;
@@ -199,5 +250,17 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Creator tracking — admin-created accounts show "created by [admin]" in users page
 - [x] Body twin / shipping prompts suppressed for admin, master, and business accounts
 - [x] Admin accounts cannot view or delete other admin/master accounts
+- [x] Shopping cart with quantity controls (slide-out drawer)
+- [x] Checkout flow — JWT-verified order creation, confirmation email via Resend
+- [x] Orders page — card list with status filter tabs, colour-coded status bars
+- [x] Order status management — confirm, ship, deliver, cancel with one-step revert
+- [x] Order detail modal — buyer name, phone, shipping address fetched from profiles
+- [x] Transactional emails on every status change (Resend)
+- [x] Business notification bell — pending order count badge, per-item dismiss, clear all
+- [x] Notification state persisted in localStorage per user
+- [x] Business dashboard redesign — KPI row (projected + confirmed revenue, units, products) + engagement strip
+- [x] Products page revamped as card grid — image, stats, live/draft toggle chip, revenue per card
+- [x] Purchase data per product — units sold, order count, projected revenue, confirmed revenue
 - [ ] Fashn.ai virtual try-on integration
-- [ ] Business analytics and order tracking
+- [ ] Analytics charts (revenue over time, top products)
+- [ ] Buyer order history page
