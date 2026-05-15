@@ -311,16 +311,18 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
       <div className="brand-page__inner">
 
-        <div className="brand-page__crumb">
-          <Link to={backTo} className="catalog-page__back">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            </svg>
-            {backLabel}
-          </Link>
-          <span className="catalog-page__sep">/</span>
-          <span>{loading ? '…' : brandName}</span>
-        </div>
+        {location.state?.from && (
+          <div className="brand-page__crumb">
+            <Link to={backTo} className="catalog-page__back">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+              {backLabel}
+            </Link>
+            <span className="catalog-page__sep">/</span>
+            <span>{loading ? '…' : brandName}</span>
+          </div>
+        )}
 
         <div className="brand-page__head">
           <div className="section__kicker" style={{ marginBottom: 24 }}>
