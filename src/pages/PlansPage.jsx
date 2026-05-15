@@ -28,20 +28,24 @@ function Check() {
 
 export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
   useEffect(() => { document.title = 'Plans & Pricing — SureFit'; return () => { document.title = 'SureFit' } }, [])
+
   return (
     <div className="plans-page">
+
       <div className="plans-page__head">
-        <div className="section__kicker"><span>MEMBERSHIP</span></div>
-        <h1 className="plans-page__title">
-          Wear it before<br/><em>you buy it.</em>
-        </h1>
+        <div>
+          <div className="section__kicker"><span>MEMBERSHIP</span></div>
+          <h1 className="plans-page__title">Wear it before<br/><em>you buy it.</em></h1>
+        </div>
         <p className="plans-page__sub">
-          Start free. Upgrade when you're ready.
+          Start free. Upgrade when you're ready.<br/>
+          No commitment, cancel anytime.
         </p>
       </div>
 
       <div className="plans-grid">
 
+        {/* ── Free ── */}
         <div className="plans-card">
           <div className="plans-card__tier">Free</div>
           <div className="plans-card__price">
@@ -51,16 +55,11 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
           <p className="plans-card__desc">
             Everything you need to start exploring fit.
           </p>
-
           <ul className="plans-card__features">
             {FREE_FEATURES.map(f => (
-              <li key={f}>
-                <Check />
-                <span>{f}</span>
-              </li>
+              <li key={f}><Check /><span>{f}</span></li>
             ))}
           </ul>
-
           <div className="plans-card__cta">
             {user ? (
               plan === 'free' ? (
@@ -68,13 +67,13 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
               ) : null
             ) : (
               <button className="btn btn--ghost btn--full btn--lg" onClick={onSignUp}>
-                Get started free
-                <span className="btn__arrow">→</span>
+                Get started free <span className="btn__arrow">→</span>
               </button>
             )}
           </div>
         </div>
 
+        {/* ── Member ── */}
         <div className="plans-card plans-card--member">
           <div className="plans-card__badge">Most popular</div>
           <div className="plans-card__tier">Member</div>
@@ -85,22 +84,19 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
           <p className="plans-card__desc">
             The full SureFit experience — including AI try-on as it rolls out.
           </p>
-
           <ul className="plans-card__features">
             {MEMBER_FEATURES.map(f => (
               <li key={f} className={f.includes('coming soon') ? 'is-soon' : ''}>
-                <Check />
-                <span>{f}</span>
+                <Check /><span>{f}</span>
               </li>
             ))}
           </ul>
-
           <div className="plans-card__cta">
             {plan === 'member' ? (
               <div className="plans-card__current plans-card__current--member">Active plan</div>
             ) : (
               <button
-                className="btn btn--solid btn--full btn--lg"
+                className="btn btn--inverted btn--full btn--lg"
                 onClick={user ? onUpgrade : onSignUp}
               >
                 {user ? 'Upgrade to Member' : 'Get started'}
@@ -112,12 +108,30 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
 
       </div>
 
+      <div className="plans-trust">
+        <div className="plans-trust__item">
+          <span className="plans-trust__dot" />
+          No credit card required
+        </div>
+        <div className="plans-trust__sep" />
+        <div className="plans-trust__item">
+          <span className="plans-trust__dot" />
+          Cancel anytime
+        </div>
+        <div className="plans-trust__sep" />
+        <div className="plans-trust__item">
+          <span className="plans-trust__dot" />
+          Instant access
+        </div>
+      </div>
+
       <div className="plans-note">
-        <p>Cancel anytime from your account settings. No questions asked.</p>
+        <p>Manage your plan anytime from account settings.</p>
         {!user && (
           <p>Already have an account? <Link to="/" style={{ color: 'var(--ink)', borderBottom: '1px solid var(--hairline)' }}>Sign in</Link></p>
         )}
       </div>
+
     </div>
   )
 }

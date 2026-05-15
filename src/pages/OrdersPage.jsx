@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
@@ -15,6 +15,8 @@ export default function OrdersPage({ user }) {
   usePageTitle('Orders')
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState('active')
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     if (!user) return
@@ -28,6 +30,19 @@ export default function OrdersPage({ user }) {
         setLoading(false)
       })
   }, [user])
+
+  const active   = useMemo(() => orders.filter(o => o.status !== 'cancelled'), [orders])
+  const archived = useMemo(() => orders.filter(o => o.status === 'cancelled'), [orders])
+
+  const filtered = useMemo(() => {
+    const base = tab === 'archived' ? archived : active
+    if (!search.trim()) return base
+    const q = search.toLowerCase()
+    return base.filter(o =>
+      o.product_name?.toLowerCase().includes(q) ||
+      o.product_brand?.toLowerCase().includes(q)
+    )
+  }, [tab, active, archived, search])
 
   return (
     <div className="orders-page">
@@ -48,14 +63,53 @@ export default function OrdersPage({ user }) {
             <div className="section__kicker" style={{ marginBottom: 18 }}><span>MY ORDERS</span></div>
             <h1 className="orders-page__title">Your<br/><em>orders.</em></h1>
           </div>
-          {orders.length > 0 && (
+          {!loading && orders.length > 0 && (
             <div className="orders-page__hero-right">
-              <div className="orders-page__big-num">{orders.length}</div>
-              <div className="orders-page__num-label">{orders.length === 1 ? 'order' : 'orders'} placed</div>
+              <div className="orders-page__big-num">{active.length}</div>
+              <div className="orders-page__num-label">{active.length === 1 ? 'order' : 'orders'} active</div>
             </div>
           )}
         </div>
       </div>
+
+      {/* Toolbar: tabs + search */}
+      {!loading && orders.length > 0 && (
+        <div className="orders-page__toolbar">
+          <div className="orders-page__tabs">
+            <button
+              className={'orders-page__tab' + (tab === 'active' ? ' is-active' : '')}
+              onClick={() => { setTab('active'); setSearch('') }}
+            >
+              Active
+              {active.length > 0 && <span className="orders-page__tab-count">{active.length}</span>}
+            </button>
+            <button
+              className={'orders-page__tab' + (tab === 'archived' ? ' is-active' : '')}
+              onClick={() => { setTab('archived'); setSearch('') }}
+            >
+              Archived
+              {archived.length > 0 && <span className="orders-page__tab-count">{archived.length}</span>}
+            </button>
+          </div>
+
+          <div className="orders-page__search-wrap">
+            <svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="orders-page__search-icon">
+              <circle cx="7.5" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.4"/>
+              <path d="M12 12l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+            <input
+              className="orders-page__search"
+              type="search"
+              placeholder="Search orders…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            {search && (
+              <button className="catalog-page__search-clear" onClick={() => setSearch('')} aria-label="Clear">×</button>
+            )}
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="orders-page__loading">
@@ -81,12 +135,24 @@ export default function OrdersPage({ user }) {
             Browse catalog <span className="btn__arrow">→</span>
           </Link>
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="saved-page__empty" style={{ paddingTop: 48 }}>
+          <div className="saved-page__empty-title">
+            {search ? `No results for "${search}"` : tab === 'archived' ? 'No archived orders' : 'No active orders'}
+          </div>
+          <div className="saved-page__empty-sub">
+            {search ? 'Try a different search term.' : tab === 'archived' ? 'Cancelled orders will appear here.' : 'All orders are archived.'}
+          </div>
+          {search && (
+            <button className="btn btn--ghost" onClick={() => setSearch('')}>Clear search</button>
+          )}
+        </div>
       ) : (
         <div className="orders-page__list">
-          {orders.map(order => {
+          {filtered.map(order => {
             const status = STATUS_LABEL[order.status] || STATUS_LABEL.pending
             return (
-              <div key={order.id} className="order-row">
+              <div key={order.id} className={'order-row' + (order.status === 'cancelled' ? ' order-row--archived' : '')}>
                 <div className="order-row__img-wrap">
                   {order.product_image_url
                     ? <img src={order.product_image_url} alt={order.product_name} className="order-row__img" />

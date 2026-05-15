@@ -328,10 +328,6 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         )}
 
         <div className="brand-page__head">
-          <div className="section__kicker" style={{ marginBottom: 24 }}>
-            <span>BRAND PROFILE</span>
-          </div>
-
           <div className="brand-page__hero">
             <div className="brand-page__hero-left">
               <div className="brand-page__identity">
@@ -368,30 +364,35 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     : <div className="brand-page__logo brand-page__logo--init">{initial}</div>
                 )}
 
-                {/* Name */}
-                {isOwner ? (
-                  <input
-                    className="profile-inline-input profile-inline-input--brand-name"
-                    value={editName}
-                    onChange={e => setEditName(e.target.value)}
-                    onBlur={() => {
-                      const name = editName.trim()
-                      persistProfile({})
-                      onDisplayNameChange?.(name)
-                      if (name) {
-                        supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
-                          .then(({ error }) => { if (error) console.error('product brand sync error:', error) })
-                        setProducts(prev => prev.map(p => ({ ...p, brand: name })))
-                      }
-                    }}
-                    placeholder="Your brand name"
-                    maxLength={60}
-                  />
-                ) : (
-                  <h1 className="brand-page__name">
-                    {loading ? <span style={{ opacity: 0.2 }}>———</span> : brandName}
-                  </h1>
-                )}
+                {/* Name + kicker */}
+                <div style={{ minWidth: 0 }}>
+                  <div className="section__kicker" style={{ marginBottom: 10 }}>
+                    <span>BRAND PROFILE</span>
+                  </div>
+                  {isOwner ? (
+                    <input
+                      className="profile-inline-input profile-inline-input--brand-name"
+                      value={editName}
+                      onChange={e => setEditName(e.target.value)}
+                      onBlur={() => {
+                        const name = editName.trim()
+                        persistProfile({})
+                        onDisplayNameChange?.(name)
+                        if (name) {
+                          supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
+                            .then(({ error }) => { if (error) console.error('product brand sync error:', error) })
+                          setProducts(prev => prev.map(p => ({ ...p, brand: name })))
+                        }
+                      }}
+                      placeholder="Your brand name"
+                      maxLength={60}
+                    />
+                  ) : (
+                    <h1 className="brand-page__name">
+                      {loading ? <span style={{ opacity: 0.2 }}>———</span> : brandName}
+                    </h1>
+                  )}
+                </div>
               </div>
 
               {/* Bio */}
@@ -404,6 +405,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   placeholder="A brief description of your brand…"
                   rows={3}
                   maxLength={280}
+                  style={{ marginTop: 20 }}
                 />
               ) : (
                 brand?.brand_bio && <p className="brand-page__bio">{brand.brand_bio}</p>
@@ -411,17 +413,21 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
               {!loading && products.length > 0 && (
                 <div className="brand-page__stats">
-                  <span className="brand-page__stat-num">{products.length}</span>
-                  <span className="brand-page__stat-label">{products.length === 1 ? 'piece' : 'pieces'}</span>
+                  <div className="brand-page__stat-item">
+                    <span className="brand-page__stat-num">{products.length}</span>
+                    <span className="brand-page__stat-label">{products.length === 1 ? 'piece' : 'pieces'}</span>
+                  </div>
                   {avgRating && (
-                    <span className="brand-page__stat-rating">
+                    <div className="brand-page__stat-item">
                       <Stars rating={Math.round(avgRating)} size="sm" />
-                      <span className="brand-page__stat-rating-val">{avgRating}</span>
-                      <span className="brand-page__stat-rating-count">({reviewCount})</span>
-                    </span>
+                      <span className="brand-page__stat-num">{avgRating}</span>
+                      <span className="brand-page__stat-label">({reviewCount} reviews)</span>
+                    </div>
                   )}
                   {categories.filter(c => c !== 'All').map(c => (
-                    <span key={c} className="brand-page__stat-cat">{c}</span>
+                    <div key={c} className="brand-page__stat-item">
+                      <span className="brand-page__stat-cat">{c}</span>
+                    </div>
                   ))}
                 </div>
               )}

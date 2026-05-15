@@ -106,7 +106,13 @@ export default function App() {
         if (switchRedirect) {
           sessionStorage.removeItem('sf_switch_redirect')
           navigate(switchRedirect, { replace: true })
+          return
         }
+        const { data: subData } = await supabase.from('subscriptions').select('plan').eq('user_id', session.user.id).single()
+        const userPlan = subData?.plan || 'free'
+        if (userPlan === 'admin' || userPlan === 'master') navigate('/admin', { replace: true })
+        else if (userPlan === 'business') navigate('/business', { replace: true })
+        else navigate('/', { replace: true })
       } else {
         setUser(session?.user ?? null)
       }
