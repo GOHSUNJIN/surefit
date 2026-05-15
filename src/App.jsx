@@ -52,6 +52,7 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [cart, setCart] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
+  const [pendingOrders, setPendingOrders] = useState(0)
   const [shippingOpen, setShippingOpen] = useState(false)
   const [shippingProfile, setShippingProfile] = useState(null)
   const [shippingUser, setShippingUser] = useState(null)
@@ -201,6 +202,35 @@ export default function App() {
     setCart(prev => prev.map(i => i.product.id === productId && i.size === size ? { ...i, qty } : i))
   }
 
+  const handleCheckout = async () => {
+    if (!user) return false
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return false
+    try {
+      const res = await fetch('/api/checkout-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ items: cart }),
+      })
+      const json = await res.json()
+      if (json.ok) { setCart([]); return true }
+      return false
+    } catch {
+      return false
+    }
+  }
+
+  useEffect(() => {
+    if (!user || !plan || !['admin', 'master', 'business'].includes(plan)) { setPendingOrders(0); return }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) return
+      fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
+        .then(r => r.json())
+        .then(json => { if (json.orders) setPendingOrders(json.orders.filter(o => o.status === 'pending').length) })
+        .catch(() => {})
+    })
+  }, [user?.id, plan])
+
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
 
@@ -297,7 +327,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>
@@ -438,6 +468,8 @@ export default function App() {
         onClose={() => setCartOpen(false)}
         onRemove={handleRemoveFromCart}
         onUpdateQty={handleUpdateCartQty}
+        onCheckout={handleCheckout}
+        user={user}
       />
 
       <TweaksPanel title="Tweaks">

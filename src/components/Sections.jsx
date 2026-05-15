@@ -6,7 +6,7 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
 
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, onNotificationClick }) {
   const [scrolled, setScrolled] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -173,6 +173,15 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
         {/* Right — cart + user */}
         <div className="nav__right">
+          {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
+            <button className="nav__bell-btn" onClick={onNotificationClick} aria-label="Orders">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 2a6 6 0 0 0-6 6v3l-1.5 2.5h15L16 11V8a6 6 0 0 0-6-6z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+              {pendingOrders > 0 && <span className="nav__bell-badge">{pendingOrders}</span>}
+            </button>
+          )}
           {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
             <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
