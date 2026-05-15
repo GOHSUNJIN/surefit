@@ -35,6 +35,7 @@ export default function ReportPage({ user, displayName }) {
     setSubmitting(false)
     if (err) { setError(err.message); return }
     setSubmitted(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   if (submitted) {
