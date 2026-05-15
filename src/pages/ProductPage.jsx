@@ -193,6 +193,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
   const [ownerPlan, setOwnerPlan] = useState(null)
+  const [confirmDeleteReview, setConfirmDeleteReview] = useState(null)
 
   useEffect(() => {
     setLoading(true)
@@ -243,6 +244,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         }
         setReviewsLoading(false)
       })
+  }
+
+  const handleDeleteReview = async (reviewId) => {
+    const { error } = await supabase.from('reviews').delete().eq('id', reviewId)
+    if (!error) {
+      setReviews(prev => prev.filter(r => r.id !== reviewId))
+      setConfirmDeleteReview(null)
+    }
   }
 
   useEffect(() => {
@@ -652,6 +661,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginLeft: 'auto' }}>
                       {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
+                    {(plan === 'admin' || plan === 'master') && (
+                      confirmDeleteReview === r.id ? (
+                        <>
+                          <button className="pp-review-delete pp-review-delete--confirm" onClick={() => handleDeleteReview(r.id)}>Confirm?</button>
+                          <button className="pp-review-delete pp-review-delete--cancel" onClick={() => setConfirmDeleteReview(null)}>×</button>
+                        </>
+                      ) : (
+                        <button className="pp-review-delete" onClick={() => setConfirmDeleteReview(r.id)}>Delete</button>
+                      )
+                    )}
                   </div>
                   <Stars rating={r.rating} size="sm" />
                 </div>
