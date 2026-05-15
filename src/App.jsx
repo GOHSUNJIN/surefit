@@ -317,13 +317,13 @@ export default function App() {
         <Route path="/saved" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} />
+            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} />
           </main>
         } />
         <Route path="/history" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
-            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} user={user} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} user={user} plan={plan} />
           </main>
         } />
         <Route path="/plans" element={

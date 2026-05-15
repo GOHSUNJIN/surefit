@@ -15,7 +15,7 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
-export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, user }) {
+export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, user, plan }) {
   const groups = groupByDate(historyItems)
   const [selected, setSelected] = useState(null)
 
@@ -89,7 +89,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                           : <GarmentSilhouette type={item.category} />
                         }
                         <span className="cproduct__han">{item.han}</span>
-                        <button
+                        {plan !== 'admin' && plan !== 'master' && plan !== 'business' && <button
                           className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
                           onClick={e => { e.stopPropagation(); onToggleSave?.(item.id, item) }}
                           aria-label={isSaved ? 'Remove from saved' : 'Save'}
@@ -99,7 +99,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                               stroke="currentColor" strokeWidth="1.3"
                               fill={isSaved ? 'currentColor' : 'none'}/>
                           </svg>
-                        </button>
+                        </button>}
                       </div>
                       <div className="cproduct__meta">
                         <div className="cproduct__brand">{item.brand}</div>

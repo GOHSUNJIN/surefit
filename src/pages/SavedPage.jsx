@@ -5,7 +5,7 @@ import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 
-export default function SavedPage({ savedItems = [], onToggleSave, user }) {
+export default function SavedPage({ savedItems = [], onToggleSave, user, plan }) {
   const { products } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
   const [selected, setSelected] = useState(null)
@@ -65,7 +65,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
                   }
                   <span className="cproduct__han">{product.han}</span>
                   {product.new && <span className="cproduct__badge">New</span>}
-                  <button
+                  {plan !== 'admin' && plan !== 'master' && plan !== 'business' && <button
                     className="cproduct__save is-saved"
                     onClick={e => { e.stopPropagation(); onToggleSave?.(product.id) }}
                     aria-label="Remove from saved"
@@ -74,7 +74,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user }) {
                       <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
                         stroke="currentColor" strokeWidth="1.3" fill="currentColor"/>
                     </svg>
-                  </button>
+                  </button>}
                 </div>
                 <div className="cproduct__meta">
                   <div className="cproduct__brand">{product.brand}</div>
