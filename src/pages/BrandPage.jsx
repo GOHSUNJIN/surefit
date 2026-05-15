@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Link, useParams, useLocation } from 'react-router-dom'
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -46,6 +46,7 @@ function Stars({ rating, size = 'sm' }) {
 export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onDisplayNameChange, onAvatarChange }) {
   const { brandId } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const backTo = location.state?.from === 'users' ? '/users' : '/catalog'
   const backLabel = location.state?.from === 'users' ? 'Users' : 'Catalog'
   const [brand, setBrand] = useState(null)
@@ -509,7 +510,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   <div
                     className="cproduct__visual"
                     style={{ '--cat-tone': tone }}
-                    onClick={() => { user ? setSelected(product) : onSignUp?.() }}
+                    onClick={() => navigate(`/product/${product.id}`)}
                   >
                     <div className="cproduct__visual-inner" />
                     {product.garment_image_url
@@ -543,21 +544,30 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                         </svg>
                       </button>
                     )}
+                    <button
+                      className="cproduct__quickview"
+                      onClick={e => { e.stopPropagation(); user ? setSelected(product) : onSignUp?.() }}
+                    >
+                      Quick view
+                    </button>
                   </div>
-                  <div className="cproduct__meta">
+                  <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`)}>
                     <div className="cproduct__brand">{product.brand}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                      <div className="cproduct__name" onClick={() => { user ? setSelected(product) : onSignUp?.() }}>
-                        {product.name}
-                      </div>
-                      {user
-                        ? <Link to={`/product/${product.id}`} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0 }} title="View full page">↗</Link>
-                        : <button onClick={onSignUp} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} title="Sign up to view">↗</button>
-                      }
+                      <div className="cproduct__name">{product.name}</div>
+                      {canEditProducts && (
+                        <button
+                          onClick={e => { e.stopPropagation(); setEditProduct(product) }}
+                          style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', whiteSpace: 'nowrap', flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em' }}
+                          title="Edit product"
+                        >
+                          Edit
+                        </button>
+                      )}
                     </div>
                     <div className="cproduct__footer">
                       <span className="cproduct__price">S${product.price}</span>
-                      {product.swatches?.length > 1
+                      {product.swatches?.length > 0
                         ? (
                           <div className="cproduct__swatches">
                             {product.swatches.slice(0, 5).map(c => (
