@@ -514,7 +514,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                     {filtered.length === 0 ? (
                       <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
                     ) : filtered.map((p, i) => (
-                      <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
+                      <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/business?view=analytics' } })}>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

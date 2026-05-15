@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -169,6 +169,11 @@ function RecommendationCard({ product, onClick }) {
 export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart }) {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const backTo = location.state?.backTo || '/catalog'
+  const backLabel = location.state?.from
+    ? location.state.from.charAt(0).toUpperCase() + location.state.from.slice(1)
+    : 'Catalog'
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeIdx, setActiveIdx] = useState(0)
@@ -349,11 +354,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     <div className="product-page">
       {/* Breadcrumb */}
       <div className="product-page__breadcrumb">
-        <Link to="/catalog" className="catalog-page__back">
+        <Link to={backTo} className="catalog-page__back">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
           </svg>
-          Catalog
+          {backLabel}
         </Link>
         <span className="catalog-page__sep">/</span>
         <span style={{ color: 'var(--ink-3)' }}>{product.brand}</span>
