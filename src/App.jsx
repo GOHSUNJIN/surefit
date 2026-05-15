@@ -53,6 +53,7 @@ export default function App() {
   const [cart, setCart] = useState([])
   const [cartOpen, setCartOpen] = useState(false)
   const [pendingOrders, setPendingOrders] = useState(0)
+  const [pendingOrdersList, setPendingOrdersList] = useState([])
   const [shippingOpen, setShippingOpen] = useState(false)
   const [shippingProfile, setShippingProfile] = useState(null)
   const [shippingUser, setShippingUser] = useState(null)
@@ -220,13 +221,29 @@ export default function App() {
     }
   }
 
+  const handleNotificationsRead = () => {
+    if (user) localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
+    setPendingOrders(0)
+  }
+
   useEffect(() => {
-    if (!user || !plan || !['admin', 'master', 'business'].includes(plan)) { setPendingOrders(0); return }
+    if (!user || !plan || !['admin', 'master', 'business'].includes(plan)) {
+      setPendingOrders(0); setPendingOrdersList([]); return
+    }
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) return
       fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
         .then(r => r.json())
-        .then(json => { if (json.orders) setPendingOrders(json.orders.filter(o => o.status === 'pending').length) })
+        .then(json => {
+          if (!json.orders) return
+          const pending = json.orders.filter(o => o.status === 'pending')
+          setPendingOrdersList(pending)
+          const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
+          const unread = clearedAt
+            ? pending.filter(o => new Date(o.created_at) > new Date(clearedAt)).length
+            : pending.length
+          setPendingOrders(unread)
+        })
         .catch(() => {})
     })
   }, [user?.id, plan])
@@ -327,7 +344,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>

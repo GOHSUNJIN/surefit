@@ -6,10 +6,22 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
 
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, onNotificationClick }) {
+function timeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const m = Math.floor(diff / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  return `${Math.floor(h / 24)}d ago`
+}
+
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onNotificationClick }) {
   const [scrolled, setScrolled] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const notifRef = useRef(null)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [switcherUsers, setSwitcherUsers] = useState([])
   const [switcherSearch, setSwitcherSearch] = useState('')
@@ -107,6 +119,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     return () => document.removeEventListener('keydown', close)
   }, [drawerOpen])
 
+  useEffect(() => {
+    if (!notifOpen) return
+    const close = (e) => { if (!notifRef.current?.contains(e.target)) setNotifOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [notifOpen])
+
   const navLinks = user
     ? plan === 'business'
       ? [
@@ -174,13 +193,66 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         {/* Right — cart + user */}
         <div className="nav__right">
           {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
-            <button className="nav__bell-btn" onClick={onNotificationClick} aria-label="Orders">
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 2a6 6 0 0 0-6 6v3l-1.5 2.5h15L16 11V8a6 6 0 0 0-6-6z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-                <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-              </svg>
-              {pendingOrders > 0 && <span className="nav__bell-badge">{pendingOrders}</span>}
-            </button>
+            <div className="nav__bell-wrap" ref={notifRef}>
+              <button
+                className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
+                onClick={() => { const opening = !notifOpen; setNotifOpen(opening); if (opening) onNotificationsRead?.() }}
+                aria-label="Notifications"
+              >
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 2a6 6 0 0 0-6 6v3l-1.5 2.5h15L16 11V8a6 6 0 0 0-6-6z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+                  <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                </svg>
+                {pendingOrders > 0 && <span className="nav__bell-badge">{pendingOrders}</span>}
+              </button>
+
+              {notifOpen && (
+                <div className="nav__notif-panel">
+                  <div className="nav__notif-head">
+                    <span className="nav__notif-title">Pending orders</span>
+                    {pendingOrdersList.length > 0 && (
+                      <button className="nav__notif-clear" onClick={() => { onNotificationsRead?.() }}>
+                        Mark read
+                      </button>
+                    )}
+                  </div>
+                  {pendingOrdersList.length === 0 ? (
+                    <div className="nav__notif-empty">
+                      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ opacity: 0.3, marginBottom: 8 }}>
+                        <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.2"/>
+                        <path d="M10 14l3 3 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      All caught up
+                    </div>
+                  ) : (
+                    <div className="nav__notif-list">
+                      {pendingOrdersList.slice(0, 6).map(order => (
+                        <button
+                          key={order.id}
+                          className="nav__notif-item"
+                          onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
+                        >
+                          <div className="nav__notif-row1">
+                            <span className="nav__notif-name">
+                              {order.product_name}{order.size ? ` · ${order.size}` : ''}
+                            </span>
+                            <span className="nav__notif-time">{timeAgo(order.created_at)}</span>
+                          </div>
+                          <div className="nav__notif-buyer">{order.buyer_email}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <Link
+                    to={plan === 'business' ? '/business?view=orders' : '/admin?view=orders'}
+                    className="nav__notif-footer"
+                    onClick={() => setNotifOpen(false)}
+                  >
+                    View all orders →
+                  </Link>
+                </div>
+              )}
+            </div>
           )}
           {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
             <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
