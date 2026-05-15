@@ -73,6 +73,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [saveCounts, setSaveCounts] = useState({})
+  const [orderCounts, setOrderCounts] = useState({})
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 10
@@ -150,6 +151,30 @@ export default function BusinessPage({ user, plan, displayName }) {
         setSaveCounts(counts)
       })
   }, [products])
+
+  useEffect(() => {
+    if (!products.length || plan === null) return
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) return
+      fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
+        .then(r => r.json())
+        .then(json => {
+          if (!json.orders) return
+          const counts = {}
+          json.orders
+            .filter(o => o.status !== 'cancelled')
+            .forEach(o => {
+              if (!o.product_id) return
+              if (!counts[o.product_id]) counts[o.product_id] = { orders: 0, units: 0, revenue: 0 }
+              counts[o.product_id].orders++
+              counts[o.product_id].units += o.quantity || 1
+              counts[o.product_id].revenue += parseFloat(o.total_price || 0)
+            })
+          setOrderCounts(counts)
+        })
+        .catch(() => {})
+    })
+  }, [products, plan])
 
   const handleTogglePublished = async (product) => {
     const next = !product.published
@@ -317,12 +342,24 @@ export default function BusinessPage({ user, plan, displayName }) {
             <div className="portal__stats" style={{ margin: '0 0 0' }}>
               <div className="portal__stat portal__stat--link" onClick={navProducts}>
                 <div className="portal__stat__num">{loading ? '—' : products.length}</div>
-                <div className="portal__stat__label">Total products</div>
+                <div className="portal__stat__label">Products</div>
                 <div className="portal__stat__hint">View all →</div>
               </div>
               <div className="portal__stat">
                 <div className="portal__stat__num">{loading ? '—' : products.filter(p => p.published !== false).length}</div>
                 <div className="portal__stat__label">Published</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num">
+                  {Object.values(orderCounts).reduce((s, c) => s + c.units, 0)}
+                </div>
+                <div className="portal__stat__label">Units sold</div>
+              </div>
+              <div className="portal__stat">
+                <div className="portal__stat__num" style={{ fontSize: 20 }}>
+                  S${Object.values(orderCounts).reduce((s, c) => s + c.revenue, 0).toFixed(2)}
+                </div>
+                <div className="portal__stat__label">Revenue</div>
               </div>
               <div className="portal__stat">
                 <div className="portal__stat__num">{loading ? '—' : products.reduce((s, p) => s + (p.view_count || 0), 0).toLocaleString()}</div>
@@ -649,13 +686,13 @@ export default function BusinessPage({ user, plan, displayName }) {
                   <table className="biz-table">
                     <thead>
                       <tr>
-                        <th>ID</th>
                         <th>Image</th>
                         <th>Name</th>
                         <th>Category</th>
                         <th>Price</th>
                         <th>Views</th>
                         <th>Saves</th>
+                        <th>Sold</th>
                         <th>Status</th>
                         <th></th>
                       </tr>
@@ -663,7 +700,6 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <tbody>
                       {paginated.map(p => (
                         <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
-                          <td><code style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{p.id}</code></td>
                           <td>
                             {p.garment_image_url
                               ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
@@ -672,12 +708,27 @@ export default function BusinessPage({ user, plan, displayName }) {
                           </td>
                           <td>
                             <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
+                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>{p.brand}</div>
                             {p.is_new && <span className="cproduct__badge" style={{ position: 'static', fontSize: 9, padding: '2px 7px', marginTop: 4, display: 'inline-block' }}>New</span>}
                           </td>
                           <td><span className="biz-badge">{p.category}</span></td>
-                          <td>S${p.price}</td>
+                          <td style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>S${p.price}</td>
                           <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{(p.view_count || 0).toLocaleString()}</td>
                           <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>{saveCounts[p.id] || 0}</td>
+                          <td>
+                            {orderCounts[p.id] ? (
+                              <div>
+                                <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 500, color: 'var(--ink)' }}>
+                                  {orderCounts[p.id].units}
+                                </div>
+                                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>
+                                  {orderCounts[p.id].orders} order{orderCounts[p.id].orders !== 1 ? 's' : ''}
+                                </div>
+                              </div>
+                            ) : (
+                              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>—</span>
+                            )}
+                          </td>
                           <td>
                             <button
                               className={'biz-publish-toggle' + (p.published !== false ? ' is-live' : '')}
@@ -706,7 +757,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                       ))}
                       {filtered.length === 0 && (
                         <tr>
-                          <td colSpan={9} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--ink-3)' }}>
+                          <td colSpan={8} style={{ textAlign: 'center', padding: '40px 0', color: 'var(--ink-3)' }}>
                             No products found.
                           </td>
                         </tr>
