@@ -62,6 +62,7 @@ export default function App() {
   const [shippingProfile, setShippingProfile] = useState(null)
   const [shippingUser, setShippingUser] = useState(null)
   const pollRef = useRef(null)
+  const justSignedInRef = useRef(false)
 
   useEffect(() => {
     supabase.from('settings').select('maintenance_mode').eq('id', 1).single()
@@ -84,7 +85,7 @@ export default function App() {
         )
       }
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') { setUser(null); return }
       if (event === 'PASSWORD_RECOVERY') {
         setUser(session?.user ?? null)
@@ -108,11 +109,10 @@ export default function App() {
           navigate(switchRedirect, { replace: true })
           return
         }
-        const { data: subData } = await supabase.from('subscriptions').select('plan').eq('user_id', session.user.id).single()
-        const userPlan = subData?.plan || 'free'
-        if (userPlan === 'admin' || userPlan === 'master') navigate('/admin', { replace: true })
-        else if (userPlan === 'business') navigate('/business', { replace: true })
-        else navigate('/', { replace: true })
+        const lastSignIn = new Date(session.user.last_sign_in_at).getTime()
+        if (Date.now() - lastSignIn < 15000) {
+          justSignedInRef.current = true
+        }
       } else {
         setUser(session?.user ?? null)
       }
@@ -145,6 +145,12 @@ export default function App() {
       .then(({ data }) => {
         const userPlan = data?.plan || 'free'
         setPlan(userPlan)
+        if (justSignedInRef.current) {
+          justSignedInRef.current = false
+          if (userPlan === 'admin' || userPlan === 'master') navigate('/admin', { replace: true })
+          else if (userPlan === 'business') navigate('/business', { replace: true })
+          else navigate('/', { replace: true })
+        }
         const isRegularUser = userPlan === 'free' || userPlan === 'member'
         if (!isRegularUser) return
         supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
