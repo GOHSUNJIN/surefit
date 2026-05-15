@@ -421,7 +421,7 @@ export default function App() {
     <>
       <ScrollToTop />
       <Toast message={toast.message} visible={toast.visible} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=reports')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>
@@ -501,6 +501,12 @@ export default function App() {
           user ? <Navigate to={`/brand/${user.id}`} replace /> : null
         } />
         <Route path="/admin" element={
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 76 }}>
+            <AdminPage user={user} plan={plan} displayName={displayName} />
+          </main>
+        } />
+        <Route path="/reports" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 76 }}>
             <AdminPage user={user} plan={plan} displayName={displayName} />

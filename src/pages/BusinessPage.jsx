@@ -674,25 +674,53 @@ export default function BusinessPage({ user, plan, displayName }) {
               <div className="settings-card__body--padded">
                 <div className="social-links-grid">
                   {[
-                    { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/yourbrand' },
-                    { key: 'tiktok',    label: 'TikTok',    placeholder: 'https://tiktok.com/@yourbrand' },
-                    { key: 'twitter',   label: 'X / Twitter', placeholder: 'https://x.com/yourbrand' },
-                    { key: 'facebook',  label: 'Facebook',  placeholder: 'https://facebook.com/yourbrand' },
-                    { key: 'website',   label: 'Website',   placeholder: 'https://yourbrand.com' },
-                  ].map(({ key, label, placeholder }) => (
-                    <label key={key} className="field" style={{ marginBottom: 0 }}>
-                      <span className="field__lbl">{label}</span>
-                      <input
-                        type="url"
-                        value={socialLinks[key] || ''}
-                        onChange={e => setSocialLinks(prev => ({ ...prev, [key]: e.target.value }))}
-                        placeholder={placeholder}
-                        style={{
-                          background: 'var(--surface-3)', border: '1px solid var(--line)',
-                          padding: '10px 14px', font: 'inherit', fontSize: 14, color: 'var(--ink)',
-                        }}
-                      />
-                    </label>
+                    { key: 'instagram', placeholder: 'https://instagram.com/yourbrand', icon: (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/>
+                        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+                      </svg>
+                    )},
+                    { key: 'tiktok', placeholder: 'https://tiktok.com/@yourbrand', icon: (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
+                      </svg>
+                    )},
+                    { key: 'twitter', placeholder: 'https://x.com/yourbrand', icon: (
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.74l7.73-8.835L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                      </svg>
+                    )},
+                    { key: 'facebook', placeholder: 'https://facebook.com/yourbrand', icon: (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                      </svg>
+                    )},
+                    { key: 'website', placeholder: 'https://yourbrand.com', icon: (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                      </svg>
+                    )},
+                  ].map(({ key, placeholder, icon }) => (
+                    <div key={key} className="social-link-row">
+                      <div className="social-link-icon">{icon}</div>
+                      <div className="social-link-input-wrap">
+                        <input
+                          className="social-link-input"
+                          type="url"
+                          value={socialLinks[key] || ''}
+                          onChange={e => setSocialLinks(prev => ({ ...prev, [key]: e.target.value }))}
+                          placeholder={placeholder}
+                        />
+                        {socialLinks[key] && (
+                          <button
+                            type="button"
+                            className="social-link-clear"
+                            onClick={() => setSocialLinks(prev => ({ ...prev, [key]: '' }))}
+                            aria-label="Clear"
+                          >×</button>
+                        )}
+                      </div>
+                    </div>
                   ))}
                 </div>
                 <div className="settings-footer">

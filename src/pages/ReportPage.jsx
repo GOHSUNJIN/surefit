@@ -10,7 +10,7 @@ const CATEGORIES = [
 ]
 
 export default function ReportPage({ user, displayName }) {
-  usePageTitle('Report an issue')
+  usePageTitle('Feedback')
   const [category, setCategory]     = useState('bug')
   const [title, setTitle]           = useState('')
   const [description, setDescription] = useState('')
@@ -88,10 +88,10 @@ export default function ReportPage({ user, displayName }) {
         <div className="report-page__hero">
           <div>
             <div className="section__kicker"><span>FEEDBACK</span></div>
-            <h1 className="report-page__title">Tell us what's<br/><em>wrong.</em></h1>
+            <h1 className="report-page__title">Tell us what<br/>you <em>think.</em></h1>
           </div>
           <p className="report-page__sub">
-            Spotted a bug or have an idea?<br/>
+            Spotted a bug, have an idea, or just want to say something?<br/>
             We read every submission.
           </p>
         </div>

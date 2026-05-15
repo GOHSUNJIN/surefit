@@ -177,19 +177,23 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Users', to: '/users' },
           { label: 'Products', to: '/products' },
           { label: 'Orders', to: '/admin?view=orders' },
+          { label: 'Reports', to: '/reports' },
           { label: 'Analytics', to: '/admin?view=analytics' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'Settings', to: '/settings' },
         ]
       : [
           { label: 'Home', to: '/' },
+          { section: 'Explore' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'Saved', to: '/saved' },
-          { label: 'History', to: '/history' },
-          { label: 'Orders', to: '/orders' },
-          { label: 'Plans', to: '/plans' },
           { label: 'Virtual Fit', soon: true },
-          { label: 'Report an issue', to: '/report' },
+          { section: 'Shopping' },
+          { label: 'Orders', to: '/orders' },
+          { label: 'History', to: '/history' },
+          { section: 'Account' },
+          { label: 'Plans', to: '/plans' },
+          { label: 'Feedback', to: '/report' },
           { label: 'Settings', action: () => { setDrawerOpen(false); onOpenAccount?.() } },
         ]
     : [
@@ -204,7 +208,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   return (
     <>
       <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
-        {/* Left — hamburger */}
+        {/* Left — hamburger + inline links */}
         <div className="nav__left">
           <button
             className={'nav__hamburger' + (drawerOpen ? ' is-open' : '')}
@@ -213,6 +217,12 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           >
             <span /><span /><span />
           </button>
+          {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+            <div className="nav__inline-links">
+              <Link to="/catalog" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Catalog</Link>
+              <Link to="/saved" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Saved</Link>
+            </div>
+          )}
         </div>
 
         {/* Centre — logo */}
@@ -309,7 +319,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                     </div>
                   )}
                   <Link
-                    to={plan === 'business' ? '/business?view=orders' : '/admin?view=reports'}
+                    to={plan === 'business' ? '/business?view=orders' : '/reports'}
                     className="nav__notif-footer"
                     onClick={() => setNotifOpen(false)}
                   >
@@ -485,7 +495,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         <div className="nav__drawer-inner">
           <div className="nav__drawer-links">
             {navLinks.map((l, i) =>
-              l.header
+              l.section
+                ? <div key={i} className="nav__drawer-section">{l.section}</div>
+                : l.header
                 ? <div key={i} className="nav__drawer-section">{l.header}</div>
                 : l.divider
                 ? <hr key={i} className="nav__drawer-divider" />
@@ -585,40 +597,43 @@ export function Hero({ onSignUp }) {
       </div>
 
       <div className="hero__stage">
-        <div className="hero__eyebrow">NEW · REAL-TIME FIT AI</div>
-        <h1 className="hero__title">
-          Try it on<br />
-          <span className="hero__title-em">before</span> you buy.
-        </h1>
-        <p className="hero__lede">
-          SureFit puts any garment on a model built from your measurements — in seconds.
-          Returns drop. Confidence climbs.
-        </p>
-        <div className="hero__cta">
-          <button className="btn btn--solid btn--lg" onClick={onSignUp}>
-            Try it free
-            <span className="btn__arrow">→</span>
-          </button>
-          <a href="#how" className="btn btn--link btn--lg">How it works</a>
+        <div className="hero__stage-body">
+          <div className="hero__eyebrow">NEW · REAL-TIME FIT AI</div>
+          <h1 className="hero__title">
+            Wear it<br />
+            <em>before</em><br />
+            you buy it.
+          </h1>
+          <p className="hero__lede">
+            Build a body twin from four measurements.
+            See any garment draped on you — in seconds.
+          </p>
+          <div className="hero__cta">
+            <button className="btn btn--solid btn--lg" onClick={onSignUp}>
+              Try it free
+              <span className="btn__arrow">→</span>
+            </button>
+            <a href="#how" className="btn btn--link btn--lg">How it works</a>
+          </div>
         </div>
-      </div>
 
-      <div className="hero__stats">
-        <div className="hero__stat">
-          <div className="hero__stat-num">2.4M</div>
-          <div className="hero__stat-lbl">Try-ons rendered</div>
-        </div>
-        <div className="hero__stat">
-          <div className="hero__stat-num">−38%</div>
-          <div className="hero__stat-lbl">Avg. return rate</div>
-        </div>
-        <div className="hero__stat">
-          <div className="hero__stat-num">120+</div>
-          <div className="hero__stat-lbl">Partner labels</div>
-        </div>
-        <div className="hero__stat">
-          <div className="hero__stat-num">4.9</div>
-          <div className="hero__stat-lbl">App rating</div>
+        <div className="hero__stage-index">
+          <div className="hero__index-stat">
+            <div className="hero__index-num">2.4M</div>
+            <div className="hero__index-lbl">Try-ons rendered</div>
+          </div>
+          <div className="hero__index-stat">
+            <div className="hero__index-num">−38%</div>
+            <div className="hero__index-lbl">Avg. return rate</div>
+          </div>
+          <div className="hero__index-stat">
+            <div className="hero__index-num">92%</div>
+            <div className="hero__index-lbl">Size prediction accuracy</div>
+          </div>
+          <div className="hero__index-stat">
+            <div className="hero__index-num">4.9</div>
+            <div className="hero__index-lbl">App Store rating</div>
+          </div>
         </div>
       </div>
 
@@ -831,24 +846,24 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
     {
       name: 'Free',
       price: 'S$0', cadence: 'forever',
-      blurb: 'For the curious closet.',
-      feats: ['10 try-ons / month', '1 body twin', 'Public catalog access', 'Standard fit score'],
+      blurb: 'Start exploring the catalog. No commitment.',
+      feats: ['10 try-ons / month', '1 body twin', 'Full catalog access', 'Standard fit score'],
       cta: 'Create free account',
       highlight: false,
     },
     {
       name: 'Member',
       price: 'S$9', cadence: '/ month',
-      blurb: 'For the serial swiper.',
+      blurb: 'For shoppers who take fit seriously.',
       feats: ['Unlimited try-ons', '3 body twins', 'Paste-any-link import', 'Detailed fit map + alterations', 'Early access to drops'],
       cta: 'Start 14-day trial',
       highlight: true,
     },
     {
-      name: 'Studio',
-      price: 'Talk', cadence: 'to us',
-      blurb: 'For brands and stylists.',
-      feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics', 'Dedicated success lead'],
+      name: 'Business',
+      price: 'Custom', cadence: 'pricing',
+      blurb: 'For brands and multi-label retailers.',
+      feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics dashboard', 'Dedicated success lead'],
       cta: 'Book a call',
       highlight: false,
       href: 'https://calendly.com/gohsunjin/30min',
@@ -862,23 +877,27 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
         </div>
         <h2 className="section__title">
           <span>Three plans.</span>
-          <span className="section__title-italic">Pick yours.</span>
+          <span className="section__title-italic">One fits.</span>
         </h2>
       </div>
       <div className="pricing__grid">
         {tiers.map(t => (
           <div key={t.name} className={'pricing__card' + (t.highlight ? ' pricing__card--hi' : '')}>
-            {t.highlight && <div className="pricing__flag">Most picked</div>}
-            <div className="pricing__name">{t.name}</div>
+            {t.highlight && <div className="pricing__flag">Most popular</div>}
+            <div className="pricing__top">
+              <div className="pricing__name">{t.name}</div>
+              <div className="pricing__blurb">{t.blurb}</div>
+            </div>
             <div className="pricing__price">
               <span className="pricing__price-num">{t.price}</span>
               <span className="pricing__price-cad">{t.cadence}</span>
             </div>
-            <div className="pricing__blurb">{t.blurb}</div>
             <ul className="pricing__feats">
               {t.feats.map(f => (
                 <li key={f}>
-                  <span className="pricing__check">✓</span>
+                  <svg className="pricing__check-ico" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                    <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
                   <span>{f}</span>
                 </li>
               ))}
@@ -893,7 +912,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
                   href={t.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={'btn btn--outline btn--full'}
+                  className="btn btn--outline btn--full pricing__cta"
                 >
                   {t.cta}
                   <span className="btn__arrow">→</span>
@@ -901,7 +920,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
               )
               return (
                 <button
-                  className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full'}
+                  className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full pricing__cta'}
                   onClick={isCurrent ? undefined : (t.highlight ? onUpgrade : onSignUp)}
                   disabled={isCurrent}
                   style={isCurrent ? { opacity: 0.6, cursor: 'default' } : {}}
@@ -924,7 +943,7 @@ export function FAQ() {
     { q: 'How accurate is the fit score?', a: "Across our 50,000-garment dataset, SureFit predicts the size you'll keep with 92% accuracy. We benchmark against actual return data from partner labels and recalibrate weekly." },
     { q: 'Which retailers are supported?', a: "120+ partner labels render natively, and any product page with structured size data can be imported via paste-link. Members get a Chrome extension that detects supported pages automatically." },
     { q: 'What about non-binary and plus sizes?', a: "Body twins are built from your measurements, not assumptions. We support sizes XS–6X across every category, and the fit map adapts garment ease accordingly." },
-    { q: 'Can I cancel anytime?', a: "Yes — Member is monthly, no contract. Studio plans are quarterly with a 30-day exit clause." },
+    { q: 'Can I cancel anytime?', a: "Yes — Member is monthly, no contract. Business plans are quarterly with a 30-day exit clause." },
   ]
   const [open, setOpen] = useState(0)
   return (
