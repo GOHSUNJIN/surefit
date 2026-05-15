@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
+import ProductModal from '../components/ProductModal.jsx'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -141,10 +142,10 @@ function ReviewForm({ productId, user, onSubmitted }) {
   )
 }
 
-function RecommendationCard({ product, onClick }) {
+function RecommendationCard({ product, onNavigate, isSaved, onToggleSave, onQuickView, plan }) {
   const tone = TONE_MAP[product.category] || '#2a2622'
   return (
-    <div className="cproduct" style={{ cursor: 'pointer' }} onClick={onClick}>
+    <div className="cproduct" onClick={onNavigate}>
       <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
         <div className="cproduct__visual-inner" />
         {product.garment_image_url
@@ -153,6 +154,21 @@ function RecommendationCard({ product, onClick }) {
         }
         <span className="cproduct__han">{product.han}</span>
         {product.is_new && <span className="cproduct__badge">New</span>}
+        {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
+          <button
+            className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
+            onClick={e => { e.stopPropagation(); onToggleSave?.(product.id, product) }}
+            aria-label={isSaved ? 'Remove from saved' : 'Save'}
+          >
+            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
+                stroke="currentColor" strokeWidth="1.3" fill={isSaved ? 'currentColor' : 'none'}/>
+            </svg>
+          </button>
+        )}
+        <button className="cproduct__quickview" onClick={e => { e.stopPropagation(); onQuickView?.(product) }}>
+          Quick view
+        </button>
       </div>
       <div className="cproduct__meta">
         {product.owner_id
@@ -162,7 +178,10 @@ function RecommendationCard({ product, onClick }) {
         <div className="cproduct__name">{product.name}</div>
         <div className="cproduct__footer">
           <span className="cproduct__price">S${product.price}</span>
-          <span className="cproduct__cat">{product.category}</span>
+          {product.swatches?.length > 0
+            ? <div className="cproduct__swatches">{product.swatches.slice(0, 5).map(c => <span key={c} className="cproduct__swatch-dot" style={{ background: c }} />)}</div>
+            : <span className="cproduct__cat">{product.category}</span>
+          }
         </div>
       </div>
     </div>
@@ -197,6 +216,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [productSaving, setProductSaving] = useState(false)
   const [ownerPlan, setOwnerPlan] = useState(null)
   const [confirmDeleteReview, setConfirmDeleteReview] = useState(null)
+  const [recSelected, setRecSelected] = useState(null)
 
   useEffect(() => {
     setLoading(true)
@@ -362,6 +382,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const myReview = user ? reviews.find(r => r.user_id === user.id) : null
   const canReview = user && plan !== 'business' && plan !== 'admin'
   const ratingCounts = [5, 4, 3, 2, 1].map(n => ({ n, count: reviews.filter(r => r.rating === n).length }))
+  const [reviewSort, setReviewSort] = useState('newest')
+  const [ratingFilter, setRatingFilter] = useState(null)
+  const sortedReviews = [...reviews]
+    .filter(r => ratingFilter === null || r.rating === ratingFilter)
+    .sort((a, b) => {
+      if (reviewSort === 'newest') return new Date(b.created_at) - new Date(a.created_at)
+      if (reviewSort === 'oldest') return new Date(a.created_at) - new Date(b.created_at)
+      if (reviewSort === 'highest') return b.rating - a.rating
+      if (reviewSort === 'lowest') return a.rating - b.rating
+      return 0
+    })
 
   return (
     <div className="product-page">
@@ -619,9 +650,23 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       <div className="product-page__reviews">
         <div className="product-page__section-head">
           <h2 className="product-page__section-title">Reviews</h2>
-          {canReview && !myReview && !showReviewForm && (
-            <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a review</button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {reviews.length > 1 && (
+              <select
+                className="pp-review-sort"
+                value={reviewSort}
+                onChange={e => setReviewSort(e.target.value)}
+              >
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="highest">Highest rated</option>
+                <option value="lowest">Lowest rated</option>
+              </select>
+            )}
+            {canReview && !myReview && !showReviewForm && (
+              <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a review</button>
+            )}
+          </div>
         </div>
 
         {reviews.length > 0 && (
@@ -633,9 +678,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {reviews.length} REVIEW{reviews.length !== 1 ? 'S' : ''}
               </div>
             </div>
-            <div className="product-page__rating-bars">
+            <div className="product-page__rating-bars" style={{ cursor: 'pointer' }}>
+              {ratingFilter !== null && (
+                <button className="pp-review-filter-clear" onClick={() => setRatingFilter(null)}>
+                  Showing {ratingFilter}★ only · clear ×
+                </button>
+              )}
               {ratingCounts.map(({ n, count }) => (
-                <RatingBar key={n} label={n} count={count} total={reviews.length} />
+                <div key={n} onClick={() => setRatingFilter(ratingFilter === n ? null : n)} style={{ opacity: ratingFilter !== null && ratingFilter !== n ? 0.4 : 1, transition: 'opacity 150ms' }}>
+                  <RatingBar label={n} count={count} total={reviews.length} />
+                </div>
               ))}
             </div>
           </div>
@@ -658,7 +710,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         )}
 
         <div className="product-page__review-list">
-          {reviews.map(r => (
+          {sortedReviews.map(r => (
             <div key={r.id} className="product-page__review">
               <div className="product-page__review-head">
                 <Avatar name={reviewProfiles[r.user_id] || 'A'} />
@@ -699,7 +751,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>You may also like</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {recs.map(p => (
-              <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`)} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
             ))}
           </div>
         </div>
@@ -714,7 +766,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           </div>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {moreBrand.map(p => (
-              <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`)} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
             ))}
           </div>
         </div>
@@ -726,11 +778,22 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>Recently viewed</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {recentlyViewed.map(p => (
-              <RecommendationCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`)} />
+              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`)} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
             ))}
           </div>
         </div>
       )}
+
+      <ProductModal
+        product={recSelected}
+        isSaved={savedItems.includes(recSelected?.id)}
+        onToggleSave={onToggleSave}
+        onClose={() => setRecSelected(null)}
+        user={user}
+        plan={plan}
+        onAddToCart={onAddToCart}
+        onSignUp={onSignUp}
+      />
 
       {/* Product edit modal */}
       {canEdit && editProduct && (

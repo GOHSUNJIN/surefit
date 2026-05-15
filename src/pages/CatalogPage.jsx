@@ -43,7 +43,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [activeCategory, setActiveCategory] = useState(() => {
     const c = searchParams.get('category')
     return c && CATEGORIES.includes(c) ? c : 'All'

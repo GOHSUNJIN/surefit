@@ -1,0 +1,126 @@
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
+
+const STATUS_LABEL = {
+  pending:   { label: 'Pending',   color: 'var(--ink-3)' },
+  confirmed: { label: 'Confirmed', color: '#2a7a4a' },
+  shipped:   { label: 'Shipped',   color: '#1a3a5c' },
+  delivered: { label: 'Delivered', color: '#2a7a4a' },
+  cancelled: { label: 'Cancelled', color: 'var(--accent)' },
+}
+
+export default function OrdersPage({ user }) {
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!user) return
+    supabase
+      .from('orders')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        setOrders(data || [])
+        setLoading(false)
+      })
+  }, [user])
+
+  return (
+    <div className="orders-page">
+      <div className="orders-page__head">
+        <div className="orders-page__breadcrumb">
+          <Link to="/" className="catalog-page__back">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+            Home
+          </Link>
+          <span className="catalog-page__sep">/</span>
+          <span>Orders</span>
+        </div>
+
+        <div className="orders-page__hero">
+          <div>
+            <div className="section__kicker" style={{ marginBottom: 18 }}><span>MY ORDERS</span></div>
+            <h1 className="orders-page__title">Your<br/><em>orders.</em></h1>
+          </div>
+          {orders.length > 0 && (
+            <div className="orders-page__hero-right">
+              <div className="orders-page__big-num">{orders.length}</div>
+              <div className="orders-page__num-label">{orders.length === 1 ? 'order' : 'orders'} placed</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="orders-page__loading">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="order-row order-row--skeleton">
+              <div className="skeleton-block" style={{ width: 56, height: 56, flexShrink: 0 }} />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="skeleton-line" style={{ width: '40%' }} />
+                <div className="skeleton-line" style={{ width: '25%' }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="saved-page__empty">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M14 20c0-5.523 4.477-10 10-10s10 4.477 10 10" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M8 20h32l-3.5 22H11.5L8 20z" stroke="var(--hairline)" strokeWidth="1.5" strokeLinejoin="round"/>
+          </svg>
+          <div className="saved-page__empty-title">No orders yet</div>
+          <div className="saved-page__empty-sub">Items you purchase will appear here.</div>
+          <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
+            Browse catalog <span className="btn__arrow">→</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="orders-page__list">
+          {orders.map(order => {
+            const status = STATUS_LABEL[order.status] || STATUS_LABEL.pending
+            return (
+              <div key={order.id} className="order-row">
+                <div className="order-row__img-wrap">
+                  {order.product_image_url
+                    ? <img src={order.product_image_url} alt={order.product_name} className="order-row__img" />
+                    : <div className="order-row__img-placeholder">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                          <rect x="3" y="3" width="18" height="18" rx="1"/>
+                          <path d="M3 9h18M9 21V9"/>
+                        </svg>
+                      </div>
+                  }
+                </div>
+                <div className="order-row__body">
+                  <div className="order-row__name">
+                    {order.product_id
+                      ? <Link to={`/product/${order.product_id}`} className="order-row__name-link">{order.product_name}</Link>
+                      : order.product_name
+                    }
+                  </div>
+                  <div className="order-row__meta">
+                    {order.product_brand && <span className="order-row__brand">{order.product_brand}</span>}
+                    {order.size && <span className="order-row__detail">Size {order.size}</span>}
+                    {order.quantity > 1 && <span className="order-row__detail">×{order.quantity}</span>}
+                  </div>
+                </div>
+                <div className="order-row__right">
+                  <div className="order-row__price">S${Number(order.total_price).toFixed(2)}</div>
+                  <div className="order-row__status" style={{ color: status.color }}>{status.label}</div>
+                  <div className="order-row__date">
+                    {new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -22,6 +22,7 @@ import PlansPage from './pages/PlansPage.jsx'
 import BusinessPage from './pages/BusinessPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
+import OrdersPage from './pages/OrdersPage.jsx'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -50,7 +51,7 @@ export default function App() {
   const [historyItems, setHistoryItems] = useState([])
   const [maintenance, setMaintenance] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
-  const [cart, setCart] = useState([])
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
   const [cartOpen, setCartOpen] = useState(false)
   const [pendingOrders, setPendingOrders] = useState(0)
   const [pendingOrdersList, setPendingOrdersList] = useState([])
@@ -267,6 +268,10 @@ export default function App() {
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
 
+  useEffect(() => {
+    try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
+  }, [cart])
+
   const handleUpgrade = async () => {
     if (!user) { openSignUp(); return }
     const res = await fetch('/api/checkout', {
@@ -398,6 +403,13 @@ export default function App() {
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
             <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
+          </main>
+        } />
+        <Route path="/orders" element={
+          !user ? <Navigate to="/" replace /> :
+          plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/business" replace /> :
+          <main style={{ paddingTop: 76 }}>
+            <OrdersPage user={user} />
           </main>
         } />
         <Route path="/plans" element={

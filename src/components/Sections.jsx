@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import TryOn from './TryOn.jsx'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
@@ -29,6 +29,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQ, setSearchQ] = useState('')
+  const searchInputRef = useRef(null)
+  const navNavigate = useNavigate()
   const notifRef = useRef(null)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [switcherUsers, setSwitcherUsers] = useState([])
@@ -114,6 +118,26 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   }, [])
 
   useEffect(() => {
+    if (searchOpen) setTimeout(() => searchInputRef.current?.focus(), 50)
+  }, [searchOpen])
+
+  useEffect(() => {
+    if (!searchOpen) return
+    const onKey = (e) => { if (e.key === 'Escape') { setSearchOpen(false); setSearchQ('') } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [searchOpen])
+
+  function handleSearchSubmit(e) {
+    e.preventDefault()
+    const q = searchQ.trim()
+    setSearchOpen(false)
+    setSearchQ('')
+    if (q) navNavigate(`/catalog?q=${encodeURIComponent(q)}`)
+    else navNavigate('/catalog')
+  }
+
+  useEffect(() => {
     if (!userOpen) return
     const close = (e) => { if (!e.target.closest('.nav__avatar-wrap')) setUserOpen(false) }
     document.addEventListener('mousedown', close)
@@ -162,6 +186,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Catalog', to: '/catalog' },
           { label: 'Saved', to: '/saved' },
           { label: 'History', to: '/history' },
+          { label: 'Orders', to: '/orders' },
           { label: 'Plans', to: '/plans' },
           { label: 'Virtual Fit', soon: true },
           { label: 'Settings', action: () => { setDrawerOpen(false); onOpenAccount?.() } },
@@ -268,6 +293,14 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 </div>
               )}
             </div>
+          )}
+          {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
+            <button className="nav__search-btn" onClick={() => setSearchOpen(v => !v)} aria-label="Search">
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <circle cx="7.5" cy="7.5" r="5" stroke="currentColor" strokeWidth="1.3"/>
+                <path d="M11.5 11.5L16 16" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+            </button>
           )}
           {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
             <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
@@ -479,6 +512,28 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           )}
         </div>
       </div>
+
+      {searchOpen && (
+        <div className="nav__search-overlay" onClick={e => { if (e.target === e.currentTarget) { setSearchOpen(false); setSearchQ('') } }}>
+          <form className="nav__search-form" onSubmit={handleSearchSubmit}>
+            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="nav__search-form-icon">
+              <circle cx="7.5" cy="7.5" r="5" stroke="currentColor" strokeWidth="1.3"/>
+              <path d="M11.5 11.5L16 16" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+            <input
+              ref={searchInputRef}
+              className="nav__search-input"
+              type="search"
+              placeholder="Search products, brands…"
+              value={searchQ}
+              onChange={e => setSearchQ(e.target.value)}
+            />
+            {searchQ && (
+              <button type="button" className="nav__search-clear" onClick={() => { setSearchQ(''); searchInputRef.current?.focus() }}>×</button>
+            )}
+          </form>
+        </div>
+      )}
     </>
   )
 }
