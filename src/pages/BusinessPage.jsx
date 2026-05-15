@@ -408,6 +408,13 @@ export default function BusinessPage({ user, plan, displayName }) {
                       <div className="portal__action__sub">Edit, publish, or remove listings</div>
                     </div>
                   </button>
+                  <button className="portal__action" onClick={navOrders}>
+                    <div className="portal__action__icon"><IcoOrders /></div>
+                    <div>
+                      <div className="portal__action__title">Orders</div>
+                      <div className="portal__action__sub">Track and update order statuses</div>
+                    </div>
+                  </button>
                   <button className="portal__action" onClick={navAnalytics}>
                     <div className="portal__action__icon"><IcoAnalytics /></div>
                     <div>
@@ -427,13 +434,6 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <div>
                       <div className="portal__action__title">Settings</div>
                       <div className="portal__action__sub">Size guides and brand defaults</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navOrders}>
-                    <div className="portal__action__icon"><IcoOrders /></div>
-                    <div>
-                      <div className="portal__action__title">Orders</div>
-                      <div className="portal__action__sub">Track and update order statuses</div>
                     </div>
                   </button>
                 </div>
