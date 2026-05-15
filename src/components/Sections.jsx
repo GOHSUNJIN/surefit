@@ -192,7 +192,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
         {/* Right — cart + user */}
         <div className="nav__right">
-          {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
+          {user && plan === 'business' && (
             <div className="nav__bell-wrap" ref={notifRef}>
               <button
                 className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
@@ -235,7 +235,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                         >
                           <div className="nav__notif-row1">
                             <span className="nav__notif-name">
-                              {order.product_name}{order.size ? ` · ${order.size}` : ''}
+                              {order.product_name}{order.size ? ` · ${order.size}` : ''}{order.quantity > 1 ? ` ×${order.quantity}` : ''}
                             </span>
                             <span className="nav__notif-time">{timeAgo(order.created_at)}</span>
                           </div>
