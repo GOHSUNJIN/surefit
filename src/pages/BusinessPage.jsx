@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
+import OrdersView from '../components/OrdersView.jsx'
 
 /* ── Icons ─────────────────────────────────────────────── */
 const IcoOverview = () => (
@@ -43,6 +44,14 @@ const IcoProfile = () => (
     <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
   </svg>
 )
+const IcoOrders = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <rect x="1" y="4" width="14" height="11" rx="0.5"/>
+    <path d="M5 4V3a3 3 0 016 0v1"/>
+    <line x1="4" y1="8.5" x2="12" y2="8.5"/>
+    <line x1="4" y1="11" x2="9" y2="11"/>
+  </svg>
+)
 
 /* ── NavItem ────────────────────────────────────────────── */
 function NavItem({ icon, label, active, onClick, soon }) {
@@ -79,6 +88,7 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [view, setView] = useState(() => {
     if (isProductsRoute || searchParams.get('view') === 'products') return 'products'
     if (isSettingsRoute || searchParams.get('view') === 'settings') return 'settings'
+    if (searchParams.get('view') === 'orders') return 'orders'
     return 'home'
   })
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
@@ -87,7 +97,8 @@ export default function BusinessPage({ user, plan, displayName }) {
     const v = searchParams.get('view')
     setView(
       location.pathname === '/products' || v === 'products' ? 'products' :
-      location.pathname === '/settings' || v === 'settings' ? 'settings' : 'home'
+      location.pathname === '/settings' || v === 'settings' ? 'settings' :
+      v === 'orders' ? 'orders' : 'home'
     )
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
@@ -271,6 +282,10 @@ export default function BusinessPage({ user, plan, displayName }) {
     else { setView('settings'); setMode(null) }
   }
   const navProfile = () => bizNavigate(`/brand/${user.id}`)
+  const navOrders = () => {
+    if (isProductsRoute || isSettingsRoute) bizNavigate('/business?view=orders')
+    else { setView('orders'); setMode(null) }
+  }
 
   return (
     <div className="portal-page">
@@ -346,6 +361,13 @@ export default function BusinessPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Settings</div>
                     <div className="portal__action__sub">Size guides and brand defaults</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={navOrders}>
+                  <div className="portal__action__icon"><IcoOrders /></div>
+                  <div>
+                    <div className="portal__action__title">Orders</div>
+                    <div className="portal__action__sub">Track and update order statuses</div>
                   </div>
                 </button>
               </div>
@@ -481,6 +503,19 @@ export default function BusinessPage({ user, plan, displayName }) {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ── Orders ── */}
+        {view === 'orders' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Orders</div>
+                <div className="portal__content-sub">Track and manage orders for your products</div>
+              </div>
+            </div>
+            <OrdersView plan={plan} />
           </div>
         )}
 
