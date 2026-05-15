@@ -581,10 +581,17 @@ function SettingsView() {
   )
 }
 
+const ANALYTICS_CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
+const TOP_N_OPTIONS = [5, 10, 20, 50]
+
 /* ── AnalyticsView ──────────────────────────────────────── */
 function AnalyticsView() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [sortBy, setSortBy] = useState('views')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [topN, setTopN] = useState(10)
 
   useEffect(() => {
     Promise.all([
@@ -621,8 +628,24 @@ function AnalyticsView() {
   )
 
   const { products, planCounts, catCounts, totalViews, totalSaves } = data
-  const topByViews = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0)).slice(0, 10)
   const totalUsers = Object.values(planCounts).reduce((s, n) => s + n, 0)
+
+  const filteredProducts = products
+    .filter(p => categoryFilter === 'All' || p.category === categoryFilter)
+    .filter(p => statusFilter === 'all' || (statusFilter === 'live' ? p.published !== false : p.published === false))
+    .sort((a, b) => sortBy === 'views'
+      ? (b.view_count || 0) - (a.view_count || 0)
+      : b.saves - a.saves
+    )
+    .slice(0, topN)
+
+  const filterChipStyle = (active) => ({
+    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
+    padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 120ms',
+    borderColor: active ? 'var(--ink)' : 'var(--hairline)',
+    background: active ? 'var(--ink)' : 'transparent',
+    color: active ? 'var(--surface)' : 'var(--ink-3)',
+  })
 
   return (
     <div>
@@ -641,8 +664,56 @@ function AnalyticsView() {
         ))}
       </div>
 
-      {/* Top products */}
-      <div className="portal__section-title">Top products by views</div>
+      {/* Product table filters */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+        {/* Sort by */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
+          {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }].map(({ v, l }) => (
+            <button key={v} onClick={() => setSortBy(v)} style={filterChipStyle(sortBy === v)}>{l}</button>
+          ))}
+        </div>
+
+        <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+
+        {/* Category */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Category</span>
+          {ANALYTICS_CATEGORIES.map(c => (
+            <button key={c} onClick={() => setCategoryFilter(c)} style={filterChipStyle(categoryFilter === c)}>{c}</button>
+          ))}
+        </div>
+
+        <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+
+        {/* Status */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Status</span>
+          {[{ v: 'all', l: 'All' }, { v: 'live', l: 'Live' }, { v: 'draft', l: 'Draft' }].map(({ v, l }) => (
+            <button key={v} onClick={() => setStatusFilter(v)} style={filterChipStyle(statusFilter === v)}>{l}</button>
+          ))}
+        </div>
+
+        <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+
+        {/* Top N */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Show</span>
+          {TOP_N_OPTIONS.map(n => (
+            <button key={n} onClick={() => setTopN(n)} style={filterChipStyle(topN === n)}>Top {n}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Product count summary */}
+      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
+        Showing {filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''}
+        {categoryFilter !== 'All' && ` in ${categoryFilter}`}
+        {statusFilter !== 'all' && ` · ${statusFilter}`}
+        {' · '}ranked by {sortBy}
+      </div>
+
+      {/* Top products table */}
       <div className="biz-table-wrap" style={{ marginBottom: 40 }}>
         <table className="biz-table">
           <thead>
@@ -651,22 +722,30 @@ function AnalyticsView() {
               <th>Product</th>
               <th>Brand</th>
               <th>Category</th>
-              <th>Views</th>
-              <th>Saves</th>
+              <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setSortBy('views')}>
+                Views {sortBy === 'views' && '↓'}
+              </th>
+              <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setSortBy('saves')}>
+                Saves {sortBy === 'saves' && '↓'}
+              </th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
-            {topByViews.length === 0 ? (
-              <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No data yet.</td></tr>
-            ) : topByViews.map((p, i) => (
+            {filteredProducts.length === 0 ? (
+              <tr><td colSpan={7} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
+            ) : filteredProducts.map((p, i) => (
               <tr key={p.id}>
                 <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
                 <td style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</td>
                 <td style={{ fontSize: 12, color: 'var(--ink-2)' }}>{p.brand}</td>
                 <td><span className="biz-badge">{p.category}</span></td>
-                <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{(p.view_count || 0).toLocaleString()}</td>
-                <td style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{p.saves}</td>
+                <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: sortBy === 'views' ? 600 : 400 }}>
+                  {(p.view_count || 0).toLocaleString()}
+                </td>
+                <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: sortBy === 'saves' ? 600 : 400 }}>
+                  {p.saves}
+                </td>
                 <td>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)' }}>
                     {p.published !== false ? 'Live' : 'Draft'}
