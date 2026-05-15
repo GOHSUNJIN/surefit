@@ -159,7 +159,7 @@ export default function App() {
       .then(({ data }) => {
         if (data) setSavedItems(data.map(r => r.product_id))
       })
-  }, [user])
+  }, [user?.id])
 
   // Poll for membership update after returning from Stripe checkout
   useEffect(() => {
