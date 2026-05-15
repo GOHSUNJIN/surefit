@@ -249,7 +249,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   </div>
                   <div className="cproduct__footer">
                     <span className="cproduct__price">S${product.price}</span>
-                    {product.swatches?.length > 1
+                    {product.swatches?.length > 0
                       ? (
                         <div className="cproduct__swatches">
                           {product.swatches.slice(0, 5).map(c => (
