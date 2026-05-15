@@ -161,15 +161,16 @@ export default function BusinessPage({ user, plan, displayName }) {
         .then(json => {
           if (!json.orders) return
           const counts = {}
-          json.orders
-            .filter(o => o.status !== 'cancelled')
-            .forEach(o => {
-              if (!o.product_id) return
-              if (!counts[o.product_id]) counts[o.product_id] = { orders: 0, units: 0, revenue: 0 }
-              counts[o.product_id].orders++
-              counts[o.product_id].units += o.quantity || 1
-              counts[o.product_id].revenue += parseFloat(o.total_price || 0)
-            })
+          json.orders.forEach(o => {
+            if (!o.product_id || o.status === 'cancelled') return
+            if (!counts[o.product_id]) counts[o.product_id] = { orders: 0, units: 0, projectedRevenue: 0, currentRevenue: 0 }
+            counts[o.product_id].orders++
+            counts[o.product_id].units += o.quantity || 1
+            counts[o.product_id].projectedRevenue += parseFloat(o.total_price || 0)
+            if (o.status === 'delivered') {
+              counts[o.product_id].currentRevenue += parseFloat(o.total_price || 0)
+            }
+          })
           setOrderCounts(counts)
         })
         .catch(() => {})
@@ -333,7 +334,8 @@ export default function BusinessPage({ user, plan, displayName }) {
 
         {/* ── Overview ── */}
         {view === 'home' && (() => {
-          const totalRevenue = Object.values(orderCounts).reduce((s, c) => s + c.revenue, 0)
+          const totalProjectedRevenue = Object.values(orderCounts).reduce((s, c) => s + (c.projectedRevenue || 0), 0)
+          const totalCurrentRevenue  = Object.values(orderCounts).reduce((s, c) => s + (c.currentRevenue || 0), 0)
           const totalUnits   = Object.values(orderCounts).reduce((s, c) => s + c.units, 0)
           const totalOrders  = Object.values(orderCounts).reduce((s, c) => s + c.orders, 0)
           const totalViews   = products.reduce((s, p) => s + (p.view_count || 0), 0)
@@ -350,9 +352,9 @@ export default function BusinessPage({ user, plan, displayName }) {
               {/* ── KPI row ── */}
               <div className="portal__kpi-row">
                 <div className="portal__kpi">
-                  <div className="portal__kpi__label">Revenue</div>
-                  <div className="portal__kpi__num">S${totalRevenue.toFixed(2)}</div>
-                  <div className="portal__kpi__sub">excl. cancelled orders</div>
+                  <div className="portal__kpi__label">Projected revenue</div>
+                  <div className="portal__kpi__num">S${totalProjectedRevenue.toFixed(2)}</div>
+                  <div className="portal__kpi__sub">S${totalCurrentRevenue.toFixed(2)} confirmed (delivered)</div>
                 </div>
                 <div className="portal__kpi">
                   <div className="portal__kpi__label">Units sold</div>
@@ -450,7 +452,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                           {oc ? (
                             <div className="portal__recent-sold">
                               <div className="portal__recent-sold__num">{oc.units} sold</div>
-                              <div className="portal__recent-sold__rev">S${oc.revenue.toFixed(2)}</div>
+                              <div className="portal__recent-sold__rev">S${(oc.projectedRevenue || 0).toFixed(2)}</div>
                             </div>
                           ) : (
                             <div className="portal__recent-sold">

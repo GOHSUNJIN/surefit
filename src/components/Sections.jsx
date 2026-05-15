@@ -16,7 +16,7 @@ function timeAgo(dateStr) {
   return `${Math.floor(h / 24)}d ago`
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onNotificationClick }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick }) {
   const [scrolled, setScrolled] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -228,19 +228,25 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   ) : (
                     <div className="nav__notif-list">
                       {pendingOrdersList.slice(0, 6).map(order => (
-                        <button
-                          key={order.id}
-                          className="nav__notif-item"
-                          onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
-                        >
-                          <div className="nav__notif-row1">
-                            <span className="nav__notif-name">
-                              {order.product_name}{order.size ? ` · ${order.size}` : ''}{order.quantity > 1 ? ` ×${order.quantity}` : ''}
-                            </span>
-                            <span className="nav__notif-time">{timeAgo(order.created_at)}</span>
-                          </div>
-                          <div className="nav__notif-buyer">{order.buyer_email}</div>
-                        </button>
+                        <div key={order.id} className="nav__notif-item">
+                          <button
+                            className="nav__notif-item-body"
+                            onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
+                          >
+                            <div className="nav__notif-row1">
+                              <span className="nav__notif-name">
+                                {order.product_name}{order.size ? ` · ${order.size}` : ''}{order.quantity > 1 ? ` ×${order.quantity}` : ''}
+                              </span>
+                              <span className="nav__notif-time">{timeAgo(order.created_at)}</span>
+                            </div>
+                            <div className="nav__notif-buyer">{order.buyer_email}</div>
+                          </button>
+                          <button
+                            className="nav__notif-dismiss"
+                            onClick={(e) => { e.stopPropagation(); onDismissNotification?.(order.id) }}
+                            aria-label="Dismiss notification"
+                          >×</button>
+                        </div>
                       ))}
                     </div>
                   )}

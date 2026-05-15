@@ -222,9 +222,22 @@ export default function App() {
   }
 
   const handleNotificationsRead = () => {
-    if (user) localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
+    if (user) {
+      localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
+      localStorage.removeItem(`sf_dismissed_notifs_${user.id}`)
+    }
     setPendingOrders(0)
     setPendingOrdersList([])
+  }
+
+  const handleDismissNotification = (orderId) => {
+    if (user) {
+      const key = `sf_dismissed_notifs_${user.id}`
+      const dismissed = JSON.parse(localStorage.getItem(key) || '[]')
+      localStorage.setItem(key, JSON.stringify([...dismissed, orderId]))
+    }
+    setPendingOrdersList(prev => prev.filter(o => o.id !== orderId))
+    setPendingOrders(prev => Math.max(0, prev - 1))
   }
 
   useEffect(() => {
@@ -238,8 +251,11 @@ export default function App() {
         .then(json => {
           if (!json.orders) return
           const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
+          const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
           const unread = json.orders.filter(o =>
-            o.status === 'pending' && (!clearedAt || new Date(o.created_at) > new Date(clearedAt))
+            o.status === 'pending' &&
+            (!clearedAt || new Date(o.created_at) > new Date(clearedAt)) &&
+            !dismissed.includes(o.id)
           )
           setPendingOrdersList(unread)
           setPendingOrders(unread.length)
@@ -344,7 +360,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>

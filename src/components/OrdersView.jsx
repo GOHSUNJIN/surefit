@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase.js'
 
 const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
@@ -11,6 +11,12 @@ const STATUS_NEXT = {
   shipped:   ['delivered', 'cancelled'],
   delivered: [],
   cancelled: [],
+}
+
+const STATUS_PREV = {
+  confirmed: 'pending',
+  shipped:   'confirmed',
+  delivered: 'shipped',
 }
 
 const STATUS_STYLE = {
@@ -54,6 +60,10 @@ export default function OrdersView({ plan }) {
   const [error, setError] = useState(null)
   const [statusFilter, setStatusFilter] = useState('all')
   const [updating, setUpdating] = useState(null)
+  const [selectedOrder, setSelectedOrder] = useState(null)
+  const [profileCache, setProfileCache] = useState({})
+  const [profileLoading, setProfileLoading] = useState(false)
+  const modalRef = useRef(null)
 
   useEffect(() => {
     async function load() {
@@ -69,6 +79,30 @@ export default function OrdersView({ plan }) {
     load()
   }, [])
 
+  useEffect(() => {
+    if (!selectedOrder) return
+    const close = (e) => {
+      if (e.key === 'Escape') setSelectedOrder(null)
+      else if (!modalRef.current?.contains(e.target)) setSelectedOrder(null)
+    }
+    document.addEventListener('keydown', close)
+    document.addEventListener('mousedown', close)
+    return () => { document.removeEventListener('keydown', close); document.removeEventListener('mousedown', close) }
+  }, [selectedOrder])
+
+  const openDetail = async (order) => {
+    setSelectedOrder(order)
+    if (order.user_id && !profileCache[order.user_id]) {
+      setProfileLoading(true)
+      const { data } = await supabase.from('profiles')
+        .select('display_name, full_name, phone, address_line1, address_line2, postal_code')
+        .eq('user_id', order.user_id)
+        .maybeSingle()
+      setProfileCache(prev => ({ ...prev, [order.user_id]: data || {} }))
+      setProfileLoading(false)
+    }
+  }
+
   const handleStatusChange = async (orderId, newStatus) => {
     setUpdating(orderId)
     const { data: { session } } = await supabase.auth.getSession()
@@ -78,10 +112,9 @@ export default function OrdersView({ plan }) {
       body: JSON.stringify({ orderId, status: newStatus }),
     })
     if (res.ok) {
-      setOrders(prev => prev.map(o => o.id === orderId
-        ? { ...o, status: newStatus, updated_at: new Date().toISOString() }
-        : o
-      ))
+      const updatedOrder = { status: newStatus, updated_at: new Date().toISOString() }
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...updatedOrder } : o))
+      if (selectedOrder?.id === orderId) setSelectedOrder(prev => ({ ...prev, ...updatedOrder }))
     }
     setUpdating(null)
   }
@@ -104,8 +137,10 @@ export default function OrdersView({ plan }) {
     <div style={{ padding: '40px 0', color: '#b91c1c', fontSize: 13 }}>{error}</div>
   )
 
+  const profile = selectedOrder?.user_id ? (profileCache[selectedOrder.user_id] || {}) : {}
+
   return (
-    <div>
+    <>
       {/* Filter tabs */}
       <div className="orders-filters">
         {STATUSES.map(s => {
@@ -146,6 +181,7 @@ export default function OrdersView({ plan }) {
         <div className="orders-list">
           {filtered.map(order => {
             const nextStatuses = STATUS_NEXT[order.status] || []
+            const prevStatus = STATUS_PREV[order.status]
             const dateStr = new Date(order.created_at).toLocaleDateString('en-SG', {
               day: 'numeric', month: 'short', year: 'numeric',
             })
@@ -180,26 +216,181 @@ export default function OrdersView({ plan }) {
                     </span>
                   </div>
 
-                  {nextStatuses.length > 0 && (
-                    <div className="orders-card__actions">
-                      {nextStatuses.map(s => (
-                        <button
-                          key={s}
-                          className={'orders-card__btn' + (s === 'cancelled' ? ' orders-card__btn--danger' : '')}
-                          onClick={() => handleStatusChange(order.id, s)}
-                          disabled={updating === order.id}
-                        >
-                          {ACTION_LABEL[s] || s}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <div className="orders-card__actions">
+                    {nextStatuses.map(s => (
+                      <button
+                        key={s}
+                        className={'orders-card__btn' + (s === 'cancelled' ? ' orders-card__btn--danger' : '')}
+                        onClick={() => handleStatusChange(order.id, s)}
+                        disabled={updating === order.id}
+                      >
+                        {ACTION_LABEL[s] || s}
+                      </button>
+                    ))}
+                    {prevStatus && (
+                      <button
+                        className="orders-card__btn orders-card__btn--revert"
+                        onClick={() => handleStatusChange(order.id, prevStatus)}
+                        disabled={updating === order.id}
+                        title={`Revert to ${prevStatus}`}
+                      >
+                        ← Revert
+                      </button>
+                    )}
+                    <button
+                      className="orders-card__btn orders-card__btn--details"
+                      onClick={() => openDetail(order)}
+                    >
+                      Details
+                    </button>
+                  </div>
                 </div>
               </div>
             )
           })}
         </div>
       )}
-    </div>
+
+      {/* Order detail modal */}
+      {selectedOrder && (
+        <div className="orders-modal-overlay">
+          <div className="orders-modal" ref={modalRef}>
+            <div className="orders-modal__head">
+              <div>
+                <div className="orders-modal__kicker">Order #{selectedOrder.id.slice(0, 8)}</div>
+                <div className="orders-modal__title">{selectedOrder.product_name}</div>
+              </div>
+              <button className="orders-modal__close" onClick={() => setSelectedOrder(null)} aria-label="Close">×</button>
+            </div>
+
+            <div className="orders-modal__body">
+              {/* Status + dates */}
+              <div className="orders-modal__section">
+                <div className="orders-modal__row">
+                  <span className="orders-modal__label">Status</span>
+                  <StatusBadge status={selectedOrder.status} />
+                </div>
+                <div className="orders-modal__row">
+                  <span className="orders-modal__label">Placed</span>
+                  <span className="orders-modal__val">
+                    {new Date(selectedOrder.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                {selectedOrder.updated_at && selectedOrder.updated_at !== selectedOrder.created_at && (
+                  <div className="orders-modal__row">
+                    <span className="orders-modal__label">Updated</span>
+                    <span className="orders-modal__val">
+                      {new Date(selectedOrder.updated_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Product details */}
+              <div className="orders-modal__section">
+                <div className="orders-modal__section-title">Product</div>
+                <div className="orders-modal__row">
+                  <span className="orders-modal__label">Name</span>
+                  <span className="orders-modal__val">{selectedOrder.product_name}</span>
+                </div>
+                {selectedOrder.product_brand && (
+                  <div className="orders-modal__row">
+                    <span className="orders-modal__label">Brand</span>
+                    <span className="orders-modal__val">{selectedOrder.product_brand}</span>
+                  </div>
+                )}
+                {selectedOrder.size && (
+                  <div className="orders-modal__row">
+                    <span className="orders-modal__label">Size</span>
+                    <span className="orders-modal__val">{selectedOrder.size}</span>
+                  </div>
+                )}
+                {selectedOrder.color && (
+                  <div className="orders-modal__row">
+                    <span className="orders-modal__label">Colour</span>
+                    <span className="orders-modal__val">{selectedOrder.color}</span>
+                  </div>
+                )}
+                <div className="orders-modal__row">
+                  <span className="orders-modal__label">Qty</span>
+                  <span className="orders-modal__val">{selectedOrder.quantity ?? 1}</span>
+                </div>
+                <div className="orders-modal__row">
+                  <span className="orders-modal__label">Total</span>
+                  <span className="orders-modal__val orders-modal__val--strong">
+                    {selectedOrder.total_price != null ? `S$${Number(selectedOrder.total_price).toFixed(2)}` : '—'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Buyer details */}
+              <div className="orders-modal__section">
+                <div className="orders-modal__section-title">Buyer</div>
+                <div className="orders-modal__row">
+                  <span className="orders-modal__label">Email</span>
+                  <span className="orders-modal__val">{selectedOrder.buyer_email || '—'}</span>
+                </div>
+                {profileLoading ? (
+                  <div className="orders-modal__row">
+                    <span className="orders-modal__label">Profile</span>
+                    <span className="orders-modal__val" style={{ opacity: 0.4 }}>Loading…</span>
+                  </div>
+                ) : (
+                  <>
+                    {(profile.display_name || profile.full_name) && (
+                      <div className="orders-modal__row">
+                        <span className="orders-modal__label">Name</span>
+                        <span className="orders-modal__val">{profile.display_name || profile.full_name}</span>
+                      </div>
+                    )}
+                    {profile.phone && (
+                      <div className="orders-modal__row">
+                        <span className="orders-modal__label">Phone</span>
+                        <span className="orders-modal__val">{profile.phone}</span>
+                      </div>
+                    )}
+                    {profile.address_line1 && (
+                      <div className="orders-modal__row">
+                        <span className="orders-modal__label">Address</span>
+                        <span className="orders-modal__val">
+                          {profile.address_line1}
+                          {profile.address_line2 && <><br/>{profile.address_line2}</>}
+                          {profile.postal_code && <><br/>Singapore {profile.postal_code}</>}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Modal actions */}
+            {(STATUS_NEXT[selectedOrder.status]?.length > 0 || STATUS_PREV[selectedOrder.status]) && (
+              <div className="orders-modal__foot">
+                {STATUS_NEXT[selectedOrder.status]?.map(s => (
+                  <button
+                    key={s}
+                    className={'orders-card__btn' + (s === 'cancelled' ? ' orders-card__btn--danger' : '')}
+                    onClick={() => handleStatusChange(selectedOrder.id, s)}
+                    disabled={updating === selectedOrder.id}
+                  >
+                    {ACTION_LABEL[s] || s}
+                  </button>
+                ))}
+                {STATUS_PREV[selectedOrder.status] && (
+                  <button
+                    className="orders-card__btn orders-card__btn--revert"
+                    onClick={() => handleStatusChange(selectedOrder.id, STATUS_PREV[selectedOrder.status])}
+                    disabled={updating === selectedOrder.id}
+                  >
+                    ← Revert
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   )
 }
