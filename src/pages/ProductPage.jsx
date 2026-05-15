@@ -217,6 +217,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [ownerPlan, setOwnerPlan] = useState(null)
   const [confirmDeleteReview, setConfirmDeleteReview] = useState(null)
   const [recSelected, setRecSelected] = useState(null)
+  const [reviewSort, setReviewSort] = useState('newest')
+  const [ratingFilter, setRatingFilter] = useState(null)
 
   useEffect(() => {
     setLoading(true)
@@ -382,9 +384,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const myReview = user ? reviews.find(r => r.user_id === user.id) : null
   const canReview = user && plan !== 'business' && plan !== 'admin'
   const ratingCounts = [5, 4, 3, 2, 1].map(n => ({ n, count: reviews.filter(r => r.rating === n).length }))
-  const [reviewSort, setReviewSort] = useState('newest')
-  const [ratingFilter, setRatingFilter] = useState(null)
-  const sortedReviews = [...reviews]
+  const sortedReviews =[...reviews]
     .filter(r => ratingFilter === null || r.rating === ratingFilter)
     .sort((a, b) => {
       if (reviewSort === 'newest') return new Date(b.created_at) - new Date(a.created_at)
