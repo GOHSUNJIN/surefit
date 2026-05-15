@@ -23,6 +23,7 @@ import BusinessPage from './pages/BusinessPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
+import ReportPage from './pages/ReportPage.jsx'
 import Toast from './components/Toast.jsx'
 
 const TWEAK_DEFAULTS = {
@@ -437,6 +438,13 @@ export default function App() {
           plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 76 }}>
             <OrdersPage user={user} />
+          </main>
+        } />
+        <Route path="/report" element={
+          !user ? <Navigate to="/" replace /> :
+          plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 76 }}>
+            <ReportPage user={user} displayName={displayName} />
           </main>
         } />
         <Route path="/plans" element={

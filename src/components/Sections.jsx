@@ -189,6 +189,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Orders', to: '/orders' },
           { label: 'Plans', to: '/plans' },
           { label: 'Virtual Fit', soon: true },
+          { label: 'Report an issue', to: '/report' },
           { label: 'Settings', action: () => { setDrawerOpen(false); onOpenAccount?.() } },
         ]
     : [
