@@ -234,7 +234,7 @@ img, svg { max-width: 100%; }
   display: flex; flex-direction: column; height: 100%;
   padding: 80px 0 40px;
 }
-.nav__drawer-links { flex: 1; display: flex; flex-direction: column; padding: 0 40px; }
+.nav__drawer-links { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 40px; overflow-y: auto; }
 .nav__drawer-link {
   font-family: var(--display); font-size: 30px; font-weight: 200;
   color: var(--ink); text-decoration: none; letter-spacing: -0.02em;
@@ -281,7 +281,7 @@ img, svg { max-width: 100%; }
 
 /* Dark drawer for portal users */
 .nav__drawer--dark { background: var(--ink); }
-.nav__drawer--dark .nav__drawer-link { color: rgba(255,255,255,0.48); border-bottom-color: rgba(255,255,255,0.06); }
+.nav__drawer--dark .nav__drawer-link { color: rgba(255,255,255,0.48); border-bottom-color: rgba(255,255,255,0.06); font-size: 22px; padding: 9px 0; }
 .nav__drawer--dark .nav__drawer-link:hover { color: rgba(255,255,255,0.9); }
 .nav__drawer--dark .nav__drawer-link--soon { color: rgba(255,255,255,0.2); }
 .nav__drawer--dark .nav__drawer-link--soon:hover { color: rgba(255,255,255,0.2); padding-left: 0; }
