@@ -259,27 +259,46 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!user || !plan || !['admin', 'master', 'business'].includes(plan)) {
-      setPendingOrders(0); setPendingOrdersList([]); return
-    }
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) return
-      fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
-        .then(r => r.json())
-        .then(json => {
-          if (!json.orders) return
+    if (!user || !plan) { setPendingOrders(0); setPendingOrdersList([]); return }
+
+    if (plan === 'business') {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session) return
+        fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
+          .then(r => r.json())
+          .then(json => {
+            if (!json.orders) return
+            const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
+            const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
+            const unread = json.orders.filter(o =>
+              o.status === 'pending' &&
+              (!clearedAt || new Date(o.created_at) > new Date(clearedAt)) &&
+              !dismissed.includes(o.id)
+            )
+            setPendingOrdersList(unread)
+            setPendingOrders(unread.length)
+          })
+          .catch(() => {})
+      })
+    } else if (plan === 'admin' || plan === 'master') {
+      supabase.from('reports')
+        .select('id, title, category, user_name, user_email, created_at')
+        .eq('status', 'open')
+        .order('created_at', { ascending: false })
+        .then(({ data }) => {
+          if (!data) return
           const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
           const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
-          const unread = json.orders.filter(o =>
-            o.status === 'pending' &&
-            (!clearedAt || new Date(o.created_at) > new Date(clearedAt)) &&
-            !dismissed.includes(o.id)
+          const unread = data.filter(r =>
+            (!clearedAt || new Date(r.created_at) > new Date(clearedAt)) &&
+            !dismissed.includes(r.id)
           )
           setPendingOrdersList(unread)
           setPendingOrders(unread.length)
         })
-        .catch(() => {})
-    })
+    } else {
+      setPendingOrders(0); setPendingOrdersList([])
+    }
   }, [user?.id, plan])
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
@@ -402,7 +421,7 @@ export default function App() {
     <>
       <ScrollToTop />
       <Toast message={toast.message} visible={toast.visible} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=orders')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/admin?view=reports')} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 76 }}>

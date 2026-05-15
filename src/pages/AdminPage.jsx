@@ -3,7 +3,7 @@ import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-do
 import { supabase } from '../lib/supabase.js'
 import OrdersView from '../components/OrdersView.jsx'
 
-const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders']
+const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports']
 const PLANS = ['free', 'member', 'business', 'admin', 'master']
 
 const PLAN_COLORS = {
@@ -811,6 +811,111 @@ function AnalyticsView() {
   )
 }
 
+/* ── ReportsView ────────────────────────────────────────── */
+const CAT_COLOR = { bug: 'var(--accent)', feature: '#2a7a4a', other: 'var(--ink-3)' }
+const CAT_LABEL = { bug: 'Bug', feature: 'Feature request', other: 'Other' }
+
+function ReportsView({ currentUser }) {
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState('open')
+  const [resolving, setResolving] = useState(null)
+
+  useEffect(() => {
+    supabase.from('reports').select('*').order('created_at', { ascending: false })
+      .then(({ data }) => { setReports(data || []); setLoading(false) })
+  }, [])
+
+  const handleResolve = async (id) => {
+    setResolving(id)
+    await supabase.from('reports')
+      .update({ status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() })
+      .eq('id', id).then(() => {})
+    setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved' } : r))
+    setResolving(null)
+  }
+
+  const handleReopen = async (id) => {
+    setResolving(id)
+    await supabase.from('reports')
+      .update({ status: 'open', resolved_by: null, resolved_at: null })
+      .eq('id', id).then(() => {})
+    setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'open', resolved_by: null } : r))
+    setResolving(null)
+  }
+
+  const openCount = reports.filter(r => r.status === 'open').length
+  const resolvedCount = reports.filter(r => r.status === 'resolved').length
+  const filtered = reports.filter(r => tab === 'open' ? r.status === 'open' : r.status === 'resolved')
+
+  return (
+    <div>
+      <div className="prod-toolbar" style={{ marginBottom: 24 }}>
+        <div className="prod-toolbar__filters">
+          <button className={'prod-filter-chip' + (tab === 'open' ? ' is-active' : '')} onClick={() => setTab('open')}>
+            Open · {openCount}
+          </button>
+          <button className={'prod-filter-chip' + (tab === 'resolved' ? ' is-active' : '')} onClick={() => setTab('resolved')}>
+            Resolved · {resolvedCount}
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+          Loading…
+        </div>
+      ) : filtered.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+          {tab === 'open' ? 'No open reports.' : 'No resolved reports.'}
+        </div>
+      ) : (
+        <div className="reports-list">
+          {filtered.map(r => (
+            <div key={r.id} className={'report-row' + (r.status === 'resolved' ? ' report-row--resolved' : '')}>
+              <div className="report-row__head">
+                <span className="report-row__cat" style={{ color: CAT_COLOR[r.category] }}>
+                  {CAT_LABEL[r.category] || r.category}
+                </span>
+                <span className="report-row__title">{r.title}</span>
+                <span className="report-row__date">
+                  {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </span>
+              </div>
+              <p className="report-row__desc">{r.description}</p>
+              <div className="report-row__footer">
+                <div className="report-row__meta">
+                  <span className="report-row__user">{r.user_name}</span>
+                  <a href={`mailto:${r.user_email}`} className="report-row__email">{r.user_email}</a>
+                </div>
+                {r.status === 'open' ? (
+                  <button
+                    className="btn btn--solid"
+                    style={{ fontSize: 11, padding: '6px 16px', flexShrink: 0 }}
+                    disabled={resolving === r.id}
+                    onClick={() => handleResolve(r.id)}
+                  >
+                    {resolving === r.id ? 'Saving…' : 'Mark resolved'}
+                  </button>
+                ) : (
+                  <button
+                    className="btn btn--ghost"
+                    style={{ fontSize: 11, padding: '6px 16px', flexShrink: 0 }}
+                    disabled={resolving === r.id}
+                    onClick={() => handleReopen(r.id)}
+                  >
+                    Reopen
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ── AdminPage ──────────────────────────────────────────── */
 export default function AdminPage({ user, plan, displayName }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -892,6 +997,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'settings') { adminNavigate('/settings'); return }
     if (v === 'orders')    { adminNavigate('/admin?view=orders'); return }
     if (v === 'analytics') { adminNavigate('/admin?view=analytics'); return }
+    if (v === 'reports')   { adminNavigate('/admin?view=reports'); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
@@ -994,6 +1100,17 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Maintenance mode, badge threshold</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('reports')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M2 2h12v10H9l-3 3v-3H2z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="portal__action__title">Reports</div>
+                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
+                  </div>
+                </button>
               </div>
             </div>
           </>
@@ -1048,6 +1165,19 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
             <OrdersView plan={plan} />
+          </div>
+        )}
+
+        {/* ── Reports ── */}
+        {view === 'reports' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Reports</div>
+                <div className="portal__content-sub">User-submitted bugs and feedback</div>
+              </div>
+            </div>
+            <ReportsView currentUser={user} />
           </div>
         )}
 

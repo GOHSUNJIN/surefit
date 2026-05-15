@@ -4246,6 +4246,44 @@ img, svg { max-width: 100%; }
   .report-form__footer { flex-direction: column; align-items: flex-start; }
 }
 
+/* ─────────── Admin reports list ─────────── */
+.reports-list { display: flex; flex-direction: column; }
+.report-row {
+  padding: 20px 0; border-bottom: 1px solid var(--hairline);
+  transition: opacity 200ms;
+}
+.report-row--resolved { opacity: 0.5; }
+.report-row__head {
+  display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+}
+.report-row__cat {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; flex-shrink: 0;
+}
+.report-row__title {
+  font-size: 14px; font-weight: 500; color: var(--ink); flex: 1; min-width: 0;
+}
+.report-row__date {
+  font-family: var(--mono); font-size: 10px; color: var(--ink-3); flex-shrink: 0;
+}
+.report-row__desc {
+  font-size: 13px; color: var(--ink-2); line-height: 1.65;
+  margin-bottom: 14px; white-space: pre-wrap; word-break: break-word;
+  max-width: 680px;
+}
+.report-row__footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.report-row__meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.report-row__user {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-2); letter-spacing: 0.04em;
+}
+.report-row__email {
+  font-size: 12px; color: var(--ink-3); text-decoration: none;
+  border-bottom: 1px solid var(--hairline);
+}
+.report-row__email:hover { color: var(--ink); }
+
 /* ─────────── Brand socials popup ─────────── */
 .brand-socials-popup {
   position: absolute; top: calc(100% + 8px); right: 0;
