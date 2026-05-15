@@ -2952,19 +2952,18 @@ img, svg { max-width: 100%; }
 }
 .cart-drawer.is-open { transform: translateX(0); }
 .cart-drawer__head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 20px 24px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 22px 24px 18px;
   border-bottom: 1px solid var(--hairline);
   flex-shrink: 0;
 }
 .cart-drawer__title {
-  font-family: var(--display); font-size: 20px; font-weight: 200;
-  display: flex; align-items: center; gap: 10;
+  font-family: var(--display); font-size: 22px; font-weight: 200;
+  color: var(--ink); letter-spacing: -0.01em; line-height: 1.1;
 }
-.cart-drawer__count {
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
-  background: var(--ink); color: var(--surface);
-  border-radius: 20px; padding: 2px 8px; font-weight: 400;
+.cart-drawer__subtitle {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3); margin-top: 6px;
 }
 .cart-drawer__close {
   width: 32px; height: 32px; font-size: 20px; line-height: 1;
@@ -3082,7 +3081,6 @@ img, svg { max-width: 100%; }
   display: flex; align-items: center; justify-content: center;
   padding: 0 4px;
 }
-.cart-item--review .cart-item__qty-row { display: none; }
 
 /* ── Published toggle in business table ─────────────────── */
 .biz-publish-toggle {
