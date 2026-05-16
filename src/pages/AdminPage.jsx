@@ -1135,6 +1135,7 @@ function AdminDiscountCodesView() {
   const [error, setError] = useState(null)
   const [bizSearch, setBizSearch] = useState('')
   const [bizPickerOpen, setBizPickerOpen] = useState(false)
+  const bizPickerRef = useRef(null)
 
   const fetchAll = async () => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -1150,6 +1151,13 @@ function AdminDiscountCodesView() {
   }
 
   useEffect(() => { fetchAll() }, [])
+
+  useEffect(() => {
+    if (!bizPickerOpen) return
+    const close = (e) => { if (bizPickerRef.current && !bizPickerRef.current.contains(e.target)) setBizPickerOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [bizPickerOpen])
 
   const handleCreate = async () => {
     if (!form.code.trim() || !form.discount_value) return
@@ -1232,17 +1240,28 @@ function AdminDiscountCodesView() {
                   </button>
                 </div>
               ) : (
-                <div style={{ position: 'relative' }}>
-                  <input
-                    className="biz-form__input"
-                    placeholder="Search sellers…"
-                    value={bizSearch}
-                    onChange={e => { setBizSearch(e.target.value); setBizPickerOpen(true) }}
-                    onFocus={() => setBizPickerOpen(true)}
-                    autoComplete="off"
-                  />
+                <div style={{ position: 'relative' }} ref={bizPickerRef}>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      className="biz-form__input"
+                      placeholder="Search sellers…"
+                      value={bizSearch}
+                      onChange={e => { setBizSearch(e.target.value); setBizPickerOpen(true) }}
+                      onFocus={() => setBizPickerOpen(true)}
+                      autoComplete="off"
+                      style={{ paddingRight: 32 }}
+                    />
+                    {bizPickerOpen && (
+                      <button
+                        type="button"
+                        onClick={() => { setBizPickerOpen(false); setBizSearch('') }}
+                        style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 18, lineHeight: 1, padding: '0 2px' }}
+                        aria-label="Close"
+                      >×</button>
+                    )}
+                  </div>
                   {bizPickerOpen && filteredBiz.length > 0 && (
-                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderTop: 'none', zIndex: 10, maxHeight: 200, overflowY: 'auto' }}>
+                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderTop: 'none', zIndex: 10, maxHeight: 220, overflowY: 'auto', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }}>
                       {filteredBiz.map(b => (
                         <button
                           key={b.user_id}
@@ -1252,20 +1271,20 @@ function AdminDiscountCodesView() {
                           onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
                           onMouseLeave={e => e.currentTarget.style.background = 'none'}
                         >
-                          <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>
+                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)' }}>
                             {b.label[0]?.toUpperCase()}
                           </div>
-                          <div>
-                            <div style={{ fontWeight: 500 }}>{b.label}</div>
-                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{b.user_id.slice(0, 8)}…</div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.label}</div>
+                            {b.email && <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.email}</div>}
                           </div>
                         </button>
                       ))}
                     </div>
                   )}
-                  {bizPickerOpen && filteredBiz.length === 0 && bizSearch && (
-                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderTop: 'none', zIndex: 10, padding: '12px', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-                      No sellers match "{bizSearch}"
+                  {bizPickerOpen && filteredBiz.length === 0 && (
+                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderTop: 'none', zIndex: 10, padding: '14px 12px', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
+                      {bizSearch ? `No sellers match "${bizSearch}"` : 'No business accounts found'}
                     </div>
                   )}
                 </div>

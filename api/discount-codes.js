@@ -82,14 +82,16 @@ export default async function handler(req, res) {
       .eq('plan', 'business')
     if (!bizSubs?.length) return res.status(200).json({ businesses: [] })
     const bizIds = bizSubs.map(s => s.user_id)
-    const { data: profiles } = await supabaseAdmin
-      .from('profiles')
-      .select('user_id, display_name, brand_name')
-      .in('user_id', bizIds)
+    const [{ data: profiles }, { data: { users: authUsers } }] = await Promise.all([
+      supabaseAdmin.from('profiles').select('user_id, display_name').in('user_id', bizIds),
+      supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+    ])
     const businesses = bizIds.map(id => {
       const p = profiles?.find(x => x.user_id === id)
-      return { user_id: id, label: p?.brand_name || p?.display_name || id }
-    })
+      const au = authUsers?.find(u => u.id === id)
+      const label = p?.display_name || au?.email?.split('@')[0] || id
+      return { user_id: id, label, email: au?.email || null }
+    }).sort((a, b) => a.label.localeCompare(b.label))
     return res.status(200).json({ businesses })
   }
 
