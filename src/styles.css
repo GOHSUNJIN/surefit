@@ -5107,7 +5107,7 @@ img, svg { max-width: 100%; }
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-main { animation: pageFadeIn 0.24s ease both; }
+main { animation: pageFadeIn 0.24s ease; }
 
 /* ═══════════════════════════════════════════════
    BACK TO TOP

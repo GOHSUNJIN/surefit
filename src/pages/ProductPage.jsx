@@ -227,6 +227,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [ownerPlan, setOwnerPlan] = useState(null)
   const [confirmDeleteReview, setConfirmDeleteReview] = useState(null)
   const [recSelected, setRecSelected] = useState(null)
+
+  useEffect(() => {
+    document.body.style.overflow = editProduct ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [editProduct])
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
   useMetaTags({
