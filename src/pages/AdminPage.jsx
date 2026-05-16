@@ -698,6 +698,196 @@ function SettingsView() {
   )
 }
 
+/* ── AdminOrdersView ────────────────────────────────────── */
+const STUCK_HOURS = 48
+
+function isStuck(order) {
+  if (order.status !== 'pending') return false
+  return (Date.now() - new Date(order.created_at).getTime()) / 3600000 > STUCK_HOURS
+}
+
+function orderHealth(orders) {
+  if (orders.some(isStuck)) return 'critical'
+  if (orders.some(o => o.status === 'pending')) return 'warning'
+  return 'ok'
+}
+
+const HEALTH_ORDER = { critical: 0, warning: 1, ok: 2 }
+
+const ORDER_STATUS_STYLE = {
+  pending:   { bg: '#fffbe6', color: '#a16207', border: '#fde68a' },
+  confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
+  shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
+  delivered: { bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
+  cancelled: { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+}
+
+function AdminStatusBadge({ status }) {
+  const s = ORDER_STATUS_STYLE[status] || ORDER_STATUS_STYLE.pending
+  return (
+    <span style={{
+      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em',
+      textTransform: 'uppercase', padding: '3px 8px',
+      background: s.bg, color: s.color, border: `1px solid ${s.border}`,
+      display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0,
+    }}>{status}</span>
+  )
+}
+
+function AdminOrdersView() {
+  const navigate = useNavigate()
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [profiles, setProfiles] = useState({})
+  const [expanded, setExpanded] = useState({})
+
+  useEffect(() => {
+    async function load() {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/orders', {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); setLoading(false); return }
+      const allOrders = json.orders || []
+      setOrders(allOrders)
+      setLoading(false)
+
+      const ownerIds = [...new Set(allOrders.map(o => o.owner_id).filter(Boolean))]
+      if (ownerIds.length > 0) {
+        const { data: profileData } = await supabase
+          .from('profiles').select('user_id, display_name').in('user_id', ownerIds)
+        if (profileData) {
+          const map = {}
+          profileData.forEach(p => { map[p.user_id] = p })
+          setProfiles(map)
+        }
+      }
+    }
+    load()
+  }, [])
+
+  if (loading) return (
+    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      Loading…
+    </div>
+  )
+  if (error) return (
+    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error}</div>
+  )
+
+  const byOwner = {}
+  orders.forEach(o => {
+    const key = o.owner_id || '__unknown__'
+    if (!byOwner[key]) byOwner[key] = { owner_id: o.owner_id, brand: o.product_brand, orders: [] }
+    byOwner[key].orders.push(o)
+  })
+
+  const groups = Object.values(byOwner)
+    .map(g => ({ ...g, health: orderHealth(g.orders) }))
+    .sort((a, b) => HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health])
+
+  const pendingCount = orders.filter(o => o.status === 'pending').length
+  const stuckCount = orders.filter(isStuck).length
+
+  return (
+    <div>
+      {/* KPI strip */}
+      <div className="aom-kpi">
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">{orders.length}</div>
+          <div className="aom-kpi__lbl">Total orders</div>
+        </div>
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">{pendingCount}</div>
+          <div className="aom-kpi__lbl">Pending</div>
+        </div>
+        <div className={'aom-kpi__cell' + (stuckCount > 0 ? ' is-warn' : '')}>
+          <div className="aom-kpi__num">{stuckCount}</div>
+          <div className="aom-kpi__lbl">Stuck &gt;48h</div>
+        </div>
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">{groups.length}</div>
+          <div className="aom-kpi__lbl">Businesses</div>
+        </div>
+      </div>
+
+      {groups.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '80px 0' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+            No orders on the platform yet
+          </div>
+        </div>
+      ) : (
+        <div className="aom-list">
+          {groups.map(g => {
+            const key = g.owner_id || '__unknown__'
+            const profile = g.owner_id ? profiles[g.owner_id] : null
+            const isOpen = expanded[key]
+            const pending = g.orders.filter(o => o.status === 'pending').length
+            const stuck = g.orders.filter(isStuck).length
+
+            return (
+              <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
+                <button className="aom-biz__head" onClick={() => setExpanded(prev => ({ ...prev, [key]: !isOpen }))}>
+                  <span className={'aom-biz__dot aom-biz__dot--' + g.health} />
+                  <div className="aom-biz__info">
+                    <div className="aom-biz__name">
+                      {profile?.display_name || g.brand || 'Unknown seller'}
+                    </div>
+                    <div className="aom-biz__meta">
+                      {g.orders.length} order{g.orders.length !== 1 ? 's' : ''}
+                      {pending > 0 && ` · ${pending} pending`}
+                      {stuck > 0 && <span className="aom-biz__stuck-flag"> · {stuck} stuck</span>}
+                    </div>
+                  </div>
+                  {g.owner_id && (
+                    <span
+                      className="aom-biz__profile-link"
+                      role="link"
+                      tabIndex={-1}
+                      onClick={e => { e.stopPropagation(); navigate(`/brand/${g.owner_id}`) }}
+                    >
+                      Profile
+                    </span>
+                  )}
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
+                    className={'aom-biz__chevron' + (isOpen ? ' is-open' : '')}>
+                    <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+
+                {isOpen && (
+                  <div className="aom-biz__orders">
+                    {g.orders.map(o => (
+                      <div key={o.id} className="aom-order">
+                        <div className="aom-order__left">
+                          <span className="aom-order__product">{o.product_name}</span>
+                          <span className="aom-order__detail">
+                            {[o.size, o.color, o.quantity > 1 ? `×${o.quantity}` : null].filter(Boolean).join(' · ')}
+                            {o.total_price ? ` · S$${parseFloat(o.total_price).toFixed(2)}` : ''}
+                          </span>
+                          <span className="aom-order__buyer">{o.buyer_email}</span>
+                        </div>
+                        <div className="aom-order__right">
+                          {isStuck(o) && <span className="aom-order__stuck">Stuck</span>}
+                          <AdminStatusBadge status={o.status} />
+                          <span className="aom-order__date">{timeAgoReport(o.created_at)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const ANALYTICS_CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 const TOP_N_OPTIONS = [5, 10, 20, 50]
 
@@ -1397,11 +1587,11 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <div className="portal__content-title">Orders</div>
-                <div className="portal__content-sub">Track and manage platform-wide order fulfilment</div>
+                <div className="portal__content-title">Order monitor</div>
+                <div className="portal__content-sub">Read-only overview of all business orders — grouped by seller, sorted by health</div>
               </div>
             </div>
-            <OrdersView plan={plan} />
+            <AdminOrdersView />
           </div>
         )}
 

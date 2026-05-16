@@ -53,6 +53,8 @@ export default function App() {
   const [historyItems, setHistoryItems] = useState([])
   const [maintenance, setMaintenance] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
+  const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
+  const [bannerDismissed, setBannerDismissed] = useState(false)
   const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
   const [cartOpen, setCartOpen] = useState(false)
   const [toast, setToast] = useState({ message: '', visible: false })
@@ -66,9 +68,12 @@ export default function App() {
   const justSignedInRef = useRef(false)
 
   useEffect(() => {
-    supabase.from('settings').select('maintenance_mode').eq('id', 1).single()
+    supabase.from('settings').select('maintenance_mode, announcement_enabled, announcement_text').eq('id', 1).single()
       .then(({ data }) => {
         setMaintenance(data?.maintenance_mode ?? false)
+        const announcementText = data?.announcement_text || ''
+        setAnnouncement({ enabled: data?.announcement_enabled ?? false, text: announcementText })
+        if (localStorage.getItem('sf_banner_dismissed') === announcementText) setBannerDismissed(true)
         setSettingsLoaded(true)
       })
   }, [])
@@ -135,6 +140,16 @@ export default function App() {
     document.documentElement.dataset.theme = tweaks.theme || 'studio-k'
     document.documentElement.style.setProperty('--accent', tweaks.accent)
   }, [tweaks.theme, tweaks.accent])
+
+  const showBanner = announcement.enabled && announcement.text && !bannerDismissed
+  useEffect(() => {
+    document.documentElement.style.setProperty('--banner-h', showBanner ? '40px' : '0px')
+  }, [showBanner])
+
+  const handleDismissBanner = () => {
+    localStorage.setItem('sf_banner_dismissed', announcement.text)
+    setBannerDismissed(true)
+  }
 
   useEffect(() => {
     document.body.style.overflow = authOpen ? 'hidden' : ''
@@ -420,81 +435,91 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      {showBanner && (
+        <div className="announcement-banner">
+          <span className="announcement-banner__text">{announcement.text}</span>
+          <button className="announcement-banner__close" onClick={handleDismissBanner} aria-label="Dismiss announcement">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>
+      )}
       <Toast message={toast.message} visible={toast.visible} />
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/brand/:brandId" element={
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/product/:id" element={
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/saved" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/history" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
           </main>
         } />
         <Route path="/orders" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <OrdersPage user={user} />
           </main>
         } />
         <Route path="/report" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <ReportPage user={user} displayName={displayName} />
           </main>
         } />
         <Route path="/plans" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} />
           </main>
         } />
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master' ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/products" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <BusinessPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/users" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
-            ? <main style={{ paddingTop: 76 }}><BusinessPage user={user} plan={plan} displayName={displayName} /></main>
-            : <main style={{ paddingTop: 76 }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
+            ? <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><BusinessPage user={user} plan={plan} displayName={displayName} /></main>
+            : <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/profile" element={
           !user ? <Navigate to="/" replace /> :
@@ -502,13 +527,13 @@ export default function App() {
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/reports" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 76 }}>
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
@@ -516,7 +541,7 @@ export default function App() {
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :
             (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
-            <main style={{ paddingTop: 76 }}>
+            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
           ) : (
