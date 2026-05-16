@@ -252,6 +252,14 @@ insert into public.settings (id) values (1) on conflict do nothing;
 alter table public.settings enable row level security;
 create policy "public read settings" on public.settings for select using (true);
 
+-- Settings columns added in v2
+alter table public.settings add column if not exists size_guide jsonb default '{}'::jsonb;
+alter table public.settings add column if not exists free_signups_open boolean not null default true;
+alter table public.settings add column if not exists announcement_enabled boolean not null default false;
+alter table public.settings add column if not exists announcement_text text default '';
+alter table public.settings add column if not exists tryon_limit_free int not null default 3;
+alter table public.settings add column if not exists tryon_limit_member int not null default 20;
+
 -- Cascade deletes
 alter table public.saved_items drop constraint if exists saved_items_user_id_fkey;
 alter table public.saved_items add constraint saved_items_user_id_fkey foreign key (user_id) references auth.users(id) on delete cascade;
