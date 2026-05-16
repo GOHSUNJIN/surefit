@@ -30,6 +30,9 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const [avatarPreview, setAvatarPreview] = useState(null)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarRef = useRef(null)
+  const [notifPrefs, setNotifPrefs] = useState({ email_order_updates: true, email_marketing: true })
+  const [notifSaving, setNotifSaving] = useState(false)
+  const [notifMsg, setNotifMsg] = useState('')
 
   useEffect(() => {
     if (open) {
@@ -46,12 +49,30 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   useEffect(() => {
     if (!open || !user) return
     supabase.from('profiles')
-      .select('full_name, phone, address_line1, address_line2, postal_code')
+      .select('full_name, phone, address_line1, address_line2, postal_code, email_order_updates, email_marketing')
       .eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
-        if (data) setAddr({ ...ADDR_EMPTY, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
+        if (data) {
+          setAddr({ ...ADDR_EMPTY, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
+          setNotifPrefs({
+            email_order_updates: data.email_order_updates !== false,
+            email_marketing: data.email_marketing !== false,
+          })
+        }
       })
   }, [open, user])
+
+  async function handleSaveNotifPrefs() {
+    setNotifSaving(true)
+    setNotifMsg('')
+    await supabase.from('profiles').upsert(
+      { user_id: user.id, ...notifPrefs, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' }
+    )
+    setNotifSaving(false)
+    setNotifMsg('Preferences saved.')
+    setTimeout(() => setNotifMsg(''), 2500)
+  }
 
   if (!open) return null
 
@@ -181,8 +202,8 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
 
   const isPrivileged = plan === 'admin' || plan === 'master' || plan === 'business'
   const tabs = isPrivileged
-    ? ['profile', 'password', 'plan']
-    : ['profile', 'address', 'password', 'billing']
+    ? ['profile', 'password', 'plan', 'notifications']
+    : ['profile', 'address', 'password', 'billing', 'notifications']
 
   const setA = (k) => (e) => setAddr(a => ({ ...a, [k]: e.target.value }))
   const planColors = PLAN_COLORS[plan] || PLAN_COLORS.free
@@ -570,6 +591,40 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                     </div>
                   </>
                 )}
+              </div>
+            )}
+
+            {/* ── Notifications tab ── */}
+            {tab === 'notifications' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                <div className="acct-modal__section-label">Email preferences</div>
+                <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.7, marginBottom: 20 }}>
+                  Control which emails you receive from SureFit.
+                </div>
+                {[
+                  { key: 'email_order_updates', label: 'Order updates', desc: 'Confirmation, status changes, and delivery notifications' },
+                  { key: 'email_marketing',     label: 'Marketing emails', desc: 'Announcements, promotions, and new feature releases' },
+                ].map(({ key, label, desc }) => (
+                  <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 0', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={!!notifPrefs[key]}
+                      onChange={e => setNotifPrefs(p => ({ ...p, [key]: e.target.checked }))}
+                      style={{ width: 14, height: 14, marginTop: 3, flexShrink: 0 }}
+                    />
+                    <div>
+                      <div style={{ fontWeight: 500, fontSize: 13, color: 'var(--ink)', marginBottom: 3 }}>{label}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.5 }}>{desc}</div>
+                    </div>
+                  </label>
+                ))}
+                <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <button type="button" className="btn btn--solid" onClick={handleSaveNotifPrefs} disabled={notifSaving}
+                    style={{ fontSize: 12, padding: '9px 22px' }}>
+                    {notifSaving ? 'Saving…' : 'Save preferences'}
+                  </button>
+                  {notifMsg && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>{notifMsg}</span>}
+                </div>
               </div>
             )}
 

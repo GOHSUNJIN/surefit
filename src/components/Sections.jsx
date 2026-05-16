@@ -820,6 +820,58 @@ export function Catalog() {
   )
 }
 
+export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user }) {
+  const [products, setProducts] = useState([])
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    supabase.from('products').select('*').eq('featured', true).eq('published', true).limit(6)
+      .then(({ data }) => { if (data) setProducts(data) })
+  }, [])
+
+  if (products.length === 0) return null
+
+  return (
+    <section className="section featured-section" id="featured">
+      <div className="section__head section__head--split">
+        <div>
+          <div className="section__kicker"><span>FEATURED</span></div>
+          <h2 className="section__title">
+            <span>Curated for</span>
+            <span className="section__title-italic">you.</span>
+          </h2>
+        </div>
+        <p className="section__sub">
+          Hand-picked by our team. Updated weekly.
+        </p>
+      </div>
+      <div className="featured-grid">
+        {products.map(p => (
+          <div key={p.id} className="featured-card" onClick={() => navigate(`/product/${p.id}`)}>
+            <div className="featured-card__img">
+              {p.garment_image_url
+                ? <img src={p.garment_image_url} alt={p.name} />
+                : <div className="featured-card__img-empty" />
+              }
+              {p.is_new && <span className="featured-card__badge">New</span>}
+            </div>
+            <div className="featured-card__body">
+              <div className="featured-card__brand">{p.brand}</div>
+              <div className="featured-card__name">{p.name}</div>
+              <div className="featured-card__price">S${p.price}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 32 }}>
+        <Link to="/catalog?sort=featured" className="btn btn--ghost">
+          View all featured →
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 export function Quote() {
   return (
     <section className="quote">

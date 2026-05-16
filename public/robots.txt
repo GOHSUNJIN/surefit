@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /catalog
+Allow: /product/
+Allow: /brand/
+Allow: /plans
+
+Disallow: /admin
+Disallow: /users
+Disallow: /settings
+Disallow: /business
+Disallow: /reports
+Disallow: /orders
+Disallow: /history
+Disallow: /saved
+Disallow: /report
+Disallow: /profile
+
+Sitemap: https://surefit-nine.vercel.app/sitemap.xml

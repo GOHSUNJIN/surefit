@@ -5,8 +5,15 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
   const [checkoutError, setCheckoutError] = useState(null)
+  const [discountCode, setDiscountCode] = useState('')
+  const [discountInput, setDiscountInput] = useState('')
+  const [discountAmt, setDiscountAmt] = useState(0)
+  const [discountMsg, setDiscountMsg] = useState(null)
+  const [discountError, setDiscountError] = useState(null)
+  const [applyingCode, setApplyingCode] = useState(false)
 
-  const total = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const total = Math.max(0, subtotal - discountAmt)
   const count = items.reduce((s, i) => s + i.qty, 0)
 
   function handleClose() {
@@ -15,12 +22,49 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     setCheckoutError(null)
   }
 
+  async function handleApplyCode() {
+    if (!discountInput.trim()) return
+    setApplyingCode(true)
+    setDiscountError(null)
+    setDiscountMsg(null)
+    try {
+      const res = await fetch('/api/discount-codes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'validate', code: discountInput.trim(), items }),
+      })
+      const json = await res.json()
+      if (!res.ok || json.error) {
+        setDiscountError(json.error || 'Invalid code')
+        setDiscountAmt(0)
+        setDiscountCode('')
+      } else {
+        setDiscountAmt(json.discountAmt)
+        setDiscountCode(discountInput.trim().toUpperCase())
+        const dc = json.code
+        setDiscountMsg(dc.discount_type === 'percent' ? `${dc.discount_value}% off applied` : `S$${dc.discount_value} off applied`)
+      }
+    } catch {
+      setDiscountError('Could not apply code')
+    } finally {
+      setApplyingCode(false)
+    }
+  }
+
+  function handleRemoveCode() {
+    setDiscountCode('')
+    setDiscountInput('')
+    setDiscountAmt(0)
+    setDiscountMsg(null)
+    setDiscountError(null)
+  }
+
   async function handlePlaceOrder() {
     if (!onCheckout || placing) return
     setPlacing(true)
     setCheckoutError(null)
     try {
-      const ok = await onCheckout()
+      const ok = await onCheckout(discountCode || null)
       if (ok) {
         setSuccess(true)
       } else {
@@ -124,8 +168,40 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
             </div>
 
             <div className="cart-drawer__footer">
-              <div className="cart-drawer__subtotal">
-                <span style={{ color: 'var(--ink-3)', fontSize: 12, fontFamily: 'var(--mono)', letterSpacing: '0.08em' }}>SUBTOTAL</span>
+              {/* Discount code */}
+              {!discountCode ? (
+                <div className="cart-discount">
+                  <input
+                    className="cart-discount__input"
+                    placeholder="Discount code"
+                    value={discountInput}
+                    onChange={e => { setDiscountInput(e.target.value); setDiscountError(null) }}
+                    onKeyDown={e => e.key === 'Enter' && handleApplyCode()}
+                  />
+                  <button className="cart-discount__btn" onClick={handleApplyCode} disabled={applyingCode || !discountInput.trim()}>
+                    {applyingCode ? '…' : 'Apply'}
+                  </button>
+                </div>
+              ) : (
+                <div className="cart-discount cart-discount--applied">
+                  <span className="cart-discount__tag">{discountCode} — {discountMsg}</span>
+                  <button className="cart-discount__rm" onClick={handleRemoveCode} aria-label="Remove code">×</button>
+                </div>
+              )}
+              {discountError && <p style={{ fontSize: 11, color: '#b83232', margin: '4px 0 0', fontFamily: 'var(--mono)' }}>{discountError}</p>}
+
+              <div className="cart-drawer__subtotal" style={{ marginTop: 14 }}>
+                {discountAmt > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginBottom: 6 }}>
+                    <span>SUBTOTAL</span><span>S${subtotal.toFixed(2)}</span>
+                  </div>
+                )}
+                {discountAmt > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#2a7a4b', fontFamily: 'var(--mono)', marginBottom: 6 }}>
+                    <span>DISCOUNT</span><span>−S${discountAmt.toFixed(2)}</span>
+                  </div>
+                )}
+                <span style={{ color: 'var(--ink-3)', fontSize: 12, fontFamily: 'var(--mono)', letterSpacing: '0.08em' }}>TOTAL</span>
                 <span style={{ fontWeight: 600, fontSize: 17 }}>S${total.toFixed(2)}</span>
               </div>
               {checkoutError && (

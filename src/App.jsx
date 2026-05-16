@@ -8,7 +8,7 @@ function ScrollToTop() {
 }
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
-import { Nav, Hero, HowItWorks, Catalog, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
+import { Nav, Hero, HowItWorks, Catalog, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import ShippingModal from './components/ShippingModal.jsx'
@@ -242,7 +242,7 @@ export default function App() {
     setCart(prev => prev.map(i => i.product.id === productId && i.size === size ? { ...i, qty } : i))
   }
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (discountCode) => {
     if (!user) return false
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return false
@@ -250,7 +250,7 @@ export default function App() {
       const res = await fetch('/api/checkout-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ items: cart }),
+        body: JSON.stringify({ items: cart, discountCode: discountCode || null }),
       })
       const json = await res.json()
       if (json.ok) { setCart([]); return true }
@@ -560,6 +560,7 @@ export default function App() {
               <Hero onSignUp={openSignUp} />
               <HowItWorks />
               <Catalog />
+              <FeaturedProducts />
               <Quote />
               <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
               <FAQ />

@@ -29,9 +29,45 @@ export default async function handler(req, res) {
   const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
   if (authError || !user) return res.status(403).json({ error: 'Unauthorized' })
 
-  const { items } = req.body
+  const { items, discountCode } = req.body
   if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
+
+  // ── Stock check ────────────────────────────────────────────
+  const productIds = [...new Set(items.map(i => i.product.id))]
+  const { data: stockData } = await supabaseAdmin.from('products').select('id, name, stock_qty').in('id', productIds)
+  if (stockData) {
+    for (const item of items) {
+      const prod = stockData.find(p => p.id === item.product.id)
+      if (prod && prod.stock_qty !== null && prod.stock_qty < item.qty) {
+        const avail = prod.stock_qty === 0 ? 'out of stock' : `only ${prod.stock_qty} left`
+        return res.status(400).json({ error: `${prod.name} is ${avail}` })
+      }
+    }
+  }
+
+  // ── Discount code validation ───────────────────────────────
+  let appliedDiscount = 0
+  let appliedCodeId = null
+  if (discountCode) {
+    const { data: dc } = await supabaseAdmin
+      .from('discount_codes')
+      .select('*')
+      .ilike('code', discountCode.trim())
+      .eq('active', true)
+      .limit(1)
+      .single()
+    if (dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)) {
+      const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+      appliedDiscount = dc.discount_type === 'percent'
+        ? parseFloat((subtotal * dc.discount_value / 100).toFixed(2))
+        : Math.min(parseFloat(dc.discount_value), subtotal)
+      appliedCodeId = dc.id
+    }
+  }
+
+  const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const discountPerItem = appliedDiscount > 0 ? appliedDiscount / items.reduce((s, i) => s + i.qty, 0) : 0
 
   const records = items.map(item => ({
     user_id: user.id,
@@ -43,17 +79,39 @@ export default async function handler(req, res) {
     quantity: item.qty,
     size: item.size || null,
     color: item.product.swatch || null,
-    total_price: parseFloat((item.product.price * item.qty).toFixed(2)),
+    total_price: parseFloat(Math.max(0, (item.product.price * item.qty) - discountPerItem * item.qty).toFixed(2)),
+    discount_code: discountCode || null,
     status: 'pending',
   }))
 
   const { data, error } = await supabaseAdmin.from('orders').insert(records).select()
   if (error) return res.status(500).json({ error: error.message })
 
-  const total = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+  // ── Decrement stock ────────────────────────────────────────
+  if (stockData) {
+    for (const item of items) {
+      const prod = stockData.find(p => p.id === item.product.id)
+      if (prod && prod.stock_qty !== null) {
+        await supabaseAdmin.from('products').update({ stock_qty: Math.max(0, prod.stock_qty - item.qty) }).eq('id', prod.id)
+      }
+    }
+  }
+
+  // ── Mark discount code used ────────────────────────────────
+  if (appliedCodeId) {
+    const { data: dcRow } = await supabaseAdmin.from('discount_codes').select('used_count').eq('id', appliedCodeId).single()
+    if (dcRow) {
+      await supabaseAdmin.from('discount_codes').update({ used_count: (dcRow.used_count || 0) + 1 }).eq('id', appliedCodeId)
+    }
+  }
+
+  const total = subtotal - appliedDiscount
   const itemRows = items
     .map(i => `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${i.product.name}${i.size ? ` (${i.size})` : ''}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">×${i.qty}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">S$${(i.product.price * i.qty).toFixed(2)}</td></tr>`)
     .join('')
+  const discountRow = appliedDiscount > 0
+    ? `<tr><td colspan="2" style="padding:8px 12px;color:#2a7a4b">Discount (${discountCode})</td><td style="padding:8px 12px;text-align:right;color:#2a7a4b">−S$${appliedDiscount.toFixed(2)}</td></tr>`
+    : ''
 
   await sendEmail(
     user.email,
@@ -62,11 +120,11 @@ export default async function handler(req, res) {
       <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">Order received</h2>
       <p style="color:#666;margin-bottom:24px">Thanks for your order. We'll notify you once it's confirmed.</p>
       <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
-        <tbody>${itemRows}</tbody>
+        <tbody>${itemRows}${discountRow}</tbody>
         <tfoot><tr><td colspan="2" style="padding:12px;font-weight:500">Total</td><td style="padding:12px;text-align:right;font-weight:600">S$${total.toFixed(2)}</td></tr></tfoot>
       </table>
     </div>`,
-    `Order received!\n\n${items.map(i => `${i.product.name} (${i.size}) ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}`).join('\n')}\n\nTotal: S$${total.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
+    `Order received!\n\n${items.map(i => `${i.product.name} (${i.size}) ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}`).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\n\nTotal: S$${total.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
   )
 
   return res.status(200).json({ ok: true, count: data.length })

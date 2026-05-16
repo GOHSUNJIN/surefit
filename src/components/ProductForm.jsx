@@ -8,7 +8,7 @@ export const BUCKET = 'product-images'
 export const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
   variants: [], han: '', is_new: false, gender: 'unisex',
-  tags: [], description: '', published: true,
+  tags: [], description: '', published: true, stock_qty: '', featured: false,
 }
 
 function VariantRow({ variant, onUpdate, onRemove }) {
@@ -174,6 +174,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     onSave({
       ...form,
       price: parseInt(form.price, 10),
+      stock_qty: form.stock_qty !== '' && form.stock_qty !== null ? parseInt(form.stock_qty, 10) : null,
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
     })
@@ -201,6 +202,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           <label className="biz-form__label">Price (SGD) *</label>
           <input className="biz-form__input" type="number" min="1" value={form.price}
             onChange={e => set('price', e.target.value)} placeholder="248" required />
+        </div>
+        <div className="biz-form__field">
+          <label className="biz-form__label">Stock quantity</label>
+          <input className="biz-form__input" type="number" min="0" value={form.stock_qty}
+            onChange={e => set('stock_qty', e.target.value)} placeholder="Leave blank for unlimited" />
         </div>
         <div className="biz-form__field">
           <label className="biz-form__label">Category</label>
@@ -254,6 +260,14 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <span className="biz-form__label" style={{ margin: 0 }}>Published <span style={{ opacity: 0.5, fontWeight: 400 }}>— visible in catalog</span></span>
           </label>
         </div>
+        {!isBusiness && (
+          <div className="biz-form__field">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+              <input type="checkbox" checked={!!form.featured} onChange={e => set('featured', e.target.checked)} style={{ width: 14, height: 14 }} />
+              <span className="biz-form__label" style={{ margin: 0 }}>Featured <span style={{ opacity: 0.5, fontWeight: 400 }}>— pinned on landing page</span></span>
+            </label>
+          </div>
+        )}
       </div>
 
       <div className="biz-form__actions">

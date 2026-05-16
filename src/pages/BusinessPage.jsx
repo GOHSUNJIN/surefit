@@ -88,6 +88,12 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [socialLinks, setSocialLinks] = useState({ instagram: '', tiktok: '', twitter: '', facebook: '', website: '' })
   const [socialSaving, setSocialSaving] = useState(false)
   const [socialSaveMsg, setSocialSaveMsg] = useState(null)
+  const [rawOrders, setRawOrders] = useState([])
+  const [discountCodes, setDiscountCodes] = useState([])
+  const [dcLoading, setDcLoading] = useState(false)
+  const [dcForm, setDcForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '' })
+  const [dcSaving, setDcSaving] = useState(false)
+  const [dcError, setDcError] = useState(null)
   const [bizAnalyticsSortBy, setBizAnalyticsSortBy] = useState('views')
   const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
@@ -142,6 +148,44 @@ export default function BusinessPage({ user, plan, displayName }) {
 
   useEffect(fetchSizeGuide, [user])
 
+  const fetchDiscountCodes = async () => {
+    if (!user) return
+    setDcLoading(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) { setDcLoading(false); return }
+    fetch('/api/discount-codes?action=list', { headers: { Authorization: `Bearer ${session.access_token}` } })
+      .then(r => r.json()).then(json => { if (json.codes) setDiscountCodes(json.codes) })
+      .finally(() => setDcLoading(false))
+  }
+
+  useEffect(() => { if (view === 'settings') fetchDiscountCodes() }, [view, user])
+
+  const handleCreateCode = async () => {
+    if (!dcForm.code.trim() || !dcForm.discount_value) return
+    setDcSaving(true); setDcError(null)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/discount-codes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: 'create', ...dcForm }),
+    })
+    const json = await res.json()
+    setDcSaving(false)
+    if (json.error) { setDcError(json.error); return }
+    setDcForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '' })
+    fetchDiscountCodes()
+  }
+
+  const handleDeleteCode = async (id) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    await fetch('/api/discount-codes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: 'delete', id }),
+    })
+    setDiscountCodes(prev => prev.filter(c => c.id !== id))
+  }
+
   const handleSaveSocialLinks = async () => {
     setSocialSaving(true)
     const cleaned = {}
@@ -182,6 +226,7 @@ export default function BusinessPage({ user, plan, displayName }) {
         .then(r => r.json())
         .then(json => {
           if (!json.orders) return
+          setRawOrders(json.orders)
           const counts = {}
           json.orders.forEach(o => {
             if (!o.product_id || o.status === 'cancelled') return
@@ -253,6 +298,8 @@ export default function BusinessPage({ user, plan, displayName }) {
       description: form.description,
       size_guide: form.size_guide || null,
       published: form.published !== false,
+      stock_qty: form.stock_qty !== '' && form.stock_qty !== null && form.stock_qty !== undefined ? parseInt(form.stock_qty, 10) : null,
+      featured: form.featured || false,
       ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
     }
 
@@ -523,6 +570,21 @@ export default function BusinessPage({ user, plan, displayName }) {
           const [aStatusFilter, setAStatusFilter] = [bizAnalyticsStatus, setBizAnalyticsStatus]
           const [aTopN, setATopN] = [bizAnalyticsTopN, setBizAnalyticsTopN]
 
+          const now = new Date()
+          const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {
+            const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1)
+            const label = d.toLocaleDateString('en-SG', { month: 'short' })
+            const total = rawOrders
+              .filter(o => o.status !== 'cancelled' && o.created_at)
+              .filter(o => {
+                const od = new Date(o.created_at)
+                return od.getFullYear() === d.getFullYear() && od.getMonth() === d.getMonth()
+              })
+              .reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+            return { label, total }
+          })
+          const maxRev = Math.max(...monthlyRevenue.map(m => m.total), 1)
+
           const cats = ['All', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
           const totalViews = products.reduce((s, p) => s + (p.view_count || 0), 0)
           const totalSaves = Object.values(saveCounts).reduce((s, n) => s + n, 0)
@@ -566,6 +628,22 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <div className="portal__stat__label">{label}</div>
                   </div>
                 ))}
+              </div>
+
+              {/* Revenue chart */}
+              <div className="biz-rev-chart">
+                <div className="biz-rev-chart__title">Monthly revenue (SGD) — last 6 months</div>
+                <div className="biz-rev-chart__bars">
+                  {monthlyRevenue.map(({ label, total }) => (
+                    <div key={label} className="biz-rev-chart__col">
+                      <div className="biz-rev-chart__val">{total > 0 ? `S$${total.toFixed(0)}` : ''}</div>
+                      <div className="biz-rev-chart__bar-wrap">
+                        <div className="biz-rev-chart__bar" style={{ height: `${Math.round((total / maxRev) * 100)}%` }} />
+                      </div>
+                      <div className="biz-rev-chart__lbl">{label}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* Filters */}
@@ -763,6 +841,71 @@ export default function BusinessPage({ user, plan, displayName }) {
                 </div>
               </div>
             </div>
+
+            {/* Discount codes section */}
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Discount codes</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Promo & discount codes</div>
+                <div className="settings-card__hint">Create codes buyers can enter at checkout for a discount.</div>
+              </div>
+              <div className="settings-card__body--padded">
+                {dcError && <div style={{ marginBottom: 12, padding: '8px 12px', background: '#fdf0f0', border: '1px solid #e8b4b4', fontFamily: 'var(--mono)', fontSize: 11, color: '#b83232' }}>{dcError}</div>}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
+                  <div className="biz-form__field" style={{ margin: 0 }}>
+                    <label className="biz-form__label">Code</label>
+                    <input className="biz-form__input" value={dcForm.code} onChange={e => setDcForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="SUMMER20" style={{ textTransform: 'uppercase', fontFamily: 'var(--mono)' }} />
+                  </div>
+                  <div className="biz-form__field" style={{ margin: 0 }}>
+                    <label className="biz-form__label">Type</label>
+                    <select className="biz-form__input" value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
+                      <option value="percent">Percent (%)</option>
+                      <option value="fixed">Fixed (S$)</option>
+                    </select>
+                  </div>
+                  <div className="biz-form__field" style={{ margin: 0 }}>
+                    <label className="biz-form__label">Value</label>
+                    <input className="biz-form__input" type="number" min="0" value={dcForm.discount_value} onChange={e => setDcForm(f => ({ ...f, discount_value: e.target.value }))} placeholder={dcForm.discount_type === 'percent' ? '20' : '10'} />
+                  </div>
+                  <div className="biz-form__field" style={{ margin: 0 }}>
+                    <label className="biz-form__label">Max uses</label>
+                    <input className="biz-form__input" type="number" min="1" value={dcForm.max_uses} onChange={e => setDcForm(f => ({ ...f, max_uses: e.target.value }))} placeholder="Unlimited" />
+                  </div>
+                  <div className="biz-form__field" style={{ margin: 0 }}>
+                    <label className="biz-form__label">Expires</label>
+                    <input className="biz-form__input" type="date" value={dcForm.expires_at} onChange={e => setDcForm(f => ({ ...f, expires_at: e.target.value }))} />
+                  </div>
+                </div>
+                <button type="button" className="btn btn--solid" onClick={handleCreateCode} disabled={dcSaving || !dcForm.code.trim() || !dcForm.discount_value} style={{ fontSize: 12, padding: '8px 20px' }}>
+                  {dcSaving ? 'Creating…' : '+ Create code'}
+                </button>
+
+                {discountCodes.length > 0 && (
+                  <div style={{ marginTop: 20 }}>
+                    <div className="biz-form__label" style={{ marginBottom: 8 }}>Active codes</div>
+                    <div className="biz-table-wrap">
+                      <table className="biz-table" style={{ fontSize: 12 }}>
+                        <thead><tr><th>Code</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
+                        <tbody>
+                          {dcLoading ? (
+                            <tr><td colSpan={6} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
+                          ) : discountCodes.map(dc => (
+                            <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
+                              <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
+                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
+                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
+                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
+                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'}</td>
+                              <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete code">×</button></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -923,6 +1066,11 @@ export default function BusinessPage({ user, plan, displayName }) {
                           {oc && (
                             <div className="prod-card__revenue">
                               S${(oc.projectedRevenue || 0).toFixed(2)} revenue
+                            </div>
+                          )}
+                          {p.stock_qty !== null && (
+                            <div className="prod-card__date" style={{ color: p.stock_qty === 0 ? '#b83232' : p.stock_qty <= 5 ? '#c07820' : 'var(--ink-3)' }}>
+                              {p.stock_qty === 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock · ${p.stock_qty} left` : `${p.stock_qty} in stock`}
                             </div>
                           )}
                           {p.created_at && (

@@ -21,6 +21,14 @@ export default function ReportPage({ user, displayName }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!title.trim() || !description.trim()) return
+    const cooldownKey = `sf_report_last_${user.id}`
+    const lastMs = parseInt(localStorage.getItem(cooldownKey) || '0', 10)
+    const waitMs = 10 * 60 * 1000
+    if (Date.now() - lastMs < waitMs) {
+      const mins = Math.ceil((waitMs - (Date.now() - lastMs)) / 60000)
+      setError(`Please wait ${mins} minute${mins !== 1 ? 's' : ''} before submitting another report.`)
+      return
+    }
     setSubmitting(true)
     setError(null)
     const { error: err } = await supabase.from('reports').insert({
@@ -34,6 +42,7 @@ export default function ReportPage({ user, displayName }) {
     })
     setSubmitting(false)
     if (err) { setError(err.message); return }
+    localStorage.setItem(cooldownKey, Date.now().toString())
     setSubmitted(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }

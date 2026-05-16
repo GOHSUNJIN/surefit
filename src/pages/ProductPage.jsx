@@ -587,8 +587,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
                     onClick={handleAddToCart}
                     style={{ flex: 1 }}
+                    disabled={product.stock_qty === 0}
                   >
-                    {addedToCart ? (
+                    {product.stock_qty === 0 ? 'Out of stock' : addedToCart ? (
                       <>
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                           <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

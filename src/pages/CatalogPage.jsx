@@ -76,9 +76,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       if (range) list = list.filter(p => p.price >= range.min && p.price <= range.max)
     }
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
+    if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
-    if (sort === 'newest')     list = [...list].sort((a, b) => b.new - a.new)
+    if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     return list
   }, [products, search, activeCategory, sort, priceFilter, plan, myListings, user])
 
@@ -208,7 +209,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     : <GarmentSilhouette type={product.category} />
                   }
                   <span className="cproduct__han">{product.han}</span>
-                  {product.new && <span className="cproduct__badge">New</span>}
+                  {product.is_new && <span className="cproduct__badge">New</span>}
+                  {product.stock_qty === 0 && <span className="cproduct__oos-badge">Out of stock</span>}
                   {canEdit(plan, product, user) && (
                     <button
                       className="cproduct__edit"
