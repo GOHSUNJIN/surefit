@@ -165,25 +165,25 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const navLinks = user
     ? plan === 'business'
       ? [
-          { header: 'Business Portal' },
+          { section: 'Portal' },
           { label: 'Dashboard', to: '/business' },
           { label: 'Orders', to: '/business?view=orders' },
           { label: 'Products', to: '/products' },
           { label: 'Analytics', to: '/business?view=analytics' },
           { label: 'Settings', to: '/settings' },
-          { divider: true },
+          { section: 'Explore' },
           { label: 'Brand profile', to: user?.id ? `/brand/${user.id}` : '/business' },
           { label: 'Catalog', to: '/catalog' },
         ]
       : (plan === 'admin' || plan === 'master')
       ? [
-          { header: 'Admin Portal' },
+          { section: 'Admin' },
           { label: 'Dashboard', to: '/admin' },
           { label: 'Orders', to: '/orders' },
           { label: 'Reports', to: '/reports' },
           { label: 'Users', to: '/users' },
           { label: 'Broadcast', to: '/admin?view=broadcast' },
-          { divider: true },
+          { section: 'Platform' },
           { label: 'Products', to: '/products' },
           { label: 'Analytics', to: '/admin?view=analytics' },
           { label: 'Settings', to: '/settings' },
@@ -513,7 +513,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
       {/* Nav drawer */}
       {drawerOpen && <div className="nav__drawer-scrim" onClick={() => setDrawerOpen(false)} />}
-      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '') + ((plan === 'business' || plan === 'admin' || plan === 'master') ? ' nav__drawer--dark' : '')} aria-hidden={!drawerOpen}>
+      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '')} aria-hidden={!drawerOpen}>
         <div className="nav__drawer-inner">
           <div className="nav__drawer-links">
             {navLinks.map((l, i) =>

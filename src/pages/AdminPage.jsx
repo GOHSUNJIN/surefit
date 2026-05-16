@@ -735,6 +735,15 @@ function AdminStatusBadge({ status }) {
   )
 }
 
+const AOM_STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
+const AOM_HEALTH   = ['all', 'critical', 'warning', 'ok']
+const AOM_SORTS    = [
+  { v: 'health',  l: 'Health priority' },
+  { v: 'recent',  l: 'Most recent' },
+  { v: 'orders',  l: 'Most orders' },
+  { v: 'revenue', l: 'Revenue' },
+]
+
 function AdminOrdersView() {
   const navigate = useNavigate()
   const [orders, setOrders] = useState([])
@@ -743,6 +752,9 @@ function AdminOrdersView() {
   const [profiles, setProfiles] = useState({})
   const [expanded, setExpanded] = useState({})
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [healthFilter, setHealthFilter] = useState('all')
+  const [sortBy, setSortBy] = useState('health')
 
   useEffect(() => {
     async function load() {
@@ -786,23 +798,53 @@ function AdminOrdersView() {
     byOwner[key].orders.push(o)
   })
 
-  const allGroups = Object.values(byOwner)
-    .map(g => ({ ...g, health: orderHealth(g.orders) }))
-    .sort((a, b) => HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health])
+  const allGroups = Object.values(byOwner).map(g => ({ ...g, health: orderHealth(g.orders) }))
 
   const q = search.trim().toLowerCase()
-  const groups = q
-    ? allGroups.filter(g => {
-        const name = (profiles[g.owner_id]?.display_name || g.brand || '').toLowerCase()
-        return name.includes(q) || g.orders.some(o =>
-          (o.product_name || '').toLowerCase().includes(q) ||
-          (o.buyer_email || '').toLowerCase().includes(q)
-        )
-      })
-    : allGroups
+
+  const groups = allGroups
+    .filter(g => healthFilter === 'all' || g.health === healthFilter)
+    .filter(g => {
+      const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
+      return visibleOrders.length > 0
+    })
+    .filter(g => {
+      if (!q) return true
+      const name = (profiles[g.owner_id]?.display_name || g.brand || '').toLowerCase()
+      const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
+      return name.includes(q) || visibleOrders.some(o =>
+        (o.product_name || '').toLowerCase().includes(q) ||
+        (o.buyer_email || '').toLowerCase().includes(q)
+      )
+    })
+    .sort((a, b) => {
+      if (sortBy === 'health') return HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health]
+      if (sortBy === 'orders') return b.orders.length - a.orders.length
+      if (sortBy === 'revenue') {
+        const rev = g => g.orders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+        return rev(b) - rev(a)
+      }
+      if (sortBy === 'recent') {
+        const latest = g => Math.max(...g.orders.map(o => new Date(o.created_at).getTime()))
+        return latest(b) - latest(a)
+      }
+      return 0
+    })
 
   const pendingCount = orders.filter(o => o.status === 'pending').length
-  const stuckCount = orders.filter(isStuck).length
+  const stuckCount  = orders.filter(isStuck).length
+  const totalRev    = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+
+  const chip = (active) => ({
+    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase',
+    padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 100ms',
+    borderColor: active ? 'var(--ink)' : 'var(--hairline)',
+    background: active ? 'var(--ink)' : 'transparent',
+    color: active ? 'var(--surface)' : 'var(--ink-3)',
+  })
+
+  const hasActiveFilter = statusFilter !== 'all' || healthFilter !== 'all' || q
+  const activeFilterCount = (statusFilter !== 'all' ? 1 : 0) + (healthFilter !== 'all' ? 1 : 0) + (q ? 1 : 0)
 
   return (
     <div>
@@ -812,13 +854,17 @@ function AdminOrdersView() {
           <div className="aom-kpi__num">{orders.length}</div>
           <div className="aom-kpi__lbl">Total orders</div>
         </div>
-        <div className="aom-kpi__cell">
+        <div className="aom-kpi__cell" style={{ cursor: 'pointer' }} onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}>
           <div className="aom-kpi__num">{pendingCount}</div>
           <div className="aom-kpi__lbl">Pending</div>
         </div>
-        <div className={'aom-kpi__cell' + (stuckCount > 0 ? ' is-warn' : '')}>
+        <div className={'aom-kpi__cell' + (stuckCount > 0 ? ' is-warn' : '')} style={{ cursor: 'pointer' }} onClick={() => setHealthFilter(healthFilter === 'critical' ? 'all' : 'critical')}>
           <div className="aom-kpi__num">{stuckCount}</div>
           <div className="aom-kpi__lbl">Stuck &gt;48h</div>
+        </div>
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">S${totalRev.toFixed(0)}</div>
+          <div className="aom-kpi__lbl">Revenue</div>
         </div>
         <div className="aom-kpi__cell">
           <div className="aom-kpi__num">{allGroups.length}</div>
@@ -826,23 +872,74 @@ function AdminOrdersView() {
         </div>
       </div>
 
-      {/* Search */}
-      <div style={{ marginBottom: 16 }}>
+      {/* Filters */}
+      <div className="aom-filters">
         <input
-          className="biz-form__input"
+          className="biz-form__input aom-filters__search"
           type="search"
-          placeholder="Search by seller, product, or buyer email…"
+          placeholder="Search by seller, product, or buyer…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          style={{ width: '100%', fontSize: 13 }}
         />
+
+        <div className="aom-filters__row">
+          <div className="aom-filters__group">
+            <span className="aom-filters__label">Status</span>
+            {AOM_STATUSES.map(s => (
+              <button key={s} onClick={() => setStatusFilter(s)} style={chip(statusFilter === s)}>
+                {s === 'all' ? 'All' : s}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="aom-filters__row">
+          <div className="aom-filters__group">
+            <span className="aom-filters__label">Health</span>
+            {AOM_HEALTH.map(h => (
+              <button key={h} onClick={() => setHealthFilter(h)} style={chip(healthFilter === h)}>
+                {h === 'all' ? 'All' : h}
+              </button>
+            ))}
+          </div>
+          <div className="aom-filters__group" style={{ marginLeft: 'auto' }}>
+            <span className="aom-filters__label">Sort</span>
+            <select
+              style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '4px 8px', border: '1px solid var(--hairline)', background: 'transparent', cursor: 'pointer', color: 'var(--ink)' }}
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+            >
+              {AOM_SORTS.map(s => <option key={s.v} value={s.v}>{s.l}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {hasActiveFilter && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
+              {groups.length} group{groups.length !== 1 ? 's' : ''} · {activeFilterCount} filter{activeFilterCount !== 1 ? 's' : ''} active
+            </span>
+            <button
+              onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
+              style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '2px 8px', cursor: 'pointer' }}
+            >
+              Clear all
+            </button>
+          </div>
+        )}
       </div>
 
       {groups.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '80px 0' }}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            {q ? 'No results' : 'No orders on the platform yet'}
+            {hasActiveFilter ? 'No orders match these filters' : 'No orders on the platform yet'}
           </div>
+          {hasActiveFilter && (
+            <button onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
+              style={{ marginTop: 12, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '6px 16px', cursor: 'pointer' }}>
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="aom-list">
@@ -850,6 +947,7 @@ function AdminOrdersView() {
             const key = g.owner_id || '__unknown__'
             const profile = g.owner_id ? profiles[g.owner_id] : null
             const isOpen = expanded[key]
+            const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
             const pending = g.orders.filter(o => o.status === 'pending').length
             const stuck = g.orders.filter(isStuck).length
 
@@ -862,8 +960,8 @@ function AdminOrdersView() {
                       {profile?.display_name || g.brand || 'Unknown seller'}
                     </div>
                     <div className="aom-biz__meta">
-                      {g.orders.length} order{g.orders.length !== 1 ? 's' : ''}
-                      {pending > 0 && ` · ${pending} pending`}
+                      {visibleOrders.length}{statusFilter !== 'all' ? ` ${statusFilter}` : ''} order{visibleOrders.length !== 1 ? 's' : ''}
+                      {statusFilter === 'all' && pending > 0 && ` · ${pending} pending`}
                       {stuck > 0 && <span className="aom-biz__stuck-flag"> · {stuck} stuck</span>}
                     </div>
                   </div>
@@ -885,7 +983,7 @@ function AdminOrdersView() {
 
                 {isOpen && (
                   <div className="aom-biz__orders">
-                    {g.orders.map(o => (
+                    {visibleOrders.map(o => (
                       <div key={o.id} className="aom-order">
                         <div className="aom-order__left">
                           <span className="aom-order__product">{o.product_name}</span>
@@ -1035,6 +1133,8 @@ function AdminDiscountCodesView() {
   const [form, setForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [bizSearch, setBizSearch] = useState('')
+  const [bizPickerOpen, setBizPickerOpen] = useState(false)
 
   const fetchAll = async () => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -1064,6 +1164,7 @@ function AdminDiscountCodesView() {
     setSaving(false)
     if (json.error) { setError(json.error); return }
     setForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
+    setBizSearch('')
     fetchAll()
   }
 
@@ -1077,18 +1178,102 @@ function AdminDiscountCodesView() {
     setCodes(prev => prev.filter(c => c.id !== id))
   }
 
+  const selectedBiz = businesses.find(b => b.user_id === form.target_owner_id)
+  const filteredBiz = businesses.filter(b =>
+    !bizSearch.trim() || b.label.toLowerCase().includes(bizSearch.toLowerCase())
+  )
+
   return (
     <div style={{ marginTop: 40 }}>
       <div className="portal__section-title">Discount codes</div>
       <div className="settings-card" style={{ marginBottom: 32 }}>
         <div className="settings-card__head">
           <div className="settings-card__kicker">Create a discount code</div>
-          <div className="settings-card__hint">Global codes apply to any cart. Business-specific codes only discount items from the selected seller.</div>
+          <div className="settings-card__hint">Global codes apply to any cart. Business-specific codes only discount items from that seller.</div>
         </div>
         <div className="settings-card__body--padded">
           {error && <div style={{ marginBottom: 12, padding: '8px 12px', background: '#fdf0f0', border: '1px solid #e8b4b4', fontFamily: 'var(--mono)', fontSize: 11, color: '#b83232' }}>{error}</div>}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
+          {/* Scope toggle */}
+          <div className="biz-form__field" style={{ marginBottom: 16 }}>
+            <label className="biz-form__label">Scope</label>
+            <div style={{ display: 'flex', gap: 0 }}>
+              {[{ v: 'global', l: 'Global' }, { v: 'business', l: 'Business-specific' }].map(({ v, l }) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setForm(f => ({ ...f, scope: v, target_owner_id: '' }))}
+                  style={{
+                    flex: 1, padding: '8px 16px', border: '1px solid', fontFamily: 'var(--mono)', fontSize: 11,
+                    letterSpacing: '0.06em', cursor: 'pointer', transition: 'all 120ms',
+                    borderColor: form.scope === v ? 'var(--ink)' : 'var(--hairline)',
+                    background: form.scope === v ? 'var(--ink)' : 'transparent',
+                    color: form.scope === v ? 'var(--surface)' : 'var(--ink-3)',
+                    marginRight: v === 'global' ? -1 : 0,
+                  }}
+                >{l}</button>
+              ))}
+            </div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6 }}>
+              {form.scope === 'global' ? 'Applies to all items in the buyer\'s cart.' : 'Applies only to items from the selected seller.'}
+            </div>
+          </div>
+
+          {/* Business picker — only shown for business scope */}
+          {form.scope === 'business' && (
+            <div className="biz-form__field" style={{ marginBottom: 16 }}>
+              <label className="biz-form__label">Target seller</label>
+              {selectedBiz ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: '#f4f8ff', border: '1px solid #c0d4f0' }}>
+                  <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{selectedBiz.label}</span>
+                  <button type="button" onClick={() => { setForm(f => ({ ...f, target_owner_id: '' })); setBizSearch(''); setBizPickerOpen(true) }}
+                    style={{ background: 'none', border: 'none', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', cursor: 'pointer', textDecoration: 'underline' }}>
+                    Change
+                  </button>
+                </div>
+              ) : (
+                <div style={{ position: 'relative' }}>
+                  <input
+                    className="biz-form__input"
+                    placeholder="Search sellers…"
+                    value={bizSearch}
+                    onChange={e => { setBizSearch(e.target.value); setBizPickerOpen(true) }}
+                    onFocus={() => setBizPickerOpen(true)}
+                    autoComplete="off"
+                  />
+                  {bizPickerOpen && filteredBiz.length > 0 && (
+                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderTop: 'none', zIndex: 10, maxHeight: 200, overflowY: 'auto' }}>
+                      {filteredBiz.map(b => (
+                        <button
+                          key={b.user_id}
+                          type="button"
+                          onClick={() => { setForm(f => ({ ...f, target_owner_id: b.user_id })); setBizSearch(''); setBizPickerOpen(false) }}
+                          style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: 'none', borderBottom: '1px solid var(--hairline)', cursor: 'pointer', textAlign: 'left', fontSize: 13 }}
+                          onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                        >
+                          <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>
+                            {b.label[0]?.toUpperCase()}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 500 }}>{b.label}</div>
+                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{b.user_id.slice(0, 8)}…</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {bizPickerOpen && filteredBiz.length === 0 && bizSearch && (
+                    <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'var(--surface)', border: '1px solid var(--hairline)', borderTop: 'none', zIndex: 10, padding: '12px', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
+                      No sellers match "{bizSearch}"
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, marginBottom: 16 }}>
             <div className="biz-form__field" style={{ margin: 0 }}>
               <label className="biz-form__label">Code</label>
               <input className="biz-form__input" value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="GLOBAL10" style={{ textTransform: 'uppercase', fontFamily: 'var(--mono)' }} />
@@ -1112,45 +1297,36 @@ function AdminDiscountCodesView() {
               <label className="biz-form__label">Expires</label>
               <input className="biz-form__input" type="date" value={form.expires_at} onChange={e => setForm(f => ({ ...f, expires_at: e.target.value }))} />
             </div>
-            <div className="biz-form__field" style={{ margin: 0 }}>
-              <label className="biz-form__label">Scope</label>
-              <select className="biz-form__input" value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value, target_owner_id: '' }))}>
-                <option value="global">Global (all items)</option>
-                <option value="business">Business-specific</option>
-              </select>
-            </div>
-            {form.scope === 'business' && (
-              <div className="biz-form__field" style={{ margin: 0, gridColumn: 'span 2' }}>
-                <label className="biz-form__label">Target seller</label>
-                <select className="biz-form__input" value={form.target_owner_id} onChange={e => setForm(f => ({ ...f, target_owner_id: e.target.value }))}>
-                  <option value="">Select a seller…</option>
-                  {businesses.map(b => <option key={b.user_id} value={b.user_id}>{b.label}</option>)}
-                </select>
-              </div>
-            )}
           </div>
-          <button type="button" className="btn btn--solid" onClick={handleCreate} disabled={saving || !form.code.trim() || !form.discount_value || (form.scope === 'business' && !form.target_owner_id)} style={{ fontSize: 12, padding: '8px 20px' }}>
+
+          <button type="button" className="btn btn--solid" onClick={handleCreate}
+            disabled={saving || !form.code.trim() || !form.discount_value || (form.scope === 'business' && !form.target_owner_id)}
+            style={{ fontSize: 12, padding: '8px 20px' }}>
             {saving ? 'Creating…' : '+ Create code'}
           </button>
 
           {loading ? (
             <div style={{ marginTop: 20, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>Loading…</div>
           ) : codes.length > 0 && (
-            <div style={{ marginTop: 20 }}>
-              <div className="biz-form__label" style={{ marginBottom: 8 }}>All codes</div>
+            <div style={{ marginTop: 24 }}>
+              <div className="biz-form__label" style={{ marginBottom: 8 }}>All codes ({codes.length})</div>
               <div className="biz-table-wrap">
                 <table className="biz-table" style={{ fontSize: 12 }}>
-                  <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
+                  <thead><tr><th>Code</th><th>Applied to</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
                   <tbody>
                     {codes.map(dc => {
-                      const bizLabel = dc.scope === 'business' ? (businesses.find(b => b.user_id === dc.owner_id)?.label || dc.owner_id?.slice(0, 8)) : '—'
+                      const biz = dc.scope === 'business' ? businesses.find(b => b.user_id === dc.owner_id) : null
                       return (
                         <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
                           <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
                           <td>
-                            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dc.scope === 'global' ? '#1a5c9e' : '#7a4a1a' }}>
-                              {dc.scope === 'global' ? 'global' : bizLabel}
-                            </span>
+                            {dc.scope === 'global' ? (
+                              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#1a5c9e', background: '#eaf1fb', padding: '2px 7px', display: 'inline-block' }}>global</span>
+                            ) : (
+                              <span style={{ fontSize: 12, fontWeight: 500 }}>
+                                {biz?.label || <span style={{ fontFamily: 'var(--mono)', color: 'var(--ink-3)', fontSize: 10 }}>{dc.owner_id?.slice(0, 8)}…</span>}
+                              </span>
+                            )}
                           </td>
                           <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                           <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
