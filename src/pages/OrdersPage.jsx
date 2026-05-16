@@ -500,7 +500,7 @@ export default function OrdersPage({ user }) {
                 </div>
                 <div className="order-row__body">
                   <div className="order-row__name">
-                    <span className="order-row__ref">REF #{ref}</span>
+                    <span className="order-row__ref">#{ref}</span>
                   </div>
                   <div className="order-row__meta">
                     {brandsLabel && <span className="order-row__brand">{brandsLabel}</span>}
