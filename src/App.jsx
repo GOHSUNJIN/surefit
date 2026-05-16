@@ -7,22 +7,6 @@ function ScrollToTop() {
   return null
 }
 
-function BackToTop() {
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    const onScroll = () => setShow(window.scrollY > 400)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  if (!show) return null
-  return (
-    <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M8 12V4M4 8l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-    </button>
-  )
-}
 
 function MobileNav({ user, plan }) {
   const { pathname } = useLocation()
@@ -528,7 +512,6 @@ export default function App() {
         </div>
       )}
       <Toast message={toast.message} visible={toast.visible} />
-      <BackToTop />
       <MobileNav user={user} plan={plan} />
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/reports')} />}
       <Routes>

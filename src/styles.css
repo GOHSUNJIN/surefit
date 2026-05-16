@@ -5109,19 +5109,6 @@ img, svg { max-width: 100%; }
 }
 main { animation: pageFadeIn 0.24s ease; }
 
-/* ═══════════════════════════════════════════════
-   BACK TO TOP
-═══════════════════════════════════════════════ */
-.back-to-top {
-  position: fixed; left: 24px; bottom: 32px; z-index: 400;
-  width: 40px; height: 40px; border-radius: 50%;
-  background: var(--ink); color: var(--surface);
-  border: none; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 2px 14px rgba(0,0,0,0.18);
-  transition: transform 0.2s, opacity 0.2s;
-}
-.back-to-top:hover { transform: translateY(-3px); opacity: 0.85; }
 
 /* ═══════════════════════════════════════════════
    MOBILE BOTTOM NAV
@@ -5135,7 +5122,6 @@ main { animation: pageFadeIn 0.24s ease; }
     padding-bottom: env(safe-area-inset-bottom, 0);
   }
   body { padding-bottom: var(--mobile-nav-h, 0px); }
-  .back-to-top { bottom: calc(var(--mobile-nav-h, 0px) + 14px); left: 16px; width: 36px; height: 36px; }
 }
 
 .mobile-nav__tab {
