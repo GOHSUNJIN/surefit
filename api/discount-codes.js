@@ -43,13 +43,13 @@ export default async function handler(req, res) {
   const user = await getUser(req)
   if (!user) return res.status(403).json({ error: 'Unauthorized' })
 
-  const { data: profile } = await supabaseAdmin
-    .from('profiles')
+  const { data: sub } = await supabaseAdmin
+    .from('subscriptions')
     .select('plan')
     .eq('user_id', user.id)
     .single()
 
-  const plan = profile?.plan
+  const plan = sub?.plan || 'free'
 
   // ── List codes (business owner, admin, master) ─────────────
   if (req.method === 'GET' || action === 'list') {

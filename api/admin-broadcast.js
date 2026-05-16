@@ -14,24 +14,31 @@ export default async function handler(req, res) {
   const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
   if (authError || !user) return res.status(403).json({ error: 'Unauthorized' })
 
-  const { data: profile } = await supabaseAdmin.from('profiles').select('plan').eq('user_id', user.id).single()
-  if (!['admin', 'master'].includes(profile?.plan)) return res.status(403).json({ error: 'Forbidden' })
+  const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
+  if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
 
   const { subject, body, segment } = req.body
   if (!subject?.trim() || !body?.trim()) return res.status(400).json({ error: 'Subject and body are required' })
   if (!process.env.RESEND_API_KEY) return res.status(500).json({ error: 'Email service not configured' })
 
   // ── Fetch target users ─────────────────────────────────────
-  let query = supabaseAdmin.from('profiles').select('user_id, email_marketing')
-  if (segment === 'members') query = query.eq('plan', 'member')
-  else if (segment === 'business') query = query.eq('plan', 'business')
-  else if (segment === 'free') query = query.or('plan.is.null,plan.eq.free')
+  const [{ data: allProfiles }, { data: allSubs }] = await Promise.all([
+    supabaseAdmin.from('profiles').select('user_id, email_marketing'),
+    supabaseAdmin.from('subscriptions').select('user_id, plan'),
+  ])
 
-  const { data: profiles, error: profilesError } = await query
-  if (profilesError) return res.status(500).json({ error: profilesError.message })
+  const subsMap = Object.fromEntries((allSubs || []).map(s => [s.user_id, s.plan]))
+
+  const segmentedProfiles = (allProfiles || []).filter(p => {
+    const plan = subsMap[p.user_id] || 'free'
+    if (segment === 'members')  return plan === 'member'
+    if (segment === 'business') return plan === 'business'
+    if (segment === 'free')     return plan === 'free' || !subsMap[p.user_id]
+    return true
+  })
 
   // Only email users who haven't opted out
-  const recipientProfileIds = profiles
+  const recipientProfileIds = segmentedProfiles
     .filter(p => p.email_marketing !== false)
     .map(p => p.user_id)
 
