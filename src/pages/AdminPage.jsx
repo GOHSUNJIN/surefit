@@ -1233,6 +1233,12 @@ function AdminDiscountCodesView() {
               <label className="biz-form__label">Target seller</label>
               {selectedBiz ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: '#f4f8ff', border: '1px solid #c0d4f0' }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 12, fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
+                    {selectedBiz.avatar_url
+                      ? <img src={selectedBiz.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      : selectedBiz.label[0]?.toUpperCase()
+                    }
+                  </div>
                   <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{selectedBiz.label}</span>
                   <button type="button" onClick={() => { setForm(f => ({ ...f, target_owner_id: '' })); setBizSearch(''); setBizPickerOpen(true) }}
                     style={{ background: 'none', border: 'none', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', cursor: 'pointer', textDecoration: 'underline' }}>
@@ -1271,8 +1277,11 @@ function AdminDiscountCodesView() {
                           onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
                           onMouseLeave={e => e.currentTarget.style.background = 'none'}
                         >
-                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)' }}>
-                            {b.label[0]?.toUpperCase()}
+                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)', overflow: 'hidden' }}>
+                            {b.avatar_url
+                              ? <img src={b.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              : b.label[0]?.toUpperCase()
+                            }
                           </div>
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.label}</div>
