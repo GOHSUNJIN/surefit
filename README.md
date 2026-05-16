@@ -55,15 +55,16 @@ FROM_EMAIL=
 src/
   main.jsx                  Entry point
   App.jsx                   Root — auth, plan, routing, cart, notifications, checkout
-  styles.css                Global design system
+  styles.css                Global design system (mobile-responsive)
 
   components/
     Sections.jsx            Nav, Hero, HowItWorks, Catalog, Pricing, FAQ, CTA, Footer, Dashboard
+                            Includes portal navbar (business/admin/master) with dark drawer
     AuthModal.jsx           Sign-in / sign-up / forgot-password modal
     BodyTwinModal.jsx       Body measurements input (imperial / metric)
     ShippingModal.jsx       Shipping address — shown after body twin on first login
     AccountModal.jsx        Profile, address, password, billing, delete account
-    CartDrawer.jsx          Slide-out cart with quantity controls + checkout
+    CartDrawer.jsx          Slide-out cart with quantity controls, promo codes, checkout
     OrdersView.jsx          Orders list — filter tabs, status actions, detail modal
     ProductModal.jsx        Product detail overlay
     GarmentSilhouette.jsx   SVG silhouette fallback per category
@@ -71,14 +72,14 @@ src/
 
   pages/
     CatalogPage.jsx         Catalog with search, filter, sort; ?category= pre-filter
-    ProductPage.jsx         Full product detail page
+    ProductPage.jsx         Full product detail — reviews with avatars, size guide
     BrandPage.jsx           Brand / seller profile — products, socials popup
     SavedPage.jsx           Saved items
     HistoryPage.jsx         Try-on history grouped by date
     PlansPage.jsx           Pricing tiers
     OrdersPage.jsx          Buyer order history
-    BusinessPage.jsx        Business portal — products, orders, analytics, social links settings
-    AdminPage.jsx           Admin portal — users, settings, orders, reports overview
+    BusinessPage.jsx        Business portal — products, orders, analytics, discount codes, settings
+    AdminPage.jsx           Admin portal — users, orders monitor, discount codes, settings, reports
     ReportPage.jsx          Feedback / bug report form (free + member)
 
   lib/
@@ -89,8 +90,9 @@ src/
 
 api/
   checkout.js               Stripe checkout session
-  checkout-order.js         Place order — JWT-verified, inserts records, sends confirmation email
+  checkout-order.js         Place order — JWT-verified, inserts records, applies discount, sends email
   orders.js                 Orders CRUD — GET (scoped by plan), PATCH status + transactional email
+  discount-codes.js         Discount code CRUD + validate — scoped (business/global), searchable business picker
   webhook.js                Stripe webhook → subscription sync
   cancel-subscription.js    Cancel Stripe subscription
   delete-account.js         Authenticated account deletion (cleans up products + storage)
@@ -110,8 +112,8 @@ scripts/
 | **Guest** | Marketing landing page only; catalog visible but interactions prompt sign-up |
 | **Free** | Catalog, cart, checkout, saved, history, plans, feedback form |
 | **Member** | Same as Free (expanded try-on limits coming) |
-| **Business** | Business portal — product CRUD, orders, analytics, social links, order notification bell |
-| **Admin** | All routes — user management, platform settings, report notifications; cannot modify other admin/master accounts |
+| **Business** | Business portal — product CRUD, orders, analytics, discount codes, storefront, notification bell |
+| **Admin** | All routes — user management, order monitor, discount codes (global + business-scoped), platform settings, report notifications |
 | **Master** | Same as Admin but protected — cannot be modified or deleted by regular admins |
 
 ---
@@ -129,13 +131,24 @@ Free and Member accounts only — Admin, Master, and Business skip these.
 ## Order Flow
 
 1. Customer adds items to cart → opens CartDrawer
-2. Clicks "Place order" → `POST /api/checkout-order` (JWT-verified)
-3. Order records inserted with `pending` status; confirmation email sent
-4. Business owner sees pending count badge on bell icon in nav
-5. Business owner opens notification panel → per-item dismiss or "Clear all"
-6. Business owner navigates to Orders view → confirms, ships, delivers, or cancels
-7. Each status change fires a transactional email to the buyer
-8. Cancelled or mis-advanced orders can be reverted one step back
+2. Optional: applies promo code → discount validated against scope (global or business-specific)
+3. Clicks "Place order" → `POST /api/checkout-order` (JWT-verified)
+4. Order records inserted with `pending` status; confirmation email sent
+5. Business owner sees pending count badge on bell icon in nav
+6. Business owner opens notification panel → per-item dismiss or "Clear all"
+7. Business owner navigates to Orders view → confirms, ships, delivers, or cancels
+8. Each status change fires a transactional email to the buyer
+9. Cancelled or mis-advanced orders can be reverted one step back
+
+---
+
+## Discount Codes
+
+- **Business owners** create codes that apply only to their own products in a cart
+- **Admin / Master** can create codes scoped to a specific business or globally (all products)
+- Codes support percentage or fixed-amount discounts, usage limits, and expiry dates
+- Validation rejects codes if no applicable items are in the cart
+- CartDrawer shows per-item discount breakdown; checkout records per-item discount amounts
 
 ---
 
@@ -162,7 +175,9 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 | `subscriptions` | Plan per user — auto-created as `free` on sign-up via trigger |
 | `saved_items` | Per-user saved product IDs |
 | `products` | Catalog — name, brand, category, price, variants (jsonb), sizes, tags, `owner_id`, `view_count` |
-| `orders` | Buyer email, product info, size, colour, quantity, price, status, timestamps |
+| `orders` | Buyer email, product info, size, colour, quantity, price, discount, status, timestamps |
+| `reviews` | Per-product user reviews — rating (1–5), body text, timestamps |
+| `discount_codes` | Promo codes — type, value, max uses, expiry, `scope` (business/global), `owner_id` |
 | `reports` | User-submitted feedback — title, description, category, status (`open`/`resolved`), resolver info |
 | `settings` | Single-row platform config — maintenance mode, new badge days, business signups |
 
@@ -208,6 +223,8 @@ create table if not exists public.orders (
   size text,
   color text,
   quantity int not null default 1,
+  unit_price numeric(10,2),
+  line_discount numeric(10,2) default 0,
   total_price numeric(10,2),
   status text not null default 'pending',
   created_at timestamptz not null default now(),
@@ -216,6 +233,37 @@ create table if not exists public.orders (
 alter table public.orders enable row level security;
 create policy "owners read own orders" on public.orders for select using (owner_id = auth.uid());
 create policy "buyers read own orders" on public.orders for select using (user_id = auth.uid());
+
+-- Reviews table
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  product_id text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  rating int not null check (rating between 1 and 5),
+  body text,
+  created_at timestamptz not null default now(),
+  unique (product_id, user_id)
+);
+alter table public.reviews enable row level security;
+create policy "anyone reads reviews" on public.reviews for select using (true);
+create policy "users insert own reviews" on public.reviews for insert with check (user_id = auth.uid());
+create policy "users update own reviews" on public.reviews for update using (user_id = auth.uid());
+
+-- Discount codes table
+create table if not exists public.discount_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  discount_type text not null check (discount_type in ('percent', 'fixed')),
+  discount_value numeric(10,2) not null,
+  max_uses int,
+  used_count int not null default 0,
+  expires_at timestamptz,
+  owner_id uuid references auth.users(id) on delete set null,
+  scope text not null default 'business' check (scope in ('business', 'global')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.discount_codes enable row level security;
 
 -- Reports table
 create table if not exists public.reports (
@@ -318,7 +366,13 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Business notification bell — pending orders, per-item dismiss, clear all
 - [x] Admin / Master notification bell — open report count
 - [x] Feedback form — free/member users submit bug reports or feature requests
-- [x] Reports view — admin/master review, resolve, and reopen submissions at `/reports`
+- [x] Reports view — admin/master review, resolve, and reopen submissions
 - [x] Buyer order history page
+- [x] Product reviews — star rating, body text, sort + filter by rating, delete (admin/master)
+- [x] Review avatars — profile picture with letter-initial fallback
+- [x] Discount / promo codes — percent or fixed, usage limits, expiry, business or global scope
+- [x] Admin order monitor — status/health filter chips, sort, revenue KPI
+- [x] Portal navbar — grouped sections (Portal / Explore for business; Admin / Platform for admin/master)
+- [x] Mobile-responsive design — all pages and components
 - [ ] Fashn.ai virtual try-on integration
 - [ ] Analytics charts (revenue over time, top products)

@@ -86,9 +86,17 @@ function RatingBar({ label, count, total }) {
   )
 }
 
-function Avatar({ name }) {
+function Avatar({ name, avatarUrl }) {
   const initials = (name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
   const hue = (name || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 360
+  if (avatarUrl) {
+    return (
+      <img src={avatarUrl} alt={name || ''} style={{
+        width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
+        objectFit: 'cover', display: 'block',
+      }} />
+    )
+  }
   return (
     <div style={{
       width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
@@ -133,7 +141,7 @@ function ReviewForm({ productId, user, onSubmitted }) {
         value={body}
         onChange={e => setBody(e.target.value)}
         rows={4}
-        style={{ resize: 'vertical' }}
+        style={{ resize: 'none' }}
       />
       {error && <div style={{ fontSize: 12, color: 'red' }}>{error}</div>}
       <button type="submit" className="btn btn--solid" disabled={loading || !rating} style={{ alignSelf: 'flex-start' }}>
@@ -269,8 +277,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setReviews(data || [])
         if (data?.length) {
           const ids = [...new Set(data.map(r => r.user_id))]
-          const { data: profiles } = await supabase.from('profiles').select('user_id, display_name').in('user_id', ids)
-          setReviewProfiles(Object.fromEntries((profiles || []).map(p => [p.user_id, p.display_name])))
+          const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', ids)
+          setReviewProfiles(Object.fromEntries((profiles || []).map(p => [p.user_id, { display_name: p.display_name, avatar_url: p.avatar_url }])))
         }
         setReviewsLoading(false)
       })
@@ -719,11 +727,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           {sortedReviews.map(r => (
             <div key={r.id} className="product-page__review">
               <div className="product-page__review-head">
-                <Avatar name={reviewProfiles[r.user_id] || 'A'} />
+                <Avatar name={reviewProfiles[r.user_id]?.display_name || 'A'} avatarUrl={reviewProfiles[r.user_id]?.avatar_url} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 5 }}>
                     <span style={{ fontWeight: 500, fontSize: 14 }}>
-                      {reviewProfiles[r.user_id] || 'Anonymous'}
+                      {reviewProfiles[r.user_id]?.display_name || 'Anonymous'}
                     </span>
                     {r.user_id === user?.id && (
                       <span className="biz-badge" style={{ fontSize: 9 }}>you</span>
@@ -752,7 +760,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       </div>
 
       {/* Recommendations */}
-      {recs.length > 0 && (
+      {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recs.length > 0 && (
         <div className="product-page__recs">
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>You may also like</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
@@ -764,7 +772,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       )}
 
       {/* More from this brand */}
-      {moreBrand.length > 0 && (
+      {plan !== 'business' && plan !== 'admin' && plan !== 'master' && moreBrand.length > 0 && (
         <div className="product-page__recs">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
             <h2 className="product-page__section-title">More from {product.brand}</h2>
@@ -779,7 +787,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       )}
 
       {/* Recently viewed */}
-      {recentlyViewed.length > 0 && (
+      {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>Recently viewed</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>

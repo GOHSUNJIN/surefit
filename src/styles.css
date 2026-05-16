@@ -2742,7 +2742,7 @@ img, svg { max-width: 100%; }
   width: 100%; box-sizing: border-box;
 }
 .biz-form__input:focus { border-color: var(--ink-3); }
-.biz-form__textarea { resize: vertical; min-height: 80px; }
+.biz-form__textarea { min-height: 80px; }
 .biz-form__actions { display: flex; gap: 12px; justify-content: flex-end; }
 
 .biz-toast {
