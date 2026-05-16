@@ -231,18 +231,17 @@ function OrderTimeline({ status }) {
     <div className="order-timeline">
       {TIMELINE_STEPS.map((s, i) => {
         const isDone = i <= currentIdx
-        const dotColor = isDone ? STEP_COLORS[s] : undefined
         return (
           <div key={s} style={{ display: 'flex', alignItems: 'center' }}>
             <div
               className={'order-timeline__dot' + (isDone ? ' is-done' : '')}
-              style={dotColor ? { background: dotColor, borderColor: dotColor } : undefined}
+              style={isDone ? { background: STEP_COLORS[status], borderColor: STEP_COLORS[status] } : undefined}
               title={s.charAt(0).toUpperCase() + s.slice(1)}
             />
             {i < TIMELINE_STEPS.length - 1 && (
               <div
                 className={'order-timeline__line' + (i < currentIdx ? ' is-done' : '')}
-                style={i < currentIdx ? { background: STEP_COLORS[TIMELINE_STEPS[i + 1]] } : undefined}
+                style={i < currentIdx ? { background: STEP_COLORS[status] } : undefined}
               />
             )}
           </div>
