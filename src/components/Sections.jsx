@@ -172,7 +172,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Analytics', to: '/business?view=analytics' },
           { label: 'Settings', to: '/settings' },
           { section: 'Explore' },
-          { label: 'Brand profile', to: user?.id ? `/brand/${user.id}` : '/business' },
+          { label: 'Storefront', to: user?.id ? `/brand/${user.id}` : '/business' },
           { label: 'Catalog', to: '/catalog' },
         ]
       : (plan === 'admin' || plan === 'master')
