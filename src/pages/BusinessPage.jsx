@@ -65,7 +65,7 @@ function NavItem({ icon, label, active, onClick, soon }) {
 }
 
 /* ── BusinessPage ───────────────────────────────────────── */
-export default function BusinessPage({ user, plan, displayName }) {
+export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState(null)
@@ -263,6 +263,7 @@ export default function BusinessPage({ user, plan, displayName }) {
     await supabase.from('products').update({ stock_qty: qty }).eq('id', productId)
     setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock_qty: qty } : p))
     setQuickStockId(null)
+    onShowToast?.('Stock updated')
   }
 
   const flash = (msg) => {

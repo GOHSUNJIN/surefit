@@ -6,6 +6,73 @@ function ScrollToTop() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return null
 }
+
+function BackToTop() {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 400)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  if (!show) return null
+  return (
+    <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 12V4M4 8l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </button>
+  )
+}
+
+function MobileNav({ user, plan }) {
+  const { pathname } = useLocation()
+  const isPortal = plan === 'business' || plan === 'admin' || plan === 'master'
+  const hide = plan === null || isPortal
+  useEffect(() => {
+    if (hide) return
+    document.documentElement.style.setProperty('--mobile-nav-h', '58px')
+    return () => document.documentElement.style.removeProperty('--mobile-nav-h')
+  }, [hide])
+  if (hide) return null
+  const tabs = [
+    {
+      to: '/',
+      label: 'Home',
+      icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10l9-8 9 8v10a1 1 0 01-1 1H14v-6h-4v6H4a1 1 0 01-1-1z"/></svg>,
+      active: pathname === '/',
+    },
+    {
+      to: '/catalog',
+      label: 'Catalog',
+      icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="7"/><path d="M15 15l5 5"/></svg>,
+      active: pathname.startsWith('/catalog') || pathname.startsWith('/product') || pathname.startsWith('/brand'),
+    },
+    ...(user ? [
+      {
+        to: '/saved',
+        label: 'Saved',
+        icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 18L3.5 10.5a5 5 0 017-7.07A5 5 0 0118.5 10.5L11 18z"/></svg>,
+        active: pathname === '/saved',
+      },
+      {
+        to: '/orders',
+        label: 'Orders',
+        icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8H6a2 2 0 00-2 2v8a2 2 0 002 2h10a2 2 0 002-2v-8a2 2 0 00-2-2z"/><path d="M14 8V6a3 3 0 00-6 0v2"/></svg>,
+        active: pathname === '/orders',
+      },
+    ] : []),
+  ]
+  return (
+    <nav className="mobile-nav" aria-label="Navigation">
+      {tabs.map(tab => (
+        <Link key={tab.to} to={tab.to} className={'mobile-nav__tab' + (tab.active ? ' is-active' : '')}>
+          {tab.icon}
+          <span>{tab.label}</span>
+        </Link>
+      ))}
+    </nav>
+  )
+}
 import { supabase } from './lib/supabase.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
@@ -146,7 +213,7 @@ export default function App() {
     setBannerDismissed(localStorage.getItem(key) === announcement.text)
   }, [user?.id, announcement.text])
 
-  const showBanner = announcement.enabled && announcement.text && !bannerDismissed
+  const showBanner = !!user && announcement.enabled && announcement.text && !bannerDismissed
   useEffect(() => {
     document.documentElement.style.setProperty('--banner-h', showBanner ? '40px' : '0px')
   }, [showBanner])
@@ -461,6 +528,8 @@ export default function App() {
         </div>
       )}
       <Toast message={toast.message} visible={toast.visible} />
+      <BackToTop />
+      <MobileNav user={user} plan={plan} />
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
@@ -520,13 +589,13 @@ export default function App() {
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master' ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
-            <BusinessPage user={user} plan={plan} displayName={displayName} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
         <Route path="/products" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
-            <BusinessPage user={user} plan={plan} displayName={displayName} />
+            <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
         <Route path="/users" element={
@@ -538,7 +607,7 @@ export default function App() {
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
-            ? <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><BusinessPage user={user} plan={plan} displayName={displayName} /></main>
+            ? <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} /></main>
             : <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/profile" element={

@@ -42,7 +42,7 @@ function ProductSkeleton() {
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory }) {
   const { products, loading } = useProducts()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   useMetaTags({ title: 'Catalog', description: 'Browse hundreds of curated garments from independent labels and major houses. Filter by category, price, and more.' })
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
@@ -50,8 +50,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     const c = searchParams.get('category')
     return c && CATEGORIES.includes(c) ? c : 'All'
   })
-  const [sort, setSort] = useState('featured')
-  const [priceFilter, setPriceFilter] = useState('all')
+  const [sort, setSort] = useState(() => {
+    const s = searchParams.get('sort')
+    return SORT_OPTIONS.find(o => o.value === s) ? s : 'featured'
+  })
+  const [priceFilter, setPriceFilter] = useState(() => {
+    const p = searchParams.get('price')
+    return PRICE_RANGES.find(r => r.key === p) ? p : 'all'
+  })
   const [myListings, setMyListings] = useState(false)
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
@@ -59,6 +65,15 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
   useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter])
+
+  useEffect(() => {
+    const params = {}
+    if (search) params.q = search
+    if (activeCategory !== 'All') params.category = activeCategory
+    if (sort !== 'featured') params.sort = sort
+    if (priceFilter !== 'all') params.price = priceFilter
+    setSearchParams(params, { replace: true })
+  }, [search, activeCategory, sort, priceFilter])
 
   const filtered = useMemo(() => {
     let list = products

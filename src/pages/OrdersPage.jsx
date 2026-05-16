@@ -97,6 +97,25 @@ function ReceiptModal({ order, onClose }) {
   )
 }
 
+const TIMELINE_STEPS = ['confirmed', 'shipped', 'delivered']
+
+function OrderTimeline({ status }) {
+  if (status === 'cancelled' || status === 'pending') return null
+  const currentIdx = TIMELINE_STEPS.indexOf(status)
+  return (
+    <div className="order-timeline">
+      {TIMELINE_STEPS.map((s, i) => (
+        <div key={s} style={{ display: 'flex', alignItems: 'center' }}>
+          <div className={'order-timeline__dot' + (i <= currentIdx ? ' is-done' : '')} title={s.charAt(0).toUpperCase() + s.slice(1)} />
+          {i < TIMELINE_STEPS.length - 1 && (
+            <div className={'order-timeline__line' + (i < currentIdx ? ' is-done' : '')} />
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function OrdersPage({ user }) {
   usePageTitle('Orders')
   const [orders, setOrders] = useState([])
@@ -263,6 +282,7 @@ export default function OrdersPage({ user }) {
                     {order.size && <span className="order-row__detail">Size {order.size}</span>}
                     {order.quantity > 1 && <span className="order-row__detail">×{order.quantity}</span>}
                   </div>
+                  <OrderTimeline status={order.status} />
                 </div>
                 <div className="order-row__right">
                   <div className="order-row__price">S${Number(order.total_price).toFixed(2)}</div>

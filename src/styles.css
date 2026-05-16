@@ -5099,3 +5099,114 @@ img, svg { max-width: 100%; }
   .rmodal__panel { width: calc(100vw - 28px); padding: 20px 16px; }
   .rmodal__meta-row { flex-direction: column; gap: 4px; }
 }
+
+/* ═══════════════════════════════════════════════
+   PAGE TRANSITIONS
+═══════════════════════════════════════════════ */
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+main { animation: pageFadeIn 0.24s ease both; }
+
+/* ═══════════════════════════════════════════════
+   BACK TO TOP
+═══════════════════════════════════════════════ */
+.back-to-top {
+  position: fixed; right: 24px; bottom: 32px; z-index: 400;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--ink); color: var(--surface);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.18);
+  transition: transform 0.2s, opacity 0.2s;
+}
+.back-to-top:hover { transform: translateY(-3px); opacity: 0.85; }
+
+/* ═══════════════════════════════════════════════
+   MOBILE BOTTOM NAV
+═══════════════════════════════════════════════ */
+.mobile-nav { display: none; }
+
+@media (max-width: 600px) {
+  .mobile-nav {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
+    background: var(--surface); border-top: 1px solid var(--hairline);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  body { padding-bottom: var(--mobile-nav-h, 0px); }
+  .back-to-top { bottom: calc(var(--mobile-nav-h, 0px) + 14px); right: 16px; width: 36px; height: 36px; }
+}
+
+.mobile-nav__tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 8px 4px 10px; text-decoration: none;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-3); transition: color 0.15s;
+}
+.mobile-nav__tab svg { display: block; stroke: currentColor; fill: none; }
+.mobile-nav__tab.is-active { color: var(--ink); }
+
+/* ═══════════════════════════════════════════════
+   ORDER TIMELINE
+═══════════════════════════════════════════════ */
+.order-timeline { display: flex; align-items: center; margin-top: 8px; }
+.order-timeline__dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid var(--hairline); background: transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+.order-timeline__dot.is-done { background: #2a7a4a; border-color: #2a7a4a; }
+.order-timeline__line {
+  width: 26px; height: 1.5px; flex-shrink: 0;
+  background: var(--hairline); transition: background 0.2s;
+}
+.order-timeline__line.is-done { background: #2a7a4a; }
+
+/* ═══════════════════════════════════════════════
+   PRODUCT IMAGE ZOOM
+═══════════════════════════════════════════════ */
+.zoom-overlay {
+  position: fixed; inset: 0; z-index: 900;
+  background: rgba(0,0,0,0.88);
+  display: flex; align-items: center; justify-content: center;
+  cursor: zoom-out;
+  animation: pageFadeIn 0.18s ease both;
+}
+.zoom-img {
+  max-width: min(90vw, 720px); max-height: 90vh;
+  object-fit: contain; display: block;
+  box-shadow: 0 8px 48px rgba(0,0,0,0.5);
+  cursor: default;
+}
+.zoom-close {
+  position: absolute; top: 20px; right: 24px;
+  background: none; border: none; cursor: pointer;
+  color: rgba(255,255,255,0.7); font-size: 32px; line-height: 1;
+  transition: color 0.15s;
+}
+.zoom-close:hover { color: #fff; }
+
+/* ═══════════════════════════════════════════════
+   HOVER STATE IMPROVEMENTS
+═══════════════════════════════════════════════ */
+.cproduct { transition: transform 0.2s; }
+.cproduct:hover { transform: translateY(-2px); }
+
+.order-row { transition: background 0.15s; }
+.order-row:hover { background: var(--surface-2, #f8f7f4); }
+
+.catalog-page__filter, .orders-page__tab, .saved-page__filters .catalog-page__filter {
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.pp-share-btn { transition: color 0.15s, border-color 0.15s; }
+.pp-share-btn:hover { color: var(--ink); }
+
+.pp-link-btn { transition: color 0.15s; }
+.pp-link-btn:hover { color: var(--ink); }
+
+.order-row__receipt-btn { transition: border-color 0.15s, color 0.15s; }
+
+.cproduct__brand--link { transition: color 0.15s; }
+.cproduct__brand--link:hover { color: var(--ink); }
