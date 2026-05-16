@@ -11,96 +11,173 @@ const STATUS_LABEL = {
   cancelled: { label: 'Cancelled', color: 'var(--accent)' },
 }
 
+const STATUS_COLOR = {
+  pending: 'var(--ink-3)', confirmed: '#2a7a4a',
+  shipped: '#1a5c8a', delivered: '#2a7a4a', cancelled: 'var(--accent)',
+}
+const STATUS_TEXT = {
+  pending: 'Pending', confirmed: 'Confirmed',
+  shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
+}
+
 function ReceiptModal({ order, onClose }) {
-  const status = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' }
   const handlePrint = () => {
     const w = window.open('', '_blank')
+    const statusLabel = STATUS_TEXT[order.status] || order.status
     w.document.write(`<!DOCTYPE html><html><head><title>Receipt #${order.id.slice(-8).toUpperCase()}</title>
-    <style>body{font-family:system-ui,sans-serif;max-width:480px;margin:40px auto;color:#1a1815;font-size:14px;line-height:1.6}
-    h1{font-size:22px;font-weight:300;margin:0 0 4px}
-    .mono{font-family:monospace;font-size:12px;color:#6a6358}
-    .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e9e4d8}
-    .total{font-weight:600;font-size:16px}
-    .badge{display:inline-block;padding:2px 10px;background:#f0faf4;color:#2a7a4a;border-radius:2px;font-size:12px}
-    @media print{body{margin:20px}}</style></head><body>
-    <h1>Receipt</h1>
-    <p class="mono">Order #${order.id.slice(-8).toUpperCase()} &nbsp;·&nbsp; ${new Date(order.created_at).toLocaleDateString('en-SG', { day:'numeric',month:'long',year:'numeric' })}</p>
-    <div class="row"><span>${order.product_name}</span><span>S$${Number(order.unit_price || order.total_price).toFixed(2)}</span></div>
-    ${order.product_brand ? `<div class="mono" style="padding:4px 0">${order.product_brand}${order.size ? ' · Size ' + order.size : ''}${order.quantity > 1 ? ' · ×' + order.quantity : ''}</div>` : ''}
-    ${order.line_discount > 0 ? `<div class="row" style="color:#2a7a4a"><span>Discount</span><span>−S$${Number(order.line_discount).toFixed(2)}</span></div>` : ''}
-    <div class="row total"><span>Total</span><span>S$${Number(order.total_price).toFixed(2)}</span></div>
-    <p style="margin-top:20px">Status: <span class="badge">${status[order.status] || order.status}</span></p>
-    <p class="mono" style="margin-top:32px;font-size:11px;border-top:1px solid #e9e4d8;padding-top:16px">SureFit · surefit-nine.vercel.app</p>
+    <style>
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:system-ui,sans-serif;background:#f5f3ee;display:flex;justify-content:center;padding:40px 16px}
+      .slip{background:#fff;max-width:360px;width:100%;padding:0;box-shadow:0 4px 24px rgba(0,0,0,0.1)}
+      .brand{text-align:center;padding:32px 24px 20px;border-bottom:1.5px dashed #e0dbd0}
+      .brand-mark{width:32px;height:32px;border:1px solid #d0ccc4;font-size:10px;letter-spacing:0.1em;display:inline-flex;align-items:center;justify-content:center;color:#888;margin-bottom:8px;font-family:monospace}
+      .brand-name{font-size:22px;font-weight:300;letter-spacing:-0.02em;color:#1a1815}
+      .brand-sub{font-family:monospace;font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:#9a9088;margin-top:4px}
+      .section{padding:16px 24px;border-bottom:1.5px dashed #e0dbd0}
+      .info-row{display:flex;justify-content:space-between;align-items:flex-start}
+      .ref{font-family:monospace;font-size:13px;letter-spacing:0.05em;color:#1a1815;font-weight:500}
+      .date{font-family:monospace;font-size:10px;color:#9a9088;margin-top:3px}
+      .status{display:flex;align-items:center;gap:5px;font-family:monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase}
+      .dot{width:6px;height:6px;border-radius:50%}
+      .product{display:flex;gap:12px;align-items:center}
+      .img{width:52px;height:64px;background:#f0ede8;overflow:hidden;flex-shrink:0}
+      .img img{width:100%;height:100%;object-fit:cover}
+      .pname{font-size:13px;font-weight:500;color:#1a1815;margin-bottom:4px}
+      .pmeta{font-family:monospace;font-size:10px;color:#9a9088}
+      .price-row{display:flex;justify-content:space-between;font-size:13px;color:#5a5550;margin-bottom:8px}
+      .discount{color:#2a7a4a}
+      .total-row{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;border-top:1px solid #e0dbd0;margin-top:4px}
+      .total-lbl{font-size:13px;color:#1a1815;font-weight:500}
+      .total-val{font-size:22px;font-weight:300;letter-spacing:-0.02em;color:#1a1815}
+      .foot{text-align:center;padding:20px 24px;font-family:monospace;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#b0a89e}
+      @media print{body{background:none;padding:0}.slip{box-shadow:none;max-width:100%}}
+    </style></head><body>
+    <div class="slip">
+      <div class="brand">
+        <div class="brand-mark">SF</div>
+        <div class="brand-name">SureFit</div>
+        <div class="brand-sub">Order Receipt</div>
+      </div>
+      <div class="section">
+        <div class="info-row">
+          <div><div class="ref">#${order.id.slice(-8).toUpperCase()}</div><div class="date">${new Date(order.created_at).toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'})}</div></div>
+          <div class="status"><span class="dot" style="background:${order.status==='cancelled'?'#c0392b':order.status==='pending'?'#999':'#2a7a4a'}"></span>${statusLabel}</div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="product">
+          ${order.product_image_url?`<div class="img"><img src="${order.product_image_url}"/></div>`:'<div class="img"></div>'}
+          <div><div class="pname">${order.product_name}</div><div class="pmeta">${[order.product_brand,order.size?`Size ${order.size}`:null,order.quantity>1?`×${order.quantity}`:null].filter(Boolean).join(' · ')}</div></div>
+        </div>
+      </div>
+      <div class="section">
+        ${order.unit_price&&Number(order.unit_price)!==Number(order.total_price)?`<div class="price-row"><span>Subtotal</span><span>S$${Number(order.unit_price).toFixed(2)}</span></div>`:''}
+        ${order.line_discount>0?`<div class="price-row discount"><span>Discount</span><span>−S$${Number(order.line_discount).toFixed(2)}</span></div>`:''}
+        <div class="total-row"><span class="total-lbl">Total</span><span class="total-val">S$${Number(order.total_price).toFixed(2)}</span></div>
+      </div>
+      <div class="foot">surefit-nine.vercel.app</div>
+    </div>
     <script>window.print();window.close()<\/script></body></html>`)
     w.document.close()
   }
+
+  const meta = [
+    order.product_brand,
+    order.size ? `Size ${order.size}` : null,
+    order.quantity > 1 ? `×${order.quantity}` : null,
+  ].filter(Boolean).join(' · ')
+
+  const showSubtotal = order.unit_price && Number(order.unit_price) !== Number(order.total_price)
+
   return (
     <div className="receipt-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="receipt-modal">
-        <div className="receipt-modal__head">
+      <div className="receipt-slip">
+
+        {/* Brand header */}
+        <div className="receipt-slip__brand">
+          <div className="receipt-slip__brand-mark">SF</div>
+          <div className="receipt-slip__brand-name">SureFit</div>
+          <div className="receipt-slip__brand-sub">Order Receipt</div>
+          <button className="receipt-slip__x" onClick={onClose} aria-label="Close">×</button>
+        </div>
+
+        <div className="receipt-slip__dash" />
+
+        {/* Order info */}
+        <div className="receipt-slip__info">
           <div>
-            <div className="receipt-modal__title">Receipt</div>
-            <div className="receipt-modal__id">#{order.id.slice(-8).toUpperCase()}</div>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn--outline" style={{ fontSize: 12, padding: '6px 14px' }} onClick={handlePrint}>Print</button>
-            <button className="receipt-modal__close" onClick={onClose}>×</button>
-          </div>
-        </div>
-        <div className="receipt-modal__body">
-          <div className="receipt-modal__row">
-            <div className="receipt-modal__img">
-              {order.product_image_url
-                ? <img src={order.product_image_url} alt={order.product_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-              }
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 500, fontSize: 14, marginBottom: 4 }}>{order.product_name}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-                {order.product_brand}{order.size ? ` · Size ${order.size}` : ''}{order.quantity > 1 ? ` · ×${order.quantity}` : ''}
-              </div>
+            <div className="receipt-slip__ref">#{order.id.slice(-8).toUpperCase()}</div>
+            <div className="receipt-slip__date">
+              {new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}
             </div>
           </div>
-          <div className="receipt-modal__lines">
-            {order.unit_price && Number(order.unit_price) !== Number(order.total_price) && (
-              <div className="receipt-modal__line">
-                <span>Subtotal</span><span>S${Number(order.unit_price).toFixed(2)}</span>
-              </div>
-            )}
-            {order.line_discount > 0 && (
-              <div className="receipt-modal__line" style={{ color: '#2a7a4a' }}>
-                <span>Discount</span><span>−S${Number(order.line_discount).toFixed(2)}</span>
-              </div>
-            )}
-            <div className="receipt-modal__line receipt-modal__line--total">
-              <span>Total</span><span>S${Number(order.total_price).toFixed(2)}</span>
-            </div>
-          </div>
-          <div className="receipt-modal__meta">
-            <div className="receipt-modal__meta-row">
-              <span>Status</span>
-              <span style={{ fontWeight: 500 }}>{status[order.status] || order.status}</span>
-            </div>
-            <div className="receipt-modal__meta-row">
-              <span>Date</span>
-              <span>{new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-            </div>
-            <div className="receipt-modal__meta-row">
-              <span>Order ID</span>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>#{order.id.slice(-8).toUpperCase()}</span>
-            </div>
+          <div className="receipt-slip__status" style={{ color: STATUS_COLOR[order.status] }}>
+            <span className="receipt-slip__status-dot" style={{ background: STATUS_COLOR[order.status] }} />
+            {STATUS_TEXT[order.status] || order.status}
           </div>
         </div>
+
+        <div className="receipt-slip__dash" />
+
+        {/* Product */}
+        <div className="receipt-slip__product">
+          <div className="receipt-slip__product-img">
+            {order.product_image_url
+              ? <img src={order.product_image_url} alt={order.product_name} />
+              : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+            }
+          </div>
+          <div className="receipt-slip__product-info">
+            <div className="receipt-slip__product-name">{order.product_name}</div>
+            {meta && <div className="receipt-slip__product-meta">{meta}</div>}
+          </div>
+        </div>
+
+        <div className="receipt-slip__dash" />
+
+        {/* Pricing */}
+        <div className="receipt-slip__pricing">
+          {showSubtotal && (
+            <div className="receipt-slip__price-row">
+              <span>Subtotal</span><span>S${Number(order.unit_price).toFixed(2)}</span>
+            </div>
+          )}
+          {order.line_discount > 0 && (
+            <div className="receipt-slip__price-row receipt-slip__price-row--discount">
+              <span>Discount</span><span>−S${Number(order.line_discount).toFixed(2)}</span>
+            </div>
+          )}
+          <div className="receipt-slip__total">
+            <span>Total</span>
+            <span>S${Number(order.total_price).toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="receipt-slip__dash" />
+
+        {/* Footer */}
+        <div className="receipt-slip__foot">
+          <div className="receipt-slip__foot-url">surefit-nine.vercel.app</div>
+          <div className="receipt-slip__foot-actions">
+            <button className="receipt-slip__print" onClick={handlePrint}>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 6V2h8v4M4 11H2V6h12v5h-2M4 9h8v5H4z"/>
+              </svg>
+              Print
+            </button>
+            <button className="receipt-slip__close" onClick={onClose}>Close</button>
+          </div>
+        </div>
+
       </div>
     </div>
   )
 }
 
-const TIMELINE_STEPS = ['confirmed', 'shipped', 'delivered']
+const TIMELINE_STEPS = ['pending', 'confirmed', 'shipped', 'delivered']
 
 function OrderTimeline({ status }) {
-  if (status === 'cancelled' || status === 'pending') return null
+  if (status === 'cancelled') return null
   const currentIdx = TIMELINE_STEPS.indexOf(status)
   return (
     <div className="order-timeline">

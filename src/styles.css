@@ -4364,60 +4364,115 @@ img, svg { max-width: 100%; }
 .catalog-page__empty-sub { font-size: 14px; color: var(--ink-3); margin: 0; }
 
 /* ─────────── Receipt modal ─────────── */
+/* ── Receipt slip ── */
 .receipt-overlay {
   position: fixed; inset: 0; z-index: 600;
-  background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center;
-  padding: 20px; animation: fade-in 160ms ease;
+  padding: 20px;
 }
-.receipt-modal {
-  background: var(--surface); border: 1px solid var(--hairline);
-  width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto;
-  animation: modal-up 200ms cubic-bezier(0.2,0,0,1);
+.receipt-slip {
+  background: var(--surface); width: 100%; max-width: 360px;
+  max-height: 92vh; overflow-y: auto;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.25), 0 4px 16px rgba(0,0,0,0.1);
 }
-.receipt-modal__head {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  padding: 22px 24px 18px; border-bottom: 1px solid var(--hairline);
+.receipt-slip__brand {
+  text-align: center; padding: 36px 24px 22px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  position: relative;
 }
-.receipt-modal__title {
-  font-family: var(--display); font-size: 20px; font-weight: 200;
-  color: var(--ink); letter-spacing: -0.01em;
-}
-.receipt-modal__id {
-  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
-  letter-spacing: 0.1em; margin-top: 4px;
-}
-.receipt-modal__close {
-  width: 30px; height: 30px; font-size: 18px; line-height: 1;
+.receipt-slip__x {
+  position: absolute; top: 14px; right: 14px;
+  width: 28px; height: 28px; background: none; border: none; cursor: pointer;
+  font-size: 20px; color: var(--ink-3); line-height: 1;
   display: flex; align-items: center; justify-content: center;
-  background: none; border: 1px solid var(--hairline); color: var(--ink-2);
-  cursor: pointer; flex-shrink: 0; transition: color 120ms;
+  transition: color 0.12s;
 }
-.receipt-modal__close:hover { color: var(--ink); }
-.receipt-modal__body { padding: 20px 24px; }
-.receipt-modal__row {
-  display: flex; gap: 14px; align-items: flex-start; padding-bottom: 20px;
-  border-bottom: 1px solid var(--hairline); margin-bottom: 16px;
+.receipt-slip__x:hover { color: var(--ink); }
+.receipt-slip__brand-mark {
+  width: 34px; height: 34px; border: 1px solid var(--hairline);
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-3); margin-bottom: 6px;
 }
-.receipt-modal__img {
-  width: 60px; height: 72px; flex-shrink: 0; background: var(--surface-2);
-  display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--ink-3);
+.receipt-slip__brand-name {
+  font-family: var(--display); font-size: 26px; font-weight: 200;
+  letter-spacing: -0.02em; color: var(--ink);
 }
-.receipt-modal__lines { display: flex; flex-direction: column; gap: 0; margin-bottom: 20px; }
-.receipt-modal__line {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 10px 0; border-bottom: 1px solid var(--hairline-2);
-  font-size: 14px; color: var(--ink);
+.receipt-slip__brand-sub {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--ink-3);
 }
-.receipt-modal__line--total {
-  font-weight: 600; font-size: 16px; border-bottom: none; padding-top: 14px;
+.receipt-slip__dash {
+  border: none; border-top: 1.5px dashed var(--hairline); margin: 0 24px;
 }
-.receipt-modal__meta { border-top: 1px solid var(--hairline); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
-.receipt-modal__meta-row {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 13px;
+.receipt-slip__info {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 18px 24px;
 }
-.receipt-modal__meta-row span:first-child { color: var(--ink-3); }
+.receipt-slip__ref {
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em;
+  color: var(--ink); font-weight: 500;
+}
+.receipt-slip__date {
+  font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin-top: 4px;
+}
+.receipt-slip__status {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; padding-top: 2px;
+}
+.receipt-slip__status-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+}
+.receipt-slip__product {
+  display: flex; gap: 14px; align-items: center; padding: 18px 24px;
+}
+.receipt-slip__product-img {
+  width: 54px; height: 66px; flex-shrink: 0;
+  background: var(--surface-2); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; color: var(--ink-3);
+}
+.receipt-slip__product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.receipt-slip__product-name { font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 5px; }
+.receipt-slip__product-meta { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; }
+.receipt-slip__pricing { padding: 18px 24px; display: flex; flex-direction: column; gap: 10px; }
+.receipt-slip__price-row {
+  display: flex; justify-content: space-between;
+  font-size: 13px; color: var(--ink-2);
+}
+.receipt-slip__price-row--discount { color: #2a7a4a; }
+.receipt-slip__total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-top: 12px; margin-top: 2px; border-top: 1px solid var(--hairline);
+}
+.receipt-slip__total span:first-child { font-size: 13px; color: var(--ink-2); }
+.receipt-slip__total span:last-child {
+  font-family: var(--display); font-size: 28px; font-weight: 200;
+  letter-spacing: -0.02em; color: var(--ink);
+}
+.receipt-slip__foot {
+  padding: 20px 24px 28px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.receipt-slip__foot-url {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.receipt-slip__foot-actions { display: flex; gap: 10px; }
+.receipt-slip__print {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 9px 18px; background: var(--ink); color: var(--surface);
+  border: none; cursor: pointer; transition: opacity 0.15s;
+}
+.receipt-slip__print:hover { opacity: 0.8; }
+.receipt-slip__close {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 9px 18px; background: none; border: 1px solid var(--hairline);
+  color: var(--ink-2); cursor: pointer; transition: border-color 0.15s, color 0.15s;
+}
+.receipt-slip__close:hover { border-color: var(--ink-3); color: var(--ink); }
 
 .order-row__receipt-btn {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
@@ -4427,9 +4482,8 @@ img, svg { max-width: 100%; }
 .order-row__receipt-btn:hover { border-color: var(--ink-3); color: var(--ink); }
 
 @media (max-width: 480px) {
-  .receipt-modal { max-width: 100%; }
   .receipt-overlay { padding: 0; align-items: flex-end; }
-  .receipt-modal { max-height: 92vh; }
+  .receipt-slip { max-width: 100%; max-height: 92vh; }
 }
 
 /* ─────────── Nav search ─────────── */
