@@ -4364,115 +4364,132 @@ img, svg { max-width: 100%; }
 .catalog-page__empty-sub { font-size: 14px; color: var(--ink-3); margin: 0; }
 
 /* ─────────── Receipt modal ─────────── */
-/* ── Receipt slip ── */
+/* ── Receipt card ── */
 .receipt-overlay {
   position: fixed; inset: 0; z-index: 600;
-  background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
 }
-.receipt-slip {
-  background: var(--surface); width: 100%; max-width: 360px;
+.receipt-card {
+  background: var(--surface); width: 100%; max-width: 440px;
   max-height: 92vh; overflow-y: auto;
-  box-shadow: 0 24px 64px rgba(0,0,0,0.25), 0 4px 16px rgba(0,0,0,0.1);
+  box-shadow: 0 32px 80px rgba(0,0,0,0.28), 0 4px 16px rgba(0,0,0,0.1);
 }
-.receipt-slip__brand {
-  text-align: center; padding: 36px 24px 22px;
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
-  position: relative;
+
+/* Header */
+.receipt-card__hd {
+  padding: 28px 28px 24px;
+  border-bottom: 1px solid var(--hairline);
 }
-.receipt-slip__x {
-  position: absolute; top: 14px; right: 14px;
-  width: 28px; height: 28px; background: none; border: none; cursor: pointer;
-  font-size: 20px; color: var(--ink-3); line-height: 1;
+.receipt-card__hd-top {
+  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;
+}
+.receipt-card__brand {
+  font-family: var(--display); font-size: 30px; font-weight: 200;
+  letter-spacing: -0.03em; color: var(--ink); font-style: italic;
+}
+.receipt-card__brand em { font-style: normal; font-weight: 400; }
+.receipt-card__x {
+  width: 30px; height: 30px; background: none; border: none; cursor: pointer;
+  font-size: 22px; color: var(--ink-3); line-height: 1;
   display: flex; align-items: center; justify-content: center;
-  transition: color 0.12s;
+  transition: color 0.12s; flex-shrink: 0; margin-top: 4px;
 }
-.receipt-slip__x:hover { color: var(--ink); }
-.receipt-slip__brand-mark {
-  width: 34px; height: 34px; border: 1px solid var(--hairline);
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--ink-3); margin-bottom: 6px;
+.receipt-card__x:hover { color: var(--ink); }
+.receipt-card__status-row { margin-bottom: 20px; }
+.receipt-card__status-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 12px; border: 1px solid; border-radius: 2px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
 }
-.receipt-slip__brand-name {
-  font-family: var(--display); font-size: 26px; font-weight: 200;
-  letter-spacing: -0.02em; color: var(--ink);
+.receipt-card__status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.receipt-card__meta {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;
 }
-.receipt-slip__brand-sub {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em;
+.receipt-card__meta-item { display: flex; flex-direction: column; gap: 3px; }
+.receipt-card__meta-lbl {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--ink-3);
 }
-.receipt-slip__dash {
-  border: none; border-top: 1.5px dashed var(--hairline); margin: 0 24px;
+.receipt-card__meta-val { font-size: 13px; color: var(--ink); }
+.receipt-card__meta-val--mono { font-family: var(--mono); letter-spacing: 0.05em; }
+
+/* Product */
+.receipt-card__product {
+  display: flex; gap: 18px; align-items: flex-start;
+  padding: 22px 28px; border-bottom: 1px solid var(--hairline);
 }
-.receipt-slip__info {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  padding: 18px 24px;
-}
-.receipt-slip__ref {
-  font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em;
-  color: var(--ink); font-weight: 500;
-}
-.receipt-slip__date {
-  font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin-top: 4px;
-}
-.receipt-slip__status {
-  display: flex; align-items: center; gap: 6px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
-  text-transform: uppercase; padding-top: 2px;
-}
-.receipt-slip__status-dot {
-  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
-}
-.receipt-slip__product {
-  display: flex; gap: 14px; align-items: center; padding: 18px 24px;
-}
-.receipt-slip__product-img {
-  width: 54px; height: 66px; flex-shrink: 0;
+.receipt-card__product-img {
+  width: 70px; height: 86px; flex-shrink: 0;
   background: var(--surface-2); overflow: hidden;
   display: flex; align-items: center; justify-content: center; color: var(--ink-3);
 }
-.receipt-slip__product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.receipt-slip__product-name { font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 5px; }
-.receipt-slip__product-meta { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; }
-.receipt-slip__pricing { padding: 18px 24px; display: flex; flex-direction: column; gap: 10px; }
-.receipt-slip__price-row {
-  display: flex; justify-content: space-between;
+.receipt-card__product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.receipt-card__product-brand {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px;
+}
+.receipt-card__product-name {
+  font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.35; margin-bottom: 10px;
+}
+.receipt-card__product-attrs { display: flex; flex-wrap: wrap; gap: 6px; }
+.receipt-card__attr {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  padding: 3px 9px; border: 1px solid var(--hairline); color: var(--ink-2);
+}
+
+/* Pricing */
+.receipt-card__pricing {
+  padding: 20px 28px 24px; border-bottom: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 0;
+}
+.receipt-card__price-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--surface-2, #f5f3ef);
   font-size: 13px; color: var(--ink-2);
 }
-.receipt-slip__price-row--discount { color: #2a7a4a; }
-.receipt-slip__total {
+.receipt-card__price-row:last-of-type { border-bottom: none; }
+.receipt-card__price-row--discount { color: #2a7a4a; }
+.receipt-card__total {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding-top: 12px; margin-top: 2px; border-top: 1px solid var(--hairline);
+  padding-top: 16px; margin-top: 8px; border-top: 2px solid var(--ink);
 }
-.receipt-slip__total span:first-child { font-size: 13px; color: var(--ink-2); }
-.receipt-slip__total span:last-child {
-  font-family: var(--display); font-size: 28px; font-weight: 200;
-  letter-spacing: -0.02em; color: var(--ink);
+.receipt-card__total span:first-child {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--ink-2);
 }
-.receipt-slip__foot {
-  padding: 20px 24px 28px; text-align: center;
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
+.receipt-card__total span:last-child {
+  font-family: var(--display); font-size: 34px; font-weight: 200;
+  letter-spacing: -0.03em; color: var(--ink);
 }
-.receipt-slip__foot-url {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--ink-3);
+
+/* Footer */
+.receipt-card__ft {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 28px; background: var(--surface-2, #f8f7f4);
 }
-.receipt-slip__foot-actions { display: flex; gap: 10px; }
-.receipt-slip__print {
+.receipt-card__ft-brand {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-2); margin-bottom: 3px;
+}
+.receipt-card__ft-url {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--ink-3);
+}
+.receipt-card__ft-actions { display: flex; gap: 8px; }
+.receipt-card__print {
   display: flex; align-items: center; gap: 6px;
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 9px 18px; background: var(--ink); color: var(--surface);
+  padding: 9px 16px; background: var(--ink); color: var(--surface);
   border: none; cursor: pointer; transition: opacity 0.15s;
 }
-.receipt-slip__print:hover { opacity: 0.8; }
-.receipt-slip__close {
+.receipt-card__print:hover { opacity: 0.8; }
+.receipt-card__close {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 9px 18px; background: none; border: 1px solid var(--hairline);
+  padding: 9px 16px; background: none; border: 1px solid var(--hairline);
   color: var(--ink-2); cursor: pointer; transition: border-color 0.15s, color 0.15s;
 }
-.receipt-slip__close:hover { border-color: var(--ink-3); color: var(--ink); }
+.receipt-card__close:hover { border-color: var(--ink-3); color: var(--ink); }
 
 .order-row__receipt-btn {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
@@ -4483,7 +4500,7 @@ img, svg { max-width: 100%; }
 
 @media (max-width: 480px) {
   .receipt-overlay { padding: 0; align-items: flex-end; }
-  .receipt-slip { max-width: 100%; max-height: 92vh; }
+  .receipt-card { max-width: 100%; max-height: 92vh; }
 }
 
 /* ─────────── Nav search ─────────── */
