@@ -513,7 +513,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
       {/* Nav drawer */}
       {drawerOpen && <div className="nav__drawer-scrim" onClick={() => setDrawerOpen(false)} />}
-      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '')} aria-hidden={!drawerOpen}>
+      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '') + ((plan === 'business' || plan === 'admin' || plan === 'master') ? ' nav__drawer--dark' : '')} aria-hidden={!drawerOpen}>
         <div className="nav__drawer-inner">
           <div className="nav__drawer-links">
             {navLinks.map((l, i) =>
