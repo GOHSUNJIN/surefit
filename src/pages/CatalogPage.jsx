@@ -6,6 +6,8 @@ import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 
+const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
+
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 
 const SORT_OPTIONS = [
@@ -205,18 +207,39 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         </div>
       ) : filtered.length === 0 ? (
         <div className="catalog-page__empty">
-          <svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true">
-            <circle cx="22" cy="22" r="17" stroke="var(--hairline)" strokeWidth="1.5"/>
-            <path d="M35 35l12 12" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
-            <path d="M22 15v8m0 6v.5" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
-          </svg>
+          <div className="catalog-page__empty-icon">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <circle cx="21" cy="21" r="15" stroke="currentColor" strokeWidth="1.4"/>
+              <path d="M33 33l10 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              <path d="M15 15l12 12M27 15L15 27" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+          </div>
           <div className="catalog-page__empty-title">
-            {search ? `Nothing for "${search}"` : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() : ''} pieces found`}
+            {search ? <>Nothing for <em>"{search}"</em></> : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
           </div>
           <div className="catalog-page__empty-sub">
-            {search ? 'Check the spelling, or broaden your search.' : 'Try adjusting the category or price filter.'}
+            {search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
           </div>
-          <button className="btn btn--ghost" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>
+          {(search || activeCategory !== 'All' || priceFilter !== 'all') && (
+            <div className="catalog-page__empty-chips">
+              {search && (
+                <button className="catalog-page__empty-chip" onClick={() => setSearch('')}>
+                  "{search}" ×
+                </button>
+              )}
+              {activeCategory !== 'All' && (
+                <button className="catalog-page__empty-chip" onClick={() => setActiveCategory('All')}>
+                  {activeCategory} ×
+                </button>
+              )}
+              {priceFilter !== 'all' && (
+                <button className="catalog-page__empty-chip" onClick={() => setPriceFilter('all')}>
+                  {PRICE_RANGES.find(r => r.key === priceFilter)?.label} ×
+                </button>
+              )}
+            </div>
+          )}
+          <button className="btn btn--ghost catalog-page__empty-cta" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>
             Clear all filters
           </button>
         </div>
@@ -231,7 +254,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => navigate(`/product/${product.id}`)}>
                   <div className="cproduct__visual-inner" />
                   {product.garment_image_url
-                    ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" loading="lazy" />
+                    ? <img src={imgSrc(product.garment_image_url, 480)} alt={product.name} className="cproduct__img" loading="lazy" />
                     : <GarmentSilhouette type={product.category} />
                   }
                   <span className="cproduct__han">{product.han}</span>

@@ -6,6 +6,14 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
+const _rl = new Map()
+function rateLimit(ip, max = 5, windowMs = 60_000) {
+  const now = Date.now(); const e = _rl.get(ip)
+  if (!e || now - e.t > windowMs) { _rl.set(ip, { n: 1, t: now }); return false }
+  if (e.n >= max) return true
+  e.n++; return false
+}
+
 const DEFAULT_DELIVERY_FEE = 4.99
 
 async function sendEmail(to, subject, html, text) {
@@ -25,6 +33,9 @@ async function sendEmail(to, subject, html, text) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
+  if (rateLimit(ip)) return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
 
   const token = req.headers.authorization?.replace('Bearer ', '')
   if (!token) return res.status(403).json({ error: 'Unauthorized' })

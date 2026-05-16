@@ -5,6 +5,14 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
+const _rl = new Map()
+function rateLimit(ip, max = 20, windowMs = 60_000) {
+  const now = Date.now(); const e = _rl.get(ip)
+  if (!e || now - e.t > windowMs) { _rl.set(ip, { n: 1, t: now }); return false }
+  if (e.n >= max) return true
+  e.n++; return false
+}
+
 async function getUser(req) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   if (!token) return null
@@ -17,6 +25,8 @@ export default async function handler(req, res) {
 
   // ── Validate a code (any user, no auth required) ──────────
   if (action === 'validate') {
+    const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
+    if (rateLimit(ip)) return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
     const { code, items } = req.body || {}
     if (!code) return res.status(400).json({ error: 'No code provided' })
 

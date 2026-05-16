@@ -1,13 +1,47 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 
 const DEFAULT_DELIVERY_FEE = 4.99
+const imgSrc = (url, w = 480) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
-export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user }) {
+function SwipeItem({ children, onRemove }) {
+  const [dx, setDx] = useState(0)
+  const startX = useRef(null)
+  const onTouchStart = e => { startX.current = e.touches[0].clientX }
+  const onTouchMove = e => {
+    if (startX.current === null) return
+    const delta = e.touches[0].clientX - startX.current
+    if (delta < 0) setDx(Math.max(delta, -80))
+  }
+  const onTouchEnd = () => {
+    if (dx <= -60) { onRemove(); setDx(0) }
+    else setDx(0)
+    startX.current = null
+  }
+  return (
+    <div className="swipe-wrap">
+      <div className="swipe-hint" style={{ opacity: Math.min(1, -dx / 50) }}>
+        <svg width="16" height="16" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 19 6"/><path d="M19 6l-1 14H4L3 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h2a1 1 0 011 1v2"/>
+        </svg>
+      </div>
+      <div
+        className="swipe-item"
+        style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform 0.22s ease' : 'none' }}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [checkoutError, setCheckoutError] = useState(null)
   const [discountCode, setDiscountCode] = useState('')
   const [discountInput, setDiscountInput] = useState('')
   const [discountAmt, setDiscountAmt] = useState(0)
@@ -60,7 +94,6 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   function handleClose() {
     onClose()
     setSuccess(false)
-    setCheckoutError(null)
   }
 
   async function handleApplyCode() {
@@ -111,9 +144,9 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     try {
       const ok = await onCheckout(discountCode || null)
       if (ok) setSuccess(true)
-      else setCheckoutError('Something went wrong. Please try again.')
+      else onShowToast?.('Something went wrong. Please try again.')
     } catch {
-      setCheckoutError('Something went wrong. Please try again.')
+      onShowToast?.('Something went wrong. Please try again.')
     } finally {
       setPlacing(false)
     }
@@ -184,10 +217,11 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 const lineDiscount = isApplicable && applicableSubtotal > 0 ? (discountAmt * lineOriginal / applicableSubtotal) : 0
                 const lineFinal = lineOriginal - lineDiscount
                 return (
-                  <div key={`${item.product.id}-${item.size}`} className={'cart-item' + (isApplicable ? ' has-discount' : '')}>
+                  <SwipeItem key={`${item.product.id}-${item.size}`} onRemove={() => onRemove(item.product.id, item.size)}>
+                  <div className={'cart-item' + (isApplicable ? ' has-discount' : '')}>
                     <div className="cart-item__img">
                       {item.product.garment_image_url
-                        ? <img src={item.product.garment_image_url} alt={item.product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ? <img src={imgSrc(item.product.garment_image_url, 200)} alt={item.product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         : <div style={{ width: '100%', height: '100%', background: 'var(--hairline)' }} />
                       }
                     </div>
@@ -217,6 +251,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       </div>
                     </div>
                   </div>
+                  </SwipeItem>
                 )
               })}
             </div>
@@ -320,10 +355,6 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                   </div>
                 )}
               </div>
-
-              {checkoutError && (
-                <p style={{ fontSize: 12, color: '#b83232', margin: '0 0 12px', lineHeight: 1.6 }}>{checkoutError}</p>
-              )}
 
               {user ? (
                 <button

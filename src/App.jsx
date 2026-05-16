@@ -683,6 +683,7 @@ export default function App() {
         onRemove={handleRemoveFromCart}
         onUpdateQty={handleUpdateCartQty}
         onCheckout={handleCheckout}
+        onShowToast={showToast}
         user={user}
       />
 

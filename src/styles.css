@@ -5220,6 +5220,34 @@ main { animation: pageFadeIn 0.24s ease; }
 .mobile-nav__tab svg { display: block; stroke: currentColor; fill: none; }
 .mobile-nav__tab.is-active { color: var(--ink); }
 
+/* ── Swipe to remove (cart) ─────────────────────────────── */
+.swipe-wrap { position: relative; overflow: hidden; }
+.swipe-hint {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 72px;
+  background: #dc2626; display: flex; align-items: center; justify-content: center;
+  color: #fff; pointer-events: none;
+}
+.swipe-item { will-change: transform; background: var(--surface); }
+
+/* ── Catalog empty state (improved) ─────────────────────── */
+.catalog-page__empty-icon {
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 1px solid var(--hairline);
+  display: flex; align-items: center; justify-content: center; color: var(--ink-3);
+  margin-bottom: 4px;
+}
+.catalog-page__empty-chips {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px;
+}
+.catalog-page__empty-chip {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  padding: 5px 12px; border: 1px solid var(--hairline);
+  background: var(--surface-2); color: var(--ink-2);
+  cursor: pointer; transition: all 120ms;
+}
+.catalog-page__empty-chip:hover { border-color: var(--ink-3); color: var(--ink); }
+.catalog-page__empty-cta { margin-top: 4px; }
+
 /* ═══════════════════════════════════════════════
    ORDER TIMELINE
 ═══════════════════════════════════════════════ */
