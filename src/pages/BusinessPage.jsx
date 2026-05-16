@@ -885,13 +885,14 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <div className="biz-form__label" style={{ marginBottom: 8 }}>Active codes</div>
                     <div className="biz-table-wrap">
                       <table className="biz-table" style={{ fontSize: 12 }}>
-                        <thead><tr><th>Code</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
+                        <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
                         <tbody>
                           {dcLoading ? (
-                            <tr><td colSpan={6} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
+                            <tr><td colSpan={7} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
                           ) : discountCodes.map(dc => (
                             <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
                               <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
+                              <td><span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dc.scope === 'global' ? '#1a5c9e' : '#7a4a1a' }}>{dc.scope || 'business'}</span></td>
                               <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                               <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
                               <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>

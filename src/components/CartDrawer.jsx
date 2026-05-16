@@ -11,10 +11,16 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [discountMsg, setDiscountMsg] = useState(null)
   const [discountError, setDiscountError] = useState(null)
   const [applyingCode, setApplyingCode] = useState(false)
+  const [discountScope, setDiscountScope] = useState('global')
+  const [discountOwner, setDiscountOwner] = useState(null)
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
   const total = Math.max(0, subtotal - discountAmt)
   const count = items.reduce((s, i) => s + i.qty, 0)
+  const hasDiscount = discountAmt > 0
+  const applicableSubtotal = discountScope === 'global'
+    ? subtotal
+    : items.filter(i => i.product.owner_id === discountOwner).reduce((s, i) => s + i.product.price * i.qty, 0)
 
   function handleClose() {
     onClose()
@@ -41,8 +47,10 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
       } else {
         setDiscountAmt(json.discountAmt)
         setDiscountCode(discountInput.trim().toUpperCase())
+        setDiscountScope(json.scope || 'global')
+        setDiscountOwner(json.applicableOwnerId || null)
         const dc = json.code
-        setDiscountMsg(dc.discount_type === 'percent' ? `${dc.discount_value}% off applied` : `S$${dc.discount_value} off applied`)
+        setDiscountMsg(dc.discount_type === 'percent' ? `${dc.discount_value}% off` : `S$${dc.discount_value} off`)
       }
     } catch {
       setDiscountError('Could not apply code')
@@ -57,6 +65,8 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     setDiscountAmt(0)
     setDiscountMsg(null)
     setDiscountError(null)
+    setDiscountScope('global')
+    setDiscountOwner(null)
   }
 
   async function handlePlaceOrder() {
@@ -65,11 +75,8 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     setCheckoutError(null)
     try {
       const ok = await onCheckout(discountCode || null)
-      if (ok) {
-        setSuccess(true)
-      } else {
-        setCheckoutError('Something went wrong. Please try again.')
-      }
+      if (ok) setSuccess(true)
+      else setCheckoutError('Something went wrong. Please try again.')
     } catch {
       setCheckoutError('Something went wrong. Please try again.')
     } finally {
@@ -83,14 +90,15 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
       <div className={'cart-drawer' + (open ? ' is-open' : '')} aria-label="Shopping cart">
 
         <div className="cart-drawer__head">
-          <div>
-            <div className="cart-drawer__title">
-              {success ? 'Order placed' : 'Cart'}
-            </div>
-            {!success && count > 0 && (
-              <div className="cart-drawer__subtitle">{count} {count === 1 ? 'item' : 'items'}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="cart-drawer__title">{success ? 'Order placed' : 'Cart'}</div>
+            {!success && hasDiscount && (
+              <span className="cart-head-saving">−S${discountAmt.toFixed(2)}</span>
             )}
           </div>
+          {!success && count > 0 && (
+            <div className="cart-drawer__subtitle">{count} {count === 1 ? 'item' : 'items'}</div>
+          )}
           <button className="cart-drawer__close" onClick={handleClose} aria-label="Close">×</button>
         </div>
 
@@ -107,9 +115,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               <h3>You're all set</h3>
               <p>A confirmation email is on its way. We'll keep you posted as your order progresses.</p>
             </div>
-            <button onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta">
-              Done
-            </button>
+            <button onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta">Done</button>
           </div>
         )}
 
@@ -137,38 +143,52 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
         {!success && items.length > 0 && (
           <>
             <div className="cart-drawer__items">
-              {items.map((item) => (
-                <div key={`${item.product.id}-${item.size}`} className="cart-item">
-                  <div className="cart-item__img">
-                    {item.product.garment_image_url
-                      ? <img src={item.product.garment_image_url} alt={item.product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      : <div style={{ width: '100%', height: '100%', background: 'var(--hairline)' }} />
-                    }
-                  </div>
-                  <div className="cart-item__info">
-                    <div className="cart-item__brand">{item.product.brand}</div>
-                    <div className="cart-item__name">{item.product.name}</div>
-                    <div className="cart-item__meta">
-                      <span className="cart-item__size">{item.size}</span>
-                      <span className="cart-item__price">S${(item.product.price * item.qty).toFixed(2)}</span>
+              {items.map((item) => {
+                const lineOriginal = item.product.price * item.qty
+                const isApplicable = hasDiscount && (discountScope === 'global' || item.product.owner_id === discountOwner)
+                const lineDiscount = isApplicable && applicableSubtotal > 0 ? (discountAmt * lineOriginal / applicableSubtotal) : 0
+                const lineFinal = lineOriginal - lineDiscount
+                return (
+                  <div key={`${item.product.id}-${item.size}`} className={'cart-item' + (isApplicable ? ' has-discount' : '')}>
+                    <div className="cart-item__img">
+                      {item.product.garment_image_url
+                        ? <img src={item.product.garment_image_url} alt={item.product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        : <div style={{ width: '100%', height: '100%', background: 'var(--hairline)' }} />
+                      }
                     </div>
-                    <div className="cart-item__qty-row">
-                      <div className="cart-item__qty">
-                        <button onClick={() => onUpdateQty(item.product.id, item.size, item.qty - 1)} aria-label="Decrease">−</button>
-                        <span>{item.qty}</span>
-                        <button onClick={() => onUpdateQty(item.product.id, item.size, item.qty + 1)} aria-label="Increase">+</button>
+                    <div className="cart-item__info">
+                      <div className="cart-item__brand">{item.product.brand}</div>
+                      <div className="cart-item__name">{item.product.name}</div>
+                      <div className="cart-item__meta">
+                        <span className="cart-item__size">{item.size}</span>
+                        <span className="cart-item__price-wrap">
+                          {isApplicable && (
+                            <span className="cart-item__price-original">S${lineOriginal.toFixed(2)}</span>
+                          )}
+                          <span className={'cart-item__price' + (isApplicable ? ' is-discounted' : '')}>
+                            S${isApplicable ? lineFinal.toFixed(2) : lineOriginal.toFixed(2)}
+                          </span>
+                        </span>
                       </div>
-                      <button className="cart-item__remove" onClick={() => onRemove(item.product.id, item.size)} aria-label="Remove item">
-                        Remove
-                      </button>
+                      <div className="cart-item__qty-row">
+                        <div className="cart-item__qty">
+                          <button onClick={() => onUpdateQty(item.product.id, item.size, item.qty - 1)} aria-label="Decrease">−</button>
+                          <span>{item.qty}</span>
+                          <button onClick={() => onUpdateQty(item.product.id, item.size, item.qty + 1)} aria-label="Increase">+</button>
+                        </div>
+                        <button className="cart-item__remove" onClick={() => onRemove(item.product.id, item.size)} aria-label="Remove item">
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="cart-drawer__footer">
-              {/* Discount code */}
+
+              {/* ── Discount code input / applied state ── */}
               {!discountCode ? (
                 <div className="cart-discount">
                   <input
@@ -183,41 +203,89 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                   </button>
                 </div>
               ) : (
-                <div className="cart-discount cart-discount--applied">
-                  <span className="cart-discount__tag">{discountCode} — {discountMsg}</span>
-                  <button className="cart-discount__rm" onClick={handleRemoveCode} aria-label="Remove code">×</button>
+                <div className="cart-code-applied">
+                  <div className="cart-code-applied__left">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/>
+                      <path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                    <div>
+                      <div className="cart-code-applied__code">{discountCode}</div>
+                      <div className="cart-code-applied__desc">
+                        {discountMsg} applied{discountScope === 'business' ? ' · selected items' : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <button className="cart-code-applied__rm" onClick={handleRemoveCode} aria-label="Remove code">Remove</button>
                 </div>
               )}
-              {discountError && <p style={{ fontSize: 11, color: '#b83232', margin: '4px 0 0', fontFamily: 'var(--mono)' }}>{discountError}</p>}
+              {discountError && (
+                <p className="cart-discount__err">{discountError}</p>
+              )}
 
-              <div className="cart-drawer__subtotal" style={{ marginTop: 14 }}>
-                {discountAmt > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginBottom: 6 }}>
-                    <span>SUBTOTAL</span><span>S${subtotal.toFixed(2)}</span>
+              {/* ── Price breakdown ── */}
+              <div className={'cart-receipt' + (hasDiscount ? ' has-discount' : '')}>
+                {hasDiscount && (
+                  <div className="cart-receipt__row">
+                    <span className="cart-receipt__lbl">Subtotal</span>
+                    <span className="cart-receipt__val">S${subtotal.toFixed(2)}</span>
                   </div>
                 )}
-                {discountAmt > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#2a7a4b', fontFamily: 'var(--mono)', marginBottom: 6 }}>
-                    <span>DISCOUNT</span><span>−S${discountAmt.toFixed(2)}</span>
+                {hasDiscount && (
+                  <div className="cart-receipt__row cart-receipt__row--discount">
+                    <span className="cart-receipt__lbl">
+                      <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ marginRight: 5 }}>
+                        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/>
+                        <path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                      {discountCode}
+                    </span>
+                    <span className="cart-receipt__val cart-receipt__val--green">−S${discountAmt.toFixed(2)}</span>
                   </div>
                 )}
-                <span style={{ color: 'var(--ink-3)', fontSize: 12, fontFamily: 'var(--mono)', letterSpacing: '0.08em' }}>TOTAL</span>
-                <span style={{ fontWeight: 600, fontSize: 17 }}>S${total.toFixed(2)}</span>
+
+                <div className={'cart-receipt__total-row' + (hasDiscount ? ' cart-receipt__total-row--saving' : '')}>
+                  <span className="cart-receipt__total-lbl">Total</span>
+                  <div className="cart-receipt__total-val-wrap">
+                    {hasDiscount && (
+                      <span className="cart-receipt__total-original">S${subtotal.toFixed(2)}</span>
+                    )}
+                    <span className={'cart-receipt__total-val' + (hasDiscount ? ' is-green' : '')}>
+                      S${total.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                {hasDiscount && (
+                  <div className="cart-receipt__savings-pill">
+                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                    </svg>
+                    You save S${discountAmt.toFixed(2)}
+                  </div>
+                )}
               </div>
+
               {checkoutError && (
                 <p style={{ fontSize: 12, color: '#b83232', margin: '0 0 12px', lineHeight: 1.6 }}>{checkoutError}</p>
               )}
+
               {user ? (
                 <button
-                  className="btn btn--solid"
-                  style={{ width: '100%', padding: '14px', fontSize: 14 }}
+                  className={'btn btn--solid cart-checkout-btn' + (hasDiscount ? ' is-saving' : '')}
                   onClick={handlePlaceOrder}
                   disabled={placing}
                 >
-                  {placing ? 'Placing order…' : <span>Place order <span className="btn__arrow">→</span></span>}
+                  {placing ? 'Placing order…' : (
+                    <span>
+                      Place order
+                      {hasDiscount && <span className="cart-checkout-btn__total"> · S${total.toFixed(2)}</span>}
+                      <span className="btn__arrow">→</span>
+                    </span>
+                  )}
                 </button>
               ) : (
-                <button className="btn btn--solid" style={{ width: '100%', padding: '14px', fontSize: 14 }} disabled>
+                <button className="btn btn--solid cart-checkout-btn" disabled>
                   Sign in to checkout
                 </button>
               )}

@@ -15,7 +15,7 @@ async function getUser(req) {
 export default async function handler(req, res) {
   const { action } = req.method === 'GET' ? req.query : (req.body || {})
 
-  // ── Validate a code (any signed-in user) ──────────────────
+  // ── Validate a code (any user, no auth required) ──────────
   if (action === 'validate') {
     const { code, items } = req.body || {}
     if (!code) return res.status(400).json({ error: 'No code provided' })
@@ -32,12 +32,23 @@ export default async function handler(req, res) {
     if (data.expires_at && new Date(data.expires_at) < new Date()) return res.status(400).json({ error: 'This code has expired' })
     if (data.max_uses !== null && data.used_count >= data.max_uses) return res.status(400).json({ error: 'This code has reached its usage limit' })
 
-    const subtotal = (items || []).reduce((s, i) => s + i.product.price * i.qty, 0)
-    const discountAmt = data.discount_type === 'percent'
-      ? parseFloat((subtotal * data.discount_value / 100).toFixed(2))
-      : Math.min(parseFloat(data.discount_value), subtotal)
+    const allItems = items || []
+    const scope = data.scope || 'business'
 
-    return res.status(200).json({ ok: true, code: data, discountAmt })
+    const applicableItems = scope === 'global'
+      ? allItems
+      : allItems.filter(i => i.product.owner_id === data.owner_id)
+
+    if (scope === 'business' && applicableItems.length === 0) {
+      return res.status(400).json({ error: 'This code is not valid for the items in your cart' })
+    }
+
+    const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
+    const discountAmt = data.discount_type === 'percent'
+      ? parseFloat((applicableSubtotal * data.discount_value / 100).toFixed(2))
+      : Math.min(parseFloat(data.discount_value), applicableSubtotal)
+
+    return res.status(200).json({ ok: true, code: data, discountAmt, scope, applicableOwnerId: data.owner_id })
   }
 
   const user = await getUser(req)
@@ -62,18 +73,50 @@ export default async function handler(req, res) {
     return res.status(200).json({ codes: data })
   }
 
+  // ── List business users (admin/master only, for scoped code creation) ──
+  if (action === 'list-businesses') {
+    if (!['admin', 'master'].includes(plan)) return res.status(403).json({ error: 'Forbidden' })
+    const { data: bizSubs } = await supabaseAdmin
+      .from('subscriptions')
+      .select('user_id, plan')
+      .eq('plan', 'business')
+    if (!bizSubs?.length) return res.status(200).json({ businesses: [] })
+    const bizIds = bizSubs.map(s => s.user_id)
+    const { data: profiles } = await supabaseAdmin
+      .from('profiles')
+      .select('user_id, display_name, brand_name')
+      .in('user_id', bizIds)
+    const businesses = bizIds.map(id => {
+      const p = profiles?.find(x => x.user_id === id)
+      return { user_id: id, label: p?.brand_name || p?.display_name || id }
+    })
+    return res.status(200).json({ businesses })
+  }
+
   // ── Create a code ──────────────────────────────────────────
   if (action === 'create') {
     if (!['business', 'admin', 'master'].includes(plan)) return res.status(403).json({ error: 'Forbidden' })
-    const { code, discount_type, discount_value, max_uses, expires_at } = req.body
+    const { code, discount_type, discount_value, max_uses, expires_at, scope, target_owner_id } = req.body
     if (!code || !discount_type || !discount_value) return res.status(400).json({ error: 'Missing fields' })
+
+    let codeScope = 'business'
+    let ownerId = user.id
+
+    if (['admin', 'master'].includes(plan)) {
+      codeScope = scope === 'global' ? 'global' : 'business'
+      if (codeScope === 'business' && target_owner_id) {
+        ownerId = target_owner_id
+      }
+    }
+
     const { data, error } = await supabaseAdmin.from('discount_codes').insert({
       code: code.trim().toUpperCase(),
       discount_type,
       discount_value: parseFloat(discount_value),
       max_uses: max_uses ? parseInt(max_uses, 10) : null,
       expires_at: expires_at || null,
-      owner_id: user.id,
+      owner_id: ownerId,
+      scope: codeScope,
       active: true,
       used_count: 0,
     }).select().single()

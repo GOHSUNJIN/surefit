@@ -1027,6 +1027,150 @@ function BroadcastView() {
   )
 }
 
+/* ── AdminDiscountCodesView ────────────────────────────── */
+function AdminDiscountCodesView() {
+  const [codes, setCodes] = useState([])
+  const [businesses, setBusinesses] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [form, setForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+
+  const fetchAll = async () => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token
+    setLoading(true)
+    const [codesRes, bizRes] = await Promise.all([
+      fetch('/api/discount-codes?action=list', { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      fetch('/api/discount-codes', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: 'list-businesses' }) }).then(r => r.json()),
+    ])
+    if (codesRes.codes) setCodes(codesRes.codes)
+    if (bizRes.businesses) setBusinesses(bizRes.businesses)
+    setLoading(false)
+  }
+
+  useEffect(() => { fetchAll() }, [])
+
+  const handleCreate = async () => {
+    if (!form.code.trim() || !form.discount_value) return
+    setSaving(true); setError(null)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/discount-codes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: 'create', ...form }),
+    })
+    const json = await res.json()
+    setSaving(false)
+    if (json.error) { setError(json.error); return }
+    setForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
+    fetchAll()
+  }
+
+  const handleDelete = async (id) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    await fetch('/api/discount-codes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: 'delete', id }),
+    })
+    setCodes(prev => prev.filter(c => c.id !== id))
+  }
+
+  return (
+    <div style={{ marginTop: 40 }}>
+      <div className="portal__section-title">Discount codes</div>
+      <div className="settings-card" style={{ marginBottom: 32 }}>
+        <div className="settings-card__head">
+          <div className="settings-card__kicker">Create a discount code</div>
+          <div className="settings-card__hint">Global codes apply to any cart. Business-specific codes only discount items from the selected seller.</div>
+        </div>
+        <div className="settings-card__body--padded">
+          {error && <div style={{ marginBottom: 12, padding: '8px 12px', background: '#fdf0f0', border: '1px solid #e8b4b4', fontFamily: 'var(--mono)', fontSize: 11, color: '#b83232' }}>{error}</div>}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
+            <div className="biz-form__field" style={{ margin: 0 }}>
+              <label className="biz-form__label">Code</label>
+              <input className="biz-form__input" value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="GLOBAL10" style={{ textTransform: 'uppercase', fontFamily: 'var(--mono)' }} />
+            </div>
+            <div className="biz-form__field" style={{ margin: 0 }}>
+              <label className="biz-form__label">Type</label>
+              <select className="biz-form__input" value={form.discount_type} onChange={e => setForm(f => ({ ...f, discount_type: e.target.value }))}>
+                <option value="percent">Percent (%)</option>
+                <option value="fixed">Fixed (S$)</option>
+              </select>
+            </div>
+            <div className="biz-form__field" style={{ margin: 0 }}>
+              <label className="biz-form__label">Value</label>
+              <input className="biz-form__input" type="number" min="0" value={form.discount_value} onChange={e => setForm(f => ({ ...f, discount_value: e.target.value }))} placeholder={form.discount_type === 'percent' ? '10' : '15'} />
+            </div>
+            <div className="biz-form__field" style={{ margin: 0 }}>
+              <label className="biz-form__label">Max uses</label>
+              <input className="biz-form__input" type="number" min="1" value={form.max_uses} onChange={e => setForm(f => ({ ...f, max_uses: e.target.value }))} placeholder="Unlimited" />
+            </div>
+            <div className="biz-form__field" style={{ margin: 0 }}>
+              <label className="biz-form__label">Expires</label>
+              <input className="biz-form__input" type="date" value={form.expires_at} onChange={e => setForm(f => ({ ...f, expires_at: e.target.value }))} />
+            </div>
+            <div className="biz-form__field" style={{ margin: 0 }}>
+              <label className="biz-form__label">Scope</label>
+              <select className="biz-form__input" value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value, target_owner_id: '' }))}>
+                <option value="global">Global (all items)</option>
+                <option value="business">Business-specific</option>
+              </select>
+            </div>
+            {form.scope === 'business' && (
+              <div className="biz-form__field" style={{ margin: 0, gridColumn: 'span 2' }}>
+                <label className="biz-form__label">Target seller</label>
+                <select className="biz-form__input" value={form.target_owner_id} onChange={e => setForm(f => ({ ...f, target_owner_id: e.target.value }))}>
+                  <option value="">Select a seller…</option>
+                  {businesses.map(b => <option key={b.user_id} value={b.user_id}>{b.label}</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+          <button type="button" className="btn btn--solid" onClick={handleCreate} disabled={saving || !form.code.trim() || !form.discount_value || (form.scope === 'business' && !form.target_owner_id)} style={{ fontSize: 12, padding: '8px 20px' }}>
+            {saving ? 'Creating…' : '+ Create code'}
+          </button>
+
+          {loading ? (
+            <div style={{ marginTop: 20, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>Loading…</div>
+          ) : codes.length > 0 && (
+            <div style={{ marginTop: 20 }}>
+              <div className="biz-form__label" style={{ marginBottom: 8 }}>All codes</div>
+              <div className="biz-table-wrap">
+                <table className="biz-table" style={{ fontSize: 12 }}>
+                  <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
+                  <tbody>
+                    {codes.map(dc => {
+                      const bizLabel = dc.scope === 'business' ? (businesses.find(b => b.user_id === dc.owner_id)?.label || dc.owner_id?.slice(0, 8)) : '—'
+                      return (
+                        <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
+                          <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
+                          <td>
+                            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dc.scope === 'global' ? '#1a5c9e' : '#7a4a1a' }}>
+                              {dc.scope === 'global' ? 'global' : bizLabel}
+                            </span>
+                          </td>
+                          <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
+                          <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
+                          <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
+                          <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'}</td>
+                          <td><button onClick={() => handleDelete(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete">×</button></td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const ANALYTICS_CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 const TOP_N_OPTIONS = [5, 10, 20, 50]
 
@@ -1720,6 +1864,7 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
             <SettingsView />
+            <AdminDiscountCodesView />
           </div>
         )}
 

@@ -49,6 +49,8 @@ export default async function handler(req, res) {
   // ── Discount code validation ───────────────────────────────
   let appliedDiscount = 0
   let appliedCodeId = null
+  let discountScope = 'global'
+  let discountOwnerId = null
   if (discountCode) {
     const { data: dc } = await supabaseAdmin
       .from('discount_codes')
@@ -58,31 +60,42 @@ export default async function handler(req, res) {
       .limit(1)
       .single()
     if (dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)) {
-      const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+      discountScope = dc.scope || 'business'
+      discountOwnerId = dc.owner_id
+      const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === dc.owner_id)
+      const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
       appliedDiscount = dc.discount_type === 'percent'
-        ? parseFloat((subtotal * dc.discount_value / 100).toFixed(2))
-        : Math.min(parseFloat(dc.discount_value), subtotal)
+        ? parseFloat((applicableSubtotal * dc.discount_value / 100).toFixed(2))
+        : Math.min(parseFloat(dc.discount_value), applicableSubtotal)
       appliedCodeId = dc.id
     }
   }
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
-  const discountPerItem = appliedDiscount > 0 ? appliedDiscount / items.reduce((s, i) => s + i.qty, 0) : 0
+  const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === discountOwnerId)
+  const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
 
-  const records = items.map(item => ({
-    user_id: user.id,
-    buyer_email: user.email,
-    product_id: item.product.id,
-    product_name: item.product.name,
-    product_brand: item.product.brand,
-    owner_id: item.product.owner_id || null,
-    quantity: item.qty,
-    size: item.size || null,
-    color: item.product.swatch || null,
-    total_price: parseFloat(Math.max(0, (item.product.price * item.qty) - discountPerItem * item.qty).toFixed(2)),
-    discount_code: discountCode || null,
-    status: 'pending',
-  }))
+  const records = items.map(item => {
+    const isApplicable = appliedDiscount > 0 && (discountScope === 'global' || item.product.owner_id === discountOwnerId)
+    const lineTotal = item.product.price * item.qty
+    const lineDiscount = isApplicable && applicableSubtotal > 0
+      ? parseFloat((appliedDiscount * lineTotal / applicableSubtotal).toFixed(2))
+      : 0
+    return {
+      user_id: user.id,
+      buyer_email: user.email,
+      product_id: item.product.id,
+      product_name: item.product.name,
+      product_brand: item.product.brand,
+      owner_id: item.product.owner_id || null,
+      quantity: item.qty,
+      size: item.size || null,
+      color: item.product.swatch || null,
+      total_price: parseFloat(Math.max(0, lineTotal - lineDiscount).toFixed(2)),
+      discount_code: discountCode || null,
+      status: 'pending',
+    }
+  })
 
   const { data, error } = await supabaseAdmin.from('orders').insert(records).select()
   if (error) return res.status(500).json({ error: error.message })
