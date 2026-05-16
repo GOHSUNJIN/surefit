@@ -73,7 +73,6 @@ export default function App() {
         setMaintenance(data?.maintenance_mode ?? false)
         const announcementText = data?.announcement_text || ''
         setAnnouncement({ enabled: data?.announcement_enabled ?? false, text: announcementText })
-        if (localStorage.getItem('sf_banner_dismissed') === announcementText) setBannerDismissed(true)
         setSettingsLoaded(true)
       })
   }, [])
@@ -141,13 +140,20 @@ export default function App() {
     document.documentElement.style.setProperty('--accent', tweaks.accent)
   }, [tweaks.theme, tweaks.accent])
 
+  useEffect(() => {
+    if (!announcement.text) { setBannerDismissed(false); return }
+    const key = `sf_banner_dismissed_${user?.id || 'guest'}`
+    setBannerDismissed(localStorage.getItem(key) === announcement.text)
+  }, [user?.id, announcement.text])
+
   const showBanner = announcement.enabled && announcement.text && !bannerDismissed
   useEffect(() => {
     document.documentElement.style.setProperty('--banner-h', showBanner ? '40px' : '0px')
   }, [showBanner])
 
   const handleDismissBanner = () => {
-    localStorage.setItem('sf_banner_dismissed', announcement.text)
+    const key = `sf_banner_dismissed_${user?.id || 'guest'}`
+    localStorage.setItem(key, announcement.text)
     setBannerDismissed(true)
   }
 
@@ -479,7 +485,12 @@ export default function App() {
         } />
         <Route path="/orders" element={
           !user ? <Navigate to="/" replace /> :
-          plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/business" replace /> :
+          (plan === 'admin' || plan === 'master') ? (
+            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+              <AdminPage user={user} plan={plan} displayName={displayName} />
+            </main>
+          ) :
+          plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <OrdersPage user={user} />
           </main>

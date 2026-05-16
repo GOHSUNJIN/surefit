@@ -91,7 +91,7 @@ function PlanBadge({ plan }) {
 }
 
 /* ── CreateUserModal ────────────────────────────────────── */
-function CreateUserModal({ onClose, onCreated }) {
+function CreateUserModal({ onClose, onCreated, adminPlan }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [plan, setPlan] = useState('free')
@@ -153,7 +153,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <div className="biz-form__field">
               <label className="biz-form__label">Plan</label>
               <select className="biz-form__input" value={plan} onChange={e => setPlan(e.target.value)}>
-                {PLANS.map(p => <option key={p} value={p}>{p}</option>)}
+                {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
             {error && <div style={{ fontSize: 12, color: 'red', fontFamily: 'var(--mono)' }}>{error}</div>}
@@ -276,6 +276,7 @@ function UsersView({ adminUser, adminPlan }) {
         <CreateUserModal
           onClose={() => setShowCreate(false)}
           onCreated={u => setUsers(prev => [u, ...prev])}
+          adminPlan={adminPlan}
         />
       )}
       <div className="users-toolbar">
@@ -741,6 +742,7 @@ function AdminOrdersView() {
   const [error, setError] = useState(null)
   const [profiles, setProfiles] = useState({})
   const [expanded, setExpanded] = useState({})
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     async function load() {
@@ -784,9 +786,20 @@ function AdminOrdersView() {
     byOwner[key].orders.push(o)
   })
 
-  const groups = Object.values(byOwner)
+  const allGroups = Object.values(byOwner)
     .map(g => ({ ...g, health: orderHealth(g.orders) }))
     .sort((a, b) => HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health])
+
+  const q = search.trim().toLowerCase()
+  const groups = q
+    ? allGroups.filter(g => {
+        const name = (profiles[g.owner_id]?.display_name || g.brand || '').toLowerCase()
+        return name.includes(q) || g.orders.some(o =>
+          (o.product_name || '').toLowerCase().includes(q) ||
+          (o.buyer_email || '').toLowerCase().includes(q)
+        )
+      })
+    : allGroups
 
   const pendingCount = orders.filter(o => o.status === 'pending').length
   const stuckCount = orders.filter(isStuck).length
@@ -808,15 +821,27 @@ function AdminOrdersView() {
           <div className="aom-kpi__lbl">Stuck &gt;48h</div>
         </div>
         <div className="aom-kpi__cell">
-          <div className="aom-kpi__num">{groups.length}</div>
+          <div className="aom-kpi__num">{allGroups.length}</div>
           <div className="aom-kpi__lbl">Businesses</div>
         </div>
+      </div>
+
+      {/* Search */}
+      <div style={{ marginBottom: 16 }}>
+        <input
+          className="biz-form__input"
+          type="search"
+          placeholder="Search by seller, product, or buyer email…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ width: '100%', fontSize: 13 }}
+        />
       </div>
 
       {groups.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '80px 0' }}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            No orders on the platform yet
+            {q ? 'No results' : 'No orders on the platform yet'}
           </div>
         </div>
       ) : (
@@ -1351,10 +1376,13 @@ export default function AdminPage({ user, plan, displayName }) {
   const isSettingsRoute = location.pathname === '/settings'
   const isProductsRoute = location.pathname === '/products'
   const isReportsRoute = location.pathname === '/reports'
+  const isOrdersRoute = location.pathname === '/orders'
 
   const [view, setView] = useState(() => {
     if (location.pathname === '/users') return 'users'
     if (location.pathname === '/settings') return 'settings'
+    if (location.pathname === '/orders') return 'orders'
+    if (location.pathname === '/reports') return 'reports'
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
@@ -1422,10 +1450,10 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'products') { adminNavigate('/products'); return }
     if (v === 'users')    { adminNavigate('/users'); return }
     if (v === 'settings') { adminNavigate('/settings'); return }
-    if (v === 'orders')    { adminNavigate('/admin?view=orders'); return }
+    if (v === 'orders')    { adminNavigate('/orders'); return }
     if (v === 'analytics') { adminNavigate('/admin?view=analytics'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
-    if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute) { adminNavigate('/admin'); return }
+    if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
 
@@ -1438,7 +1466,7 @@ export default function AdminPage({ user, plan, displayName }) {
     <div className="portal-page">
 
         {/* ── Overview ── */}
-        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && (
+        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isOrdersRoute && (
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
@@ -1583,7 +1611,7 @@ export default function AdminPage({ user, plan, displayName }) {
         )}
 
         {/* ── Orders ── */}
-        {view === 'orders' && (
+        {(view === 'orders' || isOrdersRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
