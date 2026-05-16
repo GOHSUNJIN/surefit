@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { randomUUID } from 'crypto'
 
 const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -81,7 +82,7 @@ export default async function handler(req, res) {
   const ownerGroupMap = {}
   for (const item of items) {
     const key = item.product.owner_id || '__unknown__'
-    if (!ownerGroupMap[key]) ownerGroupMap[key] = { groupId: crypto.randomUUID(), items: [] }
+    if (!ownerGroupMap[key]) ownerGroupMap[key] = { groupId: randomUUID(), items: [] }
     ownerGroupMap[key].items.push(item)
   }
 
@@ -96,6 +97,7 @@ export default async function handler(req, res) {
     ? (profileFeeMap[ownerId] ?? DEFAULT_DELIVERY_FEE)
     : DEFAULT_DELIVERY_FEE
 
+  const numGroups = Object.keys(ownerGroupMap).length
   const totalDelivery = parseFloat(
     Object.keys(ownerGroupMap).reduce((s, k) => s + getDeliveryFee(k), 0).toFixed(2)
   )
