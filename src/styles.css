@@ -4799,3 +4799,154 @@ img, svg { max-width: 100%; }
   .aom-kpi__cell:nth-child(4) { border-top: 1px solid var(--hairline); }
   .aom-kpi__cell:nth-child(5) { border-top: 1px solid var(--hairline); }
 }
+@media (max-width: 480px) {
+  .aom-kpi { grid-template-columns: repeat(2, 1fr); }
+  .aom-kpi__cell:nth-child(2) { border-right: none; }
+  .aom-kpi__cell:nth-child(3) { border-right: 1px solid var(--hairline); border-top: 1px solid var(--hairline); }
+  .aom-kpi__cell:nth-child(4) { border-top: 1px solid var(--hairline); border-right: none; }
+  .aom-kpi__cell:nth-child(5) { border-top: 1px solid var(--hairline); }
+  .aom-kpi__num { font-size: 22px; }
+  .aom-filters__row { flex-direction: column; align-items: flex-start; }
+  .aom-biz__head { padding: 12px 14px; gap: 10px; }
+  .aom-order { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; }
+  .aom-order__right { align-self: flex-end; }
+}
+
+/* ══ Comprehensive mobile pass ══════════════════════════════ */
+
+/* ── Cart drawer ─── */
+@media (max-width: 420px) {
+  .cart-drawer { width: 100%; }
+  .cart-drawer__head { padding: 18px 16px 14px; }
+  .cart-drawer__items { padding: 0; }
+  .cart-drawer__footer { padding: 16px; }
+  .cart-item { gap: 10px; padding: 12px 16px; }
+  .cart-item__img { width: 60px; height: 74px; }
+}
+
+/* ── Product page ─── */
+@media (max-width: 600px) {
+  .product-page { padding: 16px 16px 60px; }
+  .product-page__breadcrumb { margin-bottom: 20px; }
+  .product-page__name { font-size: clamp(22px, 7vw, 32px); margin: 8px 0 12px; }
+  .product-page__price { font-size: 18px; }
+}
+@media (max-width: 480px) {
+  .product-page__thumb { width: 48px; height: 58px; }
+}
+
+/* ── Product modal ─── */
+@media (max-width: 480px) {
+  .pmodal__panel { max-height: 96vh; }
+  .pmodal__body { padding: 20px 16px; }
+  .pmodal__name { font-size: 22px; }
+}
+
+/* ── Brand page ─── */
+@media (max-width: 480px) {
+  .brand-page__inner { padding: 20px 14px 48px; }
+  .brand-page__cover { height: 120px; }
+  .brand-page__owner-bar { padding: 8px 14px; gap: 6px; }
+  .brand-page__owner-actions { flex-wrap: wrap; gap: 6px; }
+}
+
+/* ── Account modal ─── */
+@media (max-width: 480px) {
+  .acct-modal__main { padding: 20px 16px; }
+  .field input, .field select, .field textarea { font-size: 16px; } /* prevent iOS zoom */
+}
+
+/* ── Portal pages ─── */
+@media (max-width: 480px) {
+  .portal__header-title { font-size: 32px; }
+  .portal__kpi-row { grid-template-columns: 1fr 1fr; }
+  .portal__kpi { padding: 18px 16px; }
+  .portal__kpi__num { font-size: 26px; }
+  .portal__stats { grid-template-columns: 1fr 1fr; }
+  .portal__stat { padding: 18px 16px; }
+  .portal__meta-strip { gap: 0; }
+  .portal__meta-item { flex: 1 0 50%; padding: 12px 16px; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+  .portal__meta-item:nth-child(2n) { border-right: none; }
+  .portal__content-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .portal__recent-row { gap: 10px; padding: 10px 0; }
+  .portal__recent-thumb { width: 38px; height: 46px; }
+  .portal__recent-info { min-width: 0; }
+  .portal__recent-name { font-size: 12px; }
+  .portal__recent-price { font-size: 13px; }
+}
+
+/* ── Business variant card ─── */
+@media (max-width: 560px) {
+  .biz-variant-card__body { flex-direction: column; }
+}
+
+/* ── Business/admin tables ─── */
+@media (max-width: 640px) {
+  .biz-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .prod-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .prod-toolbar { gap: 10px; }
+  .prod-toolbar__row1 { flex-direction: column; }
+  .prod-sort-select { width: 100%; }
+  .prod-card__stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Settings ─── */
+@media (max-width: 600px) {
+  .settings-card__head { padding: 16px; }
+  .settings-card__body--padded { padding: 16px; }
+  .social-links-grid { gap: 8px; }
+}
+
+/* ── Catalog page ─── */
+@media (max-width: 380px) {
+  .catalog-page__grid { grid-template-columns: 1fr; }
+}
+
+/* ── Users page (admin) ─── */
+@media (max-width: 480px) {
+  .users-list__head { display: none; }
+  .users-row { grid-template-columns: 36px 1fr 80px; gap: 8px; padding: 10px 12px; }
+  .users-row > :nth-child(3) { display: block; }
+  .users-row > :nth-child(4),
+  .users-row > :nth-child(5) { display: none; }
+}
+
+/* ── Plans page ─── */
+@media (max-width: 480px) {
+  .plans-page { padding: 32px 16px 60px; }
+  .plans-page__title { font-size: clamp(32px, 9vw, 48px); }
+}
+
+/* ── Catalog product card ─── */
+@media (max-width: 480px) {
+  .cproduct__name { font-size: 12px; }
+  .cproduct__price { font-size: 12px; }
+  .cproduct__img { height: 200px; }
+}
+
+/* ── Nav drawer links larger on phone ─── */
+@media (max-width: 480px) {
+  .nav__drawer-link { font-size: 26px; padding: 9px 0; }
+  .nav__drawer-links { padding: 0 28px; }
+  .nav__drawer-inner { padding-top: 72px; }
+}
+
+/* ── Footer mobile ─── */
+@media (max-width: 480px) {
+  .footer__cols { grid-template-columns: 1fr; }
+  .footer { padding: 48px 16px 28px; }
+}
+
+/* ── Hero ─── */
+@media (max-width: 380px) {
+  .hero__stage-body { padding: 36px 16px 32px; }
+  .btn--lg { padding: 14px 20px; font-size: 13px; }
+}
+
+/* ── General phone helpers ─── */
+@media (max-width: 600px) {
+  input, select, textarea { font-size: 16px !important; } /* prevent iOS auto-zoom */
+  .biz-form__input { font-size: 16px; }
+}
