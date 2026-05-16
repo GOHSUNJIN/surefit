@@ -3954,6 +3954,8 @@ img, svg { max-width: 100%; }
 .cart-receipt__total-row {
   display: flex; justify-content: space-between; align-items: center;
   margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline);
+  width: 100%; background: none; border-left: none; border-right: none; border-bottom: none;
+  cursor: pointer; padding-left: 0; padding-right: 0;
 }
 .cart-receipt__total-lbl {
   font-size: 15px; font-weight: 600; color: var(--ink);

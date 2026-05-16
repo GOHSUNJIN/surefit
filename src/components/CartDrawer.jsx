@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
 
-const DELIVERY_FEE = 4.99
+const DEFAULT_DELIVERY_FEE = 4.99
 
 export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user }) {
   const [placing, setPlacing] = useState(false)
@@ -16,24 +17,43 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [discountScope, setDiscountScope] = useState('global')
   const [discountOwner, setDiscountOwner] = useState(null)
 
+  const [sellerFees, setSellerFees] = useState({})
+  const [breakdownOpen, setBreakdownOpen] = useState(true)
+
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
   const hasDiscount = discountAmt > 0
   const applicableSubtotal = discountScope === 'global'
     ? subtotal
     : items.filter(i => i.product.owner_id === discountOwner).reduce((s, i) => s + i.product.price * i.qty, 0)
 
-  // Group items by seller to compute per-seller delivery
+  // Group items by seller
   const sellerGroups = useMemo(() => {
     const map = {}
     for (const item of items) {
       const key = item.product.owner_id || '__unknown__'
-      if (!map[key]) map[key] = { brand: item.product.brand || 'Seller', items: [] }
+      if (!map[key]) map[key] = { ownerId: key, brand: item.product.brand || 'Seller', items: [] }
       map[key].items.push(item)
     }
     return Object.values(map)
   }, [items])
 
-  const deliveryTotal = sellerGroups.length * DELIVERY_FEE
+  // Fetch per-seller delivery fees
+  useEffect(() => {
+    const ids = sellerGroups.map(g => g.ownerId).filter(id => id !== '__unknown__')
+    if (!ids.length) return
+    supabase.from('profiles').select('user_id, delivery_fee').in('user_id', ids)
+      .then(({ data }) => {
+        const map = {}
+        for (const p of data || []) map[p.user_id] = p.delivery_fee ?? DEFAULT_DELIVERY_FEE
+        setSellerFees(map)
+      })
+  }, [sellerGroups])
+
+  const getFee = (ownerId) => ownerId !== '__unknown__'
+    ? (sellerFees[ownerId] ?? DEFAULT_DELIVERY_FEE)
+    : DEFAULT_DELIVERY_FEE
+
+  const deliveryTotal = sellerGroups.reduce((s, g) => s + getFee(g.ownerId), 0)
   const total = Math.max(0, subtotal - discountAmt) + deliveryTotal
   const count = items.reduce((s, i) => s + i.qty, 0)
 
@@ -240,47 +260,58 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
               {/* ── Price breakdown ── */}
               <div className={'cart-receipt' + (hasDiscount ? ' has-discount' : '')}>
-                <div className="cart-receipt__row">
-                  <span className="cart-receipt__lbl">Subtotal</span>
-                  <span className="cart-receipt__val">S${subtotal.toFixed(2)}</span>
-                </div>
 
-                {hasDiscount && (
-                  <div className="cart-receipt__row cart-receipt__row--discount">
-                    <span className="cart-receipt__lbl">
-                      <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ marginRight: 5 }}>
-                        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/>
-                        <path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                      {discountCode}
-                    </span>
-                    <span className="cart-receipt__val cart-receipt__val--green">−S${discountAmt.toFixed(2)}</span>
-                  </div>
+                {/* Collapsible rows */}
+                {breakdownOpen && (
+                  <>
+                    <div className="cart-receipt__row">
+                      <span className="cart-receipt__lbl">Subtotal</span>
+                      <span className="cart-receipt__val">S${subtotal.toFixed(2)}</span>
+                    </div>
+
+                    {hasDiscount && (
+                      <div className="cart-receipt__row cart-receipt__row--discount">
+                        <span className="cart-receipt__lbl">
+                          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ marginRight: 5 }}>
+                            <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2"/>
+                            <path d="M5 8l2.5 2.5L11 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                          {discountCode}
+                        </span>
+                        <span className="cart-receipt__val cart-receipt__val--green">−S${discountAmt.toFixed(2)}</span>
+                      </div>
+                    )}
+
+                    {sellerGroups.map((g, idx) => (
+                      <div key={idx} className="cart-receipt__row cart-receipt__row--delivery">
+                        <span className="cart-receipt__lbl">
+                          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }}>
+                            <path d="M1 4h10v7H1zM11 6l3 1.5V11h-3zM3.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM12.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                          </svg>
+                          Delivery · {g.brand}
+                        </span>
+                        <span className="cart-receipt__val">S${getFee(g.ownerId).toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </>
                 )}
 
-                {/* ── Delivery per seller ── */}
-                {sellerGroups.map((g, idx) => (
-                  <div key={idx} className="cart-receipt__row cart-receipt__row--delivery">
-                    <span className="cart-receipt__lbl">
-                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }}>
-                        <path d="M1 4h10v7H1zM11 6l3 1.5V11h-3zM3.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM12.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-                      </svg>
-                      Delivery · {g.brand}
-                    </span>
-                    <span className="cart-receipt__val">S${DELIVERY_FEE.toFixed(2)}</span>
-                  </div>
-                ))}
-
-                <div className="cart-receipt__total-row">
-                  <span className="cart-receipt__total-lbl">Total</span>
+                {/* Total row — always visible, click to toggle breakdown */}
+                <button className="cart-receipt__total-row" onClick={() => setBreakdownOpen(o => !o)}>
+                  <span className="cart-receipt__total-lbl">
+                    Total
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" style={{ marginLeft: 6, transition: 'transform 0.18s', transform: breakdownOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}>
+                      <path d="M2 3.5l3 3 3-3"/>
+                    </svg>
+                  </span>
                   <div className="cart-receipt__total-val-wrap">
                     <span className={'cart-receipt__total-val' + (hasDiscount ? ' is-green' : '')}>
                       S${total.toFixed(2)}
                     </span>
                   </div>
-                </div>
+                </button>
 
-                {hasDiscount && (
+                {hasDiscount && breakdownOpen && (
                   <div className="cart-receipt__savings-pill">
                     <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>

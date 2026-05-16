@@ -88,6 +88,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [socialLinks, setSocialLinks] = useState({ instagram: '', tiktok: '', twitter: '', facebook: '', website: '' })
   const [socialSaving, setSocialSaving] = useState(false)
   const [socialSaveMsg, setSocialSaveMsg] = useState(null)
+  const [deliveryFee, setDeliveryFee] = useState('4.99')
+  const [deliverySaving, setDeliverySaving] = useState(false)
+  const [deliverySaveMsg, setDeliverySaveMsg] = useState(null)
   const [rawOrders, setRawOrders] = useState([])
   const [discountCodes, setDiscountCodes] = useState([])
   const [dcLoading, setDcLoading] = useState(false)
@@ -141,10 +144,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const fetchSizeGuide = () => {
     if (!user) return
-    supabase.from('profiles').select('default_size_guide, social_links').eq('user_id', user.id).limit(1)
+    supabase.from('profiles').select('default_size_guide, social_links, delivery_fee').eq('user_id', user.id).limit(1)
       .then(({ data }) => {
         if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide)
         if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
+        if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
       })
   }
 
@@ -198,6 +202,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setSocialSaving(false)
     setSocialSaveMsg('Saved.')
     setTimeout(() => setSocialSaveMsg(null), 2500)
+  }
+
+  const handleSaveDelivery = async () => {
+    setDeliverySaving(true)
+    const fee = Math.max(0, parseFloat(deliveryFee) || 0)
+    await supabase.from('profiles')
+      .upsert({ user_id: user.id, delivery_fee: fee, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .then(() => {})
+    setDeliveryFee(String(fee))
+    setDeliverySaving(false)
+    setDeliverySaveMsg('Saved.')
+    setTimeout(() => setDeliverySaveMsg(null), 2500)
   }
 
   const handleSaveBrandSettings = async () => {
@@ -877,6 +893,37 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     {brandSaving ? 'Saving…' : 'Save'}
                   </button>
                   {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
+                </div>
+              </div>
+            </div>
+
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Delivery</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Delivery fee</div>
+                <div className="settings-card__hint">Charged once per order from your store, regardless of item count.</div>
+              </div>
+              <div className="settings-card__body--padded">
+                <div className="biz-form__field" style={{ maxWidth: 180 }}>
+                  <label className="biz-form__label">Fee (S$)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-2)' }}>S$</span>
+                    <input
+                      className="biz-form__input"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={deliveryFee}
+                      onChange={e => setDeliveryFee(e.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                  </div>
+                </div>
+                <div className="settings-footer">
+                  <button type="button" className="btn btn--solid" onClick={handleSaveDelivery} disabled={deliverySaving} style={{ fontSize: 12, padding: '9px 22px' }}>
+                    {deliverySaving ? 'Saving…' : 'Save'}
+                  </button>
+                  {deliverySaveMsg && <span className="settings-footer__feedback">{deliverySaveMsg}</span>}
                 </div>
               </div>
             </div>

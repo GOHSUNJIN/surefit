@@ -5,7 +5,7 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-const DELIVERY_FEE = 4.99
+const DEFAULT_DELIVERY_FEE = 4.99
 
 async function sendEmail(to, subject, html, text) {
   if (!process.env.RESEND_API_KEY || !to) return
@@ -84,8 +84,21 @@ export default async function handler(req, res) {
     if (!ownerGroupMap[key]) ownerGroupMap[key] = { groupId: crypto.randomUUID(), items: [] }
     ownerGroupMap[key].items.push(item)
   }
-  const numGroups = Object.keys(ownerGroupMap).length
-  const totalDelivery = parseFloat((numGroups * DELIVERY_FEE).toFixed(2))
+
+  // Fetch per-seller delivery fees from profiles
+  const uniqueOwnerIds = Object.keys(ownerGroupMap).filter(k => k !== '__unknown__')
+  const { data: profilesData } = uniqueOwnerIds.length
+    ? await supabaseAdmin.from('profiles').select('user_id, delivery_fee').in('user_id', uniqueOwnerIds)
+    : { data: [] }
+  const profileFeeMap = {}
+  for (const p of profilesData || []) profileFeeMap[p.user_id] = p.delivery_fee ?? DEFAULT_DELIVERY_FEE
+  const getDeliveryFee = (ownerId) => ownerId && ownerId !== '__unknown__'
+    ? (profileFeeMap[ownerId] ?? DEFAULT_DELIVERY_FEE)
+    : DEFAULT_DELIVERY_FEE
+
+  const totalDelivery = parseFloat(
+    Object.keys(ownerGroupMap).reduce((s, k) => s + getDeliveryFee(k), 0).toFixed(2)
+  )
 
   const records = items.map(item => {
     const key = item.product.owner_id || '__unknown__'
@@ -111,7 +124,7 @@ export default async function handler(req, res) {
       unit_price: item.product.price,
       line_discount: lineDiscount,
       total_price: parseFloat(Math.max(0, lineTotal - lineDiscount).toFixed(2)),
-      delivery_fee: DELIVERY_FEE,
+      delivery_fee: getDeliveryFee(item.product.owner_id || '__unknown__'),
       discount_code: discountCode || null,
       status: 'pending',
     }
