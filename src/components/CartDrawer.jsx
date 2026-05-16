@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+
+const DELIVERY_FEE = 4.99
 
 export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user }) {
   const [placing, setPlacing] = useState(false)
@@ -15,12 +17,25 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [discountOwner, setDiscountOwner] = useState(null)
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
-  const total = Math.max(0, subtotal - discountAmt)
-  const count = items.reduce((s, i) => s + i.qty, 0)
   const hasDiscount = discountAmt > 0
   const applicableSubtotal = discountScope === 'global'
     ? subtotal
     : items.filter(i => i.product.owner_id === discountOwner).reduce((s, i) => s + i.product.price * i.qty, 0)
+
+  // Group items by seller to compute per-seller delivery
+  const sellerGroups = useMemo(() => {
+    const map = {}
+    for (const item of items) {
+      const key = item.product.owner_id || '__unknown__'
+      if (!map[key]) map[key] = { brand: item.product.brand || 'Seller', items: [] }
+      map[key].items.push(item)
+    }
+    return Object.values(map)
+  }, [items])
+
+  const deliveryTotal = sellerGroups.length * DELIVERY_FEE
+  const total = Math.max(0, subtotal - discountAmt) + deliveryTotal
+  const count = items.reduce((s, i) => s + i.qty, 0)
 
   function handleClose() {
     onClose()
@@ -225,12 +240,11 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
               {/* ── Price breakdown ── */}
               <div className={'cart-receipt' + (hasDiscount ? ' has-discount' : '')}>
-                {hasDiscount && (
-                  <div className="cart-receipt__row">
-                    <span className="cart-receipt__lbl">Subtotal</span>
-                    <span className="cart-receipt__val">S${subtotal.toFixed(2)}</span>
-                  </div>
-                )}
+                <div className="cart-receipt__row">
+                  <span className="cart-receipt__lbl">Subtotal</span>
+                  <span className="cart-receipt__val">S${subtotal.toFixed(2)}</span>
+                </div>
+
                 {hasDiscount && (
                   <div className="cart-receipt__row cart-receipt__row--discount">
                     <span className="cart-receipt__lbl">
@@ -244,12 +258,22 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                   </div>
                 )}
 
-                <div className={'cart-receipt__total-row' + (hasDiscount ? ' cart-receipt__total-row--saving' : '')}>
+                {/* ── Delivery per seller ── */}
+                {sellerGroups.map((g, idx) => (
+                  <div key={idx} className="cart-receipt__row cart-receipt__row--delivery">
+                    <span className="cart-receipt__lbl">
+                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }}>
+                        <path d="M1 4h10v7H1zM11 6l3 1.5V11h-3zM3.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM12.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                      </svg>
+                      Delivery · {g.brand}
+                    </span>
+                    <span className="cart-receipt__val">S${DELIVERY_FEE.toFixed(2)}</span>
+                  </div>
+                ))}
+
+                <div className="cart-receipt__total-row">
                   <span className="cart-receipt__total-lbl">Total</span>
                   <div className="cart-receipt__total-val-wrap">
-                    {hasDiscount && (
-                      <span className="cart-receipt__total-original">S${subtotal.toFixed(2)}</span>
-                    )}
                     <span className={'cart-receipt__total-val' + (hasDiscount ? ' is-green' : '')}>
                       S${total.toFixed(2)}
                     </span>
@@ -278,8 +302,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 >
                   {placing ? 'Placing order…' : (
                     <span>
-                      Place order
-                      {hasDiscount && <span className="cart-checkout-btn__total"> · S${total.toFixed(2)}</span>}
+                      Place order · S${total.toFixed(2)}
                       <span className="btn__arrow">→</span>
                     </span>
                   )}

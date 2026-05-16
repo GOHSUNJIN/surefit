@@ -30,45 +30,69 @@ const STATUS_TEXT = {
   shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
 }
 
-function ReceiptModal({ order, onClose }) {
-  const ref     = order.id.slice(-8).toUpperCase()
-  const fullRef = order.id.slice(-16).toUpperCase()
-  const date    = new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
-  const time    = new Date(order.created_at).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })
-  const sColor  = STATUS_COLOR[order.status] || '#999'
-  const sText   = STATUS_TEXT[order.status]  || order.status
-  const showSubtotal = order.unit_price && Number(order.unit_price) !== Number(order.total_price)
-  const hasDiscount  = order.line_discount > 0
+function ReceiptModal({ group, onClose }) {
+  const { groupId, orders, delivery_fee, created_at, status } = group
+  const ref     = groupId.slice(-8).toUpperCase()
+  const fullRef = groupId.replace(/-/g, '').toUpperCase()
+  const date    = new Date(created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
+  const time    = new Date(created_at).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })
+  const sColor  = STATUS_COLOR[status] || '#999'
+  const sText   = STATUS_TEXT[status]  || status
+
+  const merchandiseTotal = orders.reduce((s, o) => s + Number(o.total_price), 0)
+  const totalDiscount    = orders.reduce((s, o) => s + Number(o.line_discount || 0), 0)
+  const unitSubtotal     = orders.every(o => o.unit_price != null)
+    ? orders.reduce((s, o) => s + Number(o.unit_price) * Number(o.quantity || 1), 0)
+    : null
+  const grandTotal = merchandiseTotal + delivery_fee
+  const brands = [...new Set(orders.map(o => o.product_brand).filter(Boolean))]
+  const brandsLabel = brands.length > 2 ? `${brands.slice(0, 2).join(', ')} & more` : brands.join(', ') || '—'
+  const itemCount = orders.reduce((s, o) => s + Number(o.quantity || 1), 0)
 
   const handlePrint = () => {
+    const itemRowsHtml = orders.map(o => `
+      <div class="item">
+        <div class="item-img">${o.product_image_url ? `<img src="${o.product_image_url}" alt="">` : ''}</div>
+        <div class="item-info">
+          ${o.product_brand ? `<div class="item-brand">${o.product_brand}</div>` : ''}
+          <div class="item-name">${o.product_name}</div>
+          <div class="item-attrs">
+            ${o.size ? `<span class="attr">Size ${o.size}</span>` : ''}
+            ${o.quantity > 1 ? `<span class="attr">Qty ${o.quantity}</span>` : ''}
+            ${o.category ? `<span class="attr">${o.category}</span>` : ''}
+          </div>
+        </div>
+        <div class="item-price">S$${Number(o.total_price).toFixed(2)}</div>
+      </div>`).join('')
+
     const w = window.open('', '_blank')
     w.document.write(`<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"><title>Receipt · SureFit #${ref}</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#f2efe8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px 80px}
-  .card{background:#fff;width:440px;max-width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.12)}
+  .card{background:#fff;width:460px;max-width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.12)}
   .hd{padding:32px 32px 24px;border-bottom:1px solid #e8e3d8}
   .hd-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
   .brand{display:flex;align-items:center;gap:9px;font-size:24px;font-weight:500;letter-spacing:-0.02em;color:#1a1815;font-family:'Helvetica Neue',Arial,sans-serif}
   .status-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid currentColor;border-radius:2px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-family:monospace}
   .status-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
-  .hd-sub{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-  .hd-ref{font-family:monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#9a9088}
-  .hd-date{font-family:monospace;font-size:11px;color:#9a9088}
   .hd-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 16px}
   .meta-item{display:flex;flex-direction:column;gap:3px}
   .meta-lbl{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#b0a89e;font-family:monospace}
   .meta-val{font-size:13px;color:#1a1815}
-  .meta-val.mono{font-family:monospace;font-size:11px;letter-spacing:0.04em}
-  .prod{display:flex;gap:18px;align-items:flex-start;padding:24px 32px;border-bottom:1px solid #e8e3d8}
-  .prod-img{width:72px;height:88px;background:#f0ede8;flex-shrink:0;overflow:hidden}
-  .prod-img img{width:100%;height:100%;object-fit:cover;display:block}
-  .prod-info{flex:1;min-width:0;padding-top:2px}
-  .prod-brand{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#9a9088;font-family:monospace;margin-bottom:4px}
-  .prod-name{font-size:16px;font-weight:500;color:#1a1815;line-height:1.35;margin-bottom:10px}
-  .prod-attrs{display:flex;flex-wrap:wrap;gap:6px}
-  .attr{font-size:10px;font-family:monospace;letter-spacing:0.06em;padding:3px 8px;border:1px solid #e8e3d8;color:#6a6358}
+  .meta-val.mono{font-family:monospace;font-size:11px;letter-spacing:0.04em;word-break:break-all}
+  .items{border-bottom:1px solid #e8e3d8}
+  .item{display:flex;align-items:flex-start;gap:14px;padding:16px 32px;border-bottom:1px solid #f0ece4}
+  .item:last-child{border-bottom:none}
+  .item-img{width:52px;height:64px;background:#f0ede8;flex-shrink:0;overflow:hidden}
+  .item-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .item-info{flex:1;min-width:0}
+  .item-brand{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#9a9088;font-family:monospace;margin-bottom:3px}
+  .item-name{font-size:14px;font-weight:500;color:#1a1815;line-height:1.3;margin-bottom:6px}
+  .item-attrs{display:flex;flex-wrap:wrap;gap:5px}
+  .attr{font-size:9px;font-family:monospace;letter-spacing:0.06em;padding:2px 7px;border:1px solid #e8e3d8;color:#6a6358}
+  .item-price{font-size:13px;font-weight:500;color:#1a1815;flex-shrink:0;padding-top:2px}
   .pricing{padding:20px 32px 4px;border-bottom:1px solid #e8e3d8}
   .pr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0ece4}
   .pr-lbl{font-size:13px;color:#5a5550}
@@ -82,10 +106,7 @@ function ReceiptModal({ order, onClose }) {
   .ft-brand{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#1a1815;font-family:'Helvetica Neue',Arial,sans-serif;margin-bottom:3px}
   .ft-url{font-family:monospace;font-size:9px;letter-spacing:0.06em;color:#b0a89e}
   .ft-right{font-family:monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#b0a89e;text-align:right;line-height:1.6}
-  @media print{
-    body{background:#fff;padding:0;display:block}
-    .card{box-shadow:none;width:100%;max-width:none}
-  }
+  @media print{body{background:#fff;padding:0;display:block}.card{box-shadow:none;width:100%;max-width:none}}
 </style></head><body>
 <div class="card">
   <div class="hd">
@@ -99,37 +120,24 @@ function ReceiptModal({ order, onClose }) {
       </div>
       <div class="status-chip" style="color:${sColor};border-color:${sColor}"><span class="status-dot"></span>${sText}</div>
     </div>
-    <div class="hd-sub">
-      <span class="hd-ref">Order #${ref}</span>
-      <span class="hd-date">${date} · ${time}</span>
-    </div>
     <div class="hd-meta">
       <div class="meta-item"><span class="meta-lbl">Ref</span><span class="meta-val mono">#${ref}</span></div>
       <div class="meta-item"><span class="meta-lbl">Date</span><span class="meta-val">${date}</span></div>
       <div class="meta-item"><span class="meta-lbl">Time</span><span class="meta-val">${time}</span></div>
-      <div class="meta-item"><span class="meta-lbl">Qty</span><span class="meta-val">${order.quantity || 1}</span></div>
-      <div class="meta-item"><span class="meta-lbl">Category</span><span class="meta-val">${order.category || '—'}</span></div>
+      <div class="meta-item"><span class="meta-lbl">Items</span><span class="meta-val">${itemCount}</span></div>
+      <div class="meta-item"><span class="meta-lbl">Brands</span><span class="meta-val">${brandsLabel}</span></div>
       <div class="meta-item"><span class="meta-lbl">Order ID</span><span class="meta-val mono">${fullRef}</span></div>
     </div>
   </div>
-  <div class="prod">
-    <div class="prod-img">${order.product_image_url ? `<img src="${order.product_image_url}" alt="">` : ''}</div>
-    <div class="prod-info">
-      ${order.product_brand ? `<div class="prod-brand">${order.product_brand}</div>` : ''}
-      <div class="prod-name">${order.product_name}</div>
-      <div class="prod-attrs">
-        ${order.size ? `<span class="attr">Size ${order.size}</span>` : ''}
-        ${order.quantity > 1 ? `<span class="attr">Qty ${order.quantity}</span>` : ''}
-        ${order.category ? `<span class="attr">${order.category}</span>` : ''}
-      </div>
-    </div>
-  </div>
+  <div class="items">${itemRowsHtml}</div>
   <div class="pricing">
-    ${showSubtotal ? `<div class="pr"><span class="pr-lbl">Unit price</span><span class="pr-val">S$${Number(order.unit_price).toFixed(2)}</span></div>` : ''}
-    ${hasDiscount  ? `<div class="pr disc"><span class="pr-lbl">Discount applied</span><span class="pr-val">−S$${Number(order.line_discount).toFixed(2)}</span></div>` : ''}
+    ${unitSubtotal != null && totalDiscount > 0 ? `<div class="pr"><span class="pr-lbl">Subtotal</span><span class="pr-val">S$${unitSubtotal.toFixed(2)}</span></div>` : ''}
+    ${totalDiscount > 0 ? `<div class="pr disc"><span class="pr-lbl">Discount applied</span><span class="pr-val">−S$${totalDiscount.toFixed(2)}</span></div>` : ''}
+    ${unitSubtotal == null || totalDiscount === 0 ? `<div class="pr"><span class="pr-lbl">Merchandise</span><span class="pr-val">S$${merchandiseTotal.toFixed(2)}</span></div>` : ''}
+    <div class="pr"><span class="pr-lbl">Delivery</span><span class="pr-val">S$${delivery_fee.toFixed(2)}</span></div>
     <div class="pr-total">
       <span class="pr-total-lbl">Total paid</span>
-      <span class="pr-total-val">S$${Number(order.total_price).toFixed(2)}</span>
+      <span class="pr-total-val">S$${grandTotal.toFixed(2)}</span>
     </div>
     <div class="pr-gst">Inclusive of 9% GST where applicable</div>
   </div>
@@ -187,54 +195,67 @@ function ReceiptModal({ order, onClose }) {
               <span className="receipt-card__meta-val">{time}</span>
             </div>
             <div className="receipt-card__meta-item">
-              <span className="receipt-card__meta-lbl">Qty</span>
-              <span className="receipt-card__meta-val">{order.quantity || 1}</span>
+              <span className="receipt-card__meta-lbl">Items</span>
+              <span className="receipt-card__meta-val">{itemCount}</span>
             </div>
             <div className="receipt-card__meta-item">
-              <span className="receipt-card__meta-lbl">Category</span>
-              <span className="receipt-card__meta-val">{order.category || '—'}</span>
+              <span className="receipt-card__meta-lbl">Brands</span>
+              <span className="receipt-card__meta-val">{brandsLabel}</span>
             </div>
             <div className="receipt-card__meta-item">
               <span className="receipt-card__meta-lbl">Order ID</span>
-              <span className="receipt-card__meta-val receipt-card__meta-val--mono">{fullRef}</span>
+              <span className="receipt-card__meta-val receipt-card__meta-val--mono receipt-card__meta-val--break">{fullRef}</span>
             </div>
           </div>
         </div>
 
-        {/* Product */}
-        <div className="receipt-card__product">
-          <div className="receipt-card__product-img">
-            {order.product_image_url
-              ? <img src={order.product_image_url} alt={order.product_name} />
-              : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-            }
-          </div>
-          <div className="receipt-card__product-info">
-            {order.product_brand && <div className="receipt-card__product-brand">{order.product_brand}</div>}
-            <div className="receipt-card__product-name">{order.product_name}</div>
-            <div className="receipt-card__product-attrs">
-              {order.size     && <span className="receipt-card__attr">Size {order.size}</span>}
-              {order.quantity > 1 && <span className="receipt-card__attr">Qty {order.quantity}</span>}
-              {order.category && <span className="receipt-card__attr">{order.category}</span>}
+        {/* Items list */}
+        <div className="receipt-card__items">
+          {orders.map(order => (
+            <div key={order.id} className="receipt-card__item">
+              <div className="receipt-card__item-img">
+                {order.product_image_url
+                  ? <img src={order.product_image_url} alt={order.product_name} />
+                  : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                }
+              </div>
+              <div className="receipt-card__item-info">
+                {order.product_brand && <div className="receipt-card__item-brand">{order.product_brand}</div>}
+                <div className="receipt-card__item-name">{order.product_name}</div>
+                <div className="receipt-card__item-attrs">
+                  {order.size     && <span className="receipt-card__attr">Size {order.size}</span>}
+                  {order.quantity > 1 && <span className="receipt-card__attr">Qty {order.quantity}</span>}
+                  {order.category && <span className="receipt-card__attr">{order.category}</span>}
+                </div>
+              </div>
+              <div className="receipt-card__item-price">S${Number(order.total_price).toFixed(2)}</div>
             </div>
-          </div>
+          ))}
         </div>
 
         {/* Pricing */}
         <div className="receipt-card__pricing">
-          {showSubtotal && (
+          {unitSubtotal != null && totalDiscount > 0 && (
             <div className="receipt-card__price-row">
-              <span>Unit price</span><span>S${Number(order.unit_price).toFixed(2)}</span>
+              <span>Subtotal</span><span>S${unitSubtotal.toFixed(2)}</span>
             </div>
           )}
-          {hasDiscount && (
+          {totalDiscount > 0 && (
             <div className="receipt-card__price-row receipt-card__price-row--discount">
-              <span>Discount applied</span><span>−S${Number(order.line_discount).toFixed(2)}</span>
+              <span>Discount applied</span><span>−S${totalDiscount.toFixed(2)}</span>
             </div>
           )}
+          {(unitSubtotal == null || totalDiscount === 0) && (
+            <div className="receipt-card__price-row">
+              <span>Merchandise</span><span>S${merchandiseTotal.toFixed(2)}</span>
+            </div>
+          )}
+          <div className="receipt-card__price-row">
+            <span>Delivery</span><span>S${delivery_fee.toFixed(2)}</span>
+          </div>
           <div className="receipt-card__total">
             <span>Total paid</span>
-            <span>S${Number(order.total_price).toFixed(2)}</span>
+            <span>S${grandTotal.toFixed(2)}</span>
           </div>
           <div className="receipt-card__gst">Inclusive of 9% GST where applicable</div>
         </div>
@@ -315,16 +336,38 @@ export default function OrdersPage({ user }) {
       })
   }, [user])
 
-  const active   = useMemo(() => orders.filter(o => o.status !== 'cancelled'), [orders])
-  const archived = useMemo(() => orders.filter(o => o.status === 'cancelled'), [orders])
+  // Group flat orders into order groups (by group_id; fallback to id for old records)
+  const orderGroups = useMemo(() => {
+    const map = {}
+    for (const order of orders) {
+      const key = order.group_id || order.id
+      if (!map[key]) {
+        map[key] = {
+          groupId: key,
+          orders: [],
+          created_at: order.created_at,
+          status: order.status,
+          delivery_fee: Number(order.delivery_fee || 0),
+        }
+      }
+      map[key].orders.push(order)
+    }
+    return Object.values(map).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+  }, [orders])
+
+  const active   = useMemo(() => orderGroups.filter(g => g.status !== 'cancelled'), [orderGroups])
+  const archived = useMemo(() => orderGroups.filter(g => g.status === 'cancelled'), [orderGroups])
 
   const filtered = useMemo(() => {
     const base = tab === 'archived' ? archived : active
     if (!search.trim()) return base
     const q = search.toLowerCase()
-    return base.filter(o =>
-      o.product_name?.toLowerCase().includes(q) ||
-      o.product_brand?.toLowerCase().includes(q)
+    return base.filter(g =>
+      g.groupId.slice(-8).toLowerCase().includes(q) ||
+      g.orders.some(o =>
+        o.product_name?.toLowerCase().includes(q) ||
+        o.product_brand?.toLowerCase().includes(q)
+      )
     )
   }, [tab, active, archived, search])
 
@@ -347,7 +390,7 @@ export default function OrdersPage({ user }) {
             <div className="section__kicker" style={{ marginBottom: 18 }}><span>MY ORDERS</span></div>
             <h1 className="orders-page__title">Your<br/><em>orders.</em></h1>
           </div>
-          {!loading && orders.length > 0 && (
+          {!loading && orderGroups.length > 0 && (
             <div className="orders-page__hero-right">
               <div className="orders-page__big-num">{active.length}</div>
               <div className="orders-page__num-label">{active.length === 1 ? 'order' : 'orders'} active</div>
@@ -356,8 +399,8 @@ export default function OrdersPage({ user }) {
         </div>
       </div>
 
-      {/* Toolbar: tabs + search */}
-      {!loading && orders.length > 0 && (
+      {/* Toolbar */}
+      {!loading && orderGroups.length > 0 && (
         <div className="orders-page__toolbar">
           <div className="orders-page__tabs">
             <button
@@ -384,7 +427,7 @@ export default function OrdersPage({ user }) {
             <input
               className="orders-page__search"
               type="search"
-              placeholder="Search orders…"
+              placeholder="Search by ref, product, brand…"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -399,15 +442,15 @@ export default function OrdersPage({ user }) {
         <div className="orders-page__loading">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="order-row order-row--skeleton">
-              <div className="skeleton-block" style={{ width: 56, height: 56, flexShrink: 0 }} />
+              <div className="skeleton-block" style={{ width: 60, height: 74, flexShrink: 0 }} />
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div className="skeleton-line" style={{ width: '40%' }} />
-                <div className="skeleton-line" style={{ width: '25%' }} />
+                <div className="skeleton-line" style={{ width: '30%' }} />
+                <div className="skeleton-line" style={{ width: '45%' }} />
               </div>
             </div>
           ))}
         </div>
-      ) : orders.length === 0 ? (
+      ) : orderGroups.length === 0 ? (
         <div className="saved-page__empty">
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <path d="M14 20c0-5.523 4.477-10 10-10s10 4.477 10 10" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
@@ -427,55 +470,58 @@ export default function OrdersPage({ user }) {
           <div className="saved-page__empty-sub">
             {search ? 'Try a different search term.' : tab === 'archived' ? 'Cancelled orders will appear here.' : 'All orders are archived.'}
           </div>
-          {search && (
-            <button className="btn btn--ghost" onClick={() => setSearch('')}>Clear search</button>
-          )}
+          {search && <button className="btn btn--ghost" onClick={() => setSearch('')}>Clear search</button>}
         </div>
       ) : (
         <div className="orders-page__list">
-          {filtered.map(order => {
-            const status = STATUS_LABEL[order.status] || STATUS_LABEL.pending
+          {filtered.map(group => {
+            const statusMeta = STATUS_LABEL[group.status] || STATUS_LABEL.pending
+            const ref = group.groupId.slice(-8).toUpperCase()
+            const merchandiseTotal = group.orders.reduce((s, o) => s + Number(o.total_price), 0)
+            const grandTotal = merchandiseTotal + group.delivery_fee
+            const brands = [...new Set(group.orders.map(o => o.product_brand).filter(Boolean))]
+            const brandsLabel = brands.length > 2 ? `${brands.slice(0, 2).join(', ')} +${brands.length - 2}` : brands.join(', ')
+            const itemCount = group.orders.reduce((s, o) => s + Number(o.quantity || 1), 0)
+            const firstImg = group.orders.find(o => o.product_image_url)?.product_image_url
             return (
-              <div key={order.id} className={'order-row' + (order.status === 'cancelled' ? ' order-row--archived' : '')}>
+              <div key={group.groupId} className={'order-row' + (group.status === 'cancelled' ? ' order-row--archived' : '')}>
                 <div className="order-row__img-wrap">
-                  {order.product_image_url
-                    ? <img src={order.product_image_url} alt={order.product_name} className="order-row__img" />
+                  {firstImg
+                    ? <img src={firstImg} alt="" className="order-row__img" />
                     : <div className="order-row__img-placeholder">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-                          <rect x="3" y="3" width="18" height="18" rx="1"/>
-                          <path d="M3 9h18M9 21V9"/>
+                          <rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/>
                         </svg>
                       </div>
                   }
+                  {group.orders.length > 1 && (
+                    <div className="order-row__img-count">+{group.orders.length - 1}</div>
+                  )}
                 </div>
                 <div className="order-row__body">
                   <div className="order-row__name">
-                    {order.product_id
-                      ? <Link to={`/product/${order.product_id}`} className="order-row__name-link">{order.product_name}</Link>
-                      : order.product_name
-                    }
+                    <span className="order-row__ref">REF #{ref}</span>
                   </div>
                   <div className="order-row__meta">
-                    {order.product_brand && <span className="order-row__brand">{order.product_brand}</span>}
-                    {order.size && <span className="order-row__detail">Size {order.size}</span>}
-                    {order.quantity > 1 && <span className="order-row__detail">×{order.quantity}</span>}
+                    {brandsLabel && <span className="order-row__brand">{brandsLabel}</span>}
+                    <span className="order-row__detail">{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
                   </div>
-                  <OrderTimeline status={order.status} />
+                  <OrderTimeline status={group.status} />
                 </div>
                 <div className="order-row__right">
-                  <div className="order-row__price">S${Number(order.total_price).toFixed(2)}</div>
-                  <div className="order-row__status" style={{ color: status.color }}>{status.label}</div>
+                  <div className="order-row__price">S${grandTotal.toFixed(2)}</div>
+                  <div className="order-row__status" style={{ color: statusMeta.color }}>{statusMeta.label}</div>
                   <div className="order-row__date">
-                    {new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
-                  <button className="order-row__receipt-btn" onClick={() => setReceipt(order)}>Receipt</button>
+                  <button className="order-row__receipt-btn" onClick={() => setReceipt(group)}>Receipt</button>
                 </div>
               </div>
             )
           })}
         </div>
       )}
-      {receipt && <ReceiptModal order={receipt} onClose={() => setReceipt(null)} />}
+      {receipt && <ReceiptModal group={receipt} onClose={() => setReceipt(null)} />}
     </div>
   )
 }
