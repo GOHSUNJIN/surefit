@@ -377,6 +377,15 @@ export default function App() {
 
   const handleRemoveHistory = (id) => {
     setHistoryItems(h => h.filter(p => p.id !== id))
+    try {
+      const stored = JSON.parse(localStorage.getItem('sf_recently_viewed') || '[]')
+      localStorage.setItem('sf_recently_viewed', JSON.stringify(stored.filter(x => x !== id)))
+    } catch {}
+  }
+
+  const handleClearHistory = () => {
+    setHistoryItems([])
+    try { localStorage.removeItem('sf_recently_viewed') } catch {}
   }
 
   if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {
@@ -480,7 +489,7 @@ export default function App() {
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
-            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={() => setHistoryItems([])} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={handleClearHistory} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
           </main>
         } />
         <Route path="/orders" element={
