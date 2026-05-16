@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
-import { usePageTitle } from '../lib/usePageTitle.js'
+import { useMetaTags } from '../lib/useMetaTags.js'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -293,7 +293,11 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
   const hasSocials = !isOwner && brand?.social_links && Object.values(brand.social_links).some(v => v?.trim())
   const brandName = isOwner ? (editName || '—') : (brand?.display_name || '—')
-  usePageTitle(brand ? brandName : null)
+  useMetaTags({
+    title: brand ? brandName : null,
+    description: brand?.brand_bio ? `${brandName} — ${brand.brand_bio}` : brand ? `Shop ${brandName} on SureFit` : null,
+    image: brand?.avatar_url || brand?.brand_cover_url || null,
+  })
   const initial = brandName[0]?.toUpperCase()
 
   return (

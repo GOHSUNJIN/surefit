@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { usePageTitle } from '../lib/usePageTitle.js'
+import { useMetaTags } from '../lib/useMetaTags.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -44,7 +44,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  usePageTitle('Catalog')
+  useMetaTags({ title: 'Catalog', description: 'Browse hundreds of curated garments from independent labels and major houses. Filter by category, price, and more.' })
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
   const [activeCategory, setActiveCategory] = useState(() => {
     const c = searchParams.get('category')
@@ -190,9 +190,20 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         </div>
       ) : filtered.length === 0 ? (
         <div className="catalog-page__empty">
-          <div className="catalog-page__empty-title">No results</div>
-          <div className="catalog-page__empty-sub">Try a different search or category.</div>
-          <button className="btn btn--ghost" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>Clear filters</button>
+          <svg width="52" height="52" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+            <circle cx="22" cy="22" r="17" stroke="var(--hairline)" strokeWidth="1.5"/>
+            <path d="M35 35l12 12" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M22 15v8m0 6v.5" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+          <div className="catalog-page__empty-title">
+            {search ? `Nothing for "${search}"` : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() : ''} pieces found`}
+          </div>
+          <div className="catalog-page__empty-sub">
+            {search ? 'Check the spelling, or broaden your search.' : 'Try adjusting the category or price filter.'}
+          </div>
+          <button className="btn btn--ghost" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>
+            Clear all filters
+          </button>
         </div>
       ) : (
         <>

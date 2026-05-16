@@ -11,12 +11,99 @@ const STATUS_LABEL = {
   cancelled: { label: 'Cancelled', color: 'var(--accent)' },
 }
 
+function ReceiptModal({ order, onClose }) {
+  const status = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' }
+  const handlePrint = () => {
+    const w = window.open('', '_blank')
+    w.document.write(`<!DOCTYPE html><html><head><title>Receipt #${order.id.slice(-8).toUpperCase()}</title>
+    <style>body{font-family:system-ui,sans-serif;max-width:480px;margin:40px auto;color:#1a1815;font-size:14px;line-height:1.6}
+    h1{font-size:22px;font-weight:300;margin:0 0 4px}
+    .mono{font-family:monospace;font-size:12px;color:#6a6358}
+    .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e9e4d8}
+    .total{font-weight:600;font-size:16px}
+    .badge{display:inline-block;padding:2px 10px;background:#f0faf4;color:#2a7a4a;border-radius:2px;font-size:12px}
+    @media print{body{margin:20px}}</style></head><body>
+    <h1>Receipt</h1>
+    <p class="mono">Order #${order.id.slice(-8).toUpperCase()} &nbsp;·&nbsp; ${new Date(order.created_at).toLocaleDateString('en-SG', { day:'numeric',month:'long',year:'numeric' })}</p>
+    <div class="row"><span>${order.product_name}</span><span>S$${Number(order.unit_price || order.total_price).toFixed(2)}</span></div>
+    ${order.product_brand ? `<div class="mono" style="padding:4px 0">${order.product_brand}${order.size ? ' · Size ' + order.size : ''}${order.quantity > 1 ? ' · ×' + order.quantity : ''}</div>` : ''}
+    ${order.line_discount > 0 ? `<div class="row" style="color:#2a7a4a"><span>Discount</span><span>−S$${Number(order.line_discount).toFixed(2)}</span></div>` : ''}
+    <div class="row total"><span>Total</span><span>S$${Number(order.total_price).toFixed(2)}</span></div>
+    <p style="margin-top:20px">Status: <span class="badge">${status[order.status] || order.status}</span></p>
+    <p class="mono" style="margin-top:32px;font-size:11px;border-top:1px solid #e9e4d8;padding-top:16px">SureFit · surefit-nine.vercel.app</p>
+    <script>window.print();window.close()<\/script></body></html>`)
+    w.document.close()
+  }
+  return (
+    <div className="receipt-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="receipt-modal">
+        <div className="receipt-modal__head">
+          <div>
+            <div className="receipt-modal__title">Receipt</div>
+            <div className="receipt-modal__id">#{order.id.slice(-8).toUpperCase()}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn--outline" style={{ fontSize: 12, padding: '6px 14px' }} onClick={handlePrint}>Print</button>
+            <button className="receipt-modal__close" onClick={onClose}>×</button>
+          </div>
+        </div>
+        <div className="receipt-modal__body">
+          <div className="receipt-modal__row">
+            <div className="receipt-modal__img">
+              {order.product_image_url
+                ? <img src={order.product_image_url} alt={order.product_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+              }
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 500, fontSize: 14, marginBottom: 4 }}>{order.product_name}</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
+                {order.product_brand}{order.size ? ` · Size ${order.size}` : ''}{order.quantity > 1 ? ` · ×${order.quantity}` : ''}
+              </div>
+            </div>
+          </div>
+          <div className="receipt-modal__lines">
+            {order.unit_price && Number(order.unit_price) !== Number(order.total_price) && (
+              <div className="receipt-modal__line">
+                <span>Subtotal</span><span>S${Number(order.unit_price).toFixed(2)}</span>
+              </div>
+            )}
+            {order.line_discount > 0 && (
+              <div className="receipt-modal__line" style={{ color: '#2a7a4a' }}>
+                <span>Discount</span><span>−S${Number(order.line_discount).toFixed(2)}</span>
+              </div>
+            )}
+            <div className="receipt-modal__line receipt-modal__line--total">
+              <span>Total</span><span>S${Number(order.total_price).toFixed(2)}</span>
+            </div>
+          </div>
+          <div className="receipt-modal__meta">
+            <div className="receipt-modal__meta-row">
+              <span>Status</span>
+              <span style={{ fontWeight: 500 }}>{status[order.status] || order.status}</span>
+            </div>
+            <div className="receipt-modal__meta-row">
+              <span>Date</span>
+              <span>{new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            </div>
+            <div className="receipt-modal__meta-row">
+              <span>Order ID</span>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>#{order.id.slice(-8).toUpperCase()}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function OrdersPage({ user }) {
   usePageTitle('Orders')
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('active')
   const [search, setSearch] = useState('')
+  const [receipt, setReceipt] = useState(null)
 
   useEffect(() => {
     if (!user) return
@@ -183,12 +270,14 @@ export default function OrdersPage({ user }) {
                   <div className="order-row__date">
                     {new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
+                  <button className="order-row__receipt-btn" onClick={() => setReceipt(order)}>Receipt</button>
                 </div>
               </div>
             )
           })}
         </div>
       )}
+      {receipt && <ReceiptModal order={receipt} onClose={() => setReceipt(null)} />}
     </div>
   )
 }

@@ -98,6 +98,8 @@ export default function BusinessPage({ user, plan, displayName }) {
   const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
   const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
+  const [quickStockId, setQuickStockId] = useState(null)
+  const [quickStockVal, setQuickStockVal] = useState('')
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -255,6 +257,13 @@ export default function BusinessPage({ user, plan, displayName }) {
     const p = products.find(x => x.id === pendingEdit)
     if (p) { setMode({ edit: p }); setPendingEdit(null) }
   }, [pendingEdit, products])
+
+  const handleQuickStock = async (productId) => {
+    const qty = quickStockVal === '' ? null : Math.max(0, parseInt(quickStockVal, 10) || 0)
+    await supabase.from('products').update({ stock_qty: qty }).eq('id', productId)
+    setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock_qty: qty } : p))
+    setQuickStockId(null)
+  }
 
   const flash = (msg) => {
     setSuccess(msg)
@@ -585,6 +594,14 @@ export default function BusinessPage({ user, plan, displayName }) {
           })
           const maxRev = Math.max(...monthlyRevenue.map(m => m.total), 1)
 
+          const dailyOrders = Array.from({ length: 30 }, (_, i) => {
+            const d = new Date(); d.setDate(d.getDate() - (29 - i))
+            const key = d.toISOString().slice(0, 10)
+            const dayRows = rawOrders.filter(o => o.created_at?.slice(0, 10) === key && o.status !== 'cancelled')
+            return { key, count: dayRows.length, isToday: i === 29, label: `${d.getDate()}/${d.getMonth()+1}` }
+          })
+          const maxDailyCount = Math.max(...dailyOrders.map(d => d.count), 1)
+
           const cats = ['All', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
           const totalViews = products.reduce((s, p) => s + (p.view_count || 0), 0)
           const totalSaves = Object.values(saveCounts).reduce((s, n) => s + n, 0)
@@ -630,7 +647,28 @@ export default function BusinessPage({ user, plan, displayName }) {
                 ))}
               </div>
 
-              {/* Revenue chart */}
+              {/* Daily orders chart */}
+              <div className="biz-rev-chart" style={{ marginBottom: 20 }}>
+                <div className="biz-rev-chart__title">Daily orders — last 30 days</div>
+                <svg viewBox="0 0 360 56" style={{ width: '100%', height: 56, display: 'block', margin: '12px 0 4px' }} preserveAspectRatio="none">
+                  {dailyOrders.map((d, i) => {
+                    const h = maxDailyCount > 0 ? Math.max((d.count / maxDailyCount) * 48, d.count > 0 ? 3 : 0) : 0
+                    return (
+                      <rect key={d.key} x={i * 12 + 1} y={52 - h} width={10} height={h}
+                        fill={d.isToday ? 'var(--accent)' : d.count > 0 ? 'var(--ink)' : 'var(--hairline)'}
+                        opacity={d.isToday ? 1 : 0.65}
+                      />
+                    )
+                  })}
+                </svg>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>
+                  <span>{dailyOrders[0]?.label}</span>
+                  <span>{dailyOrders[14]?.label}</span>
+                  <span style={{ color: 'var(--accent)' }}>Today</span>
+                </div>
+              </div>
+
+              {/* Monthly revenue chart */}
               <div className="biz-rev-chart">
                 <div className="biz-rev-chart__title">Monthly revenue (SGD) — last 6 months</div>
                 <div className="biz-rev-chart__bars">
@@ -1069,9 +1107,30 @@ export default function BusinessPage({ user, plan, displayName }) {
                               S${(oc.projectedRevenue || 0).toFixed(2)} revenue
                             </div>
                           )}
-                          {p.stock_qty !== null && (
-                            <div className="prod-card__date" style={{ color: p.stock_qty === 0 ? '#b83232' : p.stock_qty <= 5 ? '#c07820' : 'var(--ink-3)' }}>
-                              {p.stock_qty === 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock · ${p.stock_qty} left` : `${p.stock_qty} in stock`}
+                          {quickStockId === p.id ? (
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
+                              <input
+                                type="number" min="0" value={quickStockVal}
+                                onChange={e => setQuickStockVal(e.target.value)}
+                                autoFocus
+                                onKeyDown={e => { if (e.key === 'Enter') handleQuickStock(p.id); if (e.key === 'Escape') setQuickStockId(null) }}
+                                style={{ width: 60, fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'var(--mono)' }}
+                                placeholder="qty"
+                              />
+                              <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer' }}>✓</button>
+                              <button onClick={() => setQuickStockId(null)} style={{ fontSize: 13, padding: '1px 6px', background: 'none', border: '1px solid var(--hairline)', cursor: 'pointer', color: 'var(--ink-3)' }}>×</button>
+                            </div>
+                          ) : (
+                            <div
+                              className="prod-card__date"
+                              style={{ color: p.stock_qty === 0 ? '#b83232' : p.stock_qty !== null && p.stock_qty <= 5 ? '#c07820' : 'var(--ink-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
+                              onClick={() => { setQuickStockId(p.id); setQuickStockVal(p.stock_qty ?? '') }}
+                              title="Click to update stock"
+                            >
+                              {p.stock_qty === null ? 'Stock: unlimited' : p.stock_qty === 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock · ${p.stock_qty} left` : `${p.stock_qty} in stock`}
+                              <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ opacity: 0.4 }}>
+                                <path d="M8.5 1.5l2 2L3 11H1V9L8.5 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                              </svg>
                             </div>
                           )}
                           {p.created_at && (

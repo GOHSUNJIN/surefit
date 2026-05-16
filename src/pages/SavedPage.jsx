@@ -6,9 +6,22 @@ import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 
+function ProductSkeleton() {
+  return (
+    <div className="cproduct cproduct--skeleton" aria-hidden="true">
+      <div className="cproduct__visual skeleton-block" />
+      <div className="cproduct__meta">
+        <div className="skeleton-line" style={{ width: '38%', marginBottom: 8 }} />
+        <div className="skeleton-line" style={{ width: '72%', marginBottom: 8 }} />
+        <div className="skeleton-line" style={{ width: '28%' }} />
+      </div>
+    </div>
+  )
+}
+
 export default function SavedPage({ savedItems = [], onToggleSave, user, plan, onAddToHistory }) {
   usePageTitle('Saved')
-  const { products } = useProducts()
+  const { products, loading } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
   const [selected, setSelected] = useState(null)
   const [activeCategory, setActiveCategory] = useState('All')
@@ -22,6 +35,32 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
   const filtered = useMemo(() =>
     activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
   , [saved, activeCategory])
+
+  if (loading) {
+    return (
+      <div className="saved-page">
+        <div className="saved-page__head">
+          <div className="saved-page__breadcrumb">
+            <Link to="/" className="catalog-page__back">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              </svg>
+              Home
+            </Link>
+            <span className="catalog-page__sep">/</span>
+            <span>Saved</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 32 }}>
+            <div className="skeleton-line" style={{ width: 80, height: 10 }} />
+            <div className="skeleton-line" style={{ width: 220, height: 44 }} />
+          </div>
+        </div>
+        <div className="catalog-page__grid">
+          {Array.from({ length: 8 }).map((_, i) => <ProductSkeleton key={i} />)}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="saved-page">

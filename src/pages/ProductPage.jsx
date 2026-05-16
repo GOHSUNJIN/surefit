@@ -5,7 +5,7 @@ import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductModal from '../components/ProductModal.jsx'
-import { usePageTitle } from '../lib/usePageTitle.js'
+import { useMetaTags } from '../lib/useMetaTags.js'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -228,7 +228,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recSelected, setRecSelected] = useState(null)
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
-  usePageTitle(product ? `${product.name} by ${product.brand}` : null)
+  useMetaTags({
+    title: product ? `${product.name} by ${product.brand}` : null,
+    description: product ? (product.description || `${product.name} by ${product.brand} — shop on SureFit`) : null,
+    image: product?.garment_image_url || null,
+    type: 'product',
+  })
 
   useEffect(() => {
     setLoading(true)
