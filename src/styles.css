@@ -4313,10 +4313,10 @@ img, svg { max-width: 100%; }
   padding: 20px 0; border-bottom: 1px solid var(--hairline);
 }
 .order-row--skeleton { opacity: 0.5; }
-.order-row__img-wrap { flex-shrink: 0; }
-.order-row__img { width: 56px; height: 56px; object-fit: cover; display: block; }
+.order-row__img-wrap { flex-shrink: 0; width: 60px; height: 74px; background: var(--surface-2); overflow: hidden; }
+.order-row__img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .order-row__img-placeholder {
-  width: 56px; height: 56px; background: var(--surface-2);
+  width: 100%; height: 100%; background: var(--surface-2);
   display: flex; align-items: center; justify-content: center; color: var(--ink-3);
 }
 .order-row__body { flex: 1; min-width: 0; }
@@ -4335,7 +4335,7 @@ img, svg { max-width: 100%; }
   .orders-page { padding: 36px 24px 80px; }
   .orders-page__hero { flex-direction: column; align-items: flex-start; padding-bottom: 28px; }
   .order-row { gap: 14px; }
-  .order-row__img, .order-row__img-placeholder { width: 44px; height: 44px; }
+  .order-row__img-wrap { width: 50px; height: 62px; }
 }
 
 /* ─────────── Toast ─────────── */
@@ -4383,13 +4383,13 @@ img, svg { max-width: 100%; }
   border-bottom: 1px solid var(--hairline);
 }
 .receipt-card__hd-top {
-  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
 }
 .receipt-card__brand {
-  font-family: var(--display); font-size: 30px; font-weight: 200;
-  letter-spacing: -0.03em; color: var(--ink); font-style: italic;
+  display: flex; align-items: center; gap: 9px;
+  font-family: var(--sans); font-size: 22px; font-weight: 500;
+  letter-spacing: -0.02em; color: var(--ink);
 }
-.receipt-card__brand em { font-style: normal; font-weight: 400; }
 .receipt-card__x {
   width: 30px; height: 30px; background: none; border: none; cursor: pointer;
   font-size: 22px; color: var(--ink-3); line-height: 1;
@@ -4405,7 +4405,7 @@ img, svg { max-width: 100%; }
 }
 .receipt-card__status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 .receipt-card__meta {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 16px;
 }
 .receipt-card__meta-item { display: flex; flex-direction: column; gap: 3px; }
 .receipt-card__meta-lbl {
@@ -4463,6 +4463,10 @@ img, svg { max-width: 100%; }
   font-family: var(--display); font-size: 34px; font-weight: 200;
   letter-spacing: -0.03em; color: var(--ink);
 }
+.receipt-card__gst {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3); padding-top: 12px;
+}
 
 /* Footer */
 .receipt-card__ft {
@@ -4470,8 +4474,9 @@ img, svg { max-width: 100%; }
   padding: 18px 28px; background: var(--surface-2, #f8f7f4);
 }
 .receipt-card__ft-brand {
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--ink-2); margin-bottom: 3px;
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--sans); font-size: 13px; font-weight: 500;
+  letter-spacing: -0.01em; color: var(--ink); margin-bottom: 3px;
 }
 .receipt-card__ft-url {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; color: var(--ink-3);
@@ -5063,7 +5068,7 @@ img, svg { max-width: 100%; }
   .orders-page__search { width: 100%; }
   .orders-page__search-wrap { width: 100%; }
   .order-row { gap: 10px; }
-  .order-row__img, .order-row__img-placeholder { width: 40px; height: 40px; }
+  .order-row__img-wrap { width: 44px; height: 54px; }
   .order-row__right { flex-direction: row; align-items: center; gap: 10px; }
 }
 

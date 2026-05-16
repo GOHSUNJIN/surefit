@@ -31,12 +31,12 @@ const STATUS_TEXT = {
 }
 
 function ReceiptModal({ order, onClose }) {
-  const ref    = order.id.slice(-8).toUpperCase()
-  const date   = new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
-  const time   = new Date(order.created_at).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })
-  const sColor = STATUS_COLOR[order.status] || '#999'
-  const sText  = STATUS_TEXT[order.status]  || order.status
-  const meta   = [order.product_brand, order.size ? `Size ${order.size}` : null, order.quantity > 1 ? `×${order.quantity}` : null].filter(Boolean)
+  const ref     = order.id.slice(-8).toUpperCase()
+  const fullRef = order.id.slice(-16).toUpperCase()
+  const date    = new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
+  const time    = new Date(order.created_at).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })
+  const sColor  = STATUS_COLOR[order.status] || '#999'
+  const sText   = STATUS_TEXT[order.status]  || order.status
   const showSubtotal = order.unit_price && Number(order.unit_price) !== Number(order.total_price)
   const hasDiscount  = order.line_discount > 0
 
@@ -47,42 +47,41 @@ function ReceiptModal({ order, onClose }) {
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#f2efe8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px 80px}
-  .card{background:#fff;width:420px;max-width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.12)}
-  /* header */
-  .hd{padding:36px 32px 28px;border-bottom:1px solid #e8e3d8}
-  .hd-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
-  .brand{font-size:28px;font-weight:200;letter-spacing:-0.03em;color:#1a1815;font-style:italic}
-  .brand em{font-style:normal;font-weight:400}
-  .status-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid currentColor;border-radius:2px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;font-family:monospace}
+  .card{background:#fff;width:440px;max-width:100%;box-shadow:0 8px 40px rgba(0,0,0,0.12)}
+  .hd{padding:32px 32px 24px;border-bottom:1px solid #e8e3d8}
+  .hd-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:9px;font-size:24px;font-weight:500;letter-spacing:-0.02em;color:#1a1815;font-family:'Helvetica Neue',Arial,sans-serif}
+  .status-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid currentColor;border-radius:2px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-family:monospace}
   .status-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
-  .hd-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+  .hd-sub{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .hd-ref{font-family:monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#9a9088}
+  .hd-date{font-family:monospace;font-size:11px;color:#9a9088}
+  .hd-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 16px}
   .meta-item{display:flex;flex-direction:column;gap:3px}
-  .meta-lbl{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#9a9088;font-family:monospace}
+  .meta-lbl{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:#b0a89e;font-family:monospace}
   .meta-val{font-size:13px;color:#1a1815}
-  .meta-val.mono{font-family:monospace;font-size:12px;letter-spacing:0.04em}
-  /* product */
+  .meta-val.mono{font-family:monospace;font-size:11px;letter-spacing:0.04em}
   .prod{display:flex;gap:18px;align-items:flex-start;padding:24px 32px;border-bottom:1px solid #e8e3d8}
   .prod-img{width:72px;height:88px;background:#f0ede8;flex-shrink:0;overflow:hidden}
   .prod-img img{width:100%;height:100%;object-fit:cover;display:block}
   .prod-info{flex:1;min-width:0;padding-top:2px}
-  .prod-brand{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#9a9088;font-family:monospace;margin-bottom:6px}
-  .prod-name{font-size:16px;font-weight:400;color:#1a1815;line-height:1.35;margin-bottom:8px}
-  .prod-attrs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .prod-brand{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#9a9088;font-family:monospace;margin-bottom:4px}
+  .prod-name{font-size:16px;font-weight:500;color:#1a1815;line-height:1.35;margin-bottom:10px}
+  .prod-attrs{display:flex;flex-wrap:wrap;gap:6px}
   .attr{font-size:10px;font-family:monospace;letter-spacing:0.06em;padding:3px 8px;border:1px solid #e8e3d8;color:#6a6358}
-  /* pricing */
-  .pricing{padding:20px 32px 24px;border-bottom:1px solid #e8e3d8}
+  .pricing{padding:20px 32px 4px;border-bottom:1px solid #e8e3d8}
   .pr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0ece4}
-  .pr:last-child{border-bottom:none}
   .pr-lbl{font-size:13px;color:#5a5550}
   .pr-val{font-size:13px;color:#1a1815}
-  .pr.disc .pr-lbl,.pr.disc .pr-val{color:#2a7a4a}
-  .pr-total{display:flex;justify-content:space-between;align-items:baseline;padding:18px 0 4px;border-top:2px solid #1a1815;margin-top:8px}
+  .pr.disc .pr-lbl,.pr.disc .pr-val{color:#16a34a}
+  .pr-total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px;border-top:2px solid #1a1815;margin-top:8px}
   .pr-total-lbl{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-family:monospace;color:#1a1815}
   .pr-total-val{font-size:32px;font-weight:200;letter-spacing:-0.03em;color:#1a1815}
-  /* footer */
-  .ft{padding:24px 32px;display:flex;justify-content:space-between;align-items:center;background:#faf9f6}
-  .ft-left{font-size:9px;font-family:monospace;letter-spacing:0.1em;text-transform:uppercase;color:#b0a89e;line-height:1.8}
-  .ft-right{font-size:11px;color:#9a9088;font-family:monospace}
+  .pr-gst{font-family:monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#b0a89e;padding:10px 0 20px}
+  .ft{padding:20px 32px;display:flex;justify-content:space-between;align-items:center;background:#faf9f6;border-top:1px solid #e8e3d8}
+  .ft-brand{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;letter-spacing:-0.01em;color:#1a1815;font-family:'Helvetica Neue',Arial,sans-serif;margin-bottom:3px}
+  .ft-url{font-family:monospace;font-size:9px;letter-spacing:0.06em;color:#b0a89e}
+  .ft-right{font-family:monospace;font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:#b0a89e;text-align:right;line-height:1.6}
   @media print{
     body{background:#fff;padding:0;display:block}
     .card{box-shadow:none;width:100%;max-width:none}
@@ -91,14 +90,26 @@ function ReceiptModal({ order, onClose }) {
 <div class="card">
   <div class="hd">
     <div class="hd-top">
-      <div class="brand">Sure<em>Fit</em></div>
-      <div class="status-chip" style="color:${sColor}">${sText}<span class="status-dot"></span></div>
+      <div class="brand">
+        <svg width="22" height="22" viewBox="0 0 22 22" style="flex-shrink:0">
+          <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <circle cx="11" cy="11" r="3" fill="currentColor"/>
+        </svg>
+        SureFit
+      </div>
+      <div class="status-chip" style="color:${sColor};border-color:${sColor}"><span class="status-dot"></span>${sText}</div>
+    </div>
+    <div class="hd-sub">
+      <span class="hd-ref">Order #${ref}</span>
+      <span class="hd-date">${date} · ${time}</span>
     </div>
     <div class="hd-meta">
-      <div class="meta-item"><span class="meta-lbl">Order ref</span><span class="meta-val mono">#${ref}</span></div>
+      <div class="meta-item"><span class="meta-lbl">Ref</span><span class="meta-val mono">#${ref}</span></div>
       <div class="meta-item"><span class="meta-lbl">Date</span><span class="meta-val">${date}</span></div>
       <div class="meta-item"><span class="meta-lbl">Time</span><span class="meta-val">${time}</span></div>
-      <div class="meta-item"><span class="meta-lbl">Items</span><span class="meta-val">${order.quantity || 1}</span></div>
+      <div class="meta-item"><span class="meta-lbl">Qty</span><span class="meta-val">${order.quantity || 1}</span></div>
+      <div class="meta-item"><span class="meta-lbl">Category</span><span class="meta-val">${order.category || '—'}</span></div>
+      <div class="meta-item"><span class="meta-lbl">Order ID</span><span class="meta-val mono">${fullRef}</span></div>
     </div>
   </div>
   <div class="prod">
@@ -109,7 +120,7 @@ function ReceiptModal({ order, onClose }) {
       <div class="prod-attrs">
         ${order.size ? `<span class="attr">Size ${order.size}</span>` : ''}
         ${order.quantity > 1 ? `<span class="attr">Qty ${order.quantity}</span>` : ''}
-        <span class="attr">${order.category || 'Garment'}</span>
+        ${order.category ? `<span class="attr">${order.category}</span>` : ''}
       </div>
     </div>
   </div>
@@ -120,10 +131,20 @@ function ReceiptModal({ order, onClose }) {
       <span class="pr-total-lbl">Total paid</span>
       <span class="pr-total-val">S$${Number(order.total_price).toFixed(2)}</span>
     </div>
+    <div class="pr-gst">Inclusive of 9% GST where applicable</div>
   </div>
   <div class="ft">
-    <div class="ft-left">SureFit<br>surefit-nine.vercel.app</div>
-    <div class="ft-right">#${order.id.slice(-12).toUpperCase()}</div>
+    <div>
+      <div class="ft-brand">
+        <svg width="13" height="13" viewBox="0 0 22 22" style="flex-shrink:0">
+          <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="11" cy="11" r="3" fill="currentColor"/>
+        </svg>
+        SureFit
+      </div>
+      <div class="ft-url">surefit-nine.vercel.app</div>
+    </div>
+    <div class="ft-right">Thank you for<br>your order</div>
   </div>
 </div>
 <script>window.print();window.close()<\/script>
@@ -138,7 +159,13 @@ function ReceiptModal({ order, onClose }) {
         {/* Header */}
         <div className="receipt-card__hd">
           <div className="receipt-card__hd-top">
-            <div className="receipt-card__brand">Sure<em>Fit</em></div>
+            <div className="receipt-card__brand">
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2"/>
+                <circle cx="11" cy="11" r="3" fill="currentColor"/>
+              </svg>
+              SureFit
+            </div>
             <button className="receipt-card__x" onClick={onClose} aria-label="Close">×</button>
           </div>
           <div className="receipt-card__status-row">
@@ -148,7 +175,7 @@ function ReceiptModal({ order, onClose }) {
           </div>
           <div className="receipt-card__meta">
             <div className="receipt-card__meta-item">
-              <span className="receipt-card__meta-lbl">Order ref</span>
+              <span className="receipt-card__meta-lbl">Ref</span>
               <span className="receipt-card__meta-val receipt-card__meta-val--mono">#{ref}</span>
             </div>
             <div className="receipt-card__meta-item">
@@ -160,8 +187,16 @@ function ReceiptModal({ order, onClose }) {
               <span className="receipt-card__meta-val">{time}</span>
             </div>
             <div className="receipt-card__meta-item">
-              <span className="receipt-card__meta-lbl">Items</span>
+              <span className="receipt-card__meta-lbl">Qty</span>
               <span className="receipt-card__meta-val">{order.quantity || 1}</span>
+            </div>
+            <div className="receipt-card__meta-item">
+              <span className="receipt-card__meta-lbl">Category</span>
+              <span className="receipt-card__meta-val">{order.category || '—'}</span>
+            </div>
+            <div className="receipt-card__meta-item">
+              <span className="receipt-card__meta-lbl">Order ID</span>
+              <span className="receipt-card__meta-val receipt-card__meta-val--mono">{fullRef}</span>
             </div>
           </div>
         </div>
@@ -180,6 +215,7 @@ function ReceiptModal({ order, onClose }) {
             <div className="receipt-card__product-attrs">
               {order.size     && <span className="receipt-card__attr">Size {order.size}</span>}
               {order.quantity > 1 && <span className="receipt-card__attr">Qty {order.quantity}</span>}
+              {order.category && <span className="receipt-card__attr">{order.category}</span>}
             </div>
           </div>
         </div>
@@ -200,12 +236,19 @@ function ReceiptModal({ order, onClose }) {
             <span>Total paid</span>
             <span>S${Number(order.total_price).toFixed(2)}</span>
           </div>
+          <div className="receipt-card__gst">Inclusive of 9% GST where applicable</div>
         </div>
 
         {/* Footer */}
         <div className="receipt-card__ft">
           <div className="receipt-card__ft-left">
-            <div className="receipt-card__ft-brand">SureFit</div>
+            <div className="receipt-card__ft-brand">
+              <svg width="13" height="13" viewBox="0 0 22 22" aria-hidden="true">
+                <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5"/>
+                <circle cx="11" cy="11" r="3" fill="currentColor"/>
+              </svg>
+              SureFit
+            </div>
             <div className="receipt-card__ft-url">surefit-nine.vercel.app</div>
           </div>
           <div className="receipt-card__ft-actions">
