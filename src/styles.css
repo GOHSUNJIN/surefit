@@ -5163,29 +5163,6 @@ main { animation: pageFadeIn 0.24s ease both; }
 }
 .order-timeline__line.is-done { background: #2a7a4a; }
 
-/* ═══════════════════════════════════════════════
-   PRODUCT IMAGE ZOOM
-═══════════════════════════════════════════════ */
-.zoom-overlay {
-  position: fixed; inset: 0; z-index: 900;
-  background: rgba(0,0,0,0.88);
-  display: flex; align-items: center; justify-content: center;
-  cursor: zoom-out;
-  animation: pageFadeIn 0.18s ease both;
-}
-.zoom-img {
-  max-width: min(90vw, 720px); max-height: 90vh;
-  object-fit: contain; display: block;
-  box-shadow: 0 8px 48px rgba(0,0,0,0.5);
-  cursor: default;
-}
-.zoom-close {
-  position: absolute; top: 20px; right: 24px;
-  background: none; border: none; cursor: pointer;
-  color: rgba(255,255,255,0.7); font-size: 32px; line-height: 1;
-  transition: color 0.15s;
-}
-.zoom-close:hover { color: #fff; }
 
 /* ═══════════════════════════════════════════════
    HOVER STATE IMPROVEMENTS

@@ -151,19 +151,6 @@ function ReviewForm({ productId, user, onSubmitted }) {
   )
 }
 
-function ZoomModal({ src, alt, onClose }) {
-  useEffect(() => {
-    const h = e => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [onClose])
-  return (
-    <div className="zoom-overlay" onClick={onClose}>
-      <button className="zoom-close" onClick={onClose} aria-label="Close">×</button>
-      <img src={src} alt={alt} className="zoom-img" onClick={e => e.stopPropagation()} />
-    </div>
-  )
-}
 
 function RecommendationCard({ product, onNavigate, isSaved, onToggleSave, onQuickView, plan }) {
   const tone = TONE_MAP[product.category] || '#2a2622'
@@ -242,7 +229,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recSelected, setRecSelected] = useState(null)
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
-  const [zoomOpen, setZoomOpen] = useState(false)
   useMetaTags({
     title: product ? `${product.name} by ${product.brand}` : null,
     description: product ? (product.description || `${product.name} by ${product.brand} — shop on SureFit`) : null,
@@ -450,13 +436,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       <div className="product-page__hero">
         {/* Visual column */}
         <div className="product-page__visual-col">
-          <div
-            className="product-page__visual"
-            style={{ '--cat-tone': activeTone, cursor: activeImage ? 'zoom-in' : 'default' }}
-            onClick={() => activeImage && setZoomOpen(true)}
-          >
+          <div className="product-page__visual" style={{ '--cat-tone': activeTone }}>
             {activeImage
-              ? <img src={activeImage} alt={product.name} className="product-page__img" style={{ pointerEvents: 'none' }} />
+              ? <img src={activeImage} alt={product.name} className="product-page__img" />
               : <GarmentSilhouette type={product.category} />
             }
             {product.is_new && <span className="cproduct__badge" style={{ top: 20, left: 20, right: 'auto' }}>New</span>}
@@ -832,10 +814,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         onAddToCart={onAddToCart}
         onSignUp={onSignUp}
       />
-
-      {zoomOpen && activeImage && (
-        <ZoomModal src={activeImage} alt={product.name} onClose={() => setZoomOpen(false)} />
-      )}
 
       {/* Product edit modal */}
       {canEdit && editProduct && (
