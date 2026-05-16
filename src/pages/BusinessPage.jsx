@@ -476,6 +476,13 @@ export default function BusinessPage({ user, plan, displayName }) {
               <div className="portal__content" style={{ paddingTop: 40 }}>
                 <div className="portal__section-title">Quick actions</div>
                 <div className="portal__actions portal__actions--3col">
+                  <button className="portal__action" onClick={navOrders}>
+                    <div className="portal__action__icon"><IcoOrders /></div>
+                    <div>
+                      <div className="portal__action__title">Orders</div>
+                      <div className="portal__action__sub">Track and update order statuses</div>
+                    </div>
+                  </button>
                   <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
                     <div className="portal__action__icon"><IcoPlus /></div>
                     <div>
@@ -490,24 +497,17 @@ export default function BusinessPage({ user, plan, displayName }) {
                       <div className="portal__action__sub">Edit, publish, or remove listings</div>
                     </div>
                   </button>
-                  <button className="portal__action" onClick={navOrders}>
-                    <div className="portal__action__icon"><IcoOrders /></div>
-                    <div>
-                      <div className="portal__action__title">Orders</div>
-                      <div className="portal__action__sub">Track and update order statuses</div>
-                    </div>
-                  </button>
                   <button className="portal__action" onClick={navAnalytics}>
                     <div className="portal__action__icon"><IcoAnalytics /></div>
                     <div>
                       <div className="portal__action__title">Analytics</div>
-                      <div className="portal__action__sub">Views and saves per product</div>
+                      <div className="portal__action__sub">Revenue, views and saves</div>
                     </div>
                   </button>
                   <button className="portal__action" onClick={navProfile}>
                     <div className="portal__action__icon"><IcoProfile /></div>
                     <div>
-                      <div className="portal__action__title">Edit profile</div>
+                      <div className="portal__action__title">Brand profile</div>
                       <div className="portal__action__sub">Cover, logo, name and bio</div>
                     </div>
                   </button>
@@ -515,7 +515,7 @@ export default function BusinessPage({ user, plan, displayName }) {
                     <div className="portal__action__icon"><IcoSettings /></div>
                     <div>
                       <div className="portal__action__title">Settings</div>
-                      <div className="portal__action__sub">Size guides and brand defaults</div>
+                      <div className="portal__action__sub">Size guides, socials, discount codes</div>
                     </div>
                   </button>
                 </div>

@@ -1634,11 +1634,11 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="portal__content" style={{ paddingTop: 40 }}>
               <div className="portal__section-title">Quick actions</div>
               <div className="portal__actions portal__actions--3col">
-                <button className="portal__action" onClick={() => nav('users')}>
-                  <div className="portal__action__icon"><IcoUsers /></div>
+                <button className="portal__action" onClick={() => nav('orders')}>
+                  <div className="portal__action__icon"><IcoOrders /></div>
                   <div>
-                    <div className="portal__action__title">Users</div>
-                    <div className="portal__action__sub">Manage accounts and access levels</div>
+                    <div className="portal__action__title">Orders</div>
+                    <div className="portal__action__sub">Monitor all business order activity</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('reports')}>
@@ -1652,11 +1652,23 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">User-submitted bugs and feedback</div>
                   </div>
                 </button>
-                <button className="portal__action" onClick={() => nav('orders')}>
-                  <div className="portal__action__icon"><IcoOrders /></div>
+                <button className="portal__action" onClick={() => nav('users')}>
+                  <div className="portal__action__icon"><IcoUsers /></div>
                   <div>
-                    <div className="portal__action__title">Orders</div>
-                    <div className="portal__action__sub">Track and update order statuses</div>
+                    <div className="portal__action__title">Users</div>
+                    <div className="portal__action__sub">Manage accounts and access levels</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('broadcast')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M1 8h2M13 8h2M4.05 4.05l1.41 1.41M10.54 10.54l1.41 1.41M4.05 11.95l1.41-1.41M10.54 5.46l1.41-1.41"/>
+                      <circle cx="8" cy="8" r="3"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="portal__action__title">Broadcast</div>
+                    <div className="portal__action__sub">Send mass email to user segments</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('products')}>
@@ -1677,19 +1689,7 @@ export default function AdminPage({ user, plan, displayName }) {
                   <div className="portal__action__icon"><IcoSettings /></div>
                   <div>
                     <div className="portal__action__title">Settings</div>
-                    <div className="portal__action__sub">Maintenance mode, badge threshold</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('broadcast')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M1 8h2M13 8h2M4.05 4.05l1.41 1.41M10.54 10.54l1.41 1.41M4.05 11.95l1.41-1.41M10.54 5.46l1.41-1.41"/>
-                      <circle cx="8" cy="8" r="3"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Broadcast</div>
-                    <div className="portal__action__sub">Send mass email to user segments</div>
+                    <div className="portal__action__sub">Announcements, access controls</div>
                   </div>
                 </button>
               </div>

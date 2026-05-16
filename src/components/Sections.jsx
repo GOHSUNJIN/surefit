@@ -167,24 +167,27 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       ? [
           { header: 'Business Portal' },
           { label: 'Dashboard', to: '/business' },
-          { label: 'My Profile', to: user?.id ? `/brand/${user.id}` : '/business' },
-          { label: 'Products', to: '/products' },
           { label: 'Orders', to: '/business?view=orders' },
+          { label: 'Products', to: '/products' },
           { label: 'Analytics', to: '/business?view=analytics' },
-          { label: 'Catalog', to: '/catalog' },
           { label: 'Settings', to: '/settings' },
+          { divider: true },
+          { label: 'Brand profile', to: user?.id ? `/brand/${user.id}` : '/business' },
+          { label: 'Catalog', to: '/catalog' },
         ]
       : (plan === 'admin' || plan === 'master')
       ? [
           { header: 'Admin Portal' },
           { label: 'Dashboard', to: '/admin' },
-          { label: 'Users', to: '/users' },
-          { label: 'Products', to: '/products' },
-          { label: 'Orders', to: '/admin?view=orders' },
+          { label: 'Orders', to: '/orders' },
           { label: 'Reports', to: '/reports' },
+          { label: 'Users', to: '/users' },
+          { label: 'Broadcast', to: '/admin?view=broadcast' },
+          { divider: true },
+          { label: 'Products', to: '/products' },
           { label: 'Analytics', to: '/admin?view=analytics' },
-          { label: 'Catalog', to: '/catalog' },
           { label: 'Settings', to: '/settings' },
+          { label: 'Catalog', to: '/catalog' },
         ]
       : [
           { label: 'Home', to: '/' },
@@ -221,10 +224,25 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           >
             <span /><span /><span />
           </button>
+          {user && plan === 'business' && (
+            <div className="nav__inline-links">
+              <Link to="/business" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Portal</Link>
+              <Link to="/business?view=orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
+              <Link to="/products" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Products</Link>
+            </div>
+          )}
+          {user && (plan === 'admin' || plan === 'master') && (
+            <div className="nav__inline-links">
+              <Link to="/admin" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Dashboard</Link>
+              <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
+              <Link to="/reports" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Reports</Link>
+            </div>
+          )}
           {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
             <div className="nav__inline-links">
               <Link to="/catalog" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Catalog</Link>
               <Link to="/saved" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Saved</Link>
+              <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
             </div>
           )}
         </div>
