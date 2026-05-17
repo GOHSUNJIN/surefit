@@ -446,11 +446,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           {backLabel}
         </Link>
         <span className="catalog-page__sep">/</span>
-        {product.owner_id
-          ? <Link to={`/brand/${product.owner_id}`} className="pp-brand-link" style={{ color: 'var(--ink-3)' }}>{product.brand}</Link>
-          : <span style={{ color: 'var(--ink-3)' }}>{product.brand}</span>
-        }
-        <span className="catalog-page__sep">/</span>
         <span style={{ color: 'var(--ink)' }}>{product.name}</span>
       </div>
 
