@@ -9,11 +9,15 @@ function getItemAvailStock(item, liveStockMap = {}) {
   const prod = liveStockMap[item.product.id] || item.product
   if (item.color && prod.variants?.length) {
     const v = prod.variants.find(vv => vv.color === item.color)
-    if (v?.size_stock && Object.keys(v.size_stock).length > 0) {
+    // variant found — use its size_stock only; never fall through to product-level
+    if (!v) return null
+    if (v.size_stock && Object.keys(v.size_stock).length > 0) {
       const qty = v.size_stock[item.size]
       return qty === undefined ? null : qty
     }
+    return null // variant exists but no tracked stock = unlimited
   }
+  // No variants — use product-level stock
   if (prod.size_stock && Object.keys(prod.size_stock || {}).length > 0) {
     const qty = prod.size_stock[item.size]
     return qty === undefined ? null : qty

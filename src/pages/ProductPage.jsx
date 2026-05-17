@@ -670,11 +670,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </div>
                 <div className="pp-inventory__grid">
                   {(() => {
-                    const ss = (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0)
-                      ? activeVariant.size_stock
-                      : (product.size_stock && Object.keys(product.size_stock).length > 0)
-                      ? product.size_stock
-                      : null
+                    // When product has variants, only use variant-level stock
+                    const ss = colorVariants.length > 1 || activeVariant?.size_stock
+                      ? (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0 ? activeVariant.size_stock : null)
+                      : (product.size_stock && Object.keys(product.size_stock).length > 0 ? product.size_stock : null)
                     if (!ss) return (
                       <span className="pp-inventory__cell pp-inventory__cell--unlimited">
                         <span className="pp-inventory__qty">∞</span>

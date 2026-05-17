@@ -65,15 +65,16 @@ export default async function handler(req, res) {
     let rpcSize = null
     let rpcColor = null
 
-    // Variant-level: check the specific colour variant's size_stock
-    const variant = item.color ? prod.variants?.find(v => v.color === item.color) : null
-    const variantTracksSize = variant?.size_stock && Object.keys(variant.size_stock).length > 0 && item.size && variant.size_stock[item.size] !== undefined
-
-    if (variantTracksSize) {
+    if (item.color && prod.variants?.length) {
+      // Product has variants — only use variant-level stock, never fall through to product-level
+      const variant = prod.variants.find(v => v.color === item.color)
+      if (!variant) continue // unknown variant = unlimited
+      const tracksSize = variant.size_stock && Object.keys(variant.size_stock).length > 0 && item.size && variant.size_stock[item.size] !== undefined
+      if (!tracksSize) continue // variant exists but size not tracked = unlimited
       rpcSize = item.size
       rpcColor = item.color
     } else {
-      // Product-level size_stock or stock_qty
+      // No variants — use product-level size_stock or stock_qty
       const hasSizeStock = prod.size_stock && Object.keys(prod.size_stock || {}).length > 0
       const sizeInStock = hasSizeStock && item.size && prod.size_stock[item.size] !== undefined
       const hasQtyStock = prod.stock_qty !== null && prod.stock_qty !== undefined
