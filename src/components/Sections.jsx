@@ -169,7 +169,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Dashboard', to: '/business' },
           { label: 'Orders', to: '/business?view=orders' },
           { label: 'Products', to: '/products' },
-          { label: 'Analytics', to: '/business?view=analytics' },
+          { label: 'Analytics', to: '/analytics' },
           { label: 'Settings', to: '/settings' },
           { section: 'Explore' },
           { label: 'Storefront', to: user?.id ? `/brand/${user.id}` : '/business' },

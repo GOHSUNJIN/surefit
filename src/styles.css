@@ -3731,6 +3731,14 @@ img, svg { max-width: 100%; }
   white-space: nowrap;
 }
 .pp-share-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+.pp-new-inline-badge {
+  display: inline-block; vertical-align: middle;
+  margin-left: 10px; margin-bottom: 2px;
+  font-family: var(--mono); font-size: 9px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: #1a1815; background: #f3f0e9; border: 1px solid #d4cfc6;
+  padding: 2px 7px; line-height: 1.6;
+}
 .pp-stock-nudge {
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
   color: #92400e; background: #fffbeb; border: 1px solid #fde68a;

@@ -16,9 +16,10 @@ Virtual try-on for the way you actually shop. Browse a curated catalog, save pie
 | Auth | Supabase Auth (email + Google OAuth) |
 | Database | Supabase Postgres |
 | Storage | Supabase Storage (product + avatar images) |
-| Payments | Stripe (subscription billing) |
+| Payments | Stripe (subscription billing only — order payments are handled off-platform) |
 | Email | Resend (transactional) |
 | Deployment | Vercel |
+| PWA | Web App Manifest + service worker (network-first caching) |
 
 ---
 
@@ -71,14 +72,14 @@ src/
     TweaksPanel.jsx         Dev theme tweaker (theme, accent colour)
 
   pages/
-    CatalogPage.jsx         Catalog with search, filter, sort; ?category= pre-filter
-    ProductPage.jsx         Full product detail — reviews with avatars, size guide
+    CatalogPage.jsx         Catalog with search, filter, sort, size filter; ?category= pre-filter
+    ProductPage.jsx         Full product detail — reviews, verified badge, low stock warnings, size guide
     BrandPage.jsx           Brand / seller profile — products, socials popup
     SavedPage.jsx           Saved items
     HistoryPage.jsx         Try-on history grouped by date
     PlansPage.jsx           Pricing tiers
-    OrdersPage.jsx          Buyer order history
-    BusinessPage.jsx        Business portal — products, orders, analytics, discount codes, settings
+    OrdersPage.jsx          Buyer order history — cancel pending orders, reorder past items
+    BusinessPage.jsx        Business portal — products, orders, analytics, discount code revenue, settings
     AdminPage.jsx           Admin portal — users, orders monitor, discount codes, settings, reports
     ReportPage.jsx          Feedback / bug report form (free + member)
 
@@ -90,7 +91,7 @@ src/
 
 api/
   checkout.js               Stripe checkout session
-  checkout-order.js         Place order — JWT-verified, inserts records, applies discount, sends email
+  checkout-order.js         Place order — JWT-verified, inserts records, applies discount, sends email, fires low stock alerts
   orders.js                 Orders CRUD — GET (scoped by plan), PATCH status + transactional email
   discount-codes.js         Discount code CRUD + validate — scoped (business/global), searchable business picker
   webhook.js                Stripe webhook → subscription sync
@@ -98,6 +99,12 @@ api/
   delete-account.js         Authenticated account deletion (cleans up products + storage)
   admin-users.js            Admin — list users, update plans, generate login links
   admin-settings.js         Admin — read/write platform settings
+
+public/
+  manifest.json             PWA manifest — name, icons, display: standalone, theme colors
+  sw.js                     Service worker — network-first caching, skips /api/ routes
+  icon-192.png              PWA icon (192×192) — supply this file
+  icon-512.png              PWA icon (512×512) — supply this file
 
 scripts/
   seed-products.js          Upserts product catalog into Supabase
@@ -110,7 +117,7 @@ scripts/
 | Plan | Access |
 |------|--------|
 | **Guest** | Marketing landing page only; catalog visible but interactions prompt sign-up |
-| **Free** | Catalog, cart, checkout, saved, history, plans, feedback form |
+| **Free** | Catalog, cart, checkout, saved, history, plans, feedback form, order history |
 | **Member** | Same as Free (expanded try-on limits coming) |
 | **Business** | Business portal — product CRUD, orders, analytics, discount codes, storefront, notification bell |
 | **Admin** | All routes — user management, order monitor, discount codes (global + business-scoped), platform settings, report notifications |
@@ -133,12 +140,22 @@ Free and Member accounts only — Admin, Master, and Business skip these.
 1. Customer adds items to cart → opens CartDrawer
 2. Optional: applies promo code → discount validated against scope (global or business-specific)
 3. Clicks "Place order" → `POST /api/checkout-order` (JWT-verified)
-4. Order records inserted with `pending` status; confirmation email sent
+4. Order records inserted with `pending` status; confirmation email sent; seller notified if stock drops below threshold
 5. Business owner sees pending count badge on bell icon in nav
 6. Business owner opens notification panel → per-item dismiss or "Clear all"
-7. Business owner navigates to Orders view → confirms, ships, delivers, or cancels
+7. Business owner navigates to Orders view → confirms, ships, delivers, cancels, or marks returned
 8. Each status change fires a transactional email to the buyer
 9. Cancelled or mis-advanced orders can be reverted one step back
+10. **Buyers** can cancel their own pending orders from order history (no payment processing — payments are off-platform)
+11. After delivery (or cancellation/return), buyers can **reorder** any item directly from order history
+
+---
+
+## Order Statuses
+
+`pending` → `confirmed` → `shipped` → `delivered` → `returned`
+
+Any active order can also be moved to `cancelled`. Business owners can advance or revert status one step; buyers can cancel pending orders only.
 
 ---
 
@@ -149,6 +166,7 @@ Free and Member accounts only — Admin, Master, and Business skip these.
 - Codes support percentage or fixed-amount discounts, usage limits, and expiry dates
 - Validation rejects codes if no applicable items are in the cart
 - CartDrawer shows per-item discount breakdown; checkout records per-item discount amounts
+- Business portal shows **revenue generated per code** in the discount codes table
 
 ---
 
@@ -166,6 +184,50 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 
 ---
 
+## Business Portal Features
+
+| Feature | Description |
+|---------|-------------|
+| Product CRUD | Add, edit, delete products with variants, images, stock levels |
+| Bulk publish/unpublish | Checkbox-select multiple products, apply in one click |
+| Orders view | Filter by status, advance/revert status, CSV export |
+| Analytics overview | Revenue KPIs, top products, revenue chart |
+| Revenue goal | Set a target; progress bar tracks current-month revenue toward it (stored in localStorage) |
+| Discount code analytics | Usage count + revenue generated per code |
+| Low stock alerts | Automated email when a product's stock drops to ≤ 3 after a purchase |
+| Storefront | Public brand page with social links |
+
+---
+
+## Product Page Features
+
+- Full variant selector (colour + size) with per-variant images
+- Stock-level warnings: "Only N left in size S — order soon" / "Size S is out of stock" (buyers only)
+- Inventory panel for owners, admin, and master: live stock per variant
+- Reviews with star ratings, sort + filter by rating
+- **Verified purchase badge** — reviews from buyers with a delivered order get a ✓ Verified badge
+- Review form gated to verified purchasers only; non-purchasers see a prompt to buy first
+- Size guide (from platform settings)
+
+---
+
+## Catalog Filters
+
+Search, category, sort (newest, price, popularity), and **size filter** (in-stock sizes only). Size filter respects variant-level and product-level stock so only sizes actually available are shown.
+
+---
+
+## PWA
+
+SureFit is installable as a Progressive Web App on iOS and Android.
+
+- `public/manifest.json` — app name, display mode, theme/background colors
+- `public/sw.js` — network-first service worker; caches same-origin GET responses for offline access; skips `/api/` routes
+- Apple mobile web app meta tags in `index.html`
+- **To enable icons:** place `icon-192.png` (192×192) and `icon-512.png` (512×512) in `public/`
+
+---
+
 ## Database Tables
 
 | Table | Description |
@@ -175,7 +237,7 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 | `subscriptions` | Plan per user — auto-created as `free` on sign-up via trigger |
 | `saved_items` | Per-user saved product IDs |
 | `products` | Catalog — name, brand, category, price, variants (jsonb), sizes, tags, `owner_id`, `view_count` |
-| `orders` | Buyer email, product info, size, colour, quantity, price, discount, status, timestamps |
+| `orders` | Buyer email, product info, size, colour, quantity, price, discount, status (`pending`/`confirmed`/`shipped`/`delivered`/`returned`/`cancelled`), timestamps |
 | `reviews` | Per-product user reviews — rating (1–5), body text, timestamps |
 | `discount_codes` | Promo codes — type, value, max uses, expiry, `scope` (business/global), `owner_id` |
 | `reports` | User-submitted feedback — title, description, category, status (`open`/`resolved`), resolver info |
@@ -389,5 +451,17 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Variant-level stock management — per-colour + per-size stock, atomic reserve/release on checkout
 - [x] Inventory panel on product page — owner/admin/master can view live stock per variant
 - [x] Per-seller delivery fees — fetched from profiles, one fee per seller group in cart
+- [x] Analytics charts — revenue over time, top products (business portal)
+- [x] Low stock warnings on PDP — "Only N left in size S" nudge for buyers
+- [x] Low stock email alerts to sellers — fires after checkout when stock ≤ 3
+- [x] CSV order export — download all orders as a spreadsheet from business portal
+- [x] Bulk publish / unpublish — checkbox-select products, apply in one action
+- [x] Verified purchase badge — reviews from confirmed buyers get ✓ Verified; review form gated to purchasers
+- [x] Order cancellation by buyer — pending orders only, no payment processing (payments are off-platform)
+- [x] Reorder button — re-add any past order item to cart in one click
+- [x] Size filter in catalog — in-stock sizes only, respects variant + product stock
+- [x] Discount code revenue analytics — revenue generated per code shown in business portal
+- [x] Return / refund tracking — "Returned" status in order pipeline; email sent on return
+- [x] Revenue goal — set a monthly target; progress bar tracks current-month revenue (localStorage)
+- [x] PWA — installable on iOS + Android; manifest, service worker, offline caching
 - [ ] Fashn.ai virtual try-on integration
-- [ ] Analytics charts (revenue over time, top products)

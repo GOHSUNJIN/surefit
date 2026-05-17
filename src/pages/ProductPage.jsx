@@ -489,7 +489,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               ? <img src={activeImage} alt={product.name} className="product-page__img" />
               : <GarmentSilhouette type={product.category} />
             }
-            {product.is_new && <span className="cproduct__badge" style={{ top: 20, left: 20, right: 'auto' }}>New</span>}
             {product.han && <span className="product-page__han">{product.han}</span>}
           </div>
           {colorVariants.length > 1 && (
@@ -543,7 +542,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             </div>
 
-            <h1 className="product-page__name">{product.name}</h1>
+            <h1 className="product-page__name">
+              {product.name}
+              {product.is_new && <span className="pp-new-inline-badge">New</span>}
+            </h1>
 
             <div className="product-page__price-row">
               <span className="product-page__price">S${product.price}</span>

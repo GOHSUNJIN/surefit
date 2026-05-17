@@ -170,11 +170,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const bizNavigate = useNavigate()
   const isProductsRoute = location.pathname === '/products'
   const isSettingsRoute = location.pathname === '/settings'
+  const isAnalyticsRoute = location.pathname === '/analytics'
   const [view, setView] = useState(() => {
     if (isProductsRoute || searchParams.get('view') === 'products') return 'products'
     if (isSettingsRoute || searchParams.get('view') === 'settings') return 'settings'
+    if (isAnalyticsRoute || searchParams.get('view') === 'analytics') return 'analytics'
     if (searchParams.get('view') === 'orders') return 'orders'
-    if (searchParams.get('view') === 'analytics') return 'analytics'
     return 'home'
   })
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
@@ -184,8 +185,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setView(
       location.pathname === '/products' || v === 'products' ? 'products' :
       location.pathname === '/settings' || v === 'settings' ? 'settings' :
-      v === 'orders' ? 'orders' :
-      v === 'analytics' ? 'analytics' : 'home'
+      location.pathname === '/analytics' || v === 'analytics' ? 'analytics' :
+      v === 'orders' ? 'orders' : 'home'
     )
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
@@ -538,7 +539,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
   const navProducts = () => { setView('products'); setMode(null) }
   const navAnalytics = () => {
-    if (isProductsRoute || isSettingsRoute) bizNavigate('/business?view=analytics')
+    if (isProductsRoute || isSettingsRoute) bizNavigate('/analytics')
     else { setView('analytics'); setMode(null) }
   }
   const navSettings = () => {
@@ -888,7 +889,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     {filtered.length === 0 ? (
                       <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
                     ) : filtered.map((p, i) => (
-                      <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/business?view=analytics' } })}>
+                      <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/analytics' } })}>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

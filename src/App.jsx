@@ -597,6 +597,12 @@ export default function App() {
             <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
+        <Route path="/analytics" element={
+          !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
+          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+            <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
+          </main>
+        } />
         <Route path="/users" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
