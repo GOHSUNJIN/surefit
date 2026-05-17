@@ -659,6 +659,48 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </button>
             </div>
 
+            {/* Inventory — visible to owner / admin / master */}
+            {canEdit && (
+              <div className="pp-inventory">
+                <div className="pp-inventory__head">
+                  <span className="product-page__label" style={{ marginBottom: 0 }}>Inventory</span>
+                  {activeVariant?.color && (
+                    <span className="pp-inventory__variant-label" style={{ background: activeVariant.color }} />
+                  )}
+                </div>
+                <div className="pp-inventory__grid">
+                  {(() => {
+                    const ss = (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0)
+                      ? activeVariant.size_stock
+                      : (product.size_stock && Object.keys(product.size_stock).length > 0)
+                      ? product.size_stock
+                      : null
+                    if (!ss) return (
+                      <span className="pp-inventory__cell pp-inventory__cell--unlimited">
+                        <span className="pp-inventory__qty">∞</span>
+                        <span className="pp-inventory__size-lbl">all sizes</span>
+                      </span>
+                    )
+                    return sizes.map(s => {
+                      const qty = ss[s]
+                      const unlimited = qty === undefined
+                      const oos = qty === 0
+                      const low = qty > 0 && qty <= 3
+                      return (
+                        <span key={s} className={
+                          'pp-inventory__cell' +
+                          (oos ? ' is-oos' : low ? ' is-low' : unlimited ? ' is-unlimited' : '')
+                        }>
+                          <span className="pp-inventory__qty">{unlimited ? '∞' : qty}</span>
+                          <span className="pp-inventory__size-lbl">{s}</span>
+                        </span>
+                      )
+                    })
+                  })()}
+                </div>
+              </div>
+            )}
+
             {/* Product details */}
             <div className="product-page__details">
               <div className="product-page__detail-row">

@@ -71,37 +71,49 @@ function StockGrid({ product }) {
 
   if (!variantHasStock && !productHasStock) return null
 
-  const sizes = ALL_SIZES.filter(s =>
-    product.variants?.length
-      ? product.variants.some(v => (v.sizes || ALL_SIZES).includes(s))
-      : product.sizes?.includes(s) || productHasStock
-  )
-
-  const getQty = (s) => {
-    if (product.variants?.length) {
-      let total = 0, hasUnlimited = false
-      product.variants.forEach(v => {
-        if (!(v.sizes || ALL_SIZES).includes(s)) return
-        const q = v.size_stock?.[s]
-        if (q === undefined || q === null) hasUnlimited = true
-        else total += q
-      })
-      return hasUnlimited ? null : total
-    }
-    const q = product.size_stock?.[s]
-    return q === undefined ? null : q
+  // Per-variant rows when product has colour variants
+  if (product.variants?.length) {
+    return (
+      <div className="prod-card__stock-variants">
+        {product.variants.map((v, i) => {
+          const trackedSizes = ALL_SIZES.filter(s => (v.size_stock || {})[s] !== undefined)
+          return (
+            <div key={i} className="prod-card__stock-vrow">
+              <span className="prod-card__stock-swatch" style={{ background: v.color }} />
+              {trackedSizes.length === 0 ? (
+                <span className="prod-card__stock-pill">
+                  <span className="prod-card__stock-pill__qty">∞</span>
+                </span>
+              ) : trackedSizes.map(s => {
+                const qty = v.size_stock[s]
+                const oos = qty === 0
+                const low = qty > 0 && qty <= 3
+                return (
+                  <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+                    <span className="prod-card__stock-pill__size">{s}</span>
+                    <span className="prod-card__stock-pill__qty">{qty}</span>
+                  </span>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+    )
   }
 
+  // Product-level size_stock (no variants)
+  const sizes = ALL_SIZES.filter(s => product.size_stock?.[s] !== undefined)
   return (
     <div className="prod-card__stock-grid">
       {sizes.map(s => {
-        const qty = getQty(s)
+        const qty = product.size_stock[s]
         const oos = qty === 0
-        const low = qty !== null && qty > 0 && qty <= 3
+        const low = qty > 0 && qty <= 3
         return (
           <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
             <span className="prod-card__stock-pill__size">{s}</span>
-            <span className="prod-card__stock-pill__qty">{qty === null ? '∞' : qty}</span>
+            <span className="prod-card__stock-pill__qty">{qty}</span>
           </span>
         )
       })}

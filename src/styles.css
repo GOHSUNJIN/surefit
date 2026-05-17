@@ -2612,6 +2612,48 @@ img, svg { max-width: 100%; }
 .prod-card__stock-pill.is-oos .prod-card__stock-pill__size { color: #b83232; }
 .prod-card__stock-pill.is-low .prod-card__stock-pill__qty { color: #c07820; }
 .prod-card__stock-pill.is-low .prod-card__stock-pill__size { color: #c07820; }
+.prod-card__stock-variants { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.prod-card__stock-vrow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.prod-card__stock-swatch {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;
+}
+
+/* ── Product page inventory panel ──────────────────────── */
+.pp-inventory {
+  margin-top: 20px; padding: 14px 16px;
+  border: 1px solid var(--hairline); border-radius: 4px;
+  background: var(--surface-2);
+}
+.pp-inventory__head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.pp-inventory__variant-label {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0;
+}
+.pp-inventory__grid {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.pp-inventory__cell {
+  display: flex; flex-direction: column; align-items: center;
+  min-width: 36px; padding: 6px 8px;
+  border: 1px solid var(--hairline); border-radius: 3px;
+  background: var(--surface);
+}
+.pp-inventory__cell.is-oos { background: #fdf0f0; border-color: #f0c0c0; }
+.pp-inventory__cell.is-low { background: #fdf6e8; border-color: #e8d098; }
+.pp-inventory__cell.is-unlimited { opacity: 0.5; }
+.pp-inventory__qty {
+  font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink);
+}
+.pp-inventory__cell.is-oos .pp-inventory__qty { color: #b83232; }
+.pp-inventory__cell.is-low .pp-inventory__qty { color: #c07820; }
+.pp-inventory__cell.is-unlimited .pp-inventory__qty { color: var(--ink-3); }
+.pp-inventory__size-lbl {
+  font-family: var(--mono); font-size: 9px; color: var(--ink-3);
+  letter-spacing: 0.06em; margin-top: 2px;
+}
 .prod-filter-chip {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
   padding: 5px 12px; border: 1px solid var(--hairline);
