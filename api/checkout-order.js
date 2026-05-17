@@ -47,16 +47,22 @@ export default async function handler(req, res) {
   if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
 
-  // ── Stock check ────────────────────────────────────────────
+  // ── Atomic stock reservation ───────────────────────────────
   const productIds = [...new Set(items.map(i => i.product.id))]
-  const { data: stockData } = await supabaseAdmin.from('products').select('id, name, stock_qty').in('id', productIds)
-  if (stockData) {
-    for (const item of items) {
-      const prod = stockData.find(p => p.id === item.product.id)
-      if (prod && prod.stock_qty !== null && prod.stock_qty < item.qty) {
-        const avail = prod.stock_qty === 0 ? 'out of stock' : `only ${prod.stock_qty} left`
-        return res.status(400).json({ error: `${prod.name} is ${avail}` })
+  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty').in('id', productIds)
+  const reserved = []
+  for (const item of items) {
+    const prod = stockData?.find(p => p.id === item.product.id)
+    if (!prod || prod.stock_qty === null) continue
+    const { data: result } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty })
+    if (result?.ok) {
+      reserved.push({ id: item.product.id, qty: item.qty })
+    } else {
+      for (const r of reserved) {
+        await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty }).catch(() => {})
       }
+      const avail = result?.available === 0 ? 'out of stock' : `only ${result?.available} left`
+      return res.status(400).json({ error: `${item.product.name} is ${avail}` })
     }
   }
 
@@ -144,16 +150,11 @@ export default async function handler(req, res) {
   })
 
   const { data, error } = await supabaseAdmin.from('orders').insert(records).select()
-  if (error) return res.status(500).json({ error: error.message })
-
-  // ── Decrement stock ────────────────────────────────────────
-  if (stockData) {
-    for (const item of items) {
-      const prod = stockData.find(p => p.id === item.product.id)
-      if (prod && prod.stock_qty !== null) {
-        await supabaseAdmin.from('products').update({ stock_qty: Math.max(0, prod.stock_qty - item.qty) }).eq('id', prod.id)
-      }
+  if (error) {
+    for (const r of reserved) {
+      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty }).catch(() => {})
     }
+    return res.status(500).json({ error: error.message })
   }
 
   // ── Mark discount code used ────────────────────────────────
