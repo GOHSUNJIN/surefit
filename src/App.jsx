@@ -101,7 +101,7 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
   const [savedItems, setSavedItems] = useState([])
-  const [historyItems, setHistoryItems] = useState([])
+  const [historyItems, setHistoryItems] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_history') || '[]') } catch { return [] } })
   const [maintenance, setMaintenance] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
@@ -394,6 +394,10 @@ export default function App() {
     try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
   }, [cart])
 
+  useEffect(() => {
+    try { localStorage.setItem('sf_history', JSON.stringify(historyItems)) } catch {}
+  }, [historyItems])
+
   function showToast(message) {
     clearTimeout(toastTimer.current)
     setToast({ message, visible: true })
@@ -445,15 +449,10 @@ export default function App() {
 
   const handleRemoveHistory = (id) => {
     setHistoryItems(h => h.filter(p => p.id !== id))
-    try {
-      const stored = JSON.parse(localStorage.getItem('sf_recently_viewed') || '[]')
-      localStorage.setItem('sf_recently_viewed', JSON.stringify(stored.filter(x => x !== id)))
-    } catch {}
   }
 
   const handleClearHistory = () => {
     setHistoryItems([])
-    try { localStorage.removeItem('sf_recently_viewed') } catch {}
   }
 
   if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {
