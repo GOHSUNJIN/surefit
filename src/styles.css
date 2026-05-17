@@ -5481,7 +5481,9 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf__toggle-hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.03em; }
 
 /* ProductModal OOS size */
-.pmodal__size.is-oos {
-  opacity: 0.3; cursor: not-allowed;
-  text-decoration: line-through; pointer-events: none;
+.pmodal__size-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pmodal__size-nostock {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: #b83232; white-space: nowrap;
 }
+.pmodal__size.is-oos { opacity: 0.45; cursor: not-allowed; border-style: dashed; }

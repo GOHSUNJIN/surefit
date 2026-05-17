@@ -564,12 +564,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
-                    <button key={s} type="button"
-                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '')}
-                      onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
-                      disabled={oos}
-                      title={oos ? 'Out of stock' : undefined}
-                    >{s}</button>
+                    <div key={s} className="pmodal__size-wrap">
+                      <button type="button"
+                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '')}
+                        onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                        disabled={oos}
+                      >{s}</button>
+                      {oos && <span className="pmodal__size-nostock">No stock</span>}
+                    </div>
                   )
                 })}
               </div>

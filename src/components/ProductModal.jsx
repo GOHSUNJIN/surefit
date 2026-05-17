@@ -144,12 +144,14 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               {sizes.map(s => {
                 const oos = isSizeOos(s)
                 return (
-                  <button key={s}
-                    className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '')}
-                    onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
-                    disabled={oos}
-                    title={oos ? 'Out of stock' : undefined}
-                  >{s}</button>
+                  <div key={s} className="pmodal__size-wrap">
+                    <button
+                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '')}
+                      onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                      disabled={oos}
+                    >{s}</button>
+                    {oos && <span className="pmodal__size-nostock">No stock</span>}
+                  </div>
                 )
               })}
             </div>
