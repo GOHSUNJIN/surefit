@@ -415,7 +415,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const activeVariant = colorVariants[activeIdx]
   const activeTone = activeVariant?.color || product.swatch || '#2a2622'
   const activeImage = activeVariant?.image_url || (colorVariants.length === 0 ? product.garment_image_url : null)
-  const sizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : ['XS', 'S', 'M', 'L', 'XL'])
+  const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : ALL_SIZES)
+  const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
   const isSaved = savedItems.includes(product.id)
 
   const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : null
@@ -570,14 +571,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
-                    <div key={s} className="pmodal__size-wrap">
-                      <button type="button"
-                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '')}
-                        onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
-                        disabled={oos}
-                      >{s}</button>
-                      {oos && <span className="pmodal__size-nostock">No stock</span>}
-                    </div>
+                    <button key={s} type="button"
+                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '')}
+                      onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                      disabled={oos}
+                      title={oos ? 'Out of stock' : undefined}
+                    >{s}</button>
                   )
                 })}
               </div>

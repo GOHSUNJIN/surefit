@@ -5481,12 +5481,10 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf__toggle-hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.03em; }
 
 /* ProductModal OOS size */
-.pmodal__size-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pmodal__size-nostock {
-  font-family: var(--mono); font-size: 8px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: #b83232; white-space: nowrap;
+.pmodal__size.is-oos {
+  opacity: 0.38; cursor: not-allowed; text-decoration: line-through;
+  color: var(--ink-3); border-style: dashed;
 }
-.pmodal__size.is-oos { opacity: 0.45; cursor: not-allowed; border-style: dashed; }
 
 /* ── Per-colour inventory editor (ProductForm) ── */
 .pf-inv-variants { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--hairline); }
@@ -5514,3 +5512,148 @@ main { animation: pageFadeIn 0.24s ease; }
 }
 .cart-item.has-stock-warn { border-left: 2px solid #e8b0b0; }
 .cart-item__qty button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* ── ProductForm: inventory table ── */
+.pf-inv-wrap { display: flex; flex-direction: column; gap: 12px; }
+.pf-inv-table-scroll { overflow-x: auto; }
+.pf-inv-table {
+  width: 100%; border-collapse: collapse;
+  border: 1px solid var(--hairline); font-size: 12px;
+}
+.pf-inv-table__th {
+  padding: 8px 12px; text-align: center; font-weight: 500;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-3);
+  background: var(--surface-2, #f8f7f4);
+  border-bottom: 1px solid var(--hairline);
+}
+.pf-inv-table__th--size { text-align: left; width: 64px; }
+.pf-inv-table__th--status { width: 100px; }
+.pf-inv-table__col-head { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pf-inv-table__swatch {
+  width: 16px; height: 16px; border-radius: 50%; display: block;
+  border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;
+}
+.pf-inv-table__col-hex { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+.pf-inv-table__size {
+  padding: 8px 12px; font-family: var(--mono); font-size: 12px;
+  font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--hairline-2);
+}
+.pf-inv-table__cell {
+  padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--hairline-2);
+}
+.pf-inv-table__cell--oos { background: #fdf8f8; }
+.pf-inv-table__cell--low { background: #fdfaf4; }
+.pf-inv-table__cell--ok  { background: transparent; }
+.pf-inv-table__cell--unlimited { background: transparent; }
+.pf-inv-table__cell--na { background: var(--surface-2, #f8f7f4); }
+.pf-inv-table__cell--badge { text-align: left; }
+.pf-inv-table__input {
+  width: 60px; padding: 5px 8px; border: 1px solid var(--hairline);
+  background: var(--surface-3, #fff); border-radius: 4px;
+  font-family: var(--mono); font-size: 12px; color: var(--ink);
+  text-align: center; -moz-appearance: textfield;
+}
+.pf-inv-table__input::-webkit-outer-spin-button,
+.pf-inv-table__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.pf-inv-table__input:focus { outline: none; border-color: var(--ink-2); }
+.pf-inv-table__input--oos { border-color: #f0c0c0; color: #b83232; }
+.pf-inv-table__input--low { border-color: #e8d098; color: #c07820; }
+.pf-inv-table__dash { color: var(--ink-3); opacity: 0.5; font-family: var(--mono); font-size: 13px; }
+.pf-inv-legend { display: flex; gap: 16px; flex-wrap: wrap; }
+.pf-inv-legend__item { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; }
+.pf-inv-legend__item--oos { color: #b83232; }
+.pf-inv-legend__item--low { color: #c07820; }
+
+/* ── ProductForm: status badges ── */
+.pf-status-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 10px;
+  font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.pf-status-badge--oos       { background: #fdf0f0; color: #b83232; border: 1px solid #f0c0c0; }
+.pf-status-badge--low       { background: #fdf5e8; color: #c07820; border: 1px solid #f0d8a0; }
+.pf-status-badge--ok        { background: #f0faf4; color: #2a7a4b; border: 1px solid #b8e8c8; }
+.pf-status-badge--unlimited { background: var(--surface-2); color: var(--ink-3); border: 1px solid var(--hairline); }
+
+/* ── ProductForm: compact variant row ── */
+.pf-vrow-header {
+  display: flex; align-items: center; gap: 12px; padding: 6px 0;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-3); border-bottom: 1px solid var(--hairline); margin-bottom: 4px;
+}
+.pf-vrow-list { display: flex; flex-direction: column; gap: 2px; }
+.pf-vrow {
+  display: flex; align-items: center; gap: 12px; padding: 8px 0;
+  border-bottom: 1px solid var(--hairline-2);
+}
+.pf-vrow__color { display: flex; align-items: center; gap: 6px; min-width: 112px; flex-shrink: 0; }
+.pf-vrow__swatch {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid rgba(0,0,0,0.12);
+}
+.pf-vrow__hex { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+.pf-vrow__img {
+  width: 40px; height: 48px; flex-shrink: 0; border: 1px solid var(--hairline);
+  border-radius: 3px; overflow: hidden; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; background: var(--surface-2);
+  color: var(--ink-3); transition: border-color 0.15s;
+}
+.pf-vrow__img:hover { border-color: var(--ink-3); }
+.pf-vrow__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-vrow__sizes { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.pf-vrow__remove {
+  width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+  border: none; background: transparent; cursor: pointer; border-radius: 50%;
+  color: var(--ink-3); flex-shrink: 0; transition: background 0.15s, color 0.15s;
+}
+.pf-vrow__remove:hover { background: rgba(184,50,50,0.08); color: #b83232; }
+
+/* ── ProductForm: size guide table ── */
+.pf-guide-table {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+  border: 1px solid var(--hairline);
+}
+.pf-guide-table th {
+  padding: 8px 10px; text-align: left; font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
+  background: var(--surface-2); border-bottom: 1px solid var(--hairline);
+}
+.pf-guide-table td { padding: 7px 10px; border-bottom: 1px solid var(--hairline-2); }
+.pf-guide-table tr:last-child td { border-bottom: none; }
+.pf-guide-table__size { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); width: 48px; }
+.pf-guide-hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin: 8px 0 0; letter-spacing: 0.04em; }
+
+/* ── ProductForm: size guide mode toggle ── */
+.pf__mode-toggle { display: flex; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+.pf__mode-btn {
+  flex: 1; padding: 8px 12px; border: none; background: transparent;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3); cursor: pointer;
+  border-right: 1px solid var(--hairline); transition: background 0.15s, color 0.15s;
+}
+.pf__mode-btn:last-child { border-right: none; }
+.pf__mode-btn:hover { background: var(--surface-2); color: var(--ink-2); }
+.pf__mode-btn.is-on { background: var(--ink); color: var(--surface); }
+
+/* ── ProductForm: tab count badge ── */
+.pf__tab-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  background: var(--ink); color: var(--surface);
+  border-radius: 8px; font-size: 9px; font-family: var(--mono);
+  margin-left: 4px; vertical-align: middle;
+}
+.pf__tab.is-on .pf__tab-count { background: var(--surface); color: var(--ink); }
+
+/* ── ProductForm: delete confirmation ── */
+.pf__delete-btn { color: #b83232; border-color: #f0c0c0; }
+.pf__delete-btn:hover { background: #fdf0f0; }
+.pf__delete-confirm {
+  display: flex; align-items: center; gap: 8px; margin-right: auto;
+  font-size: 12px; color: var(--ink-2);
+}
+.pf__delete-final {
+  background: #b83232 !important; border-color: #b83232 !important;
+  font-size: 12px; padding: 5px 14px;
+}
+.pf__delete-final:hover { background: #9a2828 !important; }

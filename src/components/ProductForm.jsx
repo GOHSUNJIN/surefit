@@ -12,32 +12,37 @@ export const EMPTY_FORM = {
 }
 
 const TABS = [
-  { key: 'details',   label: 'Details' },
-  { key: 'colours',   label: 'Colours' },
-  { key: 'inventory', label: 'Inventory' },
-  { key: 'guide',     label: 'Size guide' },
-  { key: 'publishing',label: 'Publishing' },
+  { key: 'details',    label: 'Details' },
+  { key: 'colours',    label: 'Colours' },
+  { key: 'inventory',  label: 'Inventory' },
+  { key: 'guide',      label: 'Size guide' },
+  { key: 'publishing', label: 'Publishing' },
 ]
 
-function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
-  const getQty = (s) => {
-    const v = sizeStock[s]
+/* ─── Inventory: cross-reference table (multi-colour) ─── */
+function InventoryTable({ variants, onChange }) {
+  const activeSizes = ALL_SIZES.filter(s => variants.some(v => (v.sizes || ALL_SIZES).includes(s)))
+
+  const getQty = (vi, s) => {
+    const v = variants[vi].size_stock?.[s]
     return v === undefined || v === null ? '' : String(v)
   }
 
-  const setQty = (s, raw) => {
-    const next = { ...sizeStock }
-    if (raw === '') {
-      delete next[s]
-    } else {
-      const n = parseInt(raw, 10)
-      if (!isNaN(n)) next[s] = Math.max(0, n)
-    }
+  const setQty = (vi, s, raw) => {
+    const next = variants.map((v, i) => {
+      if (i !== vi) return v
+      const ss = { ...(v.size_stock || {}) }
+      if (raw === '') { delete ss[s] } else {
+        const n = parseInt(raw, 10)
+        if (!isNaN(n)) ss[s] = Math.max(0, n)
+      }
+      return { ...v, size_stock: ss }
+    })
     onChange(next)
   }
 
-  const getStatus = (s) => {
-    const v = sizeStock[s]
+  const getStatus = (vi, s) => {
+    const v = variants[vi].size_stock?.[s]
     if (v === undefined || v === null) return 'unlimited'
     if (v === 0) return 'oos'
     if (v <= 3) return 'low'
@@ -45,39 +50,127 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
   }
 
   return (
-    <div className="pf-size-stock">
-      <div className="pf-size-stock__hint">
-        Leave blank for unlimited stock. Set to 0 to mark a size as out of stock — buyers won't be able to select it.
+    <div className="pf-inv-wrap">
+      <div className="pf-inv-table-scroll">
+        <table className="pf-inv-table">
+          <thead>
+            <tr>
+              <th className="pf-inv-table__th pf-inv-table__th--size">Size</th>
+              {variants.map((v, i) => (
+                <th key={i} className="pf-inv-table__th pf-inv-table__th--color">
+                  <div className="pf-inv-table__col-head">
+                    <span className="pf-inv-table__swatch" style={{ background: v.color }} />
+                    <span className="pf-inv-table__col-hex">{v.color}</span>
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {activeSizes.map(s => (
+              <tr key={s}>
+                <td className="pf-inv-table__size">{s}</td>
+                {variants.map((v, vi) => {
+                  const inVariant = (v.sizes || ALL_SIZES).includes(s)
+                  const st = inVariant ? getStatus(vi, s) : null
+                  return (
+                    <td key={vi} className={'pf-inv-table__cell' + (st ? ` pf-inv-table__cell--${st}` : ' pf-inv-table__cell--na')}>
+                      {inVariant
+                        ? <input
+                            className={`pf-inv-table__input pf-inv-table__input--${st}`}
+                            type="number" min="0"
+                            value={getQty(vi, s)}
+                            onChange={e => setQty(vi, s, e.target.value)}
+                            placeholder="∞"
+                          />
+                        : <span className="pf-inv-table__dash">—</span>
+                      }
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <div className="pf-size-stock__grid">
-        {sizes.map(s => {
-          const st = getStatus(s)
-          return (
-            <div key={s} className={`pf-size-stock__row pf-size-stock__row--${st}`}>
-              <div className="pf-size-stock__size">{s}</div>
-              <input
-                className="pf-size-stock__input"
-                type="number"
-                min="0"
-                value={getQty(s)}
-                onChange={e => setQty(s, e.target.value)}
-                placeholder="∞"
-              />
-              <div className="pf-size-stock__indicator">
-                {st === 'oos'       && <span className="pf-stock-badge pf-stock-badge--oos">Out of stock</span>}
-                {st === 'low'       && <span className="pf-stock-badge pf-stock-badge--low">Low</span>}
-                {st === 'ok'        && <span className="pf-stock-badge pf-stock-badge--ok">In stock</span>}
-                {st === 'unlimited' && <span className="pf-stock-badge pf-stock-badge--unlimited">Unlimited</span>}
-              </div>
-            </div>
-          )
-        })}
+      <div className="pf-inv-legend">
+        <span className="pf-inv-legend__item pf-inv-legend__item--unlimited">blank = unlimited</span>
+        <span className="pf-inv-legend__item pf-inv-legend__item--oos">0 = out of stock</span>
+        <span className="pf-inv-legend__item pf-inv-legend__item--low">1–3 = low stock</span>
       </div>
     </div>
   )
 }
 
-function VariantCard({ variant, onUpdate, onRemove }) {
+/* ─── Inventory: single column (no variants) ─── */
+function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
+  const getQty = (s) => {
+    const v = sizeStock[s]
+    return v === undefined || v === null ? '' : String(v)
+  }
+  const setQty = (s, raw) => {
+    const next = { ...sizeStock }
+    if (raw === '') { delete next[s] } else {
+      const n = parseInt(raw, 10)
+      if (!isNaN(n)) next[s] = Math.max(0, n)
+    }
+    onChange(next)
+  }
+  const getStatus = (s) => {
+    const v = sizeStock[s]
+    if (v === undefined || v === null) return 'unlimited'
+    if (v === 0) return 'oos'
+    if (v <= 3) return 'low'
+    return 'ok'
+  }
+  return (
+    <div className="pf-inv-wrap">
+      <div className="pf-inv-table-scroll">
+        <table className="pf-inv-table">
+          <thead>
+            <tr>
+              <th className="pf-inv-table__th pf-inv-table__th--size">Size</th>
+              <th className="pf-inv-table__th pf-inv-table__th--color">Stock qty</th>
+              <th className="pf-inv-table__th pf-inv-table__th--status">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sizes.map(s => {
+              const st = getStatus(s)
+              return (
+                <tr key={s}>
+                  <td className="pf-inv-table__size">{s}</td>
+                  <td className={`pf-inv-table__cell pf-inv-table__cell--${st}`}>
+                    <input
+                      className={`pf-inv-table__input pf-inv-table__input--${st}`}
+                      type="number" min="0"
+                      value={getQty(s)}
+                      onChange={e => setQty(s, e.target.value)}
+                      placeholder="∞"
+                    />
+                  </td>
+                  <td className="pf-inv-table__cell pf-inv-table__cell--badge">
+                    {st === 'oos'       && <span className="pf-status-badge pf-status-badge--oos">Out of stock</span>}
+                    {st === 'low'       && <span className="pf-status-badge pf-status-badge--low">Low</span>}
+                    {st === 'ok'        && <span className="pf-status-badge pf-status-badge--ok">In stock</span>}
+                    {st === 'unlimited' && <span className="pf-status-badge pf-status-badge--unlimited">Unlimited</span>}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="pf-inv-legend">
+        <span className="pf-inv-legend__item pf-inv-legend__item--unlimited">blank = unlimited</span>
+        <span className="pf-inv-legend__item pf-inv-legend__item--oos">0 = out of stock</span>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Colours: compact horizontal variant row ─── */
+function VariantRow({ variant, onUpdate, onRemove }) {
   const fileRef = useRef(null)
   const sizes = variant.sizes || ALL_SIZES
   const hasImage = variant._preview || variant.image_url
@@ -93,61 +186,43 @@ function VariantCard({ variant, onUpdate, onRemove }) {
   }
 
   return (
-    <div className="pf-variant">
-      <div className="pf-variant__header">
-        <div className="pf-variant__color-info">
-          <span className="pf-variant__swatch" style={{ background: variant.color }} />
-          <span className="pf-variant__hex">{variant.color}</span>
-        </div>
-        <button type="button" className="pf-variant__remove" onClick={onRemove} aria-label="Remove variant">
-          <svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-          </svg>
-        </button>
+    <div className="pf-vrow">
+      <div className="pf-vrow__color">
+        <span className="pf-vrow__swatch" style={{ background: variant.color }} />
+        <span className="pf-vrow__hex">{variant.color}</span>
       </div>
 
-      <div className="pf-variant__body">
-        <div className="pf-variant__img-col">
-          <div className="pf-variant__img-wrap" onClick={() => fileRef.current?.click()}>
-            {hasImage
-              ? <img src={variant._preview || variant.image_url} alt="" className="pf-variant__img" />
-              : <div className="pf-variant__img-empty">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2"/>
-                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                    <polyline points="21 15 16 10 5 21"/>
-                  </svg>
-                  <span>Photo</span>
-                </div>
-            }
-          </div>
-          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
-            onChange={e => handleFile(e.target.files[0])} />
-          <div className="pf-variant__img-actions">
-            <button type="button" className="pf-variant__img-btn" onClick={() => fileRef.current?.click()}>
-              {hasImage ? 'Replace' : 'Upload'}
-            </button>
-            {hasImage && (
-              <button type="button" className="pf-variant__img-btn pf-variant__img-btn--rm"
-                onClick={() => onUpdate({ ...variant, _file: null, _preview: null, image_url: '' })}>
-                Remove
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="pf-variant__sizes-col">
-          <div className="pf-variant__sizes-label">Available sizes</div>
-          <div className="pf-variant__sizes">
-            {ALL_SIZES.map(s => (
-              <button key={s} type="button"
-                className={'pf-size-toggle' + (sizes.includes(s) ? ' is-on' : '')}
-                onClick={() => toggleSize(s)}
-              >{s}</button>
-            ))}
-          </div>
-        </div>
+      <div
+        className="pf-vrow__img"
+        onClick={() => fileRef.current?.click()}
+        title={hasImage ? 'Click to replace photo' : 'Upload photo'}
+      >
+        {hasImage
+          ? <img src={variant._preview || variant.image_url} alt="" />
+          : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+        }
+        <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
+          onChange={e => handleFile(e.target.files[0])} />
       </div>
+
+      <div className="pf-vrow__sizes">
+        {ALL_SIZES.map(s => (
+          <button key={s} type="button"
+            className={'pf-size-toggle' + (sizes.includes(s) ? ' is-on' : '')}
+            onClick={() => toggleSize(s)}
+          >{s}</button>
+        ))}
+      </div>
+
+      <button type="button" className="pf-vrow__remove" onClick={onRemove} aria-label="Remove colour">
+        <svg width="10" height="10" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+      </button>
     </div>
   )
 }
@@ -162,25 +237,40 @@ function VariantManager({ variants, onChange }) {
   }
 
   const update = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
-  const remove = (i) => onChange(variants.filter((_, idx) => idx !== i))
+  const remove  = (i) => onChange(variants.filter((_, idx) => idx !== i))
 
   return (
     <div className="pf-variants">
       {variants.length === 0 && (
-        <div className="pf-variants__empty">No colour variations yet. Add one below.</div>
+        <div className="pf-variants__empty">
+          No colour variations yet. Add one below — each colour can have its own photo and size availability.
+        </div>
       )}
-      <div className="pf-variant-list">
+
+      {variants.length > 0 && (
+        <div className="pf-vrow-header">
+          <span style={{ minWidth: 112 }}>Colour</span>
+          <span style={{ minWidth: 52 }}>Photo</span>
+          <span style={{ flex: 1 }}>Available sizes</span>
+        </div>
+      )}
+
+      <div className="pf-vrow-list">
         {variants.map((v, i) => (
-          <VariantCard key={i} variant={v} onUpdate={(u) => update(i, u)} onRemove={() => remove(i)} />
+          <VariantRow key={i} variant={v} onUpdate={u => update(i, u)} onRemove={() => remove(i)} />
         ))}
       </div>
+
       <div className="pf-variant-add">
-        <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)}
-          className="pf-color-picker" />
-        <input className="pf__input" value={newColor} onChange={e => setNewColor(e.target.value)}
-          placeholder="#2a2622" style={{ width: 100, flex: 'none', fontFamily: 'var(--mono)', fontSize: 12 }} />
-        <button type="button" className="btn btn--ghost" onClick={add}
-          style={{ padding: '7px 16px', fontSize: 12, flexShrink: 0 }}>
+        <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)} className="pf-color-picker" />
+        <input
+          className="pf__input"
+          value={newColor}
+          onChange={e => setNewColor(e.target.value)}
+          placeholder="#2a2622"
+          style={{ width: 100, flex: 'none', fontFamily: 'var(--mono)', fontSize: 12 }}
+        />
+        <button type="button" className="btn btn--ghost" onClick={add} style={{ padding: '7px 16px', fontSize: 12, flexShrink: 0 }}>
           + Add colour
         </button>
       </div>
@@ -188,27 +278,33 @@ function VariantManager({ variants, onChange }) {
   )
 }
 
+/* ─── Size guide editor ─── */
 export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
   return (
-    <div className="product-page__size-guide" style={{ maxWidth: 520 }}>
-      <table className="product-page__size-table">
+    <div style={{ overflowX: 'auto' }}>
+      <table className="pf-guide-table">
         <thead>
-          <tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr>
+          <tr>
+            <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
+          </tr>
         </thead>
         <tbody>
           {ALL_SIZES.map(size => {
             const row = guide?.[size] || { chest: '', waist: '', hip: '' }
             return (
               <tr key={size}>
-                <td><strong>{size}</strong></td>
+                <td className="pf-guide-table__size">{size}</td>
                 {['chest', 'waist', 'hip'].map(field => (
                   <td key={field}>
                     {readOnly
-                      ? row[field] || <span style={{ opacity: 0.35 }}>—</span>
-                      : <input className="pf__input" value={row[field]}
+                      ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[field] || <span style={{ opacity: 0.3 }}>—</span>}</span>
+                      : <input
+                          className="pf__input"
+                          value={row[field]}
                           onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
-                          style={{ width: 88, fontSize: 12, padding: '5px 8px' }}
-                          placeholder="e.g. 84–89" />
+                          style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
+                          placeholder="e.g. 84–89"
+                        />
                     }
                   </td>
                 ))}
@@ -218,14 +314,13 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
         </tbody>
       </table>
       {!readOnly && (
-        <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-          Measurements in cm. Leave blank to omit a row.
-        </div>
+        <p className="pf-guide-hint">Measurements in centimetres. Leave blank to hide a row.</p>
       )}
     </div>
   )
 }
 
+/* ─── Main form ─── */
 export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandSizeGuide }) {
   const [tab, setTab] = useState('details')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -264,16 +359,18 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
   return (
     <form onSubmit={handleSubmit} className="pf">
+
       {/* ── Tab nav ── */}
       <div className="pf__tabs">
         {TABS.map(t => (
-          <button
-            key={t.key}
-            type="button"
+          <button key={t.key} type="button"
             className={'pf__tab' + (tab === t.key ? ' is-on' : '') + (t.key === 'details' && detailsIncomplete ? ' has-error' : '')}
             onClick={() => setTab(t.key)}
           >
             {t.label}
+            {t.key === 'colours' && form.variants.length > 0 && (
+              <span className="pf__tab-count">{form.variants.length}</span>
+            )}
           </button>
         ))}
       </div>
@@ -292,7 +389,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <div className="pf__field">
               <label className="pf__label">Product name *</label>
               <input className="pf__input" value={form.name} onChange={e => set('name', e.target.value)}
-                placeholder="Wool Overcoat" required />
+                placeholder="Wool Overcoat" required autoFocus={!form.name} />
             </div>
             <div className="pf__field">
               <label className="pf__label">Brand *</label>
@@ -332,9 +429,9 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {/* ── Colours ── */}
       {tab === 'colours' && (
         <div className="pf__panel">
-          <div className="pf__section-hint">
-            Add colour variations with optional photos. The first colour's image is used as the catalog thumbnail.
-          </div>
+          <p className="pf__section-hint">
+            The first colour's photo is used as the catalog thumbnail. Click a photo thumbnail to upload.
+          </p>
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
       )}
@@ -342,48 +439,37 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {/* ── Inventory ── */}
       {tab === 'inventory' && (
         <div className="pf__panel">
-          {form.variants.length > 0 ? (
-            <>
-              <div className="pf__section-hint">
-                Stock tracked per colour and size. Leave blank for unlimited. Set 0 to mark as out of stock.
-              </div>
-              <div className="pf-inv-variants">
-                {form.variants.map((v, i) => (
-                  <div key={i} className="pf-inv-variant">
-                    <div className="pf-inv-variant__header">
-                      <span className="pf-variant__swatch" style={{ background: v.color }} />
-                      <span className="pf-variant__hex">{v.color}</span>
-                    </div>
-                    <SizeStockEditor
-                      sizeStock={v.size_stock || {}}
-                      sizes={v.sizes || ALL_SIZES}
-                      onChange={val => set('variants', form.variants.map((vv, ii) => ii === i ? { ...vv, size_stock: val } : vv))}
-                    />
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <SizeStockEditor sizeStock={form.size_stock || {}} onChange={v => set('size_stock', v)} />
-          )}
+          <p className="pf__section-hint">
+            {form.variants.length > 0
+              ? 'Set stock per colour and size. Sizes marked — are not offered in that colour.'
+              : 'Set stock per size. Leave blank for unlimited.'}
+          </p>
+          {form.variants.length > 0
+            ? <InventoryTable variants={form.variants} onChange={v => set('variants', v)} />
+            : <SizeStockEditor sizeStock={form.size_stock || {}} onChange={v => set('size_stock', v)} />
+          }
         </div>
       )}
 
       {/* ── Size guide ── */}
       {tab === 'guide' && (
         <div className="pf__panel">
-          <div className="pf__section-hint">Measurements in cm, shown on the product page below the size selector.</div>
-          <div className="size-guide-mode-toggle" style={{ marginBottom: 20 }}>
-            <button type="button" className={'size-guide-mode-toggle__btn' + (sizeGuideMode === 'default' ? ' is-on' : '')} onClick={() => setSizeGuideMode('default')}>Brand default</button>
-            <button type="button" className={'size-guide-mode-toggle__btn' + (sizeGuideMode === 'custom' ? ' is-on' : '')} onClick={() => setSizeGuideMode('custom')}>Custom for this product</button>
+          <p className="pf__section-hint">Measurements in cm, shown below the size selector on the product page.</p>
+          <div className="pf__mode-toggle">
+            <button type="button"
+              className={'pf__mode-btn' + (sizeGuideMode === 'default' ? ' is-on' : '')}
+              onClick={() => setSizeGuideMode('default')}>Brand default</button>
+            <button type="button"
+              className={'pf__mode-btn' + (sizeGuideMode === 'custom' ? ' is-on' : '')}
+              onClick={() => setSizeGuideMode('custom')}>Custom for this product</button>
           </div>
           {sizeGuideMode === 'custom'
             ? <SizeGuideEditor guide={form.size_guide || {}} onChange={v => set('size_guide', v)} />
             : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
               ? <SizeGuideEditor guide={brandSizeGuide} readOnly />
-              : <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', padding: '12px 0' }}>
-                  No brand default set. Go to Settings → Size guide to configure it.
-                </div>
+              : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0' }}>
+                  No brand default set — go to Settings → Size guide to add one.
+                </p>
           }
         </div>
       )}
@@ -394,7 +480,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           <div className="pf__publishing-list">
             <label className="pf__toggle-row">
               <div className="pf__toggle-wrap">
-                <input type="checkbox" checked={form.published !== false} onChange={e => set('published', e.target.checked)} className="pf__toggle-cb" />
+                <input type="checkbox" checked={form.published !== false}
+                  onChange={e => set('published', e.target.checked)} className="pf__toggle-cb" />
                 <span className="pf__toggle-dot" />
               </div>
               <div className="pf__toggle-text">
@@ -404,7 +491,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </label>
             <label className="pf__toggle-row">
               <div className="pf__toggle-wrap">
-                <input type="checkbox" checked={form.is_new} onChange={e => set('is_new', e.target.checked)} className="pf__toggle-cb" />
+                <input type="checkbox" checked={form.is_new}
+                  onChange={e => set('is_new', e.target.checked)} className="pf__toggle-cb" />
                 <span className="pf__toggle-dot" />
               </div>
               <div className="pf__toggle-text">
@@ -415,7 +503,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             {!isBusiness && (
               <label className="pf__toggle-row">
                 <div className="pf__toggle-wrap">
-                  <input type="checkbox" checked={!!form.featured} onChange={e => set('featured', e.target.checked)} className="pf__toggle-cb" />
+                  <input type="checkbox" checked={!!form.featured}
+                    onChange={e => set('featured', e.target.checked)} className="pf__toggle-cb" />
                   <span className="pf__toggle-dot" />
                 </div>
                 <div className="pf__toggle-text">
@@ -428,17 +517,21 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
         </div>
       )}
 
+      {/* ── Actions ── */}
       <div className="pf__actions">
         <button type="button" onClick={onCancel} className="btn btn--ghost" disabled={saving}>Cancel</button>
         {onDelete && !confirmDelete && (
-          <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(true)}
-            disabled={saving} style={{ color: 'var(--ink-3)', marginLeft: 'auto', marginRight: 8 }}>Delete</button>
+          <button type="button" className="btn btn--ghost pf__delete-btn"
+            onClick={() => setConfirmDelete(true)} disabled={saving}>Delete product</button>
         )}
         {onDelete && confirmDelete && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', marginRight: 8 }}>
-            <span style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>Delete this product?</span>
-            <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)} style={{ padding: '5px 12px', fontSize: 12 }}>No</button>
-            <button type="button" className="btn btn--solid" onClick={onDelete} style={{ padding: '5px 12px', fontSize: 12, background: '#c0392b', borderColor: '#c0392b' }}>Yes, delete</button>
+          <div className="pf__delete-confirm">
+            <span>Are you sure?</span>
+            <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)}
+              style={{ padding: '5px 12px', fontSize: 12 }}>Cancel</button>
+            <button type="button" className="btn btn--solid pf__delete-final" onClick={onDelete}>
+              Yes, delete
+            </button>
           </div>
         )}
         <button type="submit" className="btn btn--solid" disabled={saving}>
