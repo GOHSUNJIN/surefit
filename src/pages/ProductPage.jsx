@@ -329,9 +329,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   }
 
   const getSizeStock = (s) => {
-    if (!product.size_stock || Object.keys(product.size_stock).length === 0) return null
-    const qty = product.size_stock[s]
-    return qty === undefined ? null : qty
+    if (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0) {
+      const qty = activeVariant.size_stock[s]
+      return qty === undefined ? null : qty
+    }
+    if (product.size_stock && Object.keys(product.size_stock).length > 0) {
+      const qty = product.size_stock[s]
+      return qty === undefined ? null : qty
+    }
+    return null
   }
   const isSizeOos = (s) => getSizeStock(s) === 0
 
@@ -340,7 +346,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!size) { setSizeError(true); return }
     if (isSizeOos(size)) return
     setSizeError(false)
-    onAddToCart?.(product, size)
+    onAddToCart?.(product, size, activeVariant?.color || null)
     setAddedToCart(true)
     setTimeout(() => setAddedToCart(false), 2000)
   }

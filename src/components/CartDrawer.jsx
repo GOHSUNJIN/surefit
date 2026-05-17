@@ -5,6 +5,22 @@ import { supabase } from '../lib/supabase.js'
 const DEFAULT_DELIVERY_FEE = 4.99
 const imgSrc = (url, w = 480) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
+function getItemAvailStock(item) {
+  if (item.color && item.product.variants?.length) {
+    const v = item.product.variants.find(vv => vv.color === item.color)
+    if (v?.size_stock && Object.keys(v.size_stock).length > 0) {
+      const qty = v.size_stock[item.size]
+      return qty === undefined ? null : qty
+    }
+  }
+  if (item.product.size_stock && Object.keys(item.product.size_stock || {}).length > 0) {
+    const qty = item.product.size_stock[item.size]
+    return qty === undefined ? null : qty
+  }
+  if (item.product.stock_qty !== null && item.product.stock_qty !== undefined) return item.product.stock_qty
+  return null
+}
+
 function SwipeItem({ children, onRemove }) {
   const [dx, setDx] = useState(0)
   const startX = useRef(null)
@@ -55,6 +71,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [breakdownOpen, setBreakdownOpen] = useState(true)
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const hasOverstock = items.some(i => { const a = getItemAvailStock(i); return a !== null && i.qty > a })
   const hasDiscount = discountAmt > 0
   const applicableSubtotal = discountScope === 'global'
     ? subtotal
@@ -215,9 +232,13 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 const isApplicable = hasDiscount && (discountScope === 'global' || item.product.owner_id === discountOwner)
                 const lineDiscount = isApplicable && applicableSubtotal > 0 ? (discountAmt * lineOriginal / applicableSubtotal) : 0
                 const lineFinal = lineOriginal - lineDiscount
+                const avail = getItemAvailStock(item)
+                const atMax = avail !== null && item.qty >= avail
+                const overStock = avail !== null && item.qty > avail
+                const color = item.color ?? null
                 return (
-                  <SwipeItem key={`${item.product.id}-${item.size}`} onRemove={() => onRemove(item.product.id, item.size)}>
-                  <div className={'cart-item' + (isApplicable ? ' has-discount' : '')}>
+                  <SwipeItem key={`${item.product.id}-${item.size}-${item.color || ''}`} onRemove={() => onRemove(item.product.id, item.size, color)}>
+                  <div className={'cart-item' + (isApplicable ? ' has-discount' : '') + (overStock ? ' has-stock-warn' : '')}>
                     <div className="cart-item__img">
                       {item.product.garment_image_url
                         ? <img src={imgSrc(item.product.garment_image_url, 200)} alt={item.product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -228,6 +249,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       <div className="cart-item__brand">{item.product.brand}</div>
                       <div className="cart-item__name">{item.product.name}</div>
                       <div className="cart-item__meta">
+                        {item.color && <span className="cart-item__color-dot" style={{ background: item.color }} title={item.color} />}
                         <span className="cart-item__size">{item.size}</span>
                         <span className="cart-item__price-wrap">
                           {isApplicable && (
@@ -240,14 +262,20 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       </div>
                       <div className="cart-item__qty-row">
                         <div className="cart-item__qty">
-                          <button onClick={() => onUpdateQty(item.product.id, item.size, item.qty - 1)} aria-label="Decrease">−</button>
+                          <button onClick={() => onUpdateQty(item.product.id, item.size, color, item.qty - 1)} aria-label="Decrease">−</button>
                           <span>{item.qty}</span>
-                          <button onClick={() => onUpdateQty(item.product.id, item.size, item.qty + 1)} aria-label="Increase">+</button>
+                          <button onClick={() => onUpdateQty(item.product.id, item.size, color, item.qty + 1)} aria-label="Increase" disabled={atMax}>+</button>
                         </div>
-                        <button className="cart-item__remove" onClick={() => onRemove(item.product.id, item.size)} aria-label="Remove item">
+                        <button className="cart-item__remove" onClick={() => onRemove(item.product.id, item.size, color)} aria-label="Remove item">
                           Remove
                         </button>
                       </div>
+                      {overStock && (
+                        <div className="cart-item__stock-warn">Only {avail} in stock — reduce qty</div>
+                      )}
+                      {!overStock && avail !== null && avail <= 3 && avail > 0 && (
+                        <div className="cart-item__stock-low">Only {avail} left</div>
+                      )}
                     </div>
                   </div>
                   </SwipeItem>
@@ -359,9 +387,9 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 <button
                   className={'btn btn--solid cart-checkout-btn' + (hasDiscount ? ' is-saving' : '')}
                   onClick={handlePlaceOrder}
-                  disabled={placing}
+                  disabled={placing || hasOverstock}
                 >
-                  {placing ? 'Placing order…' : (
+                  {hasOverstock ? 'Reduce quantities above to continue' : placing ? 'Placing order…' : (
                     <span>
                       Place order · S${total.toFixed(2)}
                       <span className="btn__arrow">→</span>

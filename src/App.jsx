@@ -272,25 +272,25 @@ export default function App() {
     return () => clearInterval(pollRef.current)
   }, [user])
 
-  const handleAddToCart = (product, size, qty = 1) => {
+  const handleAddToCart = (product, size, color = null, qty = 1) => {
     setCart(prev => {
-      const existing = prev.find(i => i.product.id === product.id && i.size === size)
+      const existing = prev.find(i => i.product.id === product.id && i.size === size && (i.color ?? null) === color)
       if (existing) {
-        return prev.map(i => i.product.id === product.id && i.size === size ? { ...i, qty: i.qty + qty } : i)
+        return prev.map(i => i.product.id === product.id && i.size === size && (i.color ?? null) === color ? { ...i, qty: i.qty + qty } : i)
       }
-      return [...prev, { product, size, qty }]
+      return [...prev, { product, size, color, qty }]
     })
     showToast('Added to bag')
     setCartOpen(true)
   }
 
-  const handleRemoveFromCart = (productId, size) => {
-    setCart(prev => prev.filter(i => !(i.product.id === productId && i.size === size)))
+  const handleRemoveFromCart = (productId, size, color = null) => {
+    setCart(prev => prev.filter(i => !(i.product.id === productId && i.size === size && (i.color ?? null) === color)))
   }
 
-  const handleUpdateCartQty = (productId, size, qty) => {
-    if (qty < 1) { handleRemoveFromCart(productId, size); return }
-    setCart(prev => prev.map(i => i.product.id === productId && i.size === size ? { ...i, qty } : i))
+  const handleUpdateCartQty = (productId, size, color = null, qty) => {
+    if (qty < 1) { handleRemoveFromCart(productId, size, color); return }
+    setCart(prev => prev.map(i => i.product.id === productId && i.size === size && (i.color ?? null) === color ? { ...i, qty } : i))
   }
 
   const handleCheckout = async (discountCode) => {

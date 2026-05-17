@@ -19,7 +19,7 @@ const TABS = [
   { key: 'publishing',label: 'Publishing' },
 ]
 
-function SizeStockEditor({ sizeStock = {}, onChange }) {
+function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
   const getQty = (s) => {
     const v = sizeStock[s]
     return v === undefined || v === null ? '' : String(v)
@@ -50,7 +50,7 @@ function SizeStockEditor({ sizeStock = {}, onChange }) {
         Leave blank for unlimited stock. Set to 0 to mark a size as out of stock — buyers won't be able to select it.
       </div>
       <div className="pf-size-stock__grid">
-        {ALL_SIZES.map(s => {
+        {sizes.map(s => {
           const st = getStatus(s)
           return (
             <div key={s} className={`pf-size-stock__row pf-size-stock__row--${st}`}>
@@ -342,7 +342,30 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {/* ── Inventory ── */}
       {tab === 'inventory' && (
         <div className="pf__panel">
-          <SizeStockEditor sizeStock={form.size_stock || {}} onChange={v => set('size_stock', v)} />
+          {form.variants.length > 0 ? (
+            <>
+              <div className="pf__section-hint">
+                Stock tracked per colour and size. Leave blank for unlimited. Set 0 to mark as out of stock.
+              </div>
+              <div className="pf-inv-variants">
+                {form.variants.map((v, i) => (
+                  <div key={i} className="pf-inv-variant">
+                    <div className="pf-inv-variant__header">
+                      <span className="pf-variant__swatch" style={{ background: v.color }} />
+                      <span className="pf-variant__hex">{v.color}</span>
+                    </div>
+                    <SizeStockEditor
+                      sizeStock={v.size_stock || {}}
+                      sizes={v.sizes || ALL_SIZES}
+                      onChange={val => set('variants', form.variants.map((vv, ii) => ii === i ? { ...vv, size_stock: val } : vv))}
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <SizeStockEditor sizeStock={form.size_stock || {}} onChange={v => set('size_stock', v)} />
+          )}
         </div>
       )}
 

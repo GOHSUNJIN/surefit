@@ -308,7 +308,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         }
         image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
       }
-      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES })
+      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
     }
 
     const payload = {
