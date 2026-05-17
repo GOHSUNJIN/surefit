@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
+const PATH_LABEL = { '/': 'Home', '/catalog': 'Products', '/saved': 'Saved', '/history': 'History' }
+
 export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit, onAddToCart }) {
+  const location = useLocation()
+  const fromLabel = PATH_LABEL[location.pathname]
+    || (location.pathname.startsWith('/brand/') ? 'Brand' : 'Products')
   const [size, setSize] = useState(null)
   const [activeIdx, setActiveIdx] = useState(0)
   const [sizeError, setSizeError] = useState(false)
@@ -107,7 +112,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               }
             </span>
             <div className="pmodal__top-actions">
-              <Link to={`/product/${product.id}`} onClick={onClose} className="pmodal__fullpage-btn">
+              <Link to={`/product/${product.id}`} state={{ from: fromLabel, backTo: location.pathname }} onClick={onClose} className="pmodal__fullpage-btn">
                 Full page ↗
               </Link>
               <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>

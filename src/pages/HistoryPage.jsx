@@ -80,7 +80,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                       <div
                         className="cproduct__visual"
                         style={{ '--cat-tone': tone }}
-                        onClick={() => navigate(`/product/${item.id}`)}
+                        onClick={() => navigate(`/product/${item.id}`, { state: { from: 'History', backTo: '/history' } })}
                       >
                         <button
                           className="history-item__remove"
@@ -113,7 +113,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                           Quick view
                         </button>
                       </div>
-                      <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${item.id}`)}>
+                      <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${item.id}`, { state: { from: 'History', backTo: '/history' } })}>
                         {item.owner_id
                           ? <Link to={`/brand/${item.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{item.brand}</Link>
                           : <div className="cproduct__brand">{item.brand}</div>

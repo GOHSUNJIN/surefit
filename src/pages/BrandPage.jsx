@@ -592,7 +592,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   <div
                     className="cproduct__visual"
                     style={{ '--cat-tone': tone }}
-                    onClick={() => navigate(`/product/${product.id}`)}
+                    onClick={() => navigate(`/product/${product.id}`, { state: { from: brand?.display_name || 'Brand', backTo: `/brand/${brandId}` } })}
                   >
                     <div className="cproduct__visual-inner" />
                     {product.garment_image_url
@@ -633,7 +633,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       Quick view
                     </button>
                   </div>
-                  <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`)}>
+                  <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: brand?.display_name || 'Brand', backTo: `/brand/${brandId}` } })}>
                     <div className="cproduct__brand">{product.brand}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                       <div className="cproduct__name">{product.name}</div>

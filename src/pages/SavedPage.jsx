@@ -132,7 +132,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                   <div
                     className="cproduct__visual"
                     style={{ '--cat-tone': tone }}
-                    onClick={() => navigate(`/product/${product.id}`)}
+                    onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Saved', backTo: '/saved' } })}
                   >
                     <div className="cproduct__visual-inner" />
                     {product.garment_image_url
@@ -160,7 +160,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                       Quick view
                     </button>
                   </div>
-                  <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`)}>
+                  <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Saved', backTo: '/saved' } })}>
                     {product.owner_id
                       ? <Link to={`/brand/${product.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
                       : <div className="cproduct__brand">{product.brand}</div>

@@ -203,9 +203,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const navigate = useNavigate()
   const location = useLocation()
   const backTo = location.state?.backTo || '/catalog'
-  const backLabel = location.state?.from
-    ? location.state.from.charAt(0).toUpperCase() + location.state.from.slice(1)
-    : 'Products'
+  const backLabel = location.state?.from || 'Products'
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeIdx, setActiveIdx] = useState(0)
@@ -840,7 +838,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>You may also like</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {recs.map(p => (
-              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`)} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
+              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo: backTo } })} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
             ))}
           </div>
         </div>
@@ -855,7 +853,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           </div>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {moreBrand.map(p => (
-              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`)} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
+              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo: backTo } })} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
             ))}
           </div>
         </div>
@@ -867,7 +865,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>Recently viewed</h2>
           <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
             {recentlyViewed.map(p => (
-              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`)} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
+              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo: backTo } })} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
             ))}
           </div>
         </div>

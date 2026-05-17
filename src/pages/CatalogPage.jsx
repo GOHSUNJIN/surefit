@@ -251,7 +251,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const isSaved = savedItems.includes(product.id)
             return (
               <div key={product.id} className="cproduct">
-                <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => navigate(`/product/${product.id}`)}>
+                <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Products', backTo: '/catalog' } })}>
                   <div className="cproduct__visual-inner" />
                   {product.garment_image_url
                     ? <img src={imgSrc(product.garment_image_url, 480)} alt={product.name} className="cproduct__img" loading="lazy" />
@@ -292,7 +292,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     Quick view
                   </button>
                 </div>
-                <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`)}>
+                <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Products', backTo: '/catalog' } })}>
                   {product.owner_id
                     ? <Link to={`/brand/${product.owner_id}`} state={{ from: 'catalog' }} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
                     : <div className="cproduct__brand">{product.brand}</div>

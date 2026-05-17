@@ -865,7 +865,7 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
       </div>
       <div className="featured-grid">
         {products.map(p => (
-          <div key={p.id} className="featured-card" onClick={() => navigate(`/product/${p.id}`)}>
+          <div key={p.id} className="featured-card" onClick={() => navigate(`/product/${p.id}`, { state: { from: 'Home', backTo: '/' } })}>
             <div className="featured-card__img">
               {p.garment_image_url
                 ? <img src={p.garment_image_url} alt={p.name} />
