@@ -93,11 +93,6 @@ function InventoryTable({ variants, onChange }) {
           </tbody>
         </table>
       </div>
-      <div className="pf-inv-legend">
-        <span className="pf-inv-legend__item pf-inv-legend__item--unlimited">blank = unlimited</span>
-        <span className="pf-inv-legend__item pf-inv-legend__item--oos">0 = out of stock</span>
-        <span className="pf-inv-legend__item pf-inv-legend__item--low">1–3 = low stock</span>
-      </div>
     </div>
   )
 }
@@ -160,10 +155,6 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
             })}
           </tbody>
         </table>
-      </div>
-      <div className="pf-inv-legend">
-        <span className="pf-inv-legend__item pf-inv-legend__item--unlimited">blank = unlimited</span>
-        <span className="pf-inv-legend__item pf-inv-legend__item--oos">0 = out of stock</span>
       </div>
     </div>
   )
@@ -389,19 +380,19 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <div className="pf__field">
               <label className="pf__label">Product name *</label>
               <input className="pf__input" value={form.name} onChange={e => set('name', e.target.value)}
-                placeholder="Wool Overcoat" required autoFocus={!form.name} />
+                placeholder="e.g. Merino Wool Crew Neck" required autoFocus={!form.name} />
             </div>
             <div className="pf__field">
               <label className="pf__label">Brand *</label>
               <input className="pf__input" value={form.brand} onChange={e => set('brand', e.target.value)}
-                placeholder="Maison K." required disabled={isBusiness} />
+                placeholder="e.g. Studio Nine" required disabled={isBusiness} />
             </div>
             <div className="pf__field">
               <label className="pf__label">Price (S$) *</label>
               <div className="pf__input-prefix-wrap">
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.price}
-                  onChange={e => set('price', e.target.value)} placeholder="248" required />
+                  onChange={e => set('price', e.target.value)} placeholder="199" required />
               </div>
             </div>
             <div className="pf__field">
@@ -420,7 +411,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               <label className="pf__label">Description</label>
               <textarea className="pf__input pf__textarea" value={form.description}
                 onChange={e => set('description', e.target.value)}
-                placeholder="A refined outer layer built for transitional weather…" rows={4} />
+                placeholder="e.g. A relaxed silhouette in 100% merino wool, available in three tones." rows={4} />
             </div>
           </div>
         </div>
