@@ -262,7 +262,7 @@ export default function App() {
       ).then(() => {})
     }
     ping()
-    lastSeenRef.current = setInterval(ping, 3 * 60 * 1000)
+    lastSeenRef.current = setInterval(ping, 60 * 1000)
     return () => clearInterval(lastSeenRef.current)
   }, [user?.id])
 
@@ -413,6 +413,9 @@ export default function App() {
   }
 
   const handleSignOut = () => {
+    if (user) {
+      supabase.from('profiles').update({ last_seen_at: null }).eq('user_id', user.id).then(() => {})
+    }
     setUser(null)
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
     navigate('/')

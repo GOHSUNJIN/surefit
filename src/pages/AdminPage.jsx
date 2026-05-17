@@ -346,7 +346,7 @@ function UsersView({ adminUser, adminPlan }) {
                 <div className="users-email">{u.email}</div>
                 <div className="users-presence">
                   {(() => {
-                    const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 5 * 60 * 1000
+                    const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 2 * 60 * 1000
                     const ago = timeAgo(u.last_seen_at)
                     return (
                       <>
