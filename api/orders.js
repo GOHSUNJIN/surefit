@@ -71,30 +71,58 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PATCH') {
-    const { orderId, status } = req.body
-    if (!orderId || !status) return res.status(400).json({ error: 'Missing orderId or status' })
+    const { orderId, groupId, status } = req.body
+    if (!status || (!orderId && !groupId)) return res.status(400).json({ error: 'Missing orderId or groupId and status' })
     if (!VALID_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' })
+
+    if (groupId) {
+      const { data: groupOrders } = await supabaseAdmin.from('orders')
+        .select('id, owner_id, buyer_email, product_name, size, color, quantity, total_price, delivery_fee')
+        .eq('group_id', groupId)
+      if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
+      if (!isAdmin && !groupOrders.every(o => o.owner_id === caller.user.id))
+        return res.status(403).json({ error: 'Forbidden' })
+      const { error } = await supabaseAdmin.from('orders')
+        .update({ status, updated_at: new Date().toISOString() }).eq('group_id', groupId)
+      if (error) return res.status(500).json({ error: error.message })
+      const tmpl = STATUS_EMAIL[status]
+      const first = groupOrders[0]
+      if (tmpl && first?.buyer_email) {
+        const itemRows = groupOrders.map(o => {
+          const meta = [o.size, o.color].filter(Boolean).join(' · ')
+          return `<tr><td style="padding:6px 0">${o.product_name}${meta ? `<br><span style="font-size:11px;color:#888">${meta}</span>` : ''}</td><td style="padding:6px 0;text-align:right">×${o.quantity}</td><td style="padding:6px 0 6px 16px;text-align:right">S$${parseFloat(o.total_price).toFixed(2)}</td></tr>`
+        }).join('')
+        const delivery = parseFloat(first.delivery_fee || 0)
+        const grandTotal = groupOrders.reduce((s, o) => s + parseFloat(o.total_price), 0) + delivery
+        await sendEmail(
+          first.buyer_email, tmpl.subject,
+          `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
+            <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">${tmpl.headline}</h2>
+            <p style="color:#666;margin-bottom:20px">${tmpl.line}</p>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px"><tbody>${itemRows}</tbody>
+              <tfoot><tr><td colspan="2" style="padding:8px 0;border-top:1px solid #eee">Total</td><td style="padding:8px 0 8px 16px;text-align:right;font-weight:600;border-top:1px solid #eee">S$${grandTotal.toFixed(2)}</td></tr></tfoot>
+            </table>
+          </div>`,
+          `${tmpl.headline}\n\n${tmpl.line}\n\n${groupOrders.map(o => `${o.product_name}${o.size ? ` (${o.size})` : ''} ×${o.quantity} — S$${parseFloat(o.total_price).toFixed(2)}`).join('\n')}\n\nTotal: S$${grandTotal.toFixed(2)}`
+        )
+      }
+      return res.status(200).json({ ok: true })
+    }
 
     const { data: order } = await supabaseAdmin.from('orders')
       .select('owner_id, buyer_email, product_name, size, quantity, total_price')
       .eq('id', orderId).single()
-
     if (!isAdmin) {
       if (!order || order.owner_id !== caller.user.id) return res.status(403).json({ error: 'Forbidden' })
     }
-
     const { error } = await supabaseAdmin.from('orders')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', orderId)
+      .update({ status, updated_at: new Date().toISOString() }).eq('id', orderId)
     if (error) return res.status(500).json({ error: error.message })
-
     const tmpl = STATUS_EMAIL[status]
     if (tmpl && order?.buyer_email) {
       const sizeLabel = order.size ? ` (${order.size})` : ''
       const priceLabel = `S$${parseFloat(order.total_price).toFixed(2)}`
-      await sendEmail(
-        order.buyer_email,
-        tmpl.subject,
+      await sendEmail(order.buyer_email, tmpl.subject,
         `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
           <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">${tmpl.headline}</h2>
           <p style="color:#666;margin-bottom:24px">${tmpl.line}</p>
@@ -106,7 +134,6 @@ export default async function handler(req, res) {
         `${tmpl.headline}\n\n${tmpl.line}\n\n${order.product_name}${sizeLabel} ×${order.quantity} — ${priceLabel}`
       )
     }
-
     return res.status(200).json({ ok: true })
   }
 

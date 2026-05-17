@@ -4201,12 +4201,19 @@ img, svg { max-width: 100%; }
   transition: background 120ms;
 }
 .om-row:hover { background: var(--surface-2); }
+.om-row__thumbs { display: flex; align-items: center; flex-shrink: 0; }
 .om-row__thumb {
-  width: 36px; height: 44px; flex-shrink: 0; overflow: hidden;
+  width: 36px; height: 44px; flex-shrink: 0; overflow: hidden; position: relative;
   background: var(--surface-2); border: 1px solid var(--hairline);
   display: flex; align-items: center; justify-content: center; color: var(--ink-3);
 }
 .om-row__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.om-row__thumb-extra {
+  width: 28px; height: 44px; flex-shrink: 0; margin-left: -8px;
+  background: var(--surface-2); border: 1px solid var(--hairline);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 9px; color: var(--ink-3);
+}
 .om-row__info { flex: 1; min-width: 0; }
 .om-row__name {
   font-size: 13px; font-weight: 500; color: var(--ink);
@@ -4316,6 +4323,11 @@ img, svg { max-width: 100%; }
   font-size: 13px; color: var(--ink); line-height: 1.5;
 }
 .orders-modal__val--strong { font-weight: 600; }
+.orders-modal__item { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--hairline-2); }
+.orders-modal__item:last-of-type { border-bottom: none; }
+.orders-modal__item-name { font-size: 13px; font-weight: 500; color: var(--ink); flex: 1; min-width: 0; }
+.orders-modal__item-meta { font-size: 11px; color: var(--ink-3); font-family: var(--mono); white-space: nowrap; }
+.orders-modal__item-price { font-size: 13px; color: var(--ink); font-weight: 500; white-space: nowrap; flex-shrink: 0; }
 .orders-modal__foot {
   display: flex; gap: 8px; padding: 16px 24px;
   border-top: 1px solid var(--hairline); flex-shrink: 0; flex-wrap: wrap;

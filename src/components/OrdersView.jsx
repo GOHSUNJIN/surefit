@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase.js'
 
 const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
@@ -297,7 +297,7 @@ export default function OrdersView({ plan }) {
   const [error,         setError]         = useState(null)
   const [statusFilter,  setStatusFilter]  = useState('all')
   const [updating,      setUpdating]      = useState(null)
-  const [selectedOrder, setSelectedOrder] = useState(null)
+  const [selectedGroup, setSelectedGroup] = useState(null)
   const [receiptGroup,  setReceiptGroup]  = useState(null)
   const [profileCache,  setProfileCache]  = useState({})
   const [profileLoading,setProfileLoading]= useState(false)
@@ -316,15 +316,15 @@ export default function OrdersView({ plan }) {
   }, [])
 
   useEffect(() => {
-    if (!selectedOrder) return
+    if (!selectedGroup) return
     const close = (e) => {
-      if (e.key === 'Escape') setSelectedOrder(null)
-      else if (!modalRef.current?.contains(e.target)) setSelectedOrder(null)
+      if (e.key === 'Escape') setSelectedGroup(null)
+      else if (!modalRef.current?.contains(e.target)) setSelectedGroup(null)
     }
     document.addEventListener('keydown', close)
     document.addEventListener('mousedown', close)
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('mousedown', close) }
-  }, [selectedOrder])
+  }, [selectedGroup])
 
   const fetchProfile = async (userId) => {
     if (!userId || profileCache[userId]) return
@@ -334,49 +334,66 @@ export default function OrdersView({ plan }) {
     setProfileCache(prev => ({ ...prev, [userId]: data || {} }))
   }
 
-  const openDetail = async (order) => {
-    setSelectedOrder(order)
+  // Group individual order rows by group_id
+  const groups = useMemo(() => {
+    const map = {}
+    for (const o of orders) {
+      const key = o.group_id || o.id
+      if (!map[key]) map[key] = []
+      map[key].push(o)
+    }
+    return Object.values(map).map(grp => ({
+      groupId:      grp[0].group_id || grp[0].id,
+      orders:       grp,
+      status:       grp[0].status,
+      buyerEmail:   grp[0].buyer_email,
+      userId:       grp[0].user_id,
+      created_at:   grp[0].created_at,
+      delivery_fee: Number(grp[0].delivery_fee || 0),
+      total:        grp.reduce((s, o) => s + Number(o.total_price || 0), 0) + Number(grp[0].delivery_fee || 0),
+    }))
+  }, [orders])
+
+  const openDetail = async (group) => {
+    setSelectedGroup(group)
     setProfileLoading(true)
-    await fetchProfile(order.user_id)
+    await fetchProfile(group.userId)
     setProfileLoading(false)
   }
 
-  const openReceipt = async (order) => {
-    const groupOrders = order.order_group_id
-      ? orders.filter(o => o.order_group_id === order.order_group_id)
-      : [order]
+  const openReceipt = async (group) => {
     setReceiptGroup({
-      groupId:      order.order_group_id || order.id,
-      orders:       groupOrders,
-      delivery_fee: Number(order.delivery_fee || 0),
-      created_at:   (groupOrders[0] || order).created_at,
-      status:       order.status,
-      buyerEmail:   order.buyer_email,
-      userId:       order.user_id,
+      groupId:      group.groupId,
+      orders:       group.orders,
+      delivery_fee: group.delivery_fee,
+      created_at:   group.created_at,
+      status:       group.status,
+      buyerEmail:   group.buyerEmail,
+      userId:       group.userId,
     })
     setProfileLoading(true)
-    await fetchProfile(order.user_id)
+    await fetchProfile(group.userId)
     setProfileLoading(false)
   }
 
-  const handleStatusChange = async (orderId, newStatus) => {
-    setUpdating(orderId)
+  const handleStatusChange = async (groupId, newStatus) => {
+    setUpdating(groupId)
     const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/orders', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ orderId, status: newStatus }),
+      body: JSON.stringify({ groupId, status: newStatus }),
     })
     if (res.ok) {
       const upd = { status: newStatus, updated_at: new Date().toISOString() }
-      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, ...upd } : o))
-      if (selectedOrder?.id === orderId) setSelectedOrder(prev => ({ ...prev, ...upd }))
-      if (receiptGroup) setReceiptGroup(prev => prev ? { ...prev, status: newStatus } : prev)
+      setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, ...upd } : o))
+      if (selectedGroup?.groupId === groupId) setSelectedGroup(prev => prev ? { ...prev, status: newStatus, orders: prev.orders.map(o => ({ ...o, ...upd })) } : prev)
+      if (receiptGroup?.groupId === groupId) setReceiptGroup(prev => prev ? { ...prev, status: newStatus } : prev)
     }
     setUpdating(null)
   }
 
-  const filtered = (statusFilter === 'all' ? orders : orders.filter(o => o.status === statusFilter))
+  const filtered = (statusFilter === 'all' ? groups : groups.filter(g => g.status === statusFilter))
     .slice()
     .sort((a, b) => {
       const pd = (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
@@ -393,7 +410,7 @@ export default function OrdersView({ plan }) {
     <div style={{ padding: '40px 0', color: '#b91c1c', fontSize: 13 }}>{error}</div>
   )
 
-  const profile = selectedOrder?.user_id ? (profileCache[selectedOrder.user_id] || {}) : {}
+  const profile = selectedGroup?.userId ? (profileCache[selectedGroup.userId] || {}) : {}
   const receiptProfile = receiptGroup?.userId ? (profileCache[receiptGroup.userId] || {}) : {}
 
   return (
@@ -401,7 +418,7 @@ export default function OrdersView({ plan }) {
       {/* ── Filter tabs ── */}
       <div className="om-filters">
         {STATUSES.map(s => {
-          const count    = s === 'all' ? orders.length : orders.filter(o => o.status === s).length
+          const count    = s === 'all' ? groups.length : groups.filter(g => g.status === s).length
           const isActive = statusFilter === s
           const style    = STATUS_STYLE[s]
           return (
@@ -435,47 +452,46 @@ export default function OrdersView({ plan }) {
         </div>
       ) : (
         <div className="om-list">
-          {filtered.map(order => {
-            const next = STATUS_NEXT[order.status] || []
-            const prev = STATUS_PREV[order.status]
-            const dateStr = new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
-            const sub = [
-              order.product_name,
-              order.product_brand,
-              order.size && `Size ${order.size}`,
-              order.color,
-              `×${order.quantity ?? 1}`,
-            ].filter(Boolean).join(' · ')
+          {filtered.map(group => {
+            const next    = STATUS_NEXT[group.status] || []
+            const prev    = STATUS_PREV[group.status]
+            const dateStr = new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
+            const thumbs  = group.orders.slice(0, 3)
+            const extra   = group.orders.length - thumbs.length
+            const itemSummary = group.orders.map(o => o.product_name).join(', ')
 
             return (
-              <div key={order.id} className="om-row">
+              <div key={group.groupId} className="om-row">
 
-                {/* Thumbnail */}
-                <div className="om-row__thumb">
-                  {order.product_image_url
-                    ? <img src={order.product_image_url} alt={order.product_name} />
-                    : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-                  }
+                {/* Thumbnails */}
+                <div className="om-row__thumbs">
+                  {thumbs.map((o, i) => (
+                    <div key={o.id} className="om-row__thumb" style={{ marginLeft: i > 0 ? -8 : 0, zIndex: thumbs.length - i }}>
+                      {o.product_image_url
+                        ? <img src={o.product_image_url} alt={o.product_name} />
+                        : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                      }
+                    </div>
+                  ))}
+                  {extra > 0 && <div className="om-row__thumb-extra">+{extra}</div>}
                 </div>
 
-                {/* Product info */}
+                {/* Order info */}
                 <div className="om-row__info">
-                  <div className="om-row__name om-row__name--mono">#{order.id.slice(0, 8).toUpperCase()}</div>
-                  {sub && <div className="om-row__sub">{sub}</div>}
+                  <div className="om-row__name om-row__name--mono">#{group.groupId.slice(-8).toUpperCase()}</div>
+                  <div className="om-row__sub">{group.orders.length} item{group.orders.length !== 1 ? 's' : ''} · {itemSummary}</div>
                 </div>
 
                 {/* Buyer + date */}
                 <div className="om-row__buyer-col">
-                  <div className="om-row__buyer-email">{order.buyer_email || '—'}</div>
+                  <div className="om-row__buyer-email">{group.buyerEmail || '—'}</div>
                   <div className="om-row__date">{dateStr}</div>
                 </div>
 
                 {/* Price + status */}
                 <div className="om-row__right">
-                  <span className="om-row__price">
-                    {order.total_price != null ? `S$${Number(order.total_price).toFixed(2)}` : '—'}
-                  </span>
-                  <StatusBadge status={order.status} />
+                  <span className="om-row__price">S${group.total.toFixed(2)}</span>
+                  <StatusBadge status={group.status} />
                 </div>
 
                 {/* Actions */}
@@ -483,25 +499,25 @@ export default function OrdersView({ plan }) {
                   {next.map(s => (
                     <button key={s}
                       className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
-                      onClick={() => handleStatusChange(order.id, s)}
-                      disabled={updating === order.id}
+                      onClick={() => handleStatusChange(group.groupId, s)}
+                      disabled={updating === group.groupId}
                     >{ACTION_LABEL[s]}</button>
                   ))}
                   {prev && (
                     <button className="om-btn om-btn--ghost"
-                      onClick={() => handleStatusChange(order.id, prev)}
-                      disabled={updating === order.id}
+                      onClick={() => handleStatusChange(group.groupId, prev)}
+                      disabled={updating === group.groupId}
                       title={`Revert to ${prev}`}
                     >↩</button>
                   )}
-                  <button className="om-btn om-btn--icon" onClick={() => openReceipt(order)} title="View receipt">
+                  <button className="om-btn om-btn--icon" onClick={() => openReceipt(group)} title="View receipt">
                     <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
                       <line x1="5" y1="6" x2="11" y2="6"/>
                       <line x1="5" y1="9" x2="9" y2="9"/>
                     </svg>
                   </button>
-                  <button className="om-btn om-btn--ghost" onClick={() => openDetail(order)} title="Details">···</button>
+                  <button className="om-btn om-btn--ghost" onClick={() => openDetail(group)} title="Details">···</button>
                 </div>
               </div>
             )
@@ -510,77 +526,50 @@ export default function OrdersView({ plan }) {
       )}
 
       {/* ── Detail modal ── */}
-      {selectedOrder && (
+      {selectedGroup && (
         <div className="orders-modal-overlay">
           <div className="orders-modal" ref={modalRef}>
             <div className="orders-modal__head">
               <div>
-                <div className="orders-modal__kicker">Order #{selectedOrder.id.slice(0, 8)}</div>
-                <div className="orders-modal__title">{selectedOrder.product_name}</div>
+                <div className="orders-modal__kicker">Order #{selectedGroup.groupId.slice(-8).toUpperCase()}</div>
+                <div className="orders-modal__title">{selectedGroup.orders.length} item{selectedGroup.orders.length !== 1 ? 's' : ''}</div>
               </div>
-              <button className="orders-modal__close" onClick={() => setSelectedOrder(null)} aria-label="Close">×</button>
+              <button className="orders-modal__close" onClick={() => setSelectedGroup(null)} aria-label="Close">×</button>
             </div>
             <div className="orders-modal__body">
               <div className="orders-modal__section">
                 <div className="orders-modal__row">
                   <span className="orders-modal__label">Status</span>
-                  <StatusBadge status={selectedOrder.status} />
+                  <StatusBadge status={selectedGroup.status} />
                 </div>
                 <div className="orders-modal__row">
                   <span className="orders-modal__label">Placed</span>
                   <span className="orders-modal__val">
-                    {new Date(selectedOrder.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {new Date(selectedGroup.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
-                {selectedOrder.updated_at && selectedOrder.updated_at !== selectedOrder.created_at && (
-                  <div className="orders-modal__row">
-                    <span className="orders-modal__label">Updated</span>
-                    <span className="orders-modal__val">
-                      {new Date(selectedOrder.updated_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                )}
               </div>
               <div className="orders-modal__section">
-                <div className="orders-modal__section-title">Product</div>
-                <div className="orders-modal__row">
-                  <span className="orders-modal__label">Name</span>
-                  <span className="orders-modal__val">{selectedOrder.product_name}</span>
-                </div>
-                {selectedOrder.product_brand && (
-                  <div className="orders-modal__row">
-                    <span className="orders-modal__label">Brand</span>
-                    <span className="orders-modal__val">{selectedOrder.product_brand}</span>
+                <div className="orders-modal__section-title">Items</div>
+                {selectedGroup.orders.map(o => (
+                  <div key={o.id} className="orders-modal__item">
+                    <div className="orders-modal__item-name">{o.product_name}</div>
+                    <div className="orders-modal__item-meta">
+                      {[o.product_brand, o.size && `Size ${o.size}`, o.color, `×${o.quantity ?? 1}`].filter(Boolean).join(' · ')}
+                    </div>
+                    <div className="orders-modal__item-price">S${Number(o.total_price).toFixed(2)}</div>
                   </div>
-                )}
-                {selectedOrder.size && (
-                  <div className="orders-modal__row">
-                    <span className="orders-modal__label">Size</span>
-                    <span className="orders-modal__val">{selectedOrder.size}</span>
-                  </div>
-                )}
-                {selectedOrder.color && (
-                  <div className="orders-modal__row">
-                    <span className="orders-modal__label">Colour</span>
-                    <span className="orders-modal__val">{selectedOrder.color}</span>
-                  </div>
-                )}
-                <div className="orders-modal__row">
-                  <span className="orders-modal__label">Qty</span>
-                  <span className="orders-modal__val">{selectedOrder.quantity ?? 1}</span>
-                </div>
-                <div className="orders-modal__row">
+                ))}
+                <div className="orders-modal__row" style={{ marginTop: 8, borderTop: '1px solid var(--hairline)', paddingTop: 8 }}>
                   <span className="orders-modal__label">Total</span>
-                  <span className="orders-modal__val orders-modal__val--strong">
-                    {selectedOrder.total_price != null ? `S$${Number(selectedOrder.total_price).toFixed(2)}` : '—'}
-                  </span>
+                  <span className="orders-modal__val orders-modal__val--strong">S${selectedGroup.total.toFixed(2)}</span>
                 </div>
               </div>
               <div className="orders-modal__section">
                 <div className="orders-modal__section-title">Buyer</div>
                 <div className="orders-modal__row">
                   <span className="orders-modal__label">Email</span>
-                  <span className="orders-modal__val">{selectedOrder.buyer_email || '—'}</span>
+                  <span className="orders-modal__val">{selectedGroup.buyerEmail || '—'}</span>
                 </div>
                 {profileLoading ? (
                   <div className="orders-modal__row">
@@ -615,19 +604,19 @@ export default function OrdersView({ plan }) {
                 )}
               </div>
             </div>
-            {(STATUS_NEXT[selectedOrder.status]?.length > 0 || STATUS_PREV[selectedOrder.status]) && (
+            {(STATUS_NEXT[selectedGroup.status]?.length > 0 || STATUS_PREV[selectedGroup.status]) && (
               <div className="orders-modal__foot">
-                {STATUS_NEXT[selectedOrder.status]?.map(s => (
+                {STATUS_NEXT[selectedGroup.status]?.map(s => (
                   <button key={s}
                     className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
-                    onClick={() => handleStatusChange(selectedOrder.id, s)}
-                    disabled={updating === selectedOrder.id}
+                    onClick={() => handleStatusChange(selectedGroup.groupId, s)}
+                    disabled={updating === selectedGroup.groupId}
                   >{ACTION_LABEL[s]}</button>
                 ))}
-                {STATUS_PREV[selectedOrder.status] && (
+                {STATUS_PREV[selectedGroup.status] && (
                   <button className="om-btn om-btn--ghost"
-                    onClick={() => handleStatusChange(selectedOrder.id, STATUS_PREV[selectedOrder.status])}
-                    disabled={updating === selectedOrder.id}
+                    onClick={() => handleStatusChange(selectedGroup.groupId, STATUS_PREV[selectedGroup.status])}
+                    disabled={updating === selectedGroup.groupId}
                   >↩ Revert</button>
                 )}
               </div>
