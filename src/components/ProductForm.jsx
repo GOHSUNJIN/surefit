@@ -380,19 +380,19 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <div className="pf__field">
               <label className="pf__label">Product name *</label>
               <input className="pf__input" value={form.name} onChange={e => set('name', e.target.value)}
-                placeholder="e.g. Merino Wool Crew Neck" required autoFocus={!form.name} />
+                placeholder="Product name" required autoFocus={!form.name} />
             </div>
             <div className="pf__field">
               <label className="pf__label">Brand *</label>
               <input className="pf__input" value={form.brand} onChange={e => set('brand', e.target.value)}
-                placeholder="e.g. Studio Nine" required disabled={isBusiness} />
+                placeholder="Brand name" required disabled={isBusiness} />
             </div>
             <div className="pf__field">
               <label className="pf__label">Price (S$) *</label>
               <div className="pf__input-prefix-wrap">
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.price}
-                  onChange={e => set('price', e.target.value)} placeholder="199" required />
+                  onChange={e => set('price', e.target.value)} placeholder="0" required />
               </div>
             </div>
             <div className="pf__field">
@@ -411,7 +411,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               <label className="pf__label">Description</label>
               <textarea className="pf__input pf__textarea" value={form.description}
                 onChange={e => set('description', e.target.value)}
-                placeholder="e.g. A relaxed silhouette in 100% merino wool, available in three tones." rows={4} />
+                placeholder="Product description" rows={4} />
             </div>
           </div>
         </div>

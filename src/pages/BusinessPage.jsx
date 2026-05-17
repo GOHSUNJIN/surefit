@@ -64,6 +64,51 @@ function NavItem({ icon, label, active, onClick, soon }) {
   )
 }
 
+/* ── Stock grid (per-size counts) ──────────────────────── */
+function StockGrid({ product }) {
+  const variantHasStock = product.variants?.some(v => v.size_stock && Object.keys(v.size_stock).length > 0)
+  const productHasStock = product.size_stock && Object.keys(product.size_stock).length > 0
+
+  if (!variantHasStock && !productHasStock) return null
+
+  const sizes = ALL_SIZES.filter(s =>
+    product.variants?.length
+      ? product.variants.some(v => (v.sizes || ALL_SIZES).includes(s))
+      : product.sizes?.includes(s) || productHasStock
+  )
+
+  const getQty = (s) => {
+    if (product.variants?.length) {
+      let total = 0, hasUnlimited = false
+      product.variants.forEach(v => {
+        if (!(v.sizes || ALL_SIZES).includes(s)) return
+        const q = v.size_stock?.[s]
+        if (q === undefined || q === null) hasUnlimited = true
+        else total += q
+      })
+      return hasUnlimited ? null : total
+    }
+    const q = product.size_stock?.[s]
+    return q === undefined ? null : q
+  }
+
+  return (
+    <div className="prod-card__stock-grid">
+      {sizes.map(s => {
+        const qty = getQty(s)
+        const oos = qty === 0
+        const low = qty !== null && qty > 0 && qty <= 3
+        return (
+          <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+            <span className="prod-card__stock-pill__size">{s}</span>
+            <span className="prod-card__stock-pill__qty">{qty === null ? '∞' : qty}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
 /* ── BusinessPage ───────────────────────────────────────── */
 export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [products, setProducts] = useState([])
@@ -1157,17 +1202,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             </div>
                           )}
                           {(() => {
-                            const ss = p.size_stock && Object.keys(p.size_stock || {}).length > 0 ? p.size_stock : null
-                            if (ss) {
-                              const entries = Object.entries(ss)
-                              const oosCount = entries.filter(([, qty]) => qty === 0).length
-                              const lowCount = entries.filter(([, qty]) => qty > 0 && qty <= 3).length
-                              const allOos = entries.length > 0 && entries.every(([, qty]) => qty === 0)
-                              let color = 'var(--ink-3)', label = 'All sizes in stock'
-                              if (allOos) { color = '#b83232'; label = 'All sizes out of stock' }
-                              else if (oosCount > 0) { color = '#c07820'; label = `${oosCount} size${oosCount > 1 ? 's' : ''} OOS` }
-                              else if (lowCount > 0) { color = '#c07820'; label = `${lowCount} size${lowCount > 1 ? 's' : ''} low stock` }
-                              return <div className="prod-card__date" style={{ color }}>{label} · Edit to update</div>
+                            const variantHasStock = p.variants?.some(v => v.size_stock && Object.keys(v.size_stock).length > 0)
+                            const productHasStock = p.size_stock && Object.keys(p.size_stock || {}).length > 0
+                            if (variantHasStock || productHasStock) {
+                              return <StockGrid product={p} />
                             }
                             if (quickStockId === p.id) return (
                               <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
