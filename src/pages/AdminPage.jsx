@@ -176,8 +176,6 @@ function UsersView({ adminUser, adminPlan }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(null)
-  const [switching, setSwitching] = useState(null)
-  const [copiedId, setCopiedId] = useState(null)
   const [search, setSearch] = useState('')
   const [planFilter, setPlanFilter] = useState('all')
   const [showCreate, setShowCreate] = useState(false)
@@ -223,28 +221,16 @@ function UsersView({ adminUser, adminPlan }) {
     if (res.ok) { setUsers(u => u.filter(x => x.id !== userId)); setConfirmDelete(null) }
   }
 
-  function homeForPlan(p, uid) {
-    if (p === 'admin' || p === 'master') return '/admin'
-    if (p === 'business') return '/business'
-    return '/'
-  }
-
-  const handleSwitch = async (userId) => {
-    setSwitching(userId)
-    const { data: { session } } = await supabase.auth.getSession()
-    const token = session?.access_token
-    const res = await fetch('/api/admin-users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ userId, redirectTo: window.location.origin }),
-    })
-    const json = await res.json()
-    setSwitching(null)
-    if (json.link) {
-      navigator.clipboard.writeText(json.link).catch(() => {})
-      setCopiedId(userId)
-      setTimeout(() => setCopiedId(null), 2500)
-    }
+  function timeAgo(dateStr) {
+    if (!dateStr) return null
+    const diff = Date.now() - new Date(dateStr).getTime()
+    const mins = Math.floor(diff / 60000)
+    if (mins < 1) return 'just now'
+    if (mins < 60) return `${mins}m ago`
+    const hrs = Math.floor(mins / 60)
+    if (hrs < 24) return `${hrs}h ago`
+    const days = Math.floor(hrs / 24)
+    return `${days}d ago`
   }
 
   const sortedUsers = [...users].sort((a, b) => {
@@ -358,6 +344,20 @@ function UsersView({ adminUser, adminPlan }) {
                   {isSelf && <span className="users-self-tag">you</span>}
                 </div>
                 <div className="users-email">{u.email}</div>
+                <div className="users-presence">
+                  {(() => {
+                    const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 5 * 60 * 1000
+                    const ago = timeAgo(u.last_seen_at)
+                    return (
+                      <>
+                        <span className={'users-presence__dot' + (isOnline ? ' is-online' : '')} />
+                        <span className="users-presence__label">
+                          {isOnline ? 'Online' : ago ? `Last seen ${ago}` : 'Never seen'}
+                        </span>
+                      </>
+                    )
+                  })()}
+                </div>
                 {creatorLabel && (
                   <div style={{ fontSize: 10, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginTop: 2, letterSpacing: '0.04em' }}>
                     created by {creatorLabel}
@@ -384,17 +384,6 @@ function UsersView({ adminUser, adminPlan }) {
               </div>
 
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                {!isSelf && !locked && (
-                  <button
-                    className="biz-btn-edit"
-                    onClick={() => handleSwitch(u.id)}
-                    disabled={switching === u.id}
-                    style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}
-                    title="Copy a one-time login link"
-                  >
-                    {switching === u.id ? '…' : copiedId === u.id ? '✓ Copied' : 'Login link'}
-                  </button>
-                )}
                 {canDelete && (
                   confirmDelete === u.id ? (
                     <>

@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     const [{ data: authData, error }, { data: subs }, { data: profiles }] = await Promise.all([
       supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
       supabaseAdmin.from('subscriptions').select('user_id, plan'),
-      supabaseAdmin.from('profiles').select('user_id, display_name, avatar_url, created_by'),
+      supabaseAdmin.from('profiles').select('user_id, display_name, avatar_url, created_by, last_seen_at'),
     ])
     if (error) return res.status(500).json({ error: error.message })
 
@@ -40,6 +40,7 @@ export default async function handler(req, res) {
       display_name: profilesMap[u.id]?.display_name || null,
       avatar_url: profilesMap[u.id]?.avatar_url || null,
       created_by: profilesMap[u.id]?.created_by || null,
+      last_seen_at: profilesMap[u.id]?.last_seen_at || null,
       plan: subsMap[u.id] || 'free',
       created_at: u.created_at,
     }))
@@ -78,23 +79,6 @@ export default async function handler(req, res) {
       { onConflict: 'user_id' }
     )
     return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: name, avatar_url: null, created_by: admin.user.id, plan, created_at: newUser.created_at } })
-  }
-
-  // Generate login link (account switching)
-  if (req.method === 'POST') {
-    const { userId, redirectTo } = req.body
-    if (!userId) return res.status(400).json({ error: 'Missing userId' })
-    const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
-    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot impersonate a master account' })
-    const { data: { user: target }, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId)
-    if (userErr || !target) return res.status(404).json({ error: 'User not found' })
-    const { data, error } = await supabaseAdmin.auth.admin.generateLink({
-      type: 'magiclink',
-      email: target.email,
-      options: { redirectTo: redirectTo || process.env.VITE_APP_URL || '' },
-    })
-    if (error) return res.status(500).json({ error: error.message })
-    return res.status(200).json({ link: data.properties.action_link })
   }
 
   // Delete user

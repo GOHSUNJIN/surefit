@@ -117,6 +117,7 @@ export default function App() {
   const [shippingUser, setShippingUser] = useState(null)
   const pollRef = useRef(null)
   const justSignedInRef = useRef(false)
+  const lastSeenRef = useRef(null)
 
   useEffect(() => {
     supabase.from('settings').select('maintenance_mode, announcement_enabled, announcement_text').eq('id', 1).single()
@@ -250,6 +251,19 @@ export default function App() {
       .then(({ data }) => {
         if (data) setSavedItems(data.map(r => r.product_id))
       })
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user) { clearInterval(lastSeenRef.current); return }
+    const ping = () => {
+      supabase.from('profiles').upsert(
+        { user_id: user.id, last_seen_at: new Date().toISOString() },
+        { onConflict: 'user_id' }
+      ).then(() => {})
+    }
+    ping()
+    lastSeenRef.current = setInterval(ping, 3 * 60 * 1000)
+    return () => clearInterval(lastSeenRef.current)
   }, [user?.id])
 
   // Poll for membership update after returning from Stripe checkout

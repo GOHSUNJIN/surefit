@@ -3132,6 +3132,20 @@ img, svg { max-width: 100%; }
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--accent); margin-left: 8px;
 }
+.users-presence {
+  display: flex; align-items: center; gap: 5px; margin-top: 3px;
+}
+.users-presence__dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink-3); flex-shrink: 0;
+}
+.users-presence__dot.is-online {
+  background: #3db35e;
+  box-shadow: 0 0 0 2px rgba(61, 179, 94, 0.25);
+}
+.users-presence__label {
+  font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.03em;
+}
 @media (max-width: 720px) {
   .users-list__head { grid-template-columns: 44px 1fr 110px 44px; }
   .users-list__head > :nth-child(4),
