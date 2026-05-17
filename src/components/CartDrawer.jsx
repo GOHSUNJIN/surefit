@@ -175,9 +175,9 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     if (!onCheckout || placing) return
     setPlacing(true)
     try {
-      const ok = await onCheckout(discountCode || null)
+      const { ok, error } = await onCheckout(discountCode || null)
       if (ok) setSuccess(true)
-      else onShowToast?.('Something went wrong. Please try again.')
+      else onShowToast?.(error || 'Something went wrong. Please try again.')
     } catch {
       onShowToast?.('Something went wrong. Please try again.')
     } finally {

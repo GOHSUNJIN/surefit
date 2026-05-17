@@ -106,8 +106,7 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
   const [bannerDismissed, setBannerDismissed] = useState(false)
-  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  const [cart, setCart] = useState(() => { try { return (JSON.parse(localStorage.getItem('sf_cart') || '[]')).filter(i => UUID_RE.test(i.product?.id)) } catch { return [] } })
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
   const [cartOpen, setCartOpen] = useState(false)
   const [toast, setToast] = useState({ message: '', visible: false })
   const toastTimer = useRef(null)
@@ -309,20 +308,26 @@ export default function App() {
   }
 
   const handleCheckout = async (discountCode) => {
-    if (!user) return false
+    if (!user) return { ok: false, error: null }
     const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return false
+    if (!session) return { ok: false, error: null }
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const validItems = cart.filter(i => UUID_RE.test(i.product?.id))
+    if (validItems.length === 0) {
+      setCart([])
+      return { ok: false, error: 'Your cart has expired. Please re-add items and try again.' }
+    }
     try {
       const res = await fetch('/api/checkout-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ items: cart, discountCode: discountCode || null }),
+        body: JSON.stringify({ items: validItems, discountCode: discountCode || null }),
       })
       const json = await res.json()
-      if (json.ok) { setCart([]); return true }
-      return false
+      if (json.ok) { setCart([]); return { ok: true, error: null } }
+      return { ok: false, error: json.error || 'Something went wrong. Please try again.' }
     } catch {
-      return false
+      return { ok: false, error: 'Something went wrong. Please try again.' }
     }
   }
 
