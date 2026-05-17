@@ -205,7 +205,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const backTo = location.state?.backTo || '/catalog'
   const backLabel = location.state?.from
     ? location.state.from.charAt(0).toUpperCase() + location.state.from.slice(1)
-    : 'Catalog'
+    : 'Products'
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeIdx, setActiveIdx] = useState(0)
