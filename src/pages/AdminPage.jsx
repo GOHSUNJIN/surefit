@@ -829,7 +829,8 @@ function AdminOrdersView() {
       const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
       return name.includes(q) || visibleOrders.some(o =>
         (o.product_name || '').toLowerCase().includes(q) ||
-        (o.buyer_email || '').toLowerCase().includes(q)
+        (o.buyer_email || '').toLowerCase().includes(q) ||
+        (o.id || '').toLowerCase().includes(q.replace('#', ''))
       )
     })
     .sort((a, b) => {
