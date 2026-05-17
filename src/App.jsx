@@ -311,11 +311,15 @@ export default function App() {
     if (!user) return { ok: false, error: null }
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) return { ok: false, error: null }
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const validItems = cart.filter(i => UUID_RE.test(i.product?.id))
+    if (validItems.length < cart.length) setCart(validItems)
+    if (validItems.length === 0) return { ok: false, error: 'Cart is empty. Please add items and try again.' }
     try {
       const res = await fetch('/api/checkout-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ items: cart, discountCode: discountCode || null }),
+        body: JSON.stringify({ items: validItems, discountCode: discountCode || null }),
       })
       const json = await res.json()
       if (json.ok) { setCart([]); return { ok: true, error: null } }
