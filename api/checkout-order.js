@@ -47,8 +47,13 @@ export default async function handler(req, res) {
   if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  const validItems = items.filter(i => UUID_RE.test(i.product?.id))
+  if (validItems.length === 0)
+    return res.status(400).json({ error: 'No valid items in cart' })
+
   // ── Atomic stock reservation ───────────────────────────────
-  const productIds = [...new Set(items.map(i => i.product.id))]
+  const productIds = [...new Set(validItems.map(i => i.product.id))]
   const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock, variants').in('id', productIds)
   const reserved = []
 
@@ -58,7 +63,7 @@ export default async function handler(req, res) {
     }
   }
 
-  for (const item of items) {
+  for (const item of validItems) {
     const prod = stockData?.find(p => p.id === item.product.id)
     if (!prod) continue
 
@@ -116,7 +121,7 @@ export default async function handler(req, res) {
     if (dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)) {
       discountScope = dc.scope || 'business'
       discountOwnerId = dc.owner_id
-      const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === dc.owner_id)
+      const applicableItems = discountScope === 'global' ? validItems : validItems.filter(i => i.product.owner_id === dc.owner_id)
       const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
       appliedDiscount = dc.discount_type === 'percent'
         ? parseFloat((applicableSubtotal * dc.discount_value / 100).toFixed(2))
@@ -125,13 +130,13 @@ export default async function handler(req, res) {
     }
   }
 
-  const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
-  const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === discountOwnerId)
+  const subtotal = validItems.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const applicableItems = discountScope === 'global' ? validItems : validItems.filter(i => i.product.owner_id === discountOwnerId)
   const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
 
   // ── Group items by seller; one delivery fee per seller ─────
   const ownerGroupMap = {}
-  for (const item of items) {
+  for (const item of validItems) {
     const key = item.product.owner_id || '__unknown__'
     if (!ownerGroupMap[key]) ownerGroupMap[key] = { groupId: randomUUID(), items: [] }
     ownerGroupMap[key].items.push(item)
@@ -153,7 +158,7 @@ export default async function handler(req, res) {
     Object.keys(ownerGroupMap).reduce((s, k) => s + getDeliveryFee(k), 0).toFixed(2)
   )
 
-  const records = items.map(item => {
+  const records = validItems.map(item => {
     const key = item.product.owner_id || '__unknown__'
     const groupId = ownerGroupMap[key].groupId
     const isApplicable = appliedDiscount > 0 && (discountScope === 'global' || item.product.owner_id === discountOwnerId)
@@ -200,7 +205,7 @@ export default async function handler(req, res) {
   }
 
   const grandTotal = subtotal - appliedDiscount + totalDelivery
-  const itemRows = items
+  const itemRows = validItems
     .map(i => `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${i.product.name}${i.size ? ` (${i.size})` : ''}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">×${i.qty}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">S$${(i.product.price * i.qty).toFixed(2)}</td></tr>`)
     .join('')
   const discountRow = appliedDiscount > 0
@@ -219,7 +224,7 @@ export default async function handler(req, res) {
         <tfoot><tr><td colspan="2" style="padding:12px;font-weight:500">Total</td><td style="padding:12px;text-align:right;font-weight:600">S$${grandTotal.toFixed(2)}</td></tr></tfoot>
       </table>
     </div>`,
-    `Order received!\n\n${items.map(i => `${i.product.name}${i.size ? ` (${i.size})` : ''} ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}`).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
+    `Order received!\n\n${validItems.map(i => `${i.product.name}${i.size ? ` (${i.size})` : ''} ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}`).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
   )
 
   return res.status(200).json({ ok: true, count: data.length })
