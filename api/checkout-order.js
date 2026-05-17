@@ -47,10 +47,7 @@ export default async function handler(req, res) {
   if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
 
-  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  const validItems = items.filter(i => UUID_RE.test(i.product?.id))
-  if (validItems.length === 0)
-    return res.status(400).json({ error: 'No valid items in cart' })
+  const validItems = items.filter(i => i.product?.id && i.product.id !== '1')
 
   // ── Atomic stock reservation ───────────────────────────────
   const productIds = [...new Set(validItems.map(i => i.product.id))]
