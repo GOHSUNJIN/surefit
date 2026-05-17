@@ -49,34 +49,53 @@ export default async function handler(req, res) {
 
   // ── Atomic stock reservation ───────────────────────────────
   const productIds = [...new Set(items.map(i => i.product.id))]
-  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock').in('id', productIds)
+  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock, variants').in('id', productIds)
   const reserved = []
+
+  const releaseAll = async () => {
+    for (const r of reserved) {
+      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size, p_color: r.color }).catch(() => {})
+    }
+  }
+
   for (const item of items) {
     const prod = stockData?.find(p => p.id === item.product.id)
-    const hasSizeStock = prod?.size_stock && Object.keys(prod.size_stock || {}).length > 0
-    const sizeInStock = hasSizeStock && item.size && prod.size_stock[item.size] !== undefined
-    const hasQtyStock = prod?.stock_qty !== null && prod?.stock_qty !== undefined
-    // No tracking at all — skip
-    if (!prod || (!hasSizeStock && !hasQtyStock)) continue
-    // Has size_stock but this size isn't in it — skip
-    if (hasSizeStock && !sizeInStock) continue
-    // Use size if it's tracked in size_stock, otherwise fall back to qty-mode (p_size null)
-    const rpcSize = sizeInStock ? (item.size || null) : null
-    const { data: result, error: rpcErr } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty, p_size: rpcSize })
+    if (!prod) continue
+
+    let rpcSize = null
+    let rpcColor = null
+
+    // Variant-level: check the specific colour variant's size_stock
+    const variant = item.color ? prod.variants?.find(v => v.color === item.color) : null
+    const variantTracksSize = variant?.size_stock && Object.keys(variant.size_stock).length > 0 && item.size && variant.size_stock[item.size] !== undefined
+
+    if (variantTracksSize) {
+      rpcSize = item.size
+      rpcColor = item.color
+    } else {
+      // Product-level size_stock or stock_qty
+      const hasSizeStock = prod.size_stock && Object.keys(prod.size_stock || {}).length > 0
+      const sizeInStock = hasSizeStock && item.size && prod.size_stock[item.size] !== undefined
+      const hasQtyStock = prod.stock_qty !== null && prod.stock_qty !== undefined
+      if (!hasSizeStock && !hasQtyStock) continue
+      if (hasSizeStock && !sizeInStock) continue
+      rpcSize = sizeInStock ? (item.size || null) : null
+    }
+
+    const { data: result, error: rpcErr } = await supabaseAdmin.rpc('reserve_stock', {
+      p_id: item.product.id, p_qty: item.qty, p_size: rpcSize, p_color: rpcColor,
+    })
     if (rpcErr) {
-      for (const r of reserved) {
-        await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
-      }
+      await releaseAll()
       return res.status(500).json({ error: rpcErr.message || 'Stock check failed. Please try again.' })
     }
     if (result?.ok) {
-      reserved.push({ id: item.product.id, qty: item.qty, size: rpcSize })
+      reserved.push({ id: item.product.id, qty: item.qty, size: rpcSize, color: rpcColor })
     } else {
-      for (const r of reserved) {
-        await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
-      }
+      await releaseAll()
       const avail = result?.available === 0 ? 'out of stock' : `only ${result?.available} left`
-      return res.status(400).json({ error: `${item.product.name}${item.size ? ` (${item.size})` : ''} is ${avail}` })
+      const label = `${item.product.name}${item.size ? ` (${item.size})` : ''}${rpcColor ? ` / ${rpcColor}` : ''}`
+      return res.status(400).json({ error: `${label} is ${avail}` })
     }
   }
 
