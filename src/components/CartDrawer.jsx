@@ -5,19 +5,20 @@ import { supabase } from '../lib/supabase.js'
 const DEFAULT_DELIVERY_FEE = 4.99
 const imgSrc = (url, w = 480) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
-function getItemAvailStock(item) {
-  if (item.color && item.product.variants?.length) {
-    const v = item.product.variants.find(vv => vv.color === item.color)
+function getItemAvailStock(item, liveStockMap = {}) {
+  const prod = liveStockMap[item.product.id] || item.product
+  if (item.color && prod.variants?.length) {
+    const v = prod.variants.find(vv => vv.color === item.color)
     if (v?.size_stock && Object.keys(v.size_stock).length > 0) {
       const qty = v.size_stock[item.size]
       return qty === undefined ? null : qty
     }
   }
-  if (item.product.size_stock && Object.keys(item.product.size_stock || {}).length > 0) {
-    const qty = item.product.size_stock[item.size]
+  if (prod.size_stock && Object.keys(prod.size_stock || {}).length > 0) {
+    const qty = prod.size_stock[item.size]
     return qty === undefined ? null : qty
   }
-  if (item.product.stock_qty !== null && item.product.stock_qty !== undefined) return item.product.stock_qty
+  if (prod.stock_qty !== null && prod.stock_qty !== undefined) return prod.stock_qty
   return null
 }
 
@@ -58,6 +59,7 @@ function SwipeItem({ children, onRemove }) {
 export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [liveStockMap, setLiveStockMap] = useState({})
   const [discountCode, setDiscountCode] = useState('')
   const [discountInput, setDiscountInput] = useState('')
   const [discountAmt, setDiscountAmt] = useState(0)
@@ -71,7 +73,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [breakdownOpen, setBreakdownOpen] = useState(true)
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
-  const hasOverstock = items.some(i => { const a = getItemAvailStock(i); return a !== null && i.qty > a })
+  const hasOverstock = items.some(i => { const a = getItemAvailStock(i, liveStockMap); return a !== null && i.qty > a })
   const hasDiscount = discountAmt > 0
   const applicableSubtotal = discountScope === 'global'
     ? subtotal
@@ -99,6 +101,17 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
         setSellerFees(map)
       })
   }, [sellerGroups])
+
+  // Fetch live stock whenever cart opens so qty limits reflect current inventory
+  useEffect(() => {
+    if (!open || items.length === 0) return
+    const ids = [...new Set(items.map(i => i.product.id))]
+    supabase.from('products').select('id, stock_qty, size_stock, variants').in('id', ids)
+      .then(({ data }) => {
+        if (!data) return
+        setLiveStockMap(Object.fromEntries(data.map(p => [p.id, p])))
+      })
+  }, [open])
 
   const getFee = (ownerId) => ownerId !== '__unknown__'
     ? (sellerFees[ownerId] ?? DEFAULT_DELIVERY_FEE)
@@ -232,7 +245,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 const isApplicable = hasDiscount && (discountScope === 'global' || item.product.owner_id === discountOwner)
                 const lineDiscount = isApplicable && applicableSubtotal > 0 ? (discountAmt * lineOriginal / applicableSubtotal) : 0
                 const lineFinal = lineOriginal - lineDiscount
-                const avail = getItemAvailStock(item)
+                const avail = getItemAvailStock(item, liveStockMap)
                 const atMax = avail !== null && item.qty >= avail
                 const overStock = avail !== null && item.qty > avail
                 const color = item.color ?? null
