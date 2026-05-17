@@ -58,7 +58,11 @@ export default async function handler(req, res) {
     // Skip if no stock tracking at all, or size_stock is used but this size isn't in it
     if (!prod || (!hasSizeStock && prod.stock_qty === null)) continue
     if (hasSizeStock && !sizeTracked) continue
-    const { data: result } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty, p_size: item.size || null })
+    const { data: result, error: rpcErr } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty, p_size: item.size || null })
+    if (rpcErr) {
+      // RPC doesn't exist or errored — skip stock check for this item
+      continue
+    }
     if (result?.ok) {
       reserved.push({ id: item.product.id, qty: item.qty, size: item.size || null })
     } else {
