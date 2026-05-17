@@ -106,7 +106,8 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
   const [bannerDismissed, setBannerDismissed] = useState(false)
-  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  const [cart, setCart] = useState(() => { try { return (JSON.parse(localStorage.getItem('sf_cart') || '[]')).filter(i => UUID_RE.test(i.product?.id)) } catch { return [] } })
   const [cartOpen, setCartOpen] = useState(false)
   const [toast, setToast] = useState({ message: '', visible: false })
   const toastTimer = useRef(null)
