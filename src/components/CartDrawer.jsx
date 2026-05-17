@@ -140,7 +140,6 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   async function handlePlaceOrder() {
     if (!onCheckout || placing) return
     setPlacing(true)
-    setCheckoutError(null)
     try {
       const ok = await onCheckout(discountCode || null)
       if (ok) setSuccess(true)
