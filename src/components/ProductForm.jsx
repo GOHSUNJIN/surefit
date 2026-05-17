@@ -519,24 +519,24 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
       {/* ── Actions ── */}
       <div className="pf__actions">
-        <button type="button" onClick={onCancel} className="btn btn--ghost" disabled={saving}>Cancel</button>
         {onDelete && !confirmDelete && (
-          <button type="button" className="btn btn--ghost pf__delete-btn"
+          <button type="button" className="pf__delete-btn"
             onClick={() => setConfirmDelete(true)} disabled={saving}>Delete product</button>
         )}
         {onDelete && confirmDelete && (
           <div className="pf__delete-confirm">
-            <span>Are you sure?</span>
-            <button type="button" className="btn btn--ghost" onClick={() => setConfirmDelete(false)}
-              style={{ padding: '5px 12px', fontSize: 12 }}>Cancel</button>
-            <button type="button" className="btn btn--solid pf__delete-final" onClick={onDelete}>
-              Yes, delete
-            </button>
+            <span className="pf__delete-confirm__label">Delete this product?</span>
+            <button type="button" className="pf__delete-confirm__no"
+              onClick={() => setConfirmDelete(false)}>No</button>
+            <button type="button" className="pf__delete-final" onClick={onDelete}>Yes, delete</button>
           </div>
         )}
-        <button type="submit" className="btn btn--solid" disabled={saving}>
-          {saving ? 'Saving…' : 'Save product'}
-        </button>
+        <div className="pf__actions-right">
+          <button type="button" onClick={onCancel} className="pf__actions-cancel" disabled={saving}>Cancel</button>
+          <button type="submit" className="pf__actions-save" disabled={saving}>
+            {saving ? 'Saving…' : 'Save product'}
+          </button>
+        </div>
       </div>
     </form>
   )

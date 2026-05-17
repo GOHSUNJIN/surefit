@@ -4637,7 +4637,7 @@ img, svg { max-width: 100%; }
 .report-form__textarea {
   background: var(--surface-3); border: 1px solid var(--line);
   padding: 12px 15px; font: inherit; font-size: 15px; color: var(--ink);
-  resize: vertical; min-height: 160px;
+  resize: none; min-height: 160px;
   transition: border-color 160ms, box-shadow 160ms;
 }
 .report-form__textarea:focus {
@@ -5335,7 +5335,7 @@ main { animation: pageFadeIn 0.24s ease; }
   transition: border-color 0.15s; -webkit-appearance: none; appearance: none;
 }
 .pf__input:focus { border-color: var(--ink-2); }
-.pf__textarea { resize: vertical; min-height: 80px; }
+.pf__textarea { resize: none; min-height: 80px; }
 .pf__input-prefix-wrap {
   display: flex; align-items: stretch; border: 1px solid var(--hairline);
   transition: border-color 0.15s;
@@ -5349,9 +5349,24 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf__input--prefixed { border: none; flex: 1; }
 .pf__input--prefixed:focus { outline: none; }
 .pf__actions {
-  display: flex; align-items: center; gap: 10px; padding: 20px 0 4px;
-  border-top: 1px solid var(--hairline); margin-top: 8px;
+  display: flex; align-items: center; padding: 14px 0 0;
+  border-top: 1px solid var(--hairline); margin-top: 12px;
 }
+.pf__actions-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.pf__actions-cancel {
+  background: none; border: none; cursor: pointer; padding: 7px 12px;
+  font-size: 13px; color: var(--ink-3); font-family: inherit; letter-spacing: 0.01em;
+  transition: color 0.15s;
+}
+.pf__actions-cancel:hover { color: var(--ink); }
+.pf__actions-cancel:disabled { opacity: 0.4; cursor: not-allowed; }
+.pf__actions-save {
+  background: var(--ink); color: var(--surface); border: none; cursor: pointer;
+  padding: 8px 20px; font-size: 13px; font-family: inherit; letter-spacing: 0.01em;
+  transition: background 0.15s; font-weight: 500;
+}
+.pf__actions-save:hover { background: var(--accent); }
+.pf__actions-save:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Variant cards */
 .pf-variants { display: flex; flex-direction: column; gap: 16px; }
@@ -5645,15 +5660,24 @@ main { animation: pageFadeIn 0.24s ease; }
 }
 .pf__tab.is-on .pf__tab-count { background: var(--surface); color: var(--ink); }
 
-/* ── ProductForm: delete confirmation ── */
-.pf__delete-btn { color: #b83232; border-color: #f0c0c0; }
-.pf__delete-btn:hover { background: #fdf0f0; }
-.pf__delete-confirm {
-  display: flex; align-items: center; gap: 8px; margin-right: auto;
-  font-size: 12px; color: var(--ink-2);
+/* ── ProductForm: delete ── */
+.pf__delete-btn {
+  background: none; border: none; cursor: pointer; padding: 0;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--ink-3); transition: color 0.15s;
 }
+.pf__delete-btn:hover { color: #b83232; }
+.pf__delete-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.pf__delete-confirm { display: flex; align-items: center; gap: 8px; }
+.pf__delete-confirm__label { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+.pf__delete-confirm__no {
+  background: none; border: none; cursor: pointer; padding: 3px 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3); transition: color 0.15s;
+}
+.pf__delete-confirm__no:hover { color: var(--ink); }
 .pf__delete-final {
-  background: #b83232 !important; border-color: #b83232 !important;
-  font-size: 12px; padding: 5px 14px;
+  background: #b83232; color: #fff; border: none; cursor: pointer;
+  font-family: var(--mono); font-size: 11px; padding: 5px 14px;
+  letter-spacing: 0.04em; transition: background 0.15s;
 }
-.pf__delete-final:hover { background: #9a2828 !important; }
+.pf__delete-final:hover { background: #9a2828; }
