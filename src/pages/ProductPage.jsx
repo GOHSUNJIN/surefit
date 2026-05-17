@@ -225,6 +225,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [ownerPlan, setOwnerPlan] = useState(null)
   const [confirmDeleteReview, setConfirmDeleteReview] = useState(null)
   const [recSelected, setRecSelected] = useState(null)
+  const [verifiedBuyerIds, setVerifiedBuyerIds] = useState(new Set())
+  const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
 
   useEffect(() => {
     document.body.style.overflow = editProduct ? 'hidden' : ''
@@ -289,6 +291,21 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       }
     })
   }, [id])
+
+  useEffect(() => {
+    setVerifiedBuyerIds(new Set())
+    setHasDeliveredOrder(false)
+    if (!product) return
+    supabase.from('orders')
+      .select('user_id')
+      .eq('product_id', product.id)
+      .eq('status', 'delivered')
+      .then(({ data }) => {
+        const ids = new Set((data || []).map(o => o.user_id))
+        setVerifiedBuyerIds(ids)
+        if (user) setHasDeliveredOrder(ids.has(user.id))
+      })
+  }, [product, user])
 
   const fetchReviews = () => {
     setReviewsLoading(true)
@@ -432,7 +449,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
   const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : null
   const myReview = user ? reviews.find(r => r.user_id === user.id) : null
-  const canReview = user && plan !== 'business' && plan !== 'admin'
+  const canReview = user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && hasDeliveredOrder
   const ratingCounts = [5, 4, 3, 2, 1].map(n => ({ n, count: reviews.filter(r => r.rating === n).length }))
   const sortedReviews =[...reviews]
     .filter(r => ratingFilter === null || r.rating === ratingFilter)
@@ -618,6 +635,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             <div className="product-page__divider" />
 
+            {/* Low stock nudge (buyers only) */}
+            {plan !== 'admin' && plan !== 'master' && plan !== 'business' && size && (() => {
+              const qty = getSizeStock(size)
+              if (qty === null || qty === undefined || qty > 5 || qty < 0) return null
+              return (
+                <div className="pp-stock-nudge">
+                  {qty === 0
+                    ? `Size ${size} is out of stock`
+                    : `Only ${qty} left in size ${size} — order soon`}
+                </div>
+              )
+            })()}
+
             {/* CTAs */}
             <div className="product-page__cta-col">
               {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
@@ -763,6 +793,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {canReview && !myReview && !showReviewForm && (
               <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a review</button>
             )}
+            {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
+                Purchase to review
+              </span>
+            )}
           </div>
         </div>
 
@@ -818,6 +853,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     </span>
                     {r.user_id === user?.id && (
                       <span className="biz-badge" style={{ fontSize: 9 }}>you</span>
+                    )}
+                    {verifiedBuyerIds.has(r.user_id) && (
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '2px 6px', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' }}>
+                        ✓ Verified
+                      </span>
                     )}
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginLeft: 'auto' }}>
                       {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}

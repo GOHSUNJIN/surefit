@@ -161,6 +161,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [quickStockId, setQuickStockId] = useState(null)
   const [quickStockVal, setQuickStockVal] = useState('')
   const [businesses, setBusinesses] = useState([])
+  const [bulkSelected, setBulkSelected] = useState(new Set())
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -349,6 +350,39 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock_qty: qty } : p))
     setQuickStockId(null)
     onShowToast?.('Stock updated')
+  }
+
+  const exportOrdersCSV = () => {
+    if (!rawOrders.length) return
+    const headers = ['Order ID', 'Group ID', 'Date', 'Product', 'Brand', 'Category', 'Size', 'Color', 'Qty', 'Unit Price', 'Line Discount', 'Total', 'Delivery Fee', 'Status', 'Buyer Email']
+    const esc = v => `"${String(v || '').replace(/"/g, '""')}"`
+    const rows = rawOrders.map(o => [
+      o.id, o.group_id || '',
+      new Date(o.created_at).toLocaleDateString('en-SG'),
+      esc(o.product_name), esc(o.product_brand),
+      o.category || '', o.size || '', o.color || '',
+      o.quantity || 1, o.unit_price || '',
+      o.line_discount || 0, o.total_price || '',
+      o.delivery_fee || 0, o.status,
+      o.buyer_email || '',
+    ])
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = `surefit-orders-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click(); URL.revokeObjectURL(url)
+  }
+
+  const handleBulkPublish = async (publish) => {
+    const ids = [...bulkSelected]
+    if (!ids.length) return
+    setProducts(prev => prev.map(p => bulkSelected.has(p.id) ? { ...p, published: publish } : p))
+    setBulkSelected(new Set())
+    for (const id of ids) {
+      await supabase.from('products').update({ published: publish }).eq('id', id)
+    }
+    flash(`${ids.length} product${ids.length !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.`)
   }
 
   const flash = (msg) => {
@@ -1074,6 +1108,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="portal__content-title">Orders</div>
                 <div className="portal__content-sub">Track and manage orders for your products</div>
               </div>
+              {rawOrders.length > 0 && (
+                <button className="btn btn--ghost" style={{ fontSize: 11, padding: '7px 16px' }} onClick={exportOrdersCSV}>
+                  Export CSV
+                </button>
+              )}
             </div>
             <OrdersView plan={plan} />
           </div>
@@ -1163,6 +1202,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         ))}
                       </div>
                     )}
+                    {paginated.length > 0 && (
+                      <label className="prod-toolbar__select-all">
+                        <input
+                          type="checkbox"
+                          checked={paginated.every(p => bulkSelected.has(p.id))}
+                          onChange={e => setBulkSelected(prev => {
+                            const next = new Set(prev)
+                            paginated.forEach(p => e.target.checked ? next.add(p.id) : next.delete(p.id))
+                            return next
+                          })}
+                        />
+                        Select all
+                      </label>
+                    )}
                   </div>
                 </div>
               )}
@@ -1187,6 +1240,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             ? <img src={p.garment_image_url} alt={p.name} />
                             : <div className="prod-card__image-empty" />
                           }
+                          <div className="prod-card__select" onClick={e => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={bulkSelected.has(p.id)}
+                              onChange={e => setBulkSelected(prev => {
+                                const next = new Set(prev)
+                                e.target.checked ? next.add(p.id) : next.delete(p.id)
+                                return next
+                              })}
+                            />
+                          </div>
                           <button
                             className={'prod-card__live-chip' + (isLive ? ' is-live' : '')}
                             onClick={e => { e.stopPropagation(); handleTogglePublished(p) }}
@@ -1314,6 +1378,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Bulk action bar */}
+        {view === 'products' && bulkSelected.size > 0 && (
+          <div className="bulk-bar">
+            <span className="bulk-bar__info">{bulkSelected.size} selected</span>
+            <button className="bulk-bar__btn" onClick={() => handleBulkPublish(true)}>Publish</button>
+            <button className="bulk-bar__btn" onClick={() => handleBulkPublish(false)}>Unpublish</button>
+            <button className="bulk-bar__clear" onClick={() => setBulkSelected(new Set())} aria-label="Clear selection">×</button>
           </div>
         )}
     </div>

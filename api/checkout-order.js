@@ -225,5 +225,40 @@ export default async function handler(req, res) {
     `Order received!\n\n${items.map(i => { const meta = [i.size, i.color].filter(Boolean).join(' · '); return `${i.product.name}${meta ? ` (${meta})` : ''} ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}` }).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
   )
 
+  // Low stock alerts — fire-and-forget after order is confirmed
+  ;(async () => {
+    for (const r of reserved) {
+      try {
+        const { data: prod } = await supabaseAdmin
+          .from('products').select('id, name, variants, size_stock, owner_id').eq('id', r.id).single()
+        if (!prod?.owner_id) continue
+        let remaining = null
+        if (r.color && prod.variants?.length) {
+          const v = prod.variants.find(x => x.color === r.color)
+          if (v?.size_stock && r.size) remaining = v.size_stock[r.size] ?? null
+        } else if (r.size && prod.size_stock?.[r.size] !== undefined) {
+          remaining = prod.size_stock[r.size]
+        }
+        const LOW_THRESHOLD = 3
+        if (remaining === null || remaining > LOW_THRESHOLD) continue
+        const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(prod.owner_id)
+        const ownerEmail = ownerData?.user?.email
+        if (!ownerEmail) continue
+        const label = `${prod.name}${r.size ? ` / ${r.size}` : ''}${r.color ? ` / ${r.color}` : ''}`
+        const msg = remaining === 0 ? `<strong>${label}</strong> has sold out.` : `<strong>${label}</strong> has only ${remaining} unit${remaining !== 1 ? 's' : ''} remaining.`
+        await sendEmail(
+          ownerEmail,
+          `${remaining === 0 ? 'Out of stock' : 'Low stock'}: ${prod.name} — SureFit`,
+          `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
+            <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">${remaining === 0 ? 'Out of stock' : 'Low stock alert'}</h2>
+            <p>${msg}</p>
+            <p style="color:#888;margin-top:8px;font-size:13px">Log in to your business portal to update your inventory.</p>
+          </div>`,
+          `${remaining === 0 ? 'Out of stock' : 'Low stock'}: ${label} — ${remaining === 0 ? 'sold out' : `${remaining} remaining`}`
+        )
+      } catch {}
+    }
+  })()
+
   return res.status(200).json({ ok: true, count: data.length })
 }
