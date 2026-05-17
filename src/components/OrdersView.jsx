@@ -73,7 +73,7 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
           <div class="item-name">${o.product_name}</div>
           <div class="item-attrs">
             ${o.size ? `<span class="attr">Size ${o.size}</span>` : ''}
-            ${o.color ? `<span class="attr">${o.color}</span>` : ''}
+            ${o.color ? `<span class="attr" style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:${o.color};border:1px solid #e8e3d8;flex-shrink:0"></span>${o.color}</span>` : ''}
             ${o.quantity > 1 ? `<span class="attr">Qty ${o.quantity}</span>` : ''}
           </div>
         </div>
