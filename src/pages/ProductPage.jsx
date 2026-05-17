@@ -328,9 +328,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     })
   }
 
+  const getSizeStock = (s) => {
+    if (!product.size_stock || Object.keys(product.size_stock).length === 0) return null
+    const qty = product.size_stock[s]
+    return qty === undefined ? null : qty
+  }
+  const isSizeOos = (s) => getSizeStock(s) === 0
+
   const handleAddToCart = () => {
     if (!user) { onSignUp?.(); return }
     if (!size) { setSizeError(true); return }
+    if (isSizeOos(size)) return
     setSizeError(false)
     onAddToCart?.(product, size)
     setAddedToCart(true)
@@ -553,12 +561,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </button>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {sizes.map(s => (
-                  <button key={s} type="button"
-                    className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '')}
-                    onClick={() => { setSize(s); setSizeError(false) }}
-                  >{s}</button>
-                ))}
+                {sizes.map(s => {
+                  const oos = isSizeOos(s)
+                  return (
+                    <button key={s} type="button"
+                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '')}
+                      onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                      disabled={oos}
+                      title={oos ? 'Out of stock' : undefined}
+                    >{s}</button>
+                  )
+                })}
               </div>
 
               {sizeGuideOpen && (
@@ -606,9 +619,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
                     onClick={handleAddToCart}
                     style={{ flex: 1 }}
-                    disabled={product.stock_qty === 0}
+                    disabled={product.stock_qty === 0 || (size && isSizeOos(size))}
                   >
-                    {product.stock_qty === 0 ? 'Out of stock' : addedToCart ? (
+                    {product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of stock' : addedToCart ? (
                       <>
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                           <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

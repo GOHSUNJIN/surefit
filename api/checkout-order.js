@@ -49,20 +49,24 @@ export default async function handler(req, res) {
 
   // ── Atomic stock reservation ───────────────────────────────
   const productIds = [...new Set(items.map(i => i.product.id))]
-  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty').in('id', productIds)
+  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock').in('id', productIds)
   const reserved = []
   for (const item of items) {
     const prod = stockData?.find(p => p.id === item.product.id)
-    if (!prod || prod.stock_qty === null) continue
-    const { data: result } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty })
+    const hasSizeStock = prod?.size_stock && Object.keys(prod.size_stock || {}).length > 0
+    const sizeTracked = hasSizeStock && item.size && prod.size_stock[item.size] !== undefined
+    // Skip if no stock tracking at all, or size_stock is used but this size isn't in it
+    if (!prod || (!hasSizeStock && prod.stock_qty === null)) continue
+    if (hasSizeStock && !sizeTracked) continue
+    const { data: result } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty, p_size: item.size || null })
     if (result?.ok) {
-      reserved.push({ id: item.product.id, qty: item.qty })
+      reserved.push({ id: item.product.id, qty: item.qty, size: item.size || null })
     } else {
       for (const r of reserved) {
-        await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty }).catch(() => {})
+        await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
       }
       const avail = result?.available === 0 ? 'out of stock' : `only ${result?.available} left`
-      return res.status(400).json({ error: `${item.product.name} is ${avail}` })
+      return res.status(400).json({ error: `${item.product.name}${item.size ? ` (${item.size})` : ''} is ${avail}` })
     }
   }
 
@@ -152,7 +156,7 @@ export default async function handler(req, res) {
   const { data, error } = await supabaseAdmin.from('orders').insert(records).select()
   if (error) {
     for (const r of reserved) {
-      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty }).catch(() => {})
+      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
     }
     return res.status(500).json({ error: error.message })
   }

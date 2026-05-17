@@ -39,9 +39,18 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const sizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : FALLBACK_SIZES)
   const hasImageVariants = colorVariants.length > 1 && colorVariants.some(v => v.image_url)
 
+  const getSizeStock = (s) => {
+    if (!product.size_stock || Object.keys(product.size_stock).length === 0) return null
+    const qty = product.size_stock[s]
+    return qty === undefined ? null : qty
+  }
+
+  const isSizeOos = (s) => getSizeStock(s) === 0
+
   const handleAddToCart = () => {
     if (!user) { onSignUp?.(); return }
     if (!size) { setSizeError(true); return }
+    if (isSizeOos(size)) return
     setSizeError(false)
     onAddToCart?.(product, size)
     onClose()
@@ -132,12 +141,17 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               </span>
             </div>
             <div className="pmodal__sizes">
-              {sizes.map(s => (
-                <button key={s}
-                  className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError ? ' size-shake' : '')}
-                  onClick={() => { setSize(s); setSizeError(false) }}
-                >{s}</button>
-              ))}
+              {sizes.map(s => {
+                const oos = isSizeOos(s)
+                return (
+                  <button key={s}
+                    className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '')}
+                    onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                    disabled={oos}
+                    title={oos ? 'Out of stock' : undefined}
+                  >{s}</button>
+                )
+              })}
             </div>
           </div>
 
@@ -167,8 +181,13 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                 </button>
               )}
               {isShopPlan && onAddToCart && (
-                <button className="btn btn--solid pmodal__cart-btn" onClick={handleAddToCart}>
-                  Add to cart
+                <button
+                  className="btn btn--solid pmodal__cart-btn"
+                  onClick={handleAddToCart}
+                  disabled={size && isSizeOos(size)}
+                  style={size && isSizeOos(size) ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                >
+                  {size && isSizeOos(size) ? 'Out of stock' : 'Add to cart'}
                 </button>
               )}
               {onEdit && (

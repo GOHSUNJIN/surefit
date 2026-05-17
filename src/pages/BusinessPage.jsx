@@ -324,7 +324,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       description: form.description,
       size_guide: form.size_guide || null,
       published: form.published !== false,
-      stock_qty: form.stock_qty !== '' && form.stock_qty !== null && form.stock_qty !== undefined ? parseInt(form.stock_qty, 10) : null,
+      size_stock: form.size_stock || {},
+      stock_qty: null,
       featured: form.featured || false,
       ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
     }
@@ -1155,32 +1156,47 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               S${(oc.projectedRevenue || 0).toFixed(2)} revenue
                             </div>
                           )}
-                          {quickStockId === p.id ? (
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
-                              <input
-                                type="number" min="0" value={quickStockVal}
-                                onChange={e => setQuickStockVal(e.target.value)}
-                                autoFocus
-                                onKeyDown={e => { if (e.key === 'Enter') handleQuickStock(p.id); if (e.key === 'Escape') setQuickStockId(null) }}
-                                style={{ width: 60, fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'var(--mono)' }}
-                                placeholder="qty"
-                              />
-                              <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer' }}>✓</button>
-                              <button onClick={() => setQuickStockId(null)} style={{ fontSize: 13, padding: '1px 6px', background: 'none', border: '1px solid var(--hairline)', cursor: 'pointer', color: 'var(--ink-3)' }}>×</button>
-                            </div>
-                          ) : (
-                            <div
-                              className="prod-card__date"
-                              style={{ color: p.stock_qty === 0 ? '#b83232' : p.stock_qty !== null && p.stock_qty <= 5 ? '#c07820' : 'var(--ink-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
-                              onClick={() => { setQuickStockId(p.id); setQuickStockVal(p.stock_qty ?? '') }}
-                              title="Click to update stock"
-                            >
-                              {p.stock_qty === null ? 'Stock: unlimited' : p.stock_qty === 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock · ${p.stock_qty} left` : `${p.stock_qty} in stock`}
-                              <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ opacity: 0.4 }}>
-                                <path d="M8.5 1.5l2 2L3 11H1V9L8.5 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-                              </svg>
-                            </div>
-                          )}
+                          {(() => {
+                            const ss = p.size_stock && Object.keys(p.size_stock || {}).length > 0 ? p.size_stock : null
+                            if (ss) {
+                              const entries = Object.entries(ss)
+                              const oosCount = entries.filter(([, qty]) => qty === 0).length
+                              const lowCount = entries.filter(([, qty]) => qty > 0 && qty <= 3).length
+                              const allOos = entries.length > 0 && entries.every(([, qty]) => qty === 0)
+                              let color = 'var(--ink-3)', label = 'All sizes in stock'
+                              if (allOos) { color = '#b83232'; label = 'All sizes out of stock' }
+                              else if (oosCount > 0) { color = '#c07820'; label = `${oosCount} size${oosCount > 1 ? 's' : ''} OOS` }
+                              else if (lowCount > 0) { color = '#c07820'; label = `${lowCount} size${lowCount > 1 ? 's' : ''} low stock` }
+                              return <div className="prod-card__date" style={{ color }}>{label} · Edit to update</div>
+                            }
+                            if (quickStockId === p.id) return (
+                              <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
+                                <input
+                                  type="number" min="0" value={quickStockVal}
+                                  onChange={e => setQuickStockVal(e.target.value)}
+                                  autoFocus
+                                  onKeyDown={e => { if (e.key === 'Enter') handleQuickStock(p.id); if (e.key === 'Escape') setQuickStockId(null) }}
+                                  style={{ width: 60, fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'var(--mono)' }}
+                                  placeholder="qty"
+                                />
+                                <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer' }}>✓</button>
+                                <button onClick={() => setQuickStockId(null)} style={{ fontSize: 13, padding: '1px 6px', background: 'none', border: '1px solid var(--hairline)', cursor: 'pointer', color: 'var(--ink-3)' }}>×</button>
+                              </div>
+                            )
+                            return (
+                              <div
+                                className="prod-card__date"
+                                style={{ color: p.stock_qty === 0 ? '#b83232' : p.stock_qty !== null && p.stock_qty <= 5 ? '#c07820' : 'var(--ink-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
+                                onClick={() => { setQuickStockId(p.id); setQuickStockVal(p.stock_qty ?? '') }}
+                                title="Click to update stock"
+                              >
+                                {p.stock_qty === null ? 'Stock: unlimited' : p.stock_qty === 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock · ${p.stock_qty} left` : `${p.stock_qty} in stock`}
+                                <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ opacity: 0.4 }}>
+                                  <path d="M8.5 1.5l2 2L3 11H1V9L8.5 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+                                </svg>
+                              </div>
+                            )
+                          })()}
                           {p.created_at && (
                             <div className="prod-card__date">
                               Added {new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
