@@ -1001,9 +1001,9 @@ function AdminOrdersView() {
                     {visibleOrders.map(o => (
                       <div key={o.id} className="aom-order">
                         <div className="aom-order__left">
-                          <span className="aom-order__product">{o.product_name}</span>
+                          <span className="aom-order__product aom-order__product--mono">#{o.id.slice(0, 8).toUpperCase()}</span>
                           <span className="aom-order__detail">
-                            {[o.size, o.color, o.quantity > 1 ? `×${o.quantity}` : null].filter(Boolean).join(' · ')}
+                            {[o.product_name, o.size, o.color, o.quantity > 1 ? `×${o.quantity}` : null].filter(Boolean).join(' · ')}
                             {o.total_price ? ` · S$${parseFloat(o.total_price).toFixed(2)}` : ''}
                           </span>
                           <span className="aom-order__buyer">{o.buyer_email}</span>

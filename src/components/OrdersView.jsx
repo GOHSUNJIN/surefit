@@ -440,6 +440,7 @@ export default function OrdersView({ plan }) {
             const prev = STATUS_PREV[order.status]
             const dateStr = new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
             const sub = [
+              order.product_name,
               order.product_brand,
               order.size && `Size ${order.size}`,
               order.color,
@@ -459,14 +460,14 @@ export default function OrdersView({ plan }) {
 
                 {/* Product info */}
                 <div className="om-row__info">
-                  <div className="om-row__name">{order.product_name || order.product_id}</div>
+                  <div className="om-row__name om-row__name--mono">#{order.id.slice(0, 8).toUpperCase()}</div>
                   {sub && <div className="om-row__sub">{sub}</div>}
                 </div>
 
                 {/* Buyer + date */}
                 <div className="om-row__buyer-col">
                   <div className="om-row__buyer-email">{order.buyer_email || '—'}</div>
-                  <div className="om-row__date">{dateStr} · <span style={{ opacity: 0.5 }}>#{order.id.slice(0, 8)}</span></div>
+                  <div className="om-row__date">{dateStr}</div>
                 </div>
 
                 {/* Price + status */}
