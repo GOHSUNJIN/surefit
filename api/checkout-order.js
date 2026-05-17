@@ -48,7 +48,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'No items provided' })
 
   // ── Atomic stock reservation ───────────────────────────────
-  const productIds = [...new Set(items.map(i => i.product.id))]
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  const productIds = [...new Set(items.map(i => i.product.id).filter(id => UUID_RE.test(id)))]
+  if (productIds.length === 0) return res.status(400).json({ error: 'Cart items are invalid — please reload the page and try again.' })
   const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock, variants').in('id', productIds)
   const reserved = []
 
