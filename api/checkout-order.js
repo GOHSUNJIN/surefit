@@ -49,15 +49,17 @@ export default async function handler(req, res) {
 
   // ── Atomic stock reservation ───────────────────────────────
   const productIds = [...new Set(items.map(i => i.product.id))]
-  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock').in('id', productIds)
+  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock, variants').in('id', productIds)
   const reserved = []
   for (const item of items) {
     const prod = stockData?.find(p => p.id === item.product.id)
     const hasSizeStock = prod?.size_stock && Object.keys(prod.size_stock || {}).length > 0
-    const sizeTracked = hasSizeStock && item.size && prod.size_stock[item.size] !== undefined
-    // Skip if no stock tracking at all, or size_stock is used but this size isn't in it
-    if (!prod || (!hasSizeStock && prod.stock_qty === null)) continue
-    if (hasSizeStock && !sizeTracked) continue
+    const sizeInProductStock = hasSizeStock && item.size && prod.size_stock[item.size] !== undefined
+    const sizeInVariantStock = item.size && (prod?.variants || []).some(v => v.size_stock && v.size_stock[item.size] !== undefined)
+    // Skip if no stock tracking at all
+    if (!prod || (!hasSizeStock && !sizeInVariantStock && prod.stock_qty === null)) continue
+    // Skip if size-based tracking exists but this size isn't tracked anywhere
+    if (item.size && hasSizeStock && !sizeInProductStock && !sizeInVariantStock) continue
     const { data: result, error: rpcErr } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty, p_size: item.size || null })
     if (rpcErr) {
       // RPC doesn't exist or errored — skip stock check for this item
