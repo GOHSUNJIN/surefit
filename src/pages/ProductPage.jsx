@@ -371,7 +371,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         if (uploadError) { setProductSaving(false); return }
         image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
       }
-      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES })
+      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
     }
     const payload = {
       id: form.id, name: form.name, category: form.category, brand: form.brand,
@@ -386,6 +386,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       description: form.description,
       size_guide: form.size_guide || null,
       published: form.published !== false,
+      size_stock: form.size_stock || {},
+      stock_qty: null,
     }
     const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
     if (!error && data) setProduct(data)
