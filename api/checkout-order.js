@@ -67,7 +67,7 @@ export default async function handler(req, res) {
       for (const r of reserved) {
         await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
       }
-      return res.status(500).json({ error: 'Stock check failed. Please try again.' })
+      return res.status(500).json({ error: rpcErr.message || 'Stock check failed. Please try again.' })
     }
     if (result?.ok) {
       reserved.push({ id: item.product.id, qty: item.qty, size: rpcSize })
