@@ -51,9 +51,14 @@ const STATUS_EMAIL = {
     headline: 'Order cancelled',
     line: 'Your order has been cancelled. If you have any questions, please get in touch.',
   },
+  returned: {
+    subject: 'Your return has been received — SureFit',
+    headline: 'Return received',
+    line: 'We have received your return. A refund will be processed shortly.',
+  },
 }
 
-const VALID_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
+const VALID_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned']
 
 export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')

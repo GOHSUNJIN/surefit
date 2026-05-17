@@ -15,6 +15,7 @@ const STATUS_LABEL = {
   confirmed: { label: 'Confirmed', color: STEP_COLORS.confirmed },
   shipped:   { label: 'Shipped',   color: STEP_COLORS.shipped },
   delivered: { label: 'Delivered', color: STEP_COLORS.delivered },
+  returned:  { label: 'Returned',  color: '#6b7280' },
   cancelled: { label: 'Cancelled', color: '#dc2626' },
 }
 
@@ -23,11 +24,13 @@ const STATUS_COLOR = {
   confirmed: STEP_COLORS.confirmed,
   shipped:   STEP_COLORS.shipped,
   delivered: STEP_COLORS.delivered,
+  returned:  '#6b7280',
   cancelled: '#dc2626',
 }
 const STATUS_TEXT = {
   pending: 'Pending', confirmed: 'Confirmed',
-  shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
+  shipped: 'Shipped', delivered: 'Delivered',
+  returned: 'Returned', cancelled: 'Cancelled',
 }
 
 function ReceiptModal({ group, onClose }) {
@@ -316,13 +319,15 @@ function OrderTimeline({ status }) {
   )
 }
 
-export default function OrdersPage({ user }) {
+export default function OrdersPage({ user, onAddToCart }) {
   usePageTitle('Orders')
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('active')
   const [search, setSearch] = useState('')
   const [receipt, setReceipt] = useState(null)
+  const [confirmCancel, setConfirmCancel] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -356,8 +361,37 @@ export default function OrdersPage({ user }) {
     return Object.values(map).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
   }, [orders])
 
-  const active   = useMemo(() => orderGroups.filter(g => g.status !== 'cancelled'), [orderGroups])
-  const archived = useMemo(() => orderGroups.filter(g => g.status === 'cancelled'), [orderGroups])
+  const handleCancelOrder = async (groupId) => {
+    setCancelling(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ groupId, status: 'cancelled' }),
+    })
+    if (res.ok) setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, status: 'cancelled' } : o))
+    setCancelling(false)
+    setConfirmCancel(null)
+  }
+
+  const handleReorder = (group) => {
+    for (const order of group.orders) {
+      const product = {
+        id: order.product_id,
+        name: order.product_name,
+        brand: order.product_brand,
+        garment_image_url: order.product_image_url,
+        category: order.category,
+        owner_id: order.owner_id,
+        price: Number(order.unit_price || order.total_price),
+        swatch: order.color || null,
+      }
+      onAddToCart?.(product, order.size, order.color, order.quantity || 1)
+    }
+  }
+
+  const active   = useMemo(() => orderGroups.filter(g => !['cancelled', 'returned'].includes(g.status)), [orderGroups])
+  const archived = useMemo(() => orderGroups.filter(g => ['cancelled', 'returned'].includes(g.status)), [orderGroups])
 
   const filtered = useMemo(() => {
     const base = tab === 'archived' ? archived : active
@@ -516,6 +550,27 @@ export default function OrdersPage({ user }) {
                     {new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
                   <button className="order-row__receipt-btn" onClick={() => setReceipt(group)}>Receipt</button>
+                  {group.status === 'pending' && (
+                    confirmCancel === group.groupId ? (
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        <button
+                          className="order-row__cancel-btn order-row__cancel-btn--confirm"
+                          onClick={() => handleCancelOrder(group.groupId)}
+                          disabled={cancelling}
+                        >{cancelling ? '…' : 'Confirm?'}</button>
+                        <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(null)}>×</button>
+                      </div>
+                    ) : (
+                      <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(group.groupId)}>
+                        Cancel order
+                      </button>
+                    )
+                  )}
+                  {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
+                    <button className="order-row__reorder-btn" onClick={() => handleReorder(group)}>
+                      Reorder
+                    </button>
+                  )}
                 </div>
               </div>
             )

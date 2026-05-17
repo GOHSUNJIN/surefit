@@ -569,7 +569,7 @@ export default function App() {
           ) :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
-            <OrdersPage user={user} />
+            <OrdersPage user={user} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/report" element={

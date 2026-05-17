@@ -162,6 +162,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [quickStockVal, setQuickStockVal] = useState('')
   const [businesses, setBusinesses] = useState([])
   const [bulkSelected, setBulkSelected] = useState(new Set())
+  const [revenueGoal, setRevenueGoal] = useState(() => {
+    try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
+  })
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -385,6 +388,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     flash(`${ids.length} product${ids.length !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.`)
   }
 
+  const handleSaveRevenueGoal = (val) => {
+    const num = Math.max(0, parseFloat(val) || 0)
+    setRevenueGoal(num ? String(num) : '')
+    try { num ? localStorage.setItem('sf_revenue_goal', num) : localStorage.removeItem('sf_revenue_goal') } catch {}
+    flash('Revenue goal saved.')
+  }
+
   const flash = (msg) => {
     setSuccess(msg)
     setTimeout(() => setSuccess(null), 3000)
@@ -586,6 +596,27 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="portal__kpi__sub">{liveCount} live · View all →</div>
                 </div>
               </div>
+
+              {/* ── Revenue goal ── */}
+              {revenueGoal && (() => {
+                const goal = parseFloat(revenueGoal)
+                const pct = Math.min(100, Math.round((totalProjectedRevenue / goal) * 100))
+                return (
+                  <div className="portal__goal">
+                    <div className="portal__goal__head">
+                      <span className="portal__goal__label">Monthly goal</span>
+                      <span className="portal__goal__pct">{pct}%</span>
+                    </div>
+                    <div className="portal__goal__bar-bg">
+                      <div className="portal__goal__bar" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="portal__goal__foot">
+                      <span>S${totalProjectedRevenue.toFixed(2)}</span>
+                      <span style={{ color: 'var(--ink-3)' }}>of S${parseFloat(revenueGoal).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )
+              })()}
 
               {/* ── Engagement strip ── */}
               <div className="portal__meta-strip">
@@ -1032,6 +1063,40 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Revenue goal</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Monthly target</div>
+                <div className="settings-card__hint">Set a revenue target. A progress bar appears on your overview dashboard.</div>
+              </div>
+              <div className="settings-card__body--padded">
+                <div className="biz-form__field" style={{ maxWidth: 200 }}>
+                  <label className="biz-form__label">Target (S$)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-2)' }}>S$</span>
+                    <input
+                      className="biz-form__input"
+                      type="number" min="0" step="100"
+                      value={revenueGoal}
+                      onChange={e => setRevenueGoal(e.target.value)}
+                      placeholder="e.g. 5000"
+                      style={{ flex: 1 }}
+                    />
+                  </div>
+                </div>
+                <div className="settings-footer">
+                  <button type="button" className="btn btn--solid" onClick={() => handleSaveRevenueGoal(revenueGoal)} style={{ fontSize: 12, padding: '9px 22px' }}>
+                    Save
+                  </button>
+                  {revenueGoal && (
+                    <button type="button" className="btn btn--ghost" onClick={() => handleSaveRevenueGoal('')} style={{ fontSize: 12, padding: '9px 22px' }}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Discount codes section */}
             <div className="portal__section-title" style={{ marginTop: 40 }}>Discount codes</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
@@ -1075,21 +1140,26 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <div className="biz-form__label" style={{ marginBottom: 8 }}>Active codes</div>
                     <div className="biz-table-wrap">
                       <table className="biz-table" style={{ fontSize: 12 }}>
-                        <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Expires</th><th></th></tr></thead>
+                        <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Revenue</th><th>Expires</th><th></th></tr></thead>
                         <tbody>
                           {dcLoading ? (
-                            <tr><td colSpan={7} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
-                          ) : discountCodes.map(dc => (
-                            <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
-                              <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
-                              <td><span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dc.scope === 'global' ? '#1a5c9e' : '#7a4a1a' }}>{dc.scope || 'business'}</span></td>
-                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
-                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
-                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                              <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'}</td>
-                              <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete code">×</button></td>
-                            </tr>
-                          ))}
+                            <tr><td colSpan={8} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
+                          ) : discountCodes.map(dc => {
+                            const dcOrders = rawOrders.filter(o => o.discount_code?.toUpperCase() === dc.code?.toUpperCase() && o.status !== 'cancelled')
+                            const dcRevenue = dcOrders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+                            return (
+                              <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
+                                <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
+                                <td><span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dc.scope === 'global' ? '#1a5c9e' : '#7a4a1a' }}>{dc.scope || 'business'}</span></td>
+                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
+                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
+                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
+                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '—'}</td>
+                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'}</td>
+                                <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete code">×</button></td>
+                              </tr>
+                            )
+                          })}
                         </tbody>
                       </table>
                     </div>

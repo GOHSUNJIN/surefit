@@ -13,6 +13,12 @@
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="SureFit — Virtual Try-On for the Way You Actually Shop" />
   <meta name="twitter:description" content="Browse a curated catalog, save pieces you love, and try them on with your body twin — before you buy." />
+  <meta name="theme-color" content="#1a1815" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SureFit" />
+  <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
@@ -21,5 +27,10 @@
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
+    }
+  </script>
 </body>
 </html>

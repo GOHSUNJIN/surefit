@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase.js'
 
-const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
+const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'returned', 'cancelled']
 
-const STATUS_PRIORITY = { pending: 0, confirmed: 1, shipped: 2, delivered: 3, cancelled: 4 }
+const STATUS_PRIORITY = { pending: 0, confirmed: 1, shipped: 2, delivered: 3, returned: 4, cancelled: 5 }
 
 const STATUS_NEXT = {
   pending:   ['confirmed', 'cancelled'],
   confirmed: ['shipped',   'cancelled'],
   shipped:   ['delivered', 'cancelled'],
-  delivered: [],
+  delivered: ['returned'],
+  returned:  [],
   cancelled: [],
 }
 
@@ -18,6 +19,7 @@ const STATUS_PREV = {
   shipped:   'confirmed',
   delivered: 'shipped',
   cancelled: 'pending',
+  returned:  'delivered',
 }
 
 const STATUS_STYLE = {
@@ -25,11 +27,12 @@ const STATUS_STYLE = {
   confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
   shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
   delivered: { bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
+  returned:  { bg: '#f9fafb', color: '#6b7280', border: '#e5e7eb' },
   cancelled: { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
 }
 
 const ACTION_LABEL = {
-  confirmed: 'Confirm', shipped: 'Ship', delivered: 'Deliver', cancelled: 'Cancel',
+  confirmed: 'Confirm', shipped: 'Ship', delivered: 'Deliver', cancelled: 'Cancel', returned: 'Mark returned',
 }
 
 function StatusBadge({ status }) {

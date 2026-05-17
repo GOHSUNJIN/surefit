@@ -9,6 +9,21 @@ import ProductModal from '../components/ProductModal.jsx'
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
+const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One Size', 'Free Size']
+
+function productHasSize(p, size) {
+  if (!size) return true
+  if (p.variants?.length) {
+    return p.variants.some(v => {
+      if (!(v.sizes || []).includes(size)) return false
+      if (!v.size_stock || !Object.keys(v.size_stock).length) return true
+      return (v.size_stock[size] ?? 1) > 0
+    })
+  }
+  if (!(p.sizes || []).includes(size)) return false
+  if (!p.size_stock || !Object.keys(p.size_stock).length) return true
+  return (p.size_stock[size] ?? 1) > 0
+}
 
 const SORT_OPTIONS = [
   { value: 'featured',   label: 'Featured' },
@@ -60,13 +75,23 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     const p = searchParams.get('price')
     return PRICE_RANGES.find(r => r.key === p) ? p : 'all'
   })
+  const [sizeFilter, setSizeFilter] = useState('')
   const [myListings, setMyListings] = useState(false)
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
-  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter])
+  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter])
+
+  const availableSizes = useMemo(() => {
+    const set = new Set()
+    products.forEach(p => {
+      ;(p.sizes || []).forEach(s => set.add(s))
+      p.variants?.forEach(v => (v.sizes || []).forEach(s => set.add(s)))
+    })
+    return SIZE_ORDER.filter(s => set.has(s))
+  }, [products])
 
   useEffect(() => {
     const params = {}
@@ -92,6 +117,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       const range = PRICE_RANGES.find(r => r.key === priceFilter)
       if (range) list = list.filter(p => p.price >= range.min && p.price <= range.max)
     }
+    if (sizeFilter) list = list.filter(p => productHasSize(p, sizeFilter))
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
@@ -178,7 +204,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           </div>
         </div>
 
-        {/* Row 2: price filters + count */}
+        {/* Row 2: price filters + size filters + count */}
         <div className="catalog-page__toolbar-sub">
           <div className="catalog-page__filters catalog-page__filters--price">
             {PRICE_RANGES.map(r => (
@@ -191,11 +217,26 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               </button>
             ))}
           </div>
+          {availableSizes.length > 0 && (
+            <div className="catalog-page__filters catalog-page__filters--sizes">
+              <span className="catalog-page__filter-label">Size</span>
+              {availableSizes.map(s => (
+                <button
+                  key={s}
+                  onClick={() => setSizeFilter(sizeFilter === s ? '' : s)}
+                  className={'catalog-page__filter catalog-page__filter--size' + (s === sizeFilter ? ' is-on' : '')}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
           {!loading && (
             <div className="catalog-page__count">
               {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
               {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               {search && <span> · "{search}"</span>}
+              {sizeFilter && <span> · Size {sizeFilter}</span>}
             </div>
           )}
         </div>
@@ -220,7 +261,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <div className="catalog-page__empty-sub">
             {search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
           </div>
-          {(search || activeCategory !== 'All' || priceFilter !== 'all') && (
+          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter) && (
             <div className="catalog-page__empty-chips">
               {search && (
                 <button className="catalog-page__empty-chip" onClick={() => setSearch('')}>
@@ -237,9 +278,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {PRICE_RANGES.find(r => r.key === priceFilter)?.label} ×
                 </button>
               )}
+              {sizeFilter && (
+                <button className="catalog-page__empty-chip" onClick={() => setSizeFilter('')}>
+                  Size {sizeFilter} ×
+                </button>
+              )}
             </div>
           )}
-          <button className="btn btn--ghost catalog-page__empty-cta" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all') }}>
+          <button className="btn btn--ghost catalog-page__empty-cta" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all'); setSizeFilter('') }}>
             Clear all filters
           </button>
         </div>

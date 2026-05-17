@@ -1626,6 +1626,22 @@ img, svg { max-width: 100%; }
   padding: 9px 0 13px;
   border-top: 1px solid var(--hairline);
 }
+.catalog-page__filters--sizes { gap: 4px; }
+.catalog-page__filter--size { min-width: 36px; text-align: center; }
+.catalog-page__filter-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3); margin-right: 2px; align-self: center;
+}
+.portal__goal {
+  margin: 0 0 20px; padding: 16px 20px;
+  background: var(--surface-2); border: 1px solid var(--hairline);
+}
+.portal__goal__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.portal__goal__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.portal__goal__pct { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink); }
+.portal__goal__bar-bg { height: 4px; background: var(--hairline); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+.portal__goal__bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s; }
+.portal__goal__foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
 
 .catalog-page__search-wrap {
   position: relative; display: flex; align-items: center;
@@ -2728,7 +2744,7 @@ img, svg { max-width: 100%; }
   background: rgba(240,253,244,0.92); color: #15803d; border-color: #86efac;
 }
 .prod-card__new-badge {
-  position: absolute; top: 10px; left: 10px;
+  position: absolute; top: 34px; left: 10px;
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
   padding: 3px 7px; background: var(--accent); color: var(--surface);
 }
@@ -4668,6 +4684,20 @@ img, svg { max-width: 100%; }
   padding: 3px 8px; cursor: pointer; transition: all 120ms; white-space: nowrap;
 }
 .order-row__receipt-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+.order-row__cancel-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  background: none; border: 1px solid var(--hairline); color: #b91c1c;
+  padding: 3px 8px; cursor: pointer; transition: all 120ms; white-space: nowrap;
+}
+.order-row__cancel-btn:hover { border-color: #b91c1c; background: #fef2f2; }
+.order-row__cancel-btn--confirm { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.order-row__cancel-btn--confirm:hover { background: #991b1b; }
+.order-row__reorder-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  background: var(--ink); border: 1px solid var(--ink); color: var(--surface);
+  padding: 3px 8px; cursor: pointer; transition: opacity 120ms; white-space: nowrap;
+}
+.order-row__reorder-btn:hover { opacity: 0.8; }
 
 @media (max-width: 480px) {
   .receipt-overlay { padding: 0; align-items: flex-end; }
