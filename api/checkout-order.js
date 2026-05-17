@@ -43,13 +43,9 @@ export default async function handler(req, res) {
   const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
   if (authError || !user) return res.status(403).json({ error: 'Unauthorized' })
 
-  const { items: rawItems, discountCode } = req.body
-  if (!Array.isArray(rawItems) || rawItems.length === 0)
+  const { items, discountCode } = req.body
+  if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
-
-  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  const items = rawItems.filter(i => UUID_RE.test(i.product?.id))
-  if (items.length === 0) return res.status(400).json({ error: 'Cart is stale — please reload the page, re-add items, and try again.' })
 
   // ── Atomic stock reservation ───────────────────────────────
   const productIds = [...new Set(items.map(i => i.product.id))]
