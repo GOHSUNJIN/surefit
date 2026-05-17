@@ -62,8 +62,10 @@ export default async function handler(req, res) {
     if (item.size && hasSizeStock && !sizeInProductStock && !sizeInVariantStock) continue
     const { data: result, error: rpcErr } = await supabaseAdmin.rpc('reserve_stock', { p_id: item.product.id, p_qty: item.qty, p_size: item.size || null })
     if (rpcErr) {
-      // RPC doesn't exist or errored — skip stock check for this item
-      continue
+      for (const r of reserved) {
+        await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
+      }
+      return res.status(500).json({ error: 'Stock check failed. Please try again.' })
     }
     if (result?.ok) {
       reserved.push({ id: item.product.id, qty: item.qty, size: item.size || null })
