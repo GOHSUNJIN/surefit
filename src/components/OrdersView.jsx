@@ -45,7 +45,7 @@ function StatusBadge({ status }) {
 }
 
 /* ── Receipt modal (admin view — same visual as buyer receipt + buyer info) ── */
-function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
+export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
   const { groupId, orders, delivery_fee, created_at, status, buyerEmail } = group
   const ref     = (groupId || '').slice(-8).toUpperCase()
   const fullRef = (groupId || '').replace(/-/g, '').toUpperCase()

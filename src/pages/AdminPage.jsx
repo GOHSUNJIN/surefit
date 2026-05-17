@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import OrdersView from '../components/OrdersView.jsx'
+import OrdersView, { AdminReceiptModal } from '../components/OrdersView.jsx'
 
 const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast']
 const PLANS = ['free', 'member', 'business', 'admin', 'master']
@@ -746,15 +746,18 @@ const AOM_SORTS    = [
 
 function AdminOrdersView() {
   const navigate = useNavigate()
-  const [orders, setOrders] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [profiles, setProfiles] = useState({})
-  const [expanded, setExpanded] = useState({})
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [healthFilter, setHealthFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('health')
+  const [orders,               setOrders]               = useState([])
+  const [loading,              setLoading]               = useState(true)
+  const [error,                setError]                 = useState(null)
+  const [profiles,             setProfiles]              = useState({})
+  const [expanded,             setExpanded]              = useState({})
+  const [search,               setSearch]                = useState('')
+  const [statusFilter,         setStatusFilter]          = useState('all')
+  const [healthFilter,         setHealthFilter]          = useState('all')
+  const [sortBy,               setSortBy]                = useState('health')
+  const [receiptGroup,         setReceiptGroup]          = useState(null)
+  const [buyerProfiles,        setBuyerProfiles]         = useState({})
+  const [receiptProfileLoading,setReceiptProfileLoading] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -781,6 +784,29 @@ function AdminOrdersView() {
     }
     load()
   }, [])
+
+  const openReceipt = async (order) => {
+    const groupOrders = order.order_group_id
+      ? orders.filter(o => o.order_group_id === order.order_group_id)
+      : [order]
+    setReceiptGroup({
+      groupId:      order.order_group_id || order.id,
+      orders:       groupOrders,
+      delivery_fee: Number(order.delivery_fee || 0),
+      created_at:   (groupOrders[0] || order).created_at,
+      status:       order.status,
+      buyerEmail:   order.buyer_email,
+      userId:       order.user_id,
+    })
+    if (order.user_id && !buyerProfiles[order.user_id]) {
+      setReceiptProfileLoading(true)
+      const { data } = await supabase.from('profiles')
+        .select('display_name, full_name, phone, address_line1, address_line2, postal_code')
+        .eq('user_id', order.user_id).maybeSingle()
+      setBuyerProfiles(prev => ({ ...prev, [order.user_id]: data || {} }))
+      setReceiptProfileLoading(false)
+    }
+  }
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
@@ -997,6 +1023,17 @@ function AdminOrdersView() {
                           {isStuck(o) && <span className="aom-order__stuck">Stuck</span>}
                           <AdminStatusBadge status={o.status} />
                           <span className="aom-order__date">{timeAgoReport(o.created_at)}</span>
+                          <button
+                            className="om-btn om-btn--icon"
+                            onClick={() => openReceipt(o)}
+                            title="View receipt"
+                          >
+                            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
+                              <line x1="5" y1="6" x2="11" y2="6"/>
+                              <line x1="5" y1="9" x2="9" y2="9"/>
+                            </svg>
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -1006,6 +1043,15 @@ function AdminOrdersView() {
             )
           })}
         </div>
+      )}
+
+      {receiptGroup && (
+        <AdminReceiptModal
+          group={receiptGroup}
+          profile={buyerProfiles[receiptGroup.userId] || {}}
+          profileLoading={receiptProfileLoading}
+          onClose={() => setReceiptGroup(null)}
+        />
       )}
     </div>
   )
