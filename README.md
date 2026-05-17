@@ -192,6 +192,18 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 
 ---
 
+## Stock Functions
+
+Run both blocks in `supabase_stock_functions.sql` via Supabase SQL Editor. These handle atomic stock reservation and release for checkout, supporting variant-level (colour + size), product-level size stock, and product-level quantity stock.
+
+```sql
+DROP FUNCTION IF EXISTS reserve_stock(uuid, int, text, text);
+DROP FUNCTION IF EXISTS release_stock(uuid, int, text, text);
+-- Then paste and run each function block from supabase_stock_functions.sql
+```
+
+---
+
 ## Required SQL Migrations
 
 ```sql
@@ -374,5 +386,8 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Admin order monitor — status/health filter chips, sort, revenue KPI
 - [x] Portal navbar — grouped sections (Portal / Explore for business; Admin / Platform for admin/master)
 - [x] Mobile-responsive design — all pages and components
+- [x] Variant-level stock management — per-colour + per-size stock, atomic reserve/release on checkout
+- [x] Inventory panel on product page — owner/admin/master can view live stock per variant
+- [x] Per-seller delivery fees — fetched from profiles, one fee per seller group in cart
 - [ ] Fashn.ai virtual try-on integration
 - [ ] Analytics charts (revenue over time, top products)
