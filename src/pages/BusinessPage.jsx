@@ -160,6 +160,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
   const [quickStockId, setQuickStockId] = useState(null)
   const [quickStockVal, setQuickStockVal] = useState('')
+  const [businesses, setBusinesses] = useState([])
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -198,6 +199,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(() => { fetchProducts() }, [plan])
+
+  useEffect(() => {
+    if (plan !== 'admin' && plan !== 'master') return
+    supabase.from('subscriptions').select('user_id').eq('plan', 'business')
+      .then(({ data: subs }) => {
+        if (!subs?.length) return
+        const ids = subs.map(s => s.user_id)
+        supabase.from('profiles').select('user_id, display_name').in('user_id', ids)
+          .then(({ data }) => { if (data) setBusinesses(data) })
+      })
+  }, [plan])
 
   const fetchSizeGuide = () => {
     if (!user) return
@@ -1085,14 +1097,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             {mode === 'add' && (
               <div className="biz-section" ref={formRef}>
                 <div className="biz-section__title">Add new product</div>
-                <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
+                <ProductForm onSave={handleSave} onCancel={() => setMode(null)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} businesses={businesses} />
               </div>
             )}
 
             {mode?.edit && (
               <div className="biz-section" ref={formRef}>
                 <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} />
+                <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} businesses={businesses} />
               </div>
             )}
 

@@ -312,7 +312,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
 }
 
 /* ─── Main form ─── */
-export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandSizeGuide }) {
+export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandSizeGuide, businesses = [] }) {
   const [tab, setTab] = useState('details')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [sizeGuideMode, setSizeGuideMode] = useState(
@@ -384,8 +384,25 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             <div className="pf__field">
               <label className="pf__label">Brand *</label>
-              <input className="pf__input" value={form.brand} onChange={e => set('brand', e.target.value)}
-                placeholder="Brand name" required disabled={isBusiness} />
+              {!isBusiness && businesses.length > 0 ? (
+                <select
+                  className="pf__input"
+                  value={businesses.find(b => b.display_name === form.brand)?.user_id || ''}
+                  onChange={e => {
+                    const biz = businesses.find(b => b.user_id === e.target.value)
+                    if (biz) { set('brand', biz.display_name); set('owner_id', biz.user_id) }
+                  }}
+                  required
+                >
+                  <option value="" disabled>Select a business</option>
+                  {businesses.map(b => (
+                    <option key={b.user_id} value={b.user_id}>{b.display_name}</option>
+                  ))}
+                </select>
+              ) : (
+                <input className="pf__input" value={form.brand} onChange={e => set('brand', e.target.value)}
+                  placeholder="Brand name" required disabled={isBusiness} />
+              )}
             </div>
             <div className="pf__field">
               <label className="pf__label">Price (S$) *</label>

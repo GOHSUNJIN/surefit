@@ -232,12 +232,23 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   }, [editProduct])
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
+  const [businesses, setBusinesses] = useState([])
   useMetaTags({
     title: product ? `${product.name} by ${product.brand}` : null,
     description: product ? (product.description || `${product.name} by ${product.brand} — shop on SureFit`) : null,
     image: product?.garment_image_url || null,
     type: 'product',
   })
+
+  useEffect(() => {
+    if (plan !== 'admin' && plan !== 'master') return
+    supabase.from('subscriptions').select('user_id').eq('plan', 'business')
+      .then(({ data: subs }) => {
+        if (!subs?.length) return
+        supabase.from('profiles').select('user_id, display_name').in('user_id', subs.map(s => s.user_id))
+          .then(({ data }) => { if (data) setBusinesses(data) })
+      })
+  }, [plan])
 
   useEffect(() => {
     setLoading(true)
@@ -898,6 +909,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 saving={productSaving}
                 brandName={editProduct.brand}
                 isBusiness={plan === 'business'}
+                businesses={businesses}
               />
             </div>
           </div>
