@@ -201,7 +201,10 @@ export default async function handler(req, res) {
 
   const grandTotal = subtotal - appliedDiscount + totalDelivery
   const itemRows = items
-    .map(i => `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${i.product.name}${i.size ? ` (${i.size})` : ''}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">×${i.qty}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">S$${(i.product.price * i.qty).toFixed(2)}</td></tr>`)
+    .map(i => {
+      const meta = [i.size, i.color].filter(Boolean).join(' · ')
+      return `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${i.product.name}${meta ? `<br><span style="font-size:11px;color:#888">${meta}</span>` : ''}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">×${i.qty}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">S$${(i.product.price * i.qty).toFixed(2)}</td></tr>`
+    })
     .join('')
   const discountRow = appliedDiscount > 0
     ? `<tr><td colspan="2" style="padding:8px 12px;color:#2a7a4b">Discount (${discountCode})</td><td style="padding:8px 12px;text-align:right;color:#2a7a4b">−S$${appliedDiscount.toFixed(2)}</td></tr>`
@@ -219,7 +222,7 @@ export default async function handler(req, res) {
         <tfoot><tr><td colspan="2" style="padding:12px;font-weight:500">Total</td><td style="padding:12px;text-align:right;font-weight:600">S$${grandTotal.toFixed(2)}</td></tr></tfoot>
       </table>
     </div>`,
-    `Order received!\n\n${items.map(i => `${i.product.name}${i.size ? ` (${i.size})` : ''} ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}`).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
+    `Order received!\n\n${items.map(i => { const meta = [i.size, i.color].filter(Boolean).join(' · '); return `${i.product.name}${meta ? ` (${meta})` : ''} ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}` }).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
   )
 
   return res.status(200).json({ ok: true, count: data.length })
