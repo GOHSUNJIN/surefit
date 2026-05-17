@@ -173,7 +173,7 @@ export default async function handler(req, res) {
       group_id: groupId,
       quantity: item.qty,
       size: item.size || null,
-      color: item.product.swatch || null,
+      color: item.color || item.product.swatch || null,
       unit_price: item.product.price,
       line_discount: lineDiscount,
       total_price: parseFloat(Math.max(0, lineTotal - lineDiscount).toFixed(2)),

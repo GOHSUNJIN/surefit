@@ -224,6 +224,7 @@ function ReceiptModal({ group, onClose }) {
                 <div className="receipt-card__item-name">{order.product_name}</div>
                 <div className="receipt-card__item-attrs">
                   {order.size     && <span className="receipt-card__attr">Size {order.size}</span>}
+                  {order.color    && <span className="receipt-card__attr" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: order.color, border: '1px solid #e8e3d8', flexShrink: 0 }} />{order.color}</span>}
                   {order.quantity > 1 && <span className="receipt-card__attr">Qty {order.quantity}</span>}
                   {order.category && <span className="receipt-card__attr">{order.category}</span>}
                 </div>
