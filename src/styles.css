@@ -1930,7 +1930,6 @@ img, svg { max-width: 100%; }
   border: 1px solid rgba(0,0,0,0.1);
 }
 .cproduct.is-oos .cproduct__img { filter: grayscale(30%); }
-.cproduct.is-oos .cproduct__quickview { display: none; }
 .cproduct__save {
   position: absolute; bottom: 50px; right: 12px;
   width: 30px; height: 30px; border-radius: 50%;
