@@ -529,7 +529,7 @@ export default function App() {
       )}
       <Toast message={toast.message} visible={toast.visible} />
       <MobileNav user={user} plan={plan} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/business?view=orders' : '/reports')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
@@ -567,7 +567,11 @@ export default function App() {
               <AdminPage user={user} plan={plan} displayName={displayName} />
             </main>
           ) :
-          plan === 'business' ? <Navigate to="/business" replace /> :
+          plan === 'business' ? (
+            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+              <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
+            </main>
+          ) :
           <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
             <OrdersPage user={user} onAddToCart={handleAddToCart} />
           </main>

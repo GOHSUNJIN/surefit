@@ -171,11 +171,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const isProductsRoute = location.pathname === '/products'
   const isSettingsRoute = location.pathname === '/settings'
   const isAnalyticsRoute = location.pathname === '/analytics'
+  const isOrdersRoute = location.pathname === '/orders'
   const [view, setView] = useState(() => {
     if (isProductsRoute || searchParams.get('view') === 'products') return 'products'
     if (isSettingsRoute || searchParams.get('view') === 'settings') return 'settings'
     if (isAnalyticsRoute || searchParams.get('view') === 'analytics') return 'analytics'
-    if (searchParams.get('view') === 'orders') return 'orders'
+    if (isOrdersRoute || searchParams.get('view') === 'orders') return 'orders'
     return 'home'
   })
   const [pendingEdit, setPendingEdit] = useState(() => searchParams.get('edit') || null)
@@ -186,7 +187,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       location.pathname === '/products' || v === 'products' ? 'products' :
       location.pathname === '/settings' || v === 'settings' ? 'settings' :
       location.pathname === '/analytics' || v === 'analytics' ? 'analytics' :
-      v === 'orders' ? 'orders' : 'home'
+      location.pathname === '/orders' || v === 'orders' ? 'orders' : 'home'
     )
     setMode(null)
     setPendingEdit(searchParams.get('edit') || null)
@@ -218,8 +219,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const fetchSizeGuide = () => {
     if (!user) return
-    supabase.from('profiles').select('default_size_guide, social_links, delivery_fee').eq('user_id', user.id).limit(1)
-      .then(({ data }) => {
+    supabase.from('profiles').select('social_links, delivery_fee, default_size_guide').eq('user_id', user.id).limit(1)
+      .then(({ data, error }) => {
+        if (error) {
+          // default_size_guide column may not exist yet — retry without it
+          supabase.from('profiles').select('social_links, delivery_fee').eq('user_id', user.id).limit(1)
+            .then(({ data }) => {
+              if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
+              if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
+            })
+          return
+        }
         if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide)
         if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
         if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
@@ -548,7 +558,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
   const navProfile = () => bizNavigate(`/brand/${user.id}`)
   const navOrders = () => {
-    if (isProductsRoute || isSettingsRoute) bizNavigate('/business?view=orders')
+    if (isProductsRoute || isSettingsRoute || isAnalyticsRoute) bizNavigate('/orders')
     else { setView('orders'); setMode(null) }
   }
 

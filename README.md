@@ -284,6 +284,7 @@ alter table public.profiles add column if not exists city text;
 alter table public.profiles add column if not exists country text;
 alter table public.profiles add column if not exists created_by uuid references auth.users(id) on delete set null;
 alter table public.profiles add column if not exists social_links jsonb;
+alter table public.profiles add column if not exists default_size_guide text;
 
 -- Orders table
 create table if not exists public.orders (

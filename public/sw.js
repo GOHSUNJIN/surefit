@@ -18,6 +18,12 @@ self.addEventListener('fetch', e => {
         }
         return res
       })
-      .catch(() => caches.match(e.request))
+      .catch(() =>
+        caches.match(e.request).then(r => {
+          if (r) return r
+          if (e.request.mode === 'navigate') return caches.match('/')
+          return new Response('', { status: 503, statusText: 'Offline' })
+        })
+      )
   )
 })

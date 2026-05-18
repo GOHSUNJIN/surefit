@@ -167,7 +167,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       ? [
           { section: 'Portal' },
           { label: 'Dashboard', to: '/business' },
-          { label: 'Orders', to: '/business?view=orders' },
+          { label: 'Orders', to: '/orders' },
           { label: 'Products', to: '/products' },
           { label: 'Analytics', to: '/analytics' },
           { label: 'Settings', to: '/settings' },
@@ -227,7 +227,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           {user && plan === 'business' && (
             <div className="nav__inline-links">
               <Link to="/business" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Portal</Link>
-              <Link to="/business?view=orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
+              <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
               <Link to="/products" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Products</Link>
             </div>
           )}
@@ -341,7 +341,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                     </div>
                   )}
                   <Link
-                    to={plan === 'business' ? '/business?view=orders' : '/reports'}
+                    to={plan === 'business' ? '/orders' : '/reports'}
                     className="nav__notif-footer"
                     onClick={() => setNotifOpen(false)}
                   >
