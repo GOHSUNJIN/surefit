@@ -6053,8 +6053,8 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* ProductModal OOS size */
 .pmodal__size.is-oos {
-  opacity: 0.38; cursor: not-allowed; text-decoration: line-through;
-  color: var(--ink-3); border-style: dashed;
+  cursor: not-allowed; text-decoration: line-through; text-decoration-thickness: 1px;
+  color: #aaa; border-color: #e0e0e0; background: var(--surface-2);
 }
 .pmodal__size.is-fit { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -6111,13 +6111,13 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* ── Product page: notify OOS button ── */
 .pp-notify-btn {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; padding: 2px 6px;
-  background: none; border: 1px solid var(--hairline); color: var(--ink-3); cursor: pointer;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em; padding: 4px 9px;
+  background: none; border: 1px solid var(--hairline); color: var(--ink-2); cursor: pointer;
   transition: all 120ms; line-height: 1.4;
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 5px;
 }
-.pp-notify-btn:hover { border-color: var(--ink-3); color: var(--ink); }
-.pp-notify-btn.is-notified { color: #059669; border-color: #a7f3d0; background: #f0fdf4; }
+.pp-notify-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+.pp-notify-btn.is-notified { color: #059669; border-color: #6ee7b7; background: #f0fdf4; }
 .pp-notify-btn.is-notified:hover { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
 .pp-no-colours-hint {
   font-family: var(--mono); font-size: 11px; color: var(--ink-3);
