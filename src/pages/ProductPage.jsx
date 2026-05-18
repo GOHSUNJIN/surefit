@@ -543,18 +543,21 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             </div>
 
-            <h1 className="product-page__name">
-              {product.name}
-              {product.is_new && <span className="pp-new-inline-badge">New</span>}
-              {product.featured && <span className="pp-featured-inline-badge">Featured</span>}
-            </h1>
+            {(product.is_new || product.featured) && (
+              <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+                {product.is_new && <span className="pp-new-inline-badge">New</span>}
+                {product.featured && <span className="pp-featured-inline-badge">★ Featured</span>}
+              </div>
+            )}
+
+            <h1 className="product-page__name">{product.name}</h1>
 
             <div className="product-page__price-row">
               <span className="product-page__price">S${product.price}</span>
               {avgRating && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div className="product-page__rating-inline">
                   <Stars rating={Math.round(avgRating)} size="sm" />
-                  <span style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--ink-3)' }}>
+                  <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
                     {avgRating} ({reviews.length})
                   </span>
                 </div>
@@ -562,10 +565,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             </div>
 
             {product.description && (
-              <p className="product-page__desc">{product.description}</p>
+              <p className="product-page__desc" style={{ marginBottom: 22 }}>{product.description}</p>
             )}
-
-            <div className="product-page__divider" />
 
             {colorVariants.length > 0 && (
               <div className="product-page__section">
