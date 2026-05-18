@@ -1808,9 +1808,9 @@ img, svg { max-width: 100%; }
 }
 .catalog-page__filters--sizes { gap: 4px; }
 .catalog-page__filters--colors {
-  flex-wrap: nowrap; overflow-x: auto; gap: 8px;
+  flex-wrap: nowrap; overflow-x: auto; gap: 5px;
   scrollbar-width: none; -ms-overflow-style: none;
-  padding: 4px 2px;
+  padding: 3px 2px;
 }
 .catalog-page__filters--colors::-webkit-scrollbar { display: none; }
 .catalog-page__filter--size { min-width: 36px; text-align: center; }
@@ -6197,15 +6197,16 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* ── Catalog: colour swatch filter ── */
 .catalog-page__color-swatch {
-  width: 20px; height: 20px; border-radius: 50%; border: none;
-  box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
+  width: 14px; height: 14px; border-radius: 50%; border: none;
   cursor: pointer; padding: 0; flex-shrink: 0;
-  transition: transform 100ms;
+  opacity: 0.7;
+  transition: opacity 120ms;
 }
-.catalog-page__color-swatch:hover { transform: scale(1.18); }
+.catalog-page__color-swatch:hover { opacity: 1; }
 .catalog-page__color-swatch.is-on {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
+  opacity: 1;
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
 }
 .catalog-page__filter--clear {
   padding: 4px 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
