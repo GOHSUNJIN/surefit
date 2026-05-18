@@ -2263,6 +2263,17 @@ img, svg { max-width: 100%; }
 .pmodal__img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
 }
+.pmodal__badges {
+  position: absolute; top: 14px; left: 14px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.pmodal__badge {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.13em;
+  text-transform: uppercase; padding: 3px 8px; line-height: 1.6;
+  display: inline-block;
+}
+.pmodal__badge--new { background: var(--accent); color: #fff; }
+.pmodal__badge--featured { background: #c8960a; color: #fff; }
 .pmodal__han {
   position: absolute; bottom: 16px; right: 20px;
   font-family: var(--display); font-size: 42px; font-weight: 200;
@@ -3941,7 +3952,7 @@ img, svg { max-width: 100%; }
   margin-left: 10px; margin-bottom: 2px;
   font-family: var(--mono); font-size: 9px; font-weight: 500;
   letter-spacing: 0.12em; text-transform: uppercase;
-  background: var(--ink); color: var(--surface);
+  background: var(--accent); color: #fff;
   padding: 3px 8px; line-height: 1.6;
 }
 .pp-featured-inline-badge {
