@@ -910,7 +910,8 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
                 ? <img src={p.garment_image_url} alt={p.name} />
                 : <div className="featured-card__img-empty" />
               }
-              {p.is_new && <span className="featured-card__badge">New</span>}
+              {p.featured && <span className="featured-card__badge featured-card__badge--featured">★ Featured</span>}
+              {p.is_new && <span className="featured-card__badge featured-card__badge--new featured-card__badge--right">New</span>}
             </div>
             <div className="featured-card__body">
               <div className="featured-card__brand">{p.brand}</div>

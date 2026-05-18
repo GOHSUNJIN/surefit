@@ -310,6 +310,8 @@ export default function OrdersView({ plan, userId }) {
   })
   const [page,          setPage]          = useState(1)
   const [updating,      setUpdating]      = useState(null)
+  const [shipInputId,   setShipInputId]   = useState(null)
+  const [shipUrl,       setShipUrl]       = useState('')
   const [selectedGroup, setSelectedGroup] = useState(null)
   const [receiptGroup,  setReceiptGroup]  = useState(null)
   const [profileCache,  setProfileCache]  = useState({})
@@ -408,21 +410,25 @@ export default function OrdersView({ plan, userId }) {
     setProfileLoading(false)
   }
 
-  const handleStatusChange = async (groupId, newStatus) => {
+  const handleStatusChange = async (groupId, newStatus, trackingUrl) => {
     setUpdating(groupId)
     const { data: { session } } = await supabase.auth.getSession()
+    const body = { groupId, status: newStatus }
+    if (trackingUrl) body.tracking_url = trackingUrl
     const res = await fetch('/api/orders', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ groupId, status: newStatus }),
+      body: JSON.stringify(body),
     })
     if (res.ok) {
-      const upd = { status: newStatus, updated_at: new Date().toISOString() }
+      const upd = { status: newStatus, updated_at: new Date().toISOString(), ...(trackingUrl ? { tracking_url: trackingUrl } : {}) }
       setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, ...upd } : o))
       if (selectedGroup?.groupId === groupId) setSelectedGroup(prev => prev ? { ...prev, status: newStatus, orders: prev.orders.map(o => ({ ...o, ...upd })) } : prev)
       if (receiptGroup?.groupId === groupId) setReceiptGroup(prev => prev ? { ...prev, status: newStatus } : prev)
     }
     setUpdating(null)
+    setShipInputId(null)
+    setShipUrl('')
   }
 
   const filtered = useMemo(() => {
@@ -596,13 +602,32 @@ export default function OrdersView({ plan, userId }) {
 
                 {/* Actions */}
                 <div className="om-row__actions">
-                  {next.map(s => (
-                    <button key={s}
-                      className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
-                      onClick={() => handleStatusChange(group.groupId, s)}
-                      disabled={updating === group.groupId}
-                    >{ACTION_LABEL[s]}</button>
-                  ))}
+                  {shipInputId === group.groupId ? (
+                    <div className="om-ship-input">
+                      <input
+                        className="om-ship-input__field"
+                        type="url"
+                        placeholder="Tracking URL (optional)"
+                        value={shipUrl}
+                        onChange={e => setShipUrl(e.target.value)}
+                        autoFocus
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') handleStatusChange(group.groupId, 'shipped', shipUrl || undefined)
+                          if (e.key === 'Escape') { setShipInputId(null); setShipUrl('') }
+                        }}
+                      />
+                      <button className="om-btn" onClick={() => handleStatusChange(group.groupId, 'shipped', shipUrl || undefined)} disabled={updating === group.groupId}>Ship</button>
+                      <button className="om-btn om-btn--ghost" onClick={() => { setShipInputId(null); setShipUrl('') }}>×</button>
+                    </div>
+                  ) : (
+                    next.map(s => (
+                      <button key={s}
+                        className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
+                        onClick={() => s === 'shipped' ? (setShipInputId(group.groupId), setShipUrl('')) : handleStatusChange(group.groupId, s)}
+                        disabled={updating === group.groupId}
+                      >{ACTION_LABEL[s]}</button>
+                    ))
+                  )}
                   {prev && (
                     <button className="om-btn om-btn--ghost"
                       onClick={() => handleStatusChange(group.groupId, prev)}

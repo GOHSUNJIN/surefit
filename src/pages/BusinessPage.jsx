@@ -64,6 +64,26 @@ function NavItem({ icon, label, active, onClick, soon }) {
   )
 }
 
+function getStockAlert(product) {
+  const checkStock = (ss) => {
+    const vals = Object.values(ss || {})
+    if (!vals.length) return null
+    if (vals.some(v => v === 0)) return 'oos'
+    if (vals.some(v => v > 0 && v <= 3)) return 'low'
+    return null
+  }
+  if (product.variants?.length) {
+    let worst = null
+    for (const v of product.variants) {
+      const a = checkStock(v.size_stock)
+      if (a === 'oos') return 'oos'
+      if (a === 'low') worst = 'low'
+    }
+    return worst
+  }
+  return checkStock(product.size_stock)
+}
+
 /* ── Stock grid (per-size counts) ──────────────────────── */
 const byOrder = (sizes) => [...sizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
 
@@ -191,6 +211,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
   const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
+  const [bizAnalyticsPeriod, setBizAnalyticsPeriod] = useState('all')
   const [quickStockId, setQuickStockId] = useState(null)
   const [quickStockVal, setQuickStockVal] = useState('')
   const [businesses, setBusinesses] = useState([])
@@ -802,12 +823,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const [aCatFilter, setACatFilter] = [bizAnalyticsCat, setBizAnalyticsCat]
           const [aStatusFilter, setAStatusFilter] = [bizAnalyticsStatus, setBizAnalyticsStatus]
           const [aTopN, setATopN] = [bizAnalyticsTopN, setBizAnalyticsTopN]
+          const [aPeriod, setAPeriod] = [bizAnalyticsPeriod, setBizAnalyticsPeriod]
+
+          const periodCutoff = aPeriod === 'all' ? null : (() => {
+            const d = new Date(); d.setDate(d.getDate() - (aPeriod === '7d' ? 7 : 30)); return d
+          })()
+          const periodOrders = periodCutoff
+            ? rawOrders.filter(o => o.created_at && new Date(o.created_at) >= periodCutoff)
+            : rawOrders
 
           const now = new Date()
           const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {
             const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1)
             const label = d.toLocaleDateString('en-SG', { month: 'short' })
-            const total = rawOrders
+            const total = periodOrders
               .filter(o => o.status !== 'cancelled' && o.created_at)
               .filter(o => {
                 const od = new Date(o.created_at)
@@ -821,7 +850,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const dailyOrders = Array.from({ length: 30 }, (_, i) => {
             const d = new Date(); d.setDate(d.getDate() - (29 - i))
             const key = d.toISOString().slice(0, 10)
-            const dayRows = rawOrders.filter(o => o.created_at?.slice(0, 10) === key && o.status !== 'cancelled')
+            const dayRows = periodOrders.filter(o => o.created_at?.slice(0, 10) === key && o.status !== 'cancelled')
             return { key, count: dayRows.length, isToday: i === 29, label: `${d.getDate()}/${d.getMonth()+1}` }
           })
           const maxDailyCount = Math.max(...dailyOrders.map(d => d.count), 1)
@@ -854,6 +883,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div>
                   <div className="portal__content-title">Analytics</div>
                   <div className="portal__content-sub">Views and saves across your catalog</div>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {[{ v: '7d', l: '7d' }, { v: '30d', l: '30d' }, { v: 'all', l: 'All time' }].map(({ v, l }) => (
+                    <button key={v} onClick={() => setAPeriod(v)} style={chip(aPeriod === v)}>{l}</button>
+                  ))}
                 </div>
               </div>
 
@@ -1377,6 +1411,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   {paginated.map(p => {
                     const oc = orderCounts[p.id]
                     const isLive = p.published !== false
+                    const stockAlert = getStockAlert(p)
                     return (
                       <div key={p.id} className={'prod-card' + (mode?.edit?.id === p.id ? ' is-editing' : '')}>
                         <div className="prod-card__image" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
@@ -1421,6 +1456,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             <div className="prod-card__badges">
                               {p.is_new && <span className="prod-card__new-badge">New</span>}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
+                              {stockAlert === 'oos' && <span className="prod-card__stock-alert prod-card__stock-alert--oos">OOS</span>}
+                              {stockAlert === 'low' && <span className="prod-card__stock-alert prod-card__stock-alert--low">Low stock</span>}
                             </div>
                           </div>
 

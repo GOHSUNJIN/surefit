@@ -354,6 +354,7 @@ export default function OrdersPage({ user, onAddToCart }) {
           created_at: order.created_at,
           status: order.status,
           delivery_fee: Number(order.delivery_fee || 0),
+          tracking_url: order.tracking_url || null,
         }
       }
       map[key].orders.push(order)
@@ -542,6 +543,11 @@ export default function OrdersPage({ user, onAddToCart }) {
                     <span className="order-row__detail">{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
                   </div>
                   <OrderTimeline status={group.status} />
+                  {group.status === 'shipped' && group.tracking_url && (
+                    <a href={group.tracking_url} target="_blank" rel="noreferrer" className="order-row__tracking-link">
+                      Track shipment →
+                    </a>
+                  )}
                 </div>
                 <div className="order-row__right">
                   <div className="order-row__price">S${grandTotal.toFixed(2)}</div>

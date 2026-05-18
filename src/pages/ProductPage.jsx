@@ -110,9 +110,41 @@ function Avatar({ name, avatarUrl }) {
   )
 }
 
-function ReviewForm({ productId, user, onSubmitted }) {
-  const [rating, setRating] = useState(0)
-  const [body, setBody] = useState('')
+function parseSizeRange(range) {
+  if (!range) return null
+  const m = String(range).match(/(\d+)[–\-](\d+)/)
+  return m ? { min: parseInt(m[1]), max: parseInt(m[2]) } : null
+}
+
+function computeFitSize(bodyTwin, sizeGuide, sizes) {
+  if (!bodyTwin || !sizeGuide) return null
+  const { chest, waist } = bodyTwin
+  if (!chest && !waist) return null
+  for (const size of sizes) {
+    const guide = sizeGuide[size]
+    if (!guide) continue
+    const cRange = parseSizeRange(guide.chest)
+    const wRange = parseSizeRange(guide.waist)
+    const cOk = !cRange || !chest || (chest >= cRange.min && chest <= cRange.max)
+    const wOk = !wRange || !waist || (waist >= wRange.min && waist <= wRange.max)
+    if (cOk && wOk) return size
+  }
+  // Closest match by chest
+  let best = null, bestDiff = Infinity
+  for (const size of sizes) {
+    const guide = sizeGuide[size]
+    if (!guide || !chest) continue
+    const r = parseSizeRange(guide.chest)
+    if (!r) continue
+    const diff = Math.abs(chest - (r.min + r.max) / 2)
+    if (diff < bestDiff) { bestDiff = diff; best = size }
+  }
+  return best
+}
+
+function ReviewForm({ productId, user, onSubmitted, initialRating = 0, initialBody = '', isEdit = false }) {
+  const [rating, setRating] = useState(initialRating)
+  const [body, setBody] = useState(initialBody)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
@@ -145,7 +177,7 @@ function ReviewForm({ productId, user, onSubmitted }) {
       />
       {error && <div style={{ fontSize: 12, color: 'red' }}>{error}</div>}
       <button type="submit" className="btn btn--solid" disabled={loading || !rating} style={{ alignSelf: 'flex-start' }}>
-        {loading ? 'Submitting…' : 'Post review'}
+        {loading ? 'Submitting…' : isEdit ? 'Update review' : 'Post review'}
       </button>
     </form>
   )
@@ -227,6 +259,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recSelected, setRecSelected] = useState(null)
   const [verifiedBuyerIds, setVerifiedBuyerIds] = useState(new Set())
   const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
+  const [editingMyReview, setEditingMyReview] = useState(false)
+  const [bodyTwin, setBodyTwin] = useState(null)
+  const [notifiedSizes, setNotifiedSizes] = useState(new Set())
 
   useEffect(() => {
     document.body.style.overflow = editProduct ? 'hidden' : ''
@@ -291,6 +326,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       }
     })
   }, [id])
+
+  useEffect(() => {
+    if (!user || !product) return
+    const plan2 = ['admin','master','business']
+    if (plan2.includes(plan)) return
+    supabase.from('body_twins').select('chest,waist,hip').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => setBodyTwin(data || null))
+    supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
+      .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
+  }, [user, product, plan])
 
   useEffect(() => {
     setVerifiedBuyerIds(new Set())
@@ -448,6 +493,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
   const isSaved = savedItems.includes(product.id)
 
+  const fitSize = computeFitSize(bodyTwin, sizeGuide, sizes)
+
+  const handleNotifyOos = async (s) => {
+    if (!user || notifiedSizes.has(s)) return
+    setNotifiedSizes(prev => new Set([...prev, s]))
+    supabase.from('stock_notifications').upsert(
+      { user_id: user.id, product_id: product.id, size: s },
+      { onConflict: 'user_id,product_id,size' }
+    ).then(() => {})
+  }
+
   const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : null
   const myReview = user ? reviews.find(r => r.user_id === user.id) : null
   const canReview = user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && hasDeliveredOrder
@@ -593,8 +649,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {/* Size */}
             <div className="product-page__section">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
-                  {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
+                    {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
+                  </div>
+                  {fitSize && (
+                    <span className="pp-fit-badge" title="Based on your body twin measurements">
+                      Likely fits {fitSize}
+                    </span>
+                  )}
                 </div>
                 <button onClick={() => setSizeGuideOpen(v => !v)} className="pp-link-btn">
                   {sizeGuideOpen ? 'Hide guide' : 'Size guide'}
@@ -604,12 +667,24 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
-                    <button key={s} type="button"
-                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '')}
-                      onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
-                      disabled={oos}
-                      title={oos ? 'Out of stock' : undefined}
-                    >{s}</button>
+                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                      <button type="button"
+                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '')}
+                        onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                        disabled={oos}
+                        title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
+                      >{s}</button>
+                      {oos && user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+                        <button
+                          className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}
+                          onClick={() => handleNotifyOos(s)}
+                          disabled={notifiedSizes.has(s)}
+                          title={notifiedSizes.has(s) ? "You'll be notified when back in stock" : "Notify me when back in stock"}
+                        >
+                          {notifiedSizes.has(s) ? '✓' : '🔔'}
+                        </button>
+                      )}
+                    </div>
                   )
                 })}
               </div>
@@ -788,8 +863,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <option value="lowest">Lowest rated</option>
               </select>
             )}
-            {canReview && !myReview && !showReviewForm && (
+            {canReview && !myReview && !showReviewForm && !editingMyReview && (
               <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a review</button>
+            )}
+            {canReview && myReview && !editingMyReview && (
+              <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit your review</button>
             )}
             {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
@@ -823,12 +901,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           </div>
         )}
 
-        {canReview && showReviewForm && (
+        {canReview && (showReviewForm || editingMyReview) && (
           <div className="product-page__review-form-wrap">
             <ReviewForm
               productId={product.id}
               user={user}
-              onSubmitted={() => { setShowReviewForm(false); fetchReviews() }}
+              initialRating={editingMyReview && myReview ? myReview.rating : 0}
+              initialBody={editingMyReview && myReview ? (myReview.body || '') : ''}
+              isEdit={editingMyReview}
+              onSubmitted={() => { setShowReviewForm(false); setEditingMyReview(false); fetchReviews() }}
             />
           </div>
         )}
