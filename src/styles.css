@@ -2655,6 +2655,13 @@ img, svg { max-width: 100%; }
 .prod-card__stock-pill.is-low .prod-card__stock-pill__size { color: #c07820; }
 .prod-card__stock-variants { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
 .prod-card__stock-vrow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.prod-card__swatch-tog-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 5px; }
+.prod-card__swatch-tog {
+  width: 13px; height: 13px; border-radius: 50%; cursor: pointer; flex-shrink: 0;
+  border: 1.5px solid transparent; outline: 2px solid transparent; outline-offset: 1px;
+  transition: outline-color 100ms;
+}
+.prod-card__swatch-tog.is-on { outline-color: var(--ink); }
 .prod-card__stock-swatch {
   width: 10px; height: 10px; border-radius: 50%;
   border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0;

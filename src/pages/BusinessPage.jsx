@@ -65,41 +65,56 @@ function NavItem({ icon, label, active, onClick, soon }) {
 }
 
 /* ── Stock grid (per-size counts) ──────────────────────── */
+const byOrder = (sizes) => [...sizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
+
 function StockGrid({ product, onScalarClick }) {
-  const byOrder = (sizes) => [...sizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
+  const [activeIdx, setActiveIdx] = useState(0)
 
   // Variants always take priority — checked first so the unlimited path never interferes
   if (product.variants?.length) {
+    const v = product.variants[Math.min(activeIdx, product.variants.length - 1)]
+    const trackedSizes = ALL_SIZES.filter(s => (v.size_stock || {})[s] !== undefined)
+    const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
     return (
       <div className="prod-card__stock-variants">
-        {product.variants.map((v, i) => {
-          const trackedSizes = ALL_SIZES.filter(s => (v.size_stock || {})[s] !== undefined)
-          const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
-          return (
-            <div key={i} className="prod-card__stock-vrow">
-              <span className="prod-card__stock-swatch" style={{ background: v.color }} />
-              {trackedSizes.length === 0
-                ? varSizes.map(s => (
-                    <span key={s} className="prod-card__stock-pill">
-                      <span className="prod-card__stock-pill__size">{s}</span>
-                      <span className="prod-card__stock-pill__qty">∞</span>
-                    </span>
-                  ))
-                : trackedSizes.map(s => {
-                    const qty = v.size_stock[s]
-                    const oos = qty === 0
-                    const low = qty > 0 && qty <= 3
-                    return (
-                      <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-                        <span className="prod-card__stock-pill__size">{s}</span>
-                        <span className="prod-card__stock-pill__qty">{qty}</span>
-                      </span>
-                    )
-                  })
-              }
-            </div>
-          )
-        })}
+        {product.variants.length > 1 && (
+          <div className="prod-card__swatch-tog-row">
+            {product.variants.map((variant, i) => (
+              <button
+                key={i}
+                type="button"
+                className={'prod-card__swatch-tog' + (i === activeIdx ? ' is-on' : '')}
+                style={{ background: variant.color }}
+                onClick={e => { e.stopPropagation(); setActiveIdx(i) }}
+                title={variant.color}
+              />
+            ))}
+          </div>
+        )}
+        <div className="prod-card__stock-vrow">
+          {product.variants.length === 1 && (
+            <span className="prod-card__stock-swatch" style={{ background: v.color }} />
+          )}
+          {trackedSizes.length === 0
+            ? varSizes.map(s => (
+                <span key={s} className="prod-card__stock-pill">
+                  <span className="prod-card__stock-pill__size">{s}</span>
+                  <span className="prod-card__stock-pill__qty">∞</span>
+                </span>
+              ))
+            : trackedSizes.map(s => {
+                const qty = v.size_stock[s]
+                const oos = qty === 0
+                const low = qty > 0 && qty <= 3
+                return (
+                  <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+                    <span className="prod-card__stock-pill__size">{s}</span>
+                    <span className="prod-card__stock-pill__qty">{qty}</span>
+                  </span>
+                )
+              })
+          }
+        </div>
       </div>
     )
   }
