@@ -1126,6 +1126,7 @@ export function CTA({ onSignUp }) {
 
 export function Footer() {
   return (
+    <div className="footer-bg">
     <footer className="footer">
       <div className="footer__top">
         <div className="footer__brand">
@@ -1200,6 +1201,7 @@ export function Footer() {
         <span className="footer__bottom-mark">MADE WITH CARE IN SG</span>
       </div>
     </footer>
+    </div>
   )
 }
 

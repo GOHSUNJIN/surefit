@@ -77,12 +77,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   })
   const [sizeFilter, setSizeFilter] = useState('')
   const [myListings, setMyListings] = useState(false)
+  const [featuredFilter, setFeaturedFilter] = useState(false)
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
-  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter])
+  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, featuredFilter])
 
   const availableSizes = useMemo(() => {
     const set = new Set()
@@ -119,12 +120,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     }
     if (sizeFilter) list = list.filter(p => productHasSize(p, sizeFilter))
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
+    if (featuredFilter) list = list.filter(p => p.featured)
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     return list
-  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, user])
+  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, user])
 
   return (
     <div className="catalog-page">
@@ -180,6 +182,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 {cat}
               </button>
             ))}
+            <button
+              onClick={() => setFeaturedFilter(v => !v)}
+              className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
+            >
+              ★ Featured
+            </button>
             {plan === 'business' && (
               <button
                 onClick={() => setMyListings(v => !v)}
@@ -237,6 +245,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               {search && <span> · "{search}"</span>}
               {sizeFilter && <span> · Size {sizeFilter}</span>}
+              {featuredFilter && <span> · Featured only</span>}
             </div>
           )}
         </div>
@@ -261,7 +270,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <div className="catalog-page__empty-sub">
             {search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
           </div>
-          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter) && (
+          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter || featuredFilter) && (
             <div className="catalog-page__empty-chips">
               {search && (
                 <button className="catalog-page__empty-chip" onClick={() => setSearch('')}>
@@ -283,9 +292,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   Size {sizeFilter} ×
                 </button>
               )}
+              {featuredFilter && (
+                <button className="catalog-page__empty-chip" onClick={() => setFeaturedFilter(false)}>
+                  Featured only ×
+                </button>
+              )}
             </div>
           )}
-          <button className="btn btn--ghost catalog-page__empty-cta" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all'); setSizeFilter('') }}>
+          <button className="btn btn--ghost catalog-page__empty-cta" onClick={() => { setSearch(''); setActiveCategory('All'); setPriceFilter('all'); setSizeFilter(''); setFeaturedFilter(false) }}>
             Clear all filters
           </button>
         </div>
@@ -304,6 +318,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     : <GarmentSilhouette type={product.category} />
                   }
                   <span className="cproduct__han">{product.han}</span>
+                  {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
                   {product.is_new && <span className="cproduct__badge">New</span>}
                   {product.stock_qty === 0 && <span className="cproduct__oos-badge">Out of stock</span>}
                   {canEdit(plan, product, user) && (
