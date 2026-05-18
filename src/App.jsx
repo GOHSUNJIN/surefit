@@ -75,6 +75,14 @@ import AdminPage from './pages/AdminPage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
 import ReportPage from './pages/ReportPage.jsx'
+import AboutPage from './pages/AboutPage.jsx'
+import PrivacyPage from './pages/PrivacyPage.jsx'
+import TermsPage from './pages/TermsPage.jsx'
+import HelpPage from './pages/HelpPage.jsx'
+import SizingGuidePage from './pages/SizingGuidePage.jsx'
+import CareersPage from './pages/CareersPage.jsx'
+import PressPage from './pages/PressPage.jsx'
+import BlogPage from './pages/BlogPage.jsx'
 import Toast from './components/Toast.jsx'
 
 const TWEAK_DEFAULTS = {
@@ -650,6 +658,20 @@ export default function App() {
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
+        {['/about', '/careers', '/press', '/blog', '/help', '/sizing-guide', '/privacy', '/terms'].map(path => (
+          <Route key={path} path={path} element={
+            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+              {path === '/about' && <AboutPage />}
+              {path === '/careers' && <CareersPage />}
+              {path === '/press' && <PressPage />}
+              {path === '/blog' && <BlogPage />}
+              {path === '/help' && <HelpPage />}
+              {path === '/sizing-guide' && <SizingGuidePage />}
+              {path === '/privacy' && <PrivacyPage />}
+              {path === '/terms' && <TermsPage />}
+            </main>
+          } />
+        ))}
         <Route path="*" element={
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :

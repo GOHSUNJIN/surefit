@@ -203,8 +203,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Catalog', to: '/catalog' },
         ]
       : [
-          { label: 'Home', to: '/' },
           { section: 'Explore' },
+          { label: 'Home', to: '/' },
           { label: 'Catalog', to: '/catalog' },
           { label: 'Saved', to: '/saved' },
           { label: 'Virtual Fit', soon: true },
@@ -1127,6 +1127,11 @@ export function CTA({ onSignUp }) {
 export function Footer() {
   return (
     <footer className="footer">
+      <div className="footer__statement">
+        <div className="footer__stmt-kicker">SureFit · Est. 2026 · Singapore</div>
+        <h2 className="footer__stmt-title">Fit before<br /><em>you buy.</em></h2>
+      </div>
+
       <div className="footer__top">
         <div className="footer__brand">
           <div className="footer__brand-mark">
@@ -1162,37 +1167,41 @@ export function Footer() {
         <div className="footer__cols">
           <div>
             <div className="footer__col-h">SHOP</div>
-            <a href="/catalog">Catalog</a>
-            <a href="/catalog?category=Outerwear">New Arrivals</a>
-            <a href="/saved">Saved Items</a>
-            <a href="/history">Try-on History</a>
+            <Link to="/catalog">Catalog</Link>
+            <Link to="/catalog?sort=featured">Featured</Link>
+            <Link to="/saved">Saved Items</Link>
+            <Link to="/history">Try-on History</Link>
           </div>
           <div>
-            <div className="footer__col-h">BUSINESS</div>
-            <a href="/plans">Pricing &amp; Plans</a>
-            <a href="/business">Brand Dashboard</a>
-            <a href="/settings">Brand Settings</a>
-            <a href="/products">Manage Listings</a>
+            <div className="footer__col-h">PLATFORM</div>
+            <Link to="/plans">Pricing &amp; Plans</Link>
+            <Link to="/business">Brand Dashboard</Link>
+            <Link to="/products">Manage Listings</Link>
+            <Link to="/sizing-guide">Sizing Guide</Link>
           </div>
           <div>
             <div className="footer__col-h">COMPANY</div>
-            <a href="#">About SureFit</a>
-            <a href="#">Careers</a>
-            <a href="#">Press</a>
-            <a href="#">Blog</a>
+            <Link to="/about">About SureFit</Link>
+            <Link to="/careers">Careers</Link>
+            <Link to="/press">Press</Link>
+            <Link to="/blog">Blog</Link>
           </div>
           <div>
             <div className="footer__col-h">SUPPORT</div>
-            <a href="#">Help Center</a>
-            <a href="#">Sizing Guide</a>
-            <a href="#">Privacy &amp; Data</a>
-            <a href="#">Terms of Service</a>
+            <Link to="/help">Help Center</Link>
+            <Link to="/sizing-guide">Sizing Guide</Link>
+            <Link to="/privacy">Privacy &amp; Data</Link>
+            <Link to="/terms">Terms of Service</Link>
           </div>
         </div>
       </div>
 
       <div className="footer__bottom">
         <span>© 2026 SUREFIT PTE. LTD. · SINGAPORE · UEN 202600000A</span>
+        <div className="footer__bottom-links">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+        </div>
         <span className="footer__bottom-mark">MADE WITH CARE IN SG</span>
       </div>
     </footer>
@@ -1350,6 +1359,8 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
           <Link to="/catalog" className="btn btn--ghost" style={{ fontSize: 13 }}>Browse catalog →</Link>
         </div>
       </div>
+
+      <FeaturedProducts />
 
     </div>
   )
