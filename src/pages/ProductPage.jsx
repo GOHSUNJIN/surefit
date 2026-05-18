@@ -414,6 +414,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       published: form.published !== false,
       size_stock: form.size_stock || {},
       stock_qty: null,
+      featured: form.featured || false,
     }
     const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
     if (!error && data) setProduct(data)
@@ -545,6 +546,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <h1 className="product-page__name">
               {product.name}
               {product.is_new && <span className="pp-new-inline-badge">New</span>}
+              {product.featured && <span className="pp-featured-inline-badge">Featured</span>}
             </h1>
 
             <div className="product-page__price-row">

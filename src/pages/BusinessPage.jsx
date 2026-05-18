@@ -352,6 +352,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     await supabase.from('products').update({ published: next }).eq('id', product.id)
   }
 
+  const handleToggleFeatured = async (product) => {
+    const next = !product.featured
+    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
+    await supabase.from('products').update({ featured: next }).eq('id', product.id)
+  }
+
   useEffect(() => {
     if (!pendingEdit || !products.length) return
     const p = products.find(x => x.id === pendingEdit)
@@ -1353,6 +1359,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           >
                             {isLive ? 'Live' : 'Draft'}
                           </button>
+                          {(plan === 'admin' || plan === 'master') && (
+                            <button
+                              className={'prod-card__feature-chip' + (p.featured ? ' is-featured' : '')}
+                              onClick={e => { e.stopPropagation(); handleToggleFeatured(p) }}
+                              title={p.featured ? 'Click to unfeature' : 'Click to feature on homepage'}
+                            >
+                              {p.featured ? '★' : '☆'}
+                            </button>
+                          )}
                         </div>
 
                         <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
