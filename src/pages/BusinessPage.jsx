@@ -1207,7 +1207,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </button>
               )}
             </div>
-            <OrdersView plan={plan} />
+            <OrdersView plan={plan} userId={user?.id} />
           </div>
         )}
 

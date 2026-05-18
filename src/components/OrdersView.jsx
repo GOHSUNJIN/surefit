@@ -293,18 +293,47 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
   )
 }
 
+const PAGE_SIZE = 15
+const ARCHIVEABLE = new Set(['delivered', 'returned', 'cancelled'])
+
 /* ── Main component ─────────────────────────────────────── */
-export default function OrdersView({ plan }) {
+export default function OrdersView({ plan, userId }) {
   const [orders,        setOrders]        = useState([])
   const [loading,       setLoading]       = useState(true)
   const [error,         setError]         = useState(null)
   const [statusFilter,  setStatusFilter]  = useState('all')
+  const [search,        setSearch]        = useState('')
+  const [dateFilter,    setDateFilter]    = useState('all')
+  const [showArchived,  setShowArchived]  = useState(false)
+  const [archived,      setArchived]      = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(`sf_orders_arch_${userId || 'x'}`) || '[]')) } catch { return new Set() }
+  })
+  const [page,          setPage]          = useState(1)
   const [updating,      setUpdating]      = useState(null)
   const [selectedGroup, setSelectedGroup] = useState(null)
   const [receiptGroup,  setReceiptGroup]  = useState(null)
   const [profileCache,  setProfileCache]  = useState({})
   const [profileLoading,setProfileLoading]= useState(false)
   const modalRef = useRef(null)
+
+  const archiveKey = `sf_orders_arch_${userId || 'x'}`
+
+  const handleArchive = (groupId) => {
+    setArchived(prev => {
+      const next = new Set([...prev, groupId])
+      localStorage.setItem(archiveKey, JSON.stringify([...next]))
+      return next
+    })
+  }
+
+  const handleUnarchive = (groupId) => {
+    setArchived(prev => {
+      const next = new Set(prev)
+      next.delete(groupId)
+      localStorage.setItem(archiveKey, JSON.stringify([...next]))
+      return next
+    })
+  }
 
   useEffect(() => {
     async function load() {
@@ -396,12 +425,37 @@ export default function OrdersView({ plan }) {
     setUpdating(null)
   }
 
-  const filtered = (statusFilter === 'all' ? groups : groups.filter(g => g.status === statusFilter))
-    .slice()
-    .sort((a, b) => {
-      const pd = (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
-      return pd !== 0 ? pd : new Date(b.created_at) - new Date(a.created_at)
-    })
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return groups
+      .filter(g => showArchived ? archived.has(g.groupId) : !archived.has(g.groupId))
+      .filter(g => statusFilter === 'all' || g.status === statusFilter)
+      .filter(g => {
+        if (!q) return true
+        return (
+          g.groupId.toLowerCase().includes(q) ||
+          g.buyerEmail?.toLowerCase().includes(q) ||
+          g.orders.some(o => o.product_name?.toLowerCase().includes(q))
+        )
+      })
+      .filter(g => {
+        if (dateFilter === 'all') return true
+        const days = { '7d': 7, '30d': 30, '90d': 90 }[dateFilter]
+        const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - days)
+        return new Date(g.created_at) >= cutoff
+      })
+      .sort((a, b) => {
+        const pd = (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
+        return pd !== 0 ? pd : new Date(b.created_at) - new Date(a.created_at)
+      })
+  }, [groups, statusFilter, search, dateFilter, showArchived, archived])
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  const resetPage = () => setPage(1)
+  const activeGroups   = groups.filter(g => !archived.has(g.groupId))
+  const archivedCount  = archived.size
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
@@ -418,16 +472,52 @@ export default function OrdersView({ plan }) {
 
   return (
     <>
-      {/* ── Filter tabs ── */}
+      {/* ── Search + filters bar ── */}
+      <div className="om-search-bar">
+        <div className="om-search-bar__left">
+          <div className="om-search-wrap">
+            <svg className="om-search-ico" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.3"/>
+              <path d="M10 10l3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+            <input
+              className="om-search-input"
+              type="search"
+              placeholder="Search order ID, buyer, or product…"
+              value={search}
+              onChange={e => { setSearch(e.target.value); resetPage() }}
+            />
+            {search && <button className="om-search-clear" onClick={() => { setSearch(''); resetPage() }}>×</button>}
+          </div>
+          <select className="om-date-select" value={dateFilter} onChange={e => { setDateFilter(e.target.value); resetPage() }}>
+            <option value="all">All time</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+            <option value="90d">Last 90 days</option>
+          </select>
+        </div>
+        <button
+          className={'om-archive-toggle' + (showArchived ? ' is-active' : '')}
+          onClick={() => { setShowArchived(v => !v); setStatusFilter('all'); resetPage() }}
+        >
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="1" y="3" width="14" height="3" rx="0.5"/><path d="M2 6v7a1 1 0 001 1h10a1 1 0 001-1V6M6 10h4"/>
+          </svg>
+          {showArchived ? 'Active orders' : `Archived${archivedCount > 0 ? ` · ${archivedCount}` : ''}`}
+        </button>
+      </div>
+
+      {/* ── Status filter tabs ── */}
       <div className="om-filters">
         {STATUSES.map(s => {
-          const count    = s === 'all' ? groups.length : groups.filter(g => g.status === s).length
+          const src    = showArchived ? groups.filter(g => archived.has(g.groupId)) : activeGroups
+          const count  = s === 'all' ? src.length : src.filter(g => g.status === s).length
           const isActive = statusFilter === s
           const style    = STATUS_STYLE[s]
           return (
             <button
               key={s}
-              onClick={() => setStatusFilter(s)}
+              onClick={() => { setStatusFilter(s); resetPage() }}
               className={'om-filter-tab' + (isActive ? ' is-active' : '')}
               style={isActive && style ? { color: style.color, borderColor: style.border, background: style.bg } : {}}
             >
@@ -451,11 +541,11 @@ export default function OrdersView({ plan }) {
         </div>
       ) : filtered.length === 0 ? (
         <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
-          No {statusFilter} orders
+          {search || dateFilter !== 'all' ? 'No orders match your search' : showArchived ? 'No archived orders' : `No ${statusFilter === 'all' ? '' : statusFilter + ' '}orders`}
         </div>
       ) : (
         <div className="om-list">
-          {filtered.map(group => {
+          {paginated.map(group => {
             const next    = STATUS_NEXT[group.status] || []
             const prev    = STATUS_PREV[group.status]
             const dateStr = new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -521,10 +611,28 @@ export default function OrdersView({ plan }) {
                     </svg>
                   </button>
                   <button className="om-btn om-btn--ghost" onClick={() => openDetail(group)} title="Details">···</button>
+                  {showArchived ? (
+                    <button className="om-btn om-btn--ghost" onClick={() => handleUnarchive(group.groupId)} title="Restore">↩</button>
+                  ) : ARCHIVEABLE.has(group.status) ? (
+                    <button className="om-btn om-btn--icon om-btn--archive" onClick={() => handleArchive(group.groupId)} title="Archive">
+                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="1" y="3" width="14" height="3" rx="0.5"/><path d="M2 6v7a1 1 0 001 1h10a1 1 0 001-1V6M6 10h4"/>
+                      </svg>
+                    </button>
+                  ) : null}
                 </div>
               </div>
             )
           })}
+        </div>
+      )}
+
+      {/* ── Pagination ── */}
+      {totalPages > 1 && (
+        <div className="om-pagination">
+          <button className="om-page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>← Prev</button>
+          <span className="om-page-info">{page} / {totalPages} · {filtered.length} orders</span>
+          <button className="om-page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Next →</button>
         </div>
       )}
 
