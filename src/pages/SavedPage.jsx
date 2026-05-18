@@ -140,7 +140,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                       : <GarmentSilhouette type={product.category} />
                     }
                     <span className="cproduct__han">{product.han}</span>
-                    {product.new && <span className="cproduct__badge">New</span>}
+                    {product.is_new && <span className="cproduct__badge">New</span>}
                     {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                       <button
                         className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
