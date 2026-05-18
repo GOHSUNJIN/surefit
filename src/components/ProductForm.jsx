@@ -10,6 +10,7 @@ export const EMPTY_FORM = {
   id: '', name: '', category: 'Outerwear', brand: '', price: '',
   variants: [], han: '', is_new: false, gender: 'unisex',
   tags: [], description: '', published: true, size_stock: {}, featured: false,
+  sale_price: '', sale_ends_at: '',
 }
 
 const TABS = [
@@ -377,6 +378,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     onSave({
       ...form,
       price: parseInt(form.price, 10),
+      sale_price: form.sale_price ? parseInt(form.sale_price, 10) : null,
+      sale_ends_at: form.sale_ends_at || null,
       size_stock: form.size_stock || {},
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
@@ -448,6 +451,19 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.price}
                   onChange={e => set('price', e.target.value)} placeholder="0" required />
               </div>
+            </div>
+            <div className="pf__field">
+              <label className="pf__label">Sale price (S$) <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>optional</span></label>
+              <div className="pf__input-prefix-wrap">
+                <span className="pf__input-prefix">S$</span>
+                <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.sale_price || ''}
+                  onChange={e => set('sale_price', e.target.value)} placeholder="Leave blank for no sale" />
+              </div>
+            </div>
+            <div className="pf__field">
+              <label className="pf__label">Sale ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>optional</span></label>
+              <input className="pf__input" type="datetime-local" value={form.sale_ends_at || ''}
+                onChange={e => set('sale_ends_at', e.target.value)} />
             </div>
             <div className="pf__field">
               <label className="pf__label">Category</label>

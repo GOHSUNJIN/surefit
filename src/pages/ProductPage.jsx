@@ -184,47 +184,31 @@ function ReviewForm({ productId, user, onSubmitted, initialRating = 0, initialBo
 }
 
 
-function RecommendationCard({ product, onNavigate, isSaved, onToggleSave, onQuickView, plan }) {
+function RecCard({ product, onClick }) {
   const tone = TONE_MAP[product.category] || '#2a2622'
+  const isActiveSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
   return (
-    <div className="cproduct" onClick={onNavigate}>
-      <div className="cproduct__visual" style={{ '--cat-tone': tone }}>
-        <div className="cproduct__visual-inner" />
+    <div className="pp-rec-card" onClick={onClick}>
+      <div className="pp-rec-card__visual" style={{ '--cat-tone': tone }}>
+        <div className="pp-rec-card__visual-inner" />
         {product.garment_image_url
-          ? <img src={product.garment_image_url} alt={product.name} className="cproduct__img" loading="lazy" />
+          ? <img src={product.garment_image_url} alt={product.name} className="pp-rec-card__img" loading="lazy" />
           : <GarmentSilhouette type={product.category} />
         }
-        <span className="cproduct__han">{product.han}</span>
-        {product.is_new && <span className="cproduct__badge">New</span>}
-        {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
-          <button
-            className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
-            onClick={e => { e.stopPropagation(); onToggleSave?.(product.id, product) }}
-            aria-label={isSaved ? 'Remove from saved' : 'Save'}
-          >
-            <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
-                stroke="currentColor" strokeWidth="1.3" fill={isSaved ? 'currentColor' : 'none'}/>
-            </svg>
-          </button>
-        )}
-        <button className="cproduct__quickview" onClick={e => { e.stopPropagation(); onQuickView?.(product) }}>
-          Quick view
-        </button>
+        {product.is_new && <span className="cproduct__badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, right: 8 }}>New</span>}
+        {isActiveSale && <span className="cproduct__sale-badge" style={{ top: 8, left: 8, fontSize: 8, padding: '2px 6px' }}>Sale</span>}
       </div>
-      <div className="cproduct__meta">
-        {product.owner_id
-          ? <Link to={`/brand/${product.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
-          : <div className="cproduct__brand">{product.brand}</div>
-        }
-        <div className="cproduct__name">{product.name}</div>
-        <div className="cproduct__footer">
-          <span className="cproduct__price">S${product.price}</span>
-          {product.swatches?.length > 0
-            ? <div className="cproduct__swatches">{product.swatches.slice(0, 5).map(c => <span key={c} className="cproduct__swatch-dot" style={{ background: c }} />)}</div>
-            : <span className="cproduct__cat">{product.category}</span>
-          }
-        </div>
+      <div className="pp-rec-card__meta">
+        <div className="pp-rec-card__brand">{product.brand}</div>
+        <div className="pp-rec-card__name">{product.name}</div>
+        {isActiveSale ? (
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+            <span className="pp-rec-card__price" style={{ color: '#dc2626' }}>S${product.sale_price}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${product.price}</span>
+          </div>
+        ) : (
+          <div className="pp-rec-card__price">S${product.price}</div>
+        )}
       </div>
     </div>
   )
@@ -262,11 +246,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [editingMyReview, setEditingMyReview] = useState(false)
   const [bodyTwin, setBodyTwin] = useState(null)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
+  const [zoomOpen, setZoomOpen] = useState(false)
 
   useEffect(() => {
-    document.body.style.overflow = editProduct ? 'hidden' : ''
+    document.body.style.overflow = (editProduct || zoomOpen) ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
-  }, [editProduct])
+  }, [editProduct, zoomOpen])
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
   const [businesses, setBusinesses] = useState([])
@@ -460,6 +445,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       size_stock: form.size_stock || {},
       stock_qty: null,
       featured: form.featured || false,
+      sale_price: form.sale_price || null,
+      sale_ends_at: form.sale_ends_at || null,
     }
     const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
     if (!error && data) setProduct(data)
@@ -483,14 +470,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   )
 
   const noColours = !product.variants?.length && !product.swatches?.length
+  const isActiveSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
 
-  const colorVariants = product.variants?.length
-    ? product.variants
-    : (product.swatches?.length ? product.swatches.map(c => ({ color: c, image_url: '' })) : (product.swatch ? [{ color: product.swatch, image_url: '' }] : []))
+  const colorVariants = noColours
+    ? []
+    : (product.variants?.length
+        ? product.variants
+        : product.swatches?.map(c => ({ color: c, image_url: '' })) || [])
 
   const activeVariant = colorVariants[activeIdx]
-  const activeTone = activeVariant?.color || product.swatch || '#d6d3cd'
-  const activeImage = activeVariant?.image_url || (colorVariants.length === 0 ? product.garment_image_url : null)
+  const activeTone = noColours ? '#d6d3cd' : (activeVariant?.color || product.swatch || '#d6d3cd')
+  const activeImage = activeVariant?.image_url || product.garment_image_url || null
   const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : ALL_SIZES)
   const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
   const isSaved = savedItems.includes(product.id)
@@ -550,12 +540,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       <div className="product-page__hero">
         {/* Visual column */}
         <div className="product-page__visual-col">
-          <div className="product-page__visual" style={{ '--cat-tone': activeTone }}>
+          <div
+            className="product-page__visual"
+            style={{ '--cat-tone': activeTone, cursor: activeImage ? 'zoom-in' : 'default' }}
+            onClick={() => activeImage && setZoomOpen(true)}
+          >
             {activeImage
               ? <img src={activeImage} alt={product.name} className="product-page__img" />
               : <GarmentSilhouette type={product.category} />
             }
             {product.han && <span className="product-page__han">{product.han}</span>}
+            {activeImage && <span className="pp-zoom-hint">Click to zoom</span>}
           </div>
           {colorVariants.length > 1 && (
             <div className="product-page__thumb-row">
@@ -608,17 +603,30 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             </div>
 
-            {(product.is_new || product.featured) && (
+            {(product.is_new || product.featured || isActiveSale) && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
                 {product.is_new && <span className="pp-new-inline-badge">New</span>}
                 {product.featured && <span className="pp-featured-inline-badge">★ Featured</span>}
+                {isActiveSale && <span className="pp-sale-inline-badge">Sale</span>}
               </div>
             )}
 
             <h1 className="product-page__name">{product.name}</h1>
 
             <div className="product-page__price-row">
-              <span className="product-page__price">S${product.price}</span>
+              {isActiveSale ? (
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                  <span className="product-page__price product-page__price--sale">S${product.sale_price}</span>
+                  <span className="product-page__price--orig">S${product.price}</span>
+                  {product.sale_ends_at && new Date(product.sale_ends_at) > new Date() && (
+                    <span className="pp-sale-ends-label">
+                      Ends {new Date(product.sale_ends_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <span className="product-page__price">S${product.price}</span>
+              )}
               {avgRating && (
                 <div className="product-page__rating-inline">
                   <Stars rating={Math.round(avgRating)} size="sm" />
@@ -633,7 +641,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <p className="product-page__desc" style={{ marginBottom: 22 }}>{product.description}</p>
             )}
 
-            {colorVariants.length > 0 && (
+            {!noColours && colorVariants.length > 0 && (
               <div className="product-page__section">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                   <div className="product-page__label" style={{ marginBottom: 0 }}>Colourway</div>
@@ -991,10 +999,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recommendations */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recs.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>You may also like</h2>
-          <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You may also like</h2>
+          <div className="pp-recs-row">
             {recs.map(p => (
-              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo: backTo } })} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
+              <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
           </div>
         </div>
@@ -1003,13 +1011,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* More from this brand */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && moreBrand.length > 0 && (
         <div className="product-page__recs">
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
             <h2 className="product-page__section-title">More from {product.brand}</h2>
             <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View brand →</Link>
           </div>
-          <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+          <div className="pp-recs-row">
             {moreBrand.map(p => (
-              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo: backTo } })} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
+              <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
           </div>
         </div>
@@ -1018,11 +1026,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recently viewed */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 24 }}>Recently viewed</h2>
-          <div className="catalog-page__grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
+          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently viewed</h2>
+          <div className="pp-recs-row">
             {recentlyViewed.map(p => (
-              <RecommendationCard key={p.id} product={p} onNavigate={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo: backTo } })} isSaved={savedItems.includes(p.id)} onToggleSave={onToggleSave} onQuickView={setRecSelected} plan={plan} />
+              <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
+          </div>
+        </div>
+      )}
+
+      {zoomOpen && activeImage && (
+        <div className="pp-zoom-overlay" onClick={() => setZoomOpen(false)}>
+          <button className="pp-zoom-close" onClick={() => setZoomOpen(false)} aria-label="Close zoom">×</button>
+          <div className="pp-zoom-panel" onClick={e => e.stopPropagation()}>
+            <img src={activeImage} alt={product.name} className="pp-zoom-img" />
           </div>
         </div>
       )}

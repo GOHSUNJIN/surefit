@@ -45,6 +45,24 @@ const PRICE_RANGES = [
 const canEdit = (plan, product, user) =>
   plan === 'admin' || plan === 'master' || (plan === 'business' && product.owner_id === user?.id)
 
+function getLowestStock(product) {
+  if (product.variants?.length) {
+    let lowest = Infinity
+    for (const v of product.variants) {
+      if (!v.size_stock) continue
+      for (const qty of Object.values(v.size_stock)) {
+        if (typeof qty === 'number' && qty > 0 && qty < lowest) lowest = qty
+      }
+    }
+    return lowest < Infinity ? lowest : null
+  }
+  if (product.size_stock && Object.keys(product.size_stock).length) {
+    const stocks = Object.values(product.size_stock).filter(v => typeof v === 'number' && v > 0)
+    return stocks.length ? Math.min(...stocks) : null
+  }
+  return null
+}
+
 function ProductSkeleton() {
   return (
     <div className="cproduct cproduct--skeleton" aria-hidden="true">
@@ -449,7 +467,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const tone = TONE_MAP[product.category] || '#2a2622'
             const isSaved = savedItems.includes(product.id)
             const saveCount = saveCounts[product.id] || 0
-            const isOos = product.stock_qty === 0 || (!product.variants?.length && !product.swatches?.length)
+            const isBizView = plan === 'admin' || plan === 'master' || plan === 'business'
+            const isOos = !isBizView && (product.stock_qty === 0 || (!product.variants?.length && !product.swatches?.length))
+            const lowestStock = !isBizView ? getLowestStock(product) : null
+            const isOnSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
             return (
               <div key={product.id} className={'cproduct' + (isOos ? ' is-oos' : '')}>
                 <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Products', backTo: '/catalog' } })}>
@@ -462,6 +483,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   <span className="cproduct__han">{product.han}</span>
                   {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
                   {product.is_new && <span className="cproduct__badge">New</span>}
+                  {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
                   {canEdit(plan, product, user) && (
                     <button
                       className="cproduct__edit"
@@ -512,7 +534,19 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     )}
                   </div>
                   <div className="cproduct__footer">
-                    <span className="cproduct__price">S${product.price}</span>
+                    <div>
+                      {isOnSale ? (
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                          <span className="cproduct__price cproduct__price--sale">S${product.sale_price}</span>
+                          <span className="cproduct__price--orig">S${product.price}</span>
+                        </div>
+                      ) : (
+                        <span className="cproduct__price">S${product.price}</span>
+                      )}
+                      {lowestStock !== null && lowestStock <= 3 && (
+                        <div className="cproduct__stock-nudge">Only {lowestStock} left</div>
+                      )}
+                    </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       {saveCount > 0 && (
                         <span className="cproduct__save-count">♥ {saveCount}</span>

@@ -521,6 +521,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       size_stock: form.size_stock || {},
       stock_qty: null,
       featured: form.featured || false,
+      sale_price: form.sale_price || null,
+      sale_ends_at: form.sale_ends_at || null,
       ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
     }
 
@@ -534,6 +536,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       await fetchProducts()
       setMode(null)
       flash(isEdit ? 'Product updated.' : 'Product added.')
+      if (isEdit) {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (!session) return
+          fetch('/api/notify-restock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ productId: payload.id }),
+          }).catch(() => {})
+        })
+      }
       if (isEdit && form.featured && !mode.edit.featured) {
         supabase.auth.getSession().then(({ data: { session } }) => {
           if (!session) return
