@@ -645,7 +645,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </div>
               </div>
             )}
-            {colorVariants.length === 0 && user?.id === product.owner_id && (
+            {!product.variants?.length && !product.swatches?.length && user?.id === product.owner_id && (
               <div className="pp-no-colours-hint">
                 No colourways added — go to your product settings to add colours.
               </div>
