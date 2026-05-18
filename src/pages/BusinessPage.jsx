@@ -1414,18 +1414,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         </div>
 
                         <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <div className="prod-card__name">{p.name}</div>
+                          <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
+                          <div className="prod-card__name">{p.name}</div>
+                          <div className="prod-card__price-row">
+                            <span className="prod-card__price">S${p.price}</span>
                             {p.is_new && <span className="prod-card__new-badge">New</span>}
                             {p.featured && <span className="prod-card__featured-badge">Featured</span>}
                           </div>
-                          <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
 
                           <div className="prod-card__stats">
-                            <div className="prod-card__stat">
-                              <div className="prod-card__stat-val">S${p.price}</div>
-                              <div className="prod-card__stat-lbl">Price</div>
-                            </div>
                             <div className="prod-card__stat">
                               <div className="prod-card__stat-val">{(p.view_count || 0).toLocaleString()}</div>
                               <div className="prod-card__stat-lbl">Views</div>
@@ -1436,12 +1433,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             </div>
                             <div className="prod-card__stat">
                               <div className="prod-card__stat-val">{oc ? oc.units : '—'}</div>
-                              <div className="prod-card__stat-lbl">{oc ? `${oc.orders} order${oc.orders !== 1 ? 's' : ''}` : 'Sold'}</div>
+                              <div className="prod-card__stat-lbl">{oc ? `${oc.orders} order${oc.orders !== 1 ? 's' : ''}` : 'Orders'}</div>
                             </div>
-                          </div>
-
-                          <div className="prod-card__revenue">
-                            S${(oc?.projectedRevenue || 0).toFixed(2)} revenue
+                            <div className="prod-card__stat">
+                              <div className="prod-card__stat-val">S${(oc?.projectedRevenue || 0).toFixed(0)}</div>
+                              <div className="prod-card__stat-lbl">Revenue</div>
+                            </div>
                           </div>
                           {quickStockId === p.id ? (
                             <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
