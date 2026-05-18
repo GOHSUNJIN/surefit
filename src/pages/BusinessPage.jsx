@@ -1468,8 +1468,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             <div className="prod-card__badges">
                               {p.is_new && <span className="prod-card__new-badge">New</span>}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
-                              {stockAlert === 'oos' && <span className="prod-card__stock-alert prod-card__stock-alert--oos">OOS</span>}
-                              {stockAlert === 'low' && <span className="prod-card__stock-alert prod-card__stock-alert--low">Low stock</span>}
                             </div>
                           </div>
 
