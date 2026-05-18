@@ -399,6 +399,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     })
   }
 
+  const noColours = !product.variants?.length && !product.swatches?.length
+
   const getSizeStock = (s) => {
     if (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0) {
       const qty = activeVariant.size_stock[s]
@@ -410,7 +412,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     }
     return null
   }
-  const isSizeOos = (s) => getSizeStock(s) === 0
+  const isSizeOos = (s) => noColours || getSizeStock(s) === 0
 
   const handleAddToCart = () => {
     if (!user) { onSignUp?.(); return }
@@ -752,9 +754,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
                     onClick={handleAddToCart}
                     style={{ flex: 1 }}
-                    disabled={product.stock_qty === 0 || (size && isSizeOos(size))}
+                    disabled={noColours || product.stock_qty === 0 || (size && isSizeOos(size))}
                   >
-                    {product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of stock' : addedToCart ? (
+                    {noColours || product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of stock' : addedToCart ? (
                       <>
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                           <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
