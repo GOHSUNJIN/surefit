@@ -358,7 +358,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   )
   const initVariants = initial.variants?.length
     ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
-    : (initial.swatches?.length ? initial.swatches.map(c => ({ color: c, image_url: '', sizes: [...ALL_SIZES] })) : [])
+    : []
 
   const autoId = initial.id || `p${Math.random().toString(36).slice(2, 7)}`
   const [form, setForm] = useState({

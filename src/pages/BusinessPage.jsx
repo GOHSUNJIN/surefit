@@ -187,6 +187,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [deleting, setDeleting] = useState(null)
   const [saveCounts, setSaveCounts] = useState({})
   const [orderCounts, setOrderCounts] = useState({})
+  const [ratingData, setRatingData] = useState({})
   const [search, setSearch] = useState('')
   const [prodFilter, setProdFilter] = useState('all')
   const [prodCategory, setProdCategory] = useState('all')
@@ -257,7 +258,23 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       ? supabase.from('products').select('*').eq('owner_id', user.id).order('id')
       : supabase.from('products').select('*').order('id')
     const { data, error } = await query
-    if (!error && data) setProducts(data)
+    if (!error && data) {
+      setProducts(data)
+      const ids = data.map(p => p.id)
+      if (ids.length) {
+        supabase.from('reviews').select('product_id, rating').in('product_id', ids)
+          .then(({ data: reviews }) => {
+            if (!reviews?.length) return
+            const map = {}
+            for (const r of reviews) {
+              if (!map[r.product_id]) map[r.product_id] = { sum: 0, count: 0 }
+              map[r.product_id].sum += r.rating
+              map[r.product_id].count += 1
+            }
+            setRatingData(map)
+          })
+      }
+    }
     setLoading(false)
   }
 
@@ -1494,6 +1511,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             <div className="prod-card__stat">
                               <div className="prod-card__stat-val">S${(oc?.projectedRevenue || 0).toFixed(0)}</div>
                               <div className="prod-card__stat-lbl">Revenue</div>
+                            </div>
+                            <div className="prod-card__stat">
+                              {ratingData[p.id]
+                                ? <><div className="prod-card__stat-val">{(ratingData[p.id].sum / ratingData[p.id].count).toFixed(1)}</div><div className="prod-card__stat-lbl">{ratingData[p.id].count} review{ratingData[p.id].count !== 1 ? 's' : ''}</div></>
+                                : <><div className="prod-card__stat-val" style={{ opacity: 0.3 }}>—</div><div className="prod-card__stat-lbl">No reviews</div></>
+                              }
                             </div>
                           </div>
                           {quickStockId === p.id ? (
