@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { PRESET_COLORS } from '../lib/colors.js'
 
 export const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 export const GENDERS = ['unisex', 'women', 'men']
@@ -219,10 +220,9 @@ function VariantRow({ variant, onUpdate, onRemove }) {
 }
 
 function VariantManager({ variants, onChange }) {
-  const [newColor, setNewColor] = useState('#2a2622')
+  const [customColor, setCustomColor] = useState('#2a2622')
 
-  const add = () => {
-    const c = newColor.trim()
+  const add = (c) => {
     if (!c || variants.find(v => v.color === c)) return
     onChange([...variants, { color: c, image_url: '', sizes: [...ALL_SIZES] }])
   }
@@ -230,11 +230,13 @@ function VariantManager({ variants, onChange }) {
   const update = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
   const remove  = (i) => onChange(variants.filter((_, idx) => idx !== i))
 
+  const addedValues = new Set(variants.map(v => v.color))
+
   return (
     <div className="pf-variants">
       {variants.length === 0 && (
         <div className="pf-variants__empty">
-          No colour variations yet. Add one below — each colour can have its own photo and size availability.
+          No colour variations yet. Pick from the palette below — each colour can have its own photo and size availability.
         </div>
       )}
 
@@ -252,18 +254,33 @@ function VariantManager({ variants, onChange }) {
         ))}
       </div>
 
-      <div className="pf-variant-add">
-        <input type="color" value={newColor} onChange={e => setNewColor(e.target.value)} className="pf-color-picker" />
-        <input
-          className="pf__input"
-          value={newColor}
-          onChange={e => setNewColor(e.target.value)}
-          placeholder="#2a2622"
-          style={{ width: 100, flex: 'none', fontFamily: 'var(--mono)', fontSize: 12 }}
-        />
-        <button type="button" className="btn btn--ghost" onClick={add} style={{ padding: '7px 16px', fontSize: 12, flexShrink: 0 }}>
-          + Add colour
-        </button>
+      <div className="pf-palette">
+        <div className="pf-palette__label">Add colour</div>
+        <div className="pf-palette__swatches">
+          {PRESET_COLORS.map(({ label, value }) => (
+            <button
+              key={value}
+              type="button"
+              className={'pf-palette__swatch' + (addedValues.has(value) ? ' is-added' : '')}
+              style={{ background: value }}
+              title={label}
+              onClick={() => add(value)}
+              disabled={addedValues.has(value)}
+              aria-label={label}
+            />
+          ))}
+          <label className="pf-palette__custom" title="Custom colour">
+            <input type="color" value={customColor} onChange={e => setCustomColor(e.target.value)} style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }} />
+            <button
+              type="button"
+              className="pf-palette__swatch pf-palette__swatch--custom"
+              style={{ background: customColor }}
+              onClick={() => add(customColor)}
+              disabled={addedValues.has(customColor)}
+              title={`Custom: ${customColor}`}
+            >+</button>
+          </label>
+        </div>
       </div>
     </div>
   )

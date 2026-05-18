@@ -4,6 +4,7 @@ import { useMetaTags } from '../lib/useMetaTags.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { supabase } from '../lib/supabase.js'
+import { PRESET_COLORS } from '../lib/colors.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 
@@ -100,15 +101,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     return SIZE_ORDER.filter(s => set.has(s))
   }, [products])
 
-  const availableColors = useMemo(() => {
-    const set = new Set()
-    products.forEach(p => {
-      ;(p.swatches || []).forEach(c => set.add(c))
-      if (p.swatch) set.add(p.swatch)
-    })
-    return [...set]
-  }, [products])
-
   useEffect(() => {
     if (!products.length) return
     supabase.from('saved_items').select('product_id').in('product_id', products.map(p => p.id))
@@ -179,6 +171,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       const pColors = [...(p.swatches || []), p.swatch].filter(Boolean)
       return [...colorFilter].some(c => pColors.includes(c))
     })
+
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (featuredFilter) list = list.filter(p => p.featured)
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
@@ -345,33 +338,31 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               ))}
             </div>
           )}
-          {availableColors.length > 0 && (
-            <div className="catalog-page__filters catalog-page__filters--colors">
-              <span className="catalog-page__filter-label">Colour</span>
-              {availableColors.map(c => (
-                <button
-                  key={c}
-                  onClick={() => toggleColor(c)}
-                  className={'catalog-page__color-swatch' + (colorFilter.has(c) ? ' is-on' : '')}
-                  style={{ background: c }}
-                  aria-label={c}
-                  title={c}
-                />
-              ))}
-              {colorFilter.size > 0 && (
-                <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(new Set())}>
-                  Clear
-                </button>
-              )}
-            </div>
-          )}
+          <div className="catalog-page__filters catalog-page__filters--colors">
+            <span className="catalog-page__filter-label">Colour</span>
+            {PRESET_COLORS.map(({ label, value }) => (
+              <button
+                key={value}
+                onClick={() => toggleColor(value)}
+                className={'catalog-page__color-swatch' + (colorFilter.has(value) ? ' is-on' : '')}
+                style={{ background: value }}
+                aria-label={label}
+                title={label}
+              />
+            ))}
+            {colorFilter.size > 0 && (
+              <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(new Set())}>
+                Clear
+              </button>
+            )}
+          </div>
           {!loading && (
             <div className="catalog-page__count">
               {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
               {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               {search && <span> · "{search}"</span>}
               {sizeFilter.size > 0 && <span> · {[...sizeFilter].join(', ')}</span>}
-              {colorFilter.size > 0 && <span> · {colorFilter.size} colour{colorFilter.size !== 1 ? 's' : ''}</span>}
+              {colorFilter.size > 0 && <span> · {[...colorFilter].map(c => PRESET_COLORS.find(p => p.value === c)?.label || c).join(', ')}</span>}
               {featuredFilter && <span> · Featured only</span>}
             </div>
           )}
@@ -419,11 +410,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   Size {s} ×
                 </button>
               ))}
-              {colorFilter.size > 0 && (
-                <button className="catalog-page__empty-chip" onClick={() => setColorFilter(new Set())}>
-                  {colorFilter.size} colour{colorFilter.size !== 1 ? 's' : ''} ×
-                </button>
-              )}
+              {[...colorFilter].map(c => {
+                const preset = PRESET_COLORS.find(p => p.value === c)
+                return (
+                  <button key={c} className="catalog-page__empty-chip" onClick={() => toggleColor(c)}>
+                    {preset?.label || c} ×
+                  </button>
+                )
+              })}
               {featuredFilter && (
                 <button className="catalog-page__empty-chip" onClick={() => setFeaturedFilter(false)}>
                   Featured only ×
