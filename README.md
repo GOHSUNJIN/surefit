@@ -66,17 +66,19 @@ src/
     ShippingModal.jsx       Shipping address — shown after body twin on first login
     AccountModal.jsx        Profile, address, password, billing, delete account
     CartDrawer.jsx          Slide-out cart with quantity controls, promo codes, checkout
-    OrdersView.jsx          Orders list — filter tabs, status actions, detail modal, tracking URL input
+    OrdersView.jsx          Orders list — filter tabs, status actions, archive, pagination, detail modal, tracking URL input
     ProductModal.jsx        Product detail overlay
-    ProductForm.jsx         Product add/edit form — details, colours (preset palette + custom picker), inventory, size guide, publishing
+    ProductForm.jsx         Product add/edit form — details, colours (preset palette + custom picker),
+                            up to 4 images per colour variant, inventory, size guide, publishing
     GarmentSilhouette.jsx   SVG silhouette fallback per category
     TweaksPanel.jsx         Dev theme tweaker (theme, accent colour)
 
   pages/
     CatalogPage.jsx         Catalog — search autocomplete (products + brands with avatars), multi-select size filter,
-                            preset colour filter, sort, save counts, category pre-filter via URL
-    ProductPage.jsx         Full product detail — reviews, verified badge, fit score from body twin,
-                            OOS notify-me, review editing, low stock warnings, size guide, no-colour OOS guard
+                            minimalist preset colour filter, sort, save counts, category pre-filter via URL
+    ProductPage.jsx         Full product detail — multi-photo gallery (vertical strip + main image), average rating,
+                            reviews, verified badge, fit score from body twin, OOS notify-me, review editing,
+                            low stock warnings, size guide, zoom, no-colour OOS guard
     BrandPage.jsx           Brand / seller profile — products, socials popup
     SavedPage.jsx           Saved items
     HistoryPage.jsx         Try-on history grouped by date
@@ -195,10 +197,12 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 
 | Feature | Description |
 |---------|-------------|
-| Product CRUD | Add, edit, delete products with variants, images, stock levels |
+| Product CRUD | Add, edit, delete products with variants, stock levels, sale price + expiry |
+| Multi-image variants | Up to 4 photos per colour variant; images stored per-colour slot in Supabase Storage |
 | Colour palette | Fixed 20-colour preset palette (2×10 grid) + custom colour picker in product form |
+| Draft enforcement | Products with no colour variants are always drafts and cannot be featured or purchased |
 | Bulk publish/unpublish | Checkbox-select multiple products, apply in one click |
-| Orders view | Filter by status, advance/revert status, attach tracking URL on ship, CSV export |
+| Orders view | Filter by status, archive, paginate, advance/revert status, attach tracking URL on ship, CSV export |
 | Analytics overview | Revenue KPIs, top products, revenue chart with 7d / 30d / All-time toggle |
 | Revenue goal | Set a target; progress bar tracks current-month revenue toward it (localStorage) |
 | Discount code analytics | Usage count + revenue generated per code |
@@ -209,7 +213,10 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 
 ## Product Page Features
 
-- Full variant selector (colour + size) with per-variant images
+- **Multi-photo gallery** — vertical thumbnail strip on left, main image on right; thumbnails update per selected colour; click main image to zoom
+- Full variant selector (colour + size) with per-variant image gallery (up to 4 photos per colour)
+- **Average rating** displayed in the price row; "No reviews yet" state shown when none exist
+- **Sale price** + optional expiry date; sale badge + strikethrough original price shown to buyers
 - **Fit score** — computes recommended size from body twin chest/waist measurements and product size guide
 - Stock-level warnings: "Only N left in size S — order soon" / "Size S is out of stock" (buyers only)
 - **Notify me when back in stock** — buyers can subscribe per size; bell icon confirms subscription
@@ -217,8 +224,8 @@ Notification state (last cleared timestamp + dismissed IDs) is persisted in `loc
 - Reviews with star ratings, sort + filter by rating, **edit your own review** after submitting
 - **Verified purchase badge** — reviews from buyers with a delivered order get a ✓ Verified badge
 - Review form gated to verified purchasers only; non-purchasers see a prompt to buy first
-- Products with no colour variants added are treated as fully out of stock
-- Product owner sees a notice prompting them to add colours when none are set
+- Products with no colour variants are always drafts — out of stock and cannot be featured
+- Product owner sees a prompt to add a colour variant when none are set
 - Size guide (from platform settings or per-product custom guide)
 
 ---
@@ -270,7 +277,7 @@ SureFit is installable as a Progressive Web App on iOS and Android.
 
 | Bucket | Description |
 |--------|-------------|
-| `product-images` | Variant images — `{productId}/variant-{hex}.{ext}` |
+| `product-images` | Variant images — `{productId}/variant-{colorHex}-{slotIndex}.{ext}` (up to 4 per colour) |
 | `avatars` | Profile pictures — `{userId}.{ext}` |
 
 ---
@@ -295,6 +302,11 @@ alter table public.products add column if not exists variants jsonb default '[]'
 alter table public.products add column if not exists swatches text[] default array[]::text[];
 alter table public.products add column if not exists owner_id uuid references auth.users(id) on delete set null;
 alter table public.products add column if not exists featured boolean not null default false;
+
+-- Product columns added in v2 (sales, size guide, multi-image)
+alter table public.products add column if not exists sale_price integer;
+alter table public.products add column if not exists sale_ends_at timestamptz;
+alter table public.products add column if not exists size_guide jsonb;
 
 -- Profile columns
 alter table public.profiles add column if not exists full_name text;
@@ -334,6 +346,11 @@ create policy "buyers read own orders" on public.orders for select using (user_i
 
 -- Add tracking_url to existing orders table (if already created without it)
 alter table public.orders add column if not exists tracking_url text;
+
+-- Orders columns added in v2 (group checkout, images, delivery fee)
+alter table public.orders add column if not exists group_id uuid;
+alter table public.orders add column if not exists product_image_url text;
+alter table public.orders add column if not exists delivery_fee numeric(10,2) default 0;
 
 -- Reviews table
 create table if not exists public.reviews (
@@ -466,6 +483,7 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Save items, persist to Supabase
 - [x] Try-on history grouped by date
 - [x] Multi-colour variants per product with per-variant images and sizes
+- [x] Multiple images per colour variant — up to 4 photos; vertical gallery strip on product page, updates per colour
 - [x] Fixed colour palette (20 presets in 2×10 grid + custom colour picker) in product form
 - [x] Shipping address — collected post-login, editable in account settings
 - [x] Business portal — product CRUD, image upload, pagination
@@ -511,4 +529,9 @@ node --env-file=.env.local scripts/seed-products.js
 - [x] Return / refund tracking — "Returned" status in order pipeline; email sent on return
 - [x] Revenue goal — set a monthly target; progress bar tracks current-month revenue (localStorage)
 - [x] PWA — installable on iOS + Android; manifest, service worker, offline caching
+- [x] Sale price + optional expiry — sale badge, strikethrough original price, countdown label
+- [x] Product image zoom — click main image to open full-screen overlay
+- [x] Average rating on product page — shown in price row; "No reviews yet" state when none exist
+- [x] Draft enforcement — products with no colour variants are always out of stock and non-featurable
+- [x] Orders archive — delivered/returned/cancelled orders can be archived to a separate view
 - [ ] Fashn.ai virtual try-on integration
