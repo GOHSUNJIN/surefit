@@ -367,7 +367,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleToggleFeatured = async (product) => {
     const next = !product.featured
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
-    await supabase.from('products').update({ featured: next }).eq('id', product.id)
+    const payload = { featured: next }
+    if (next) payload.updated_at = new Date().toISOString()
+    await supabase.from('products').update(payload).eq('id', product.id)
   }
 
   useEffect(() => {

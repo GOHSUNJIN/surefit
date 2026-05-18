@@ -328,12 +328,7 @@ export default function App() {
   const handleNotificationsRead = () => {
     if (user) {
       localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
-      const featuredIds = pendingOrdersList.filter(n => n.type === 'featured').map(n => n.id)
-      if (featuredIds.length > 0) {
-        localStorage.setItem(`sf_dismissed_notifs_${user.id}`, JSON.stringify(featuredIds))
-      } else {
-        localStorage.removeItem(`sf_dismissed_notifs_${user.id}`)
-      }
+      localStorage.removeItem(`sf_dismissed_notifs_${user.id}`)
     }
     setPendingOrders(0)
     setPendingOrdersList([])
@@ -353,8 +348,9 @@ export default function App() {
   useEffect(() => {
     if (!user || !plan) { setPendingOrders(0); setPendingOrdersList([]); return }
 
-    if (plan === 'business') {
-      supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const runPoll = async () => {
+      if (plan === 'business') {
+        const { data: { session } } = await supabase.auth.getSession()
         if (!session) return
         const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
         const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
@@ -371,32 +367,35 @@ export default function App() {
           !dismissed.includes(o.id)
         )
         const featuredNotifs = (featuredProds || [])
-          .filter(p => !dismissed.includes(`featured_${p.id}`))
+          .filter(p =>
+            !dismissed.includes(`featured_${p.id}`) &&
+            (!clearedAt || new Date(p.updated_at) > new Date(clearedAt))
+          )
           .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: p.updated_at }))
 
         const all = [...featuredNotifs, ...orderNotifs]
         setPendingOrdersList(all)
         setPendingOrders(all.length)
-      })
-    } else if (plan === 'admin' || plan === 'master') {
-      supabase.from('reports')
-        .select('id, title, category, user_name, user_email, created_at')
-        .eq('status', 'open')
-        .order('created_at', { ascending: false })
-        .then(({ data }) => {
-          if (!data) return
-          const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
-          const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
-          const unread = data.filter(r =>
-            (!clearedAt || new Date(r.created_at) > new Date(clearedAt)) &&
-            !dismissed.includes(r.id)
-          )
-          setPendingOrdersList(unread)
-          setPendingOrders(unread.length)
-        })
-    } else {
-      setPendingOrders(0); setPendingOrdersList([])
+      } else if (plan === 'admin' || plan === 'master') {
+        const { data } = await supabase.from('reports')
+          .select('id, title, category, user_name, user_email, created_at')
+          .eq('status', 'open')
+          .order('created_at', { ascending: false })
+        if (!data) return
+        const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
+        const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
+        const unread = data.filter(r =>
+          (!clearedAt || new Date(r.created_at) > new Date(clearedAt)) &&
+          !dismissed.includes(r.id)
+        )
+        setPendingOrdersList(unread)
+        setPendingOrders(unread.length)
+      }
     }
+
+    runPoll()
+    const interval = setInterval(runPoll, 60000)
+    return () => clearInterval(interval)
   }, [user?.id, plan])
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
