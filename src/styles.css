@@ -1807,6 +1807,12 @@ img, svg { max-width: 100%; }
   border-top: 1px solid var(--hairline);
 }
 .catalog-page__filters--sizes { gap: 4px; }
+.catalog-page__filters--colors {
+  flex-wrap: nowrap; overflow-x: auto; gap: 8px;
+  scrollbar-width: none; -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+.catalog-page__filters--colors::-webkit-scrollbar { display: none; }
 .catalog-page__filter--size { min-width: 36px; text-align: center; }
 .catalog-page__filter-label {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
