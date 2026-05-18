@@ -558,31 +558,33 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       <div className="product-page__hero">
         {/* Visual column */}
         <div className="product-page__visual-col">
-          <div
-            className="product-page__visual"
-            style={{ '--cat-tone': activeTone, cursor: activeImage ? 'zoom-in' : 'default' }}
-            onClick={() => activeImage && setZoomOpen(true)}
-          >
-            {activeImage
-              ? <img src={activeImage} alt={product.name} className="product-page__img" />
-              : <GarmentSilhouette type={product.category} />
-            }
-            {product.han && <span className="product-page__han">{product.han}</span>}
-            {activeImage && <span className="pp-zoom-hint">Click to zoom</span>}
-          </div>
-          {activeImages.length > 1 && (
-            <div className="pp-img-strip">
-              {activeImages.map((url, i) => (
-                <button key={i} type="button"
-                  className={'pp-img-strip__thumb' + (i === activeImgIdx ? ' is-on' : '')}
-                  onClick={() => setActiveImgIdx(i)}
-                  aria-label={`Photo ${i + 1}`}
-                >
-                  <img src={url} alt="" />
-                </button>
-              ))}
+          <div className="pp-gallery">
+            {activeImages.length > 1 && (
+              <div className="pp-img-strip">
+                {activeImages.map((url, i) => (
+                  <button key={i} type="button"
+                    className={'pp-img-strip__thumb' + (i === activeImgIdx ? ' is-on' : '')}
+                    onClick={() => setActiveImgIdx(i)}
+                    aria-label={`Photo ${i + 1}`}
+                  >
+                    <img src={url} alt="" />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div
+              className="product-page__visual"
+              style={{ '--cat-tone': activeTone, cursor: activeImage ? 'zoom-in' : 'default' }}
+              onClick={() => activeImage && setZoomOpen(true)}
+            >
+              {activeImage
+                ? <img src={activeImage} alt={product.name} className="product-page__img" />
+                : <GarmentSilhouette type={product.category} />
+              }
+              {product.han && <span className="product-page__han">{product.han}</span>}
+              {activeImage && <span className="pp-zoom-hint">Click to zoom</span>}
             </div>
-          )}
+          </div>
           {colorVariants.length > 1 && (
             <div className="product-page__thumb-row">
               {colorVariants.map((v, i) => {
