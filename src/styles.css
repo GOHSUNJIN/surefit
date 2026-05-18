@@ -1810,7 +1810,7 @@ img, svg { max-width: 100%; }
 .catalog-page__filters--colors {
   flex-wrap: nowrap; overflow-x: auto; gap: 8px;
   scrollbar-width: none; -ms-overflow-style: none;
-  padding-bottom: 2px;
+  padding: 4px 2px;
 }
 .catalog-page__filters--colors::-webkit-scrollbar { display: none; }
 .catalog-page__filter--size { min-width: 36px; text-align: center; }
