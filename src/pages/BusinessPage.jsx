@@ -66,13 +66,15 @@ function NavItem({ icon, label, active, onClick, soon }) {
 
 /* ── Stock grid (per-size counts) ──────────────────────── */
 function StockGrid({ product, onScalarClick }) {
+  const byOrder = (sizes) => [...sizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
+
   // Variants always take priority — checked first so the unlimited path never interferes
   if (product.variants?.length) {
     return (
       <div className="prod-card__stock-variants">
         {product.variants.map((v, i) => {
           const trackedSizes = ALL_SIZES.filter(s => (v.size_stock || {})[s] !== undefined)
-          const varSizes = v.sizes?.length ? v.sizes : ALL_SIZES
+          const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
           return (
             <div key={i} className="prod-card__stock-vrow">
               <span className="prod-card__stock-swatch" style={{ background: v.color }} />
@@ -125,7 +127,7 @@ function StockGrid({ product, onScalarClick }) {
   // No size tracking — unlimited (null) or scalar stock_qty
   const qty = product.stock_qty
   if (qty === null) {
-    const sizes = product.sizes?.length ? product.sizes : ALL_SIZES
+    const sizes = byOrder(product.sizes?.length ? product.sizes : ALL_SIZES)
     return (
       <div className="prod-card__stock-grid">
         {sizes.map(s => (
