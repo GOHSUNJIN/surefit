@@ -77,24 +77,19 @@ function StockGrid({ product, onScalarClick }) {
     const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
     return (
       <div className="prod-card__stock-variants">
-        {product.variants.length > 1 && (
-          <div className="prod-card__swatch-tog-row">
-            {product.variants.map((variant, i) => (
-              <button
-                key={i}
-                type="button"
-                className={'prod-card__swatch-tog' + (i === activeIdx ? ' is-on' : '')}
-                style={{ background: variant.color }}
-                onClick={e => { e.stopPropagation(); setActiveIdx(i) }}
-                title={variant.color}
-              />
-            ))}
-          </div>
-        )}
+        <div className="prod-card__swatch-tog-row">
+          {product.variants.map((variant, i) => (
+            <button
+              key={i}
+              type="button"
+              className={'prod-card__swatch-tog' + (product.variants.length > 1 && i === activeIdx ? ' is-on' : '')}
+              style={{ background: variant.color }}
+              onClick={product.variants.length > 1 ? e => { e.stopPropagation(); setActiveIdx(i) } : undefined}
+              title={variant.color}
+            />
+          ))}
+        </div>
         <div className="prod-card__stock-vrow">
-          {product.variants.length === 1 && (
-            <span className="prod-card__stock-swatch" style={{ background: v.color }} />
-          )}
           {trackedSizes.length === 0
             ? varSizes.map(s => (
                 <span key={s} className="prod-card__stock-pill">
