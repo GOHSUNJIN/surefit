@@ -131,6 +131,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [deleting, setDeleting] = useState(null)
   const [saveCounts, setSaveCounts] = useState({})
   const [orderCounts, setOrderCounts] = useState({})
+  const [featuredAcked, setFeaturedAcked] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(`sf_featured_ack_${user?.id}`) || '[]')) } catch { return new Set() }
+  })
   const [search, setSearch] = useState('')
   const [prodFilter, setProdFilter] = useState('all')
   const [prodCategory, setProdCategory] = useState('all')
@@ -200,7 +203,21 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       ? supabase.from('products').select('*').eq('owner_id', user.id).order('id')
       : supabase.from('products').select('*').order('id')
     const { data, error } = await query
-    if (!error && data) setProducts(data)
+    if (!error && data) {
+      setProducts(data)
+      if (plan === 'business') {
+        const newlyFeatured = data.filter(p => p.featured && !featuredAcked.has(p.id))
+        if (newlyFeatured.length > 0) {
+          const names = newlyFeatured.map(p => `"${p.name}"`).join(', ')
+          onShowToast?.(`Your product${newlyFeatured.length > 1 ? 's' : ''} ${names} ${newlyFeatured.length > 1 ? 'are' : 'is'} now featured on the homepage!`)
+          setFeaturedAcked(prev => {
+            const next = new Set([...prev, ...newlyFeatured.map(p => p.id)])
+            localStorage.setItem(`sf_featured_ack_${user.id}`, JSON.stringify([...next]))
+            return next
+          })
+        }
+      }
+    }
     setLoading(false)
   }
 
@@ -464,6 +481,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       await fetchProducts()
       setMode(null)
       flash(isEdit ? 'Product updated.' : 'Product added.')
+      if (isEdit && form.featured && !mode.edit.featured) {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (!session) return
+          fetch('/api/feature-notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ productId: payload.id }),
+          }).catch(() => {})
+        })
+      }
     }
     setSaving(false)
   }
@@ -1345,6 +1372,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <div className="prod-card__name">{p.name}</div>
                             {p.is_new && <span className="prod-card__new-badge">New</span>}
+                            {p.featured && <span className="prod-card__featured-badge">Featured</span>}
                           </div>
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
 

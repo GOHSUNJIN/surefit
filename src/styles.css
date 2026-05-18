@@ -2748,6 +2748,11 @@ img, svg { max-width: 100%; }
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
   padding: 2px 6px; background: var(--accent); color: var(--surface);
 }
+.prod-card__featured-badge {
+  display: inline-block; flex-shrink: 0;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 2px 6px; background: #fef9c3; color: #854d0e; border: 1px solid #fde047;
+}
 .prod-card__body {
   padding: 14px 16px 10px; flex: 1; display: flex; flex-direction: column;
 }
