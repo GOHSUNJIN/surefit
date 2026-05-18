@@ -32,8 +32,17 @@ export default async function handler(req, res) {
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', caller.id).single()
   if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
 
-  const { productId } = req.body
+  const { productId, feature } = req.body
   if (!productId) return res.status(400).json({ error: 'Missing productId' })
+
+  const featuring = feature !== false
+
+  // Use service role to bypass RLS — regular client may be blocked by owner-only policies
+  const updatePayload = { featured: featuring }
+  if (featuring) updatePayload.updated_at = new Date().toISOString()
+  await supabaseAdmin.from('products').update(updatePayload).eq('id', productId)
+
+  if (!featuring) return res.status(200).json({ ok: true })
 
   const { data: product } = await supabaseAdmin.from('products')
     .select('id, name, brand, owner_id').eq('id', productId).single()

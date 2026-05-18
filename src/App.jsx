@@ -369,7 +369,7 @@ export default function App() {
         const featuredNotifs = (featuredProds || [])
           .filter(p =>
             !dismissed.includes(`featured_${p.id}`) &&
-            (!clearedAt || new Date(p.updated_at) > new Date(clearedAt))
+            (!clearedAt || !p.updated_at || new Date(p.updated_at) > new Date(clearedAt))
           )
           .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: p.updated_at }))
 
