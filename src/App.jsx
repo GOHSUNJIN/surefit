@@ -334,14 +334,15 @@ export default function App() {
     setPendingOrdersList([])
   }
 
-  const handleDismissNotification = (orderId) => {
+  const handleDismissNotification = (orderIds) => {
+    const ids = Array.isArray(orderIds) ? orderIds : [orderIds]
     if (user) {
       const key = `sf_dismissed_notifs_${user.id}`
       const dismissed = JSON.parse(localStorage.getItem(key) || '[]')
-      localStorage.setItem(key, JSON.stringify([...dismissed, orderId]))
+      localStorage.setItem(key, JSON.stringify([...dismissed, ...ids]))
     }
-    setPendingOrdersList(prev => prev.filter(o => o.id !== orderId))
-    setPendingOrders(prev => Math.max(0, prev - 1))
+    setPendingOrdersList(prev => prev.filter(o => !ids.includes(o.id)))
+    setPendingOrders(prev => Math.max(0, prev - ids.length))
   }
 
   useEffect(() => {

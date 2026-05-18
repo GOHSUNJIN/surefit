@@ -4226,6 +4226,10 @@ img, svg { max-width: 100%; }
   font-family: var(--mono); font-size: 10px; color: var(--ink-3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.nav__notif-orderid {
+  font-family: var(--mono); font-size: 10px; font-weight: 500;
+  color: var(--ink-2); letter-spacing: 0.06em; margin-bottom: 1px;
+}
 .nav__notif-empty {
   padding: 32px 16px; text-align: center;
   font-family: var(--mono); font-size: 11px; color: var(--ink-3);

@@ -291,30 +291,46 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                       </svg>
                       All caught up
                     </div>
-                  ) : plan === 'business' ? (
-                    <div className="nav__notif-list">
-                      {pendingOrdersList.slice(0, 6).map(order => (
-                        <div key={order.id} className="nav__notif-item">
-                          <button
-                            className="nav__notif-item-body"
-                            onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
-                          >
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name">
-                                {order.product_name}{order.size ? ` · ${order.size}` : ''}{order.quantity > 1 ? ` ×${order.quantity}` : ''}
-                              </span>
-                              <span className="nav__notif-time">{timeAgo(order.created_at)}</span>
+                  ) : plan === 'business' ? (() => {
+                    const groups = []
+                    pendingOrdersList.forEach(order => {
+                      const key = order.group_id || order.id
+                      const g = groups.find(g => g.key === key)
+                      if (g) { g.ids.push(order.id); g.items.push(order) }
+                      else groups.push({ key, ids: [order.id], items: [order], buyer_email: order.buyer_email, created_at: order.created_at })
+                    })
+                    return (
+                      <div className="nav__notif-list">
+                        {groups.slice(0, 6).map(group => {
+                          const buyer = group.buyer_email?.split('@')[0] || group.buyer_email
+                          const shortId = group.key.slice(0, 8).toUpperCase()
+                          const summary = group.items.map(o =>
+                            `${o.product_name}${o.size ? ` · ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`
+                          ).join(', ')
+                          return (
+                            <div key={group.key} className="nav__notif-item">
+                              <button
+                                className="nav__notif-item-body"
+                                onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
+                              >
+                                <div className="nav__notif-row1">
+                                  <span className="nav__notif-name">Order from {buyer}</span>
+                                  <span className="nav__notif-time">{timeAgo(group.created_at)}</span>
+                                </div>
+                                <div className="nav__notif-orderid">#{shortId}</div>
+                                <div className="nav__notif-buyer">{summary}</div>
+                              </button>
+                              <button
+                                className="nav__notif-dismiss"
+                                onClick={(e) => { e.stopPropagation(); onDismissNotification?.(group.ids) }}
+                                aria-label="Dismiss"
+                              >×</button>
                             </div>
-                            <div className="nav__notif-buyer">{order.buyer_email}</div>
-                          </button>
-                          <button
-                            className="nav__notif-dismiss"
-                            onClick={(e) => { e.stopPropagation(); onDismissNotification?.(order.id) }}
-                            aria-label="Dismiss"
-                          >×</button>
-                        </div>
-                      ))}
-                    </div>
+                          )
+                        })}
+                      </div>
+                    )
+                  })()
                   ) : (
                     <div className="nav__notif-list">
                       {pendingOrdersList.slice(0, 6).map(report => (
