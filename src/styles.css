@@ -6198,6 +6198,7 @@ main { animation: pageFadeIn 0.24s ease; }
 /* ── Catalog: colour swatch filter ── */
 .catalog-page__color-swatch {
   width: 14px; height: 14px; border-radius: 50%; border: none;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14);
   cursor: pointer; padding: 0; flex-shrink: 0;
   opacity: 0.7;
   transition: opacity 120ms;
