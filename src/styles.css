@@ -6098,7 +6098,8 @@ main { animation: pageFadeIn 0.24s ease; }
 }
 .catalog-page__color-swatch:hover { transform: scale(1.18); }
 .catalog-page__color-swatch.is-on {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 .catalog-page__filter--clear {
   padding: 4px 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
