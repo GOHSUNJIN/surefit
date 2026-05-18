@@ -266,20 +266,8 @@ function VariantManager({ variants, onChange }) {
       </div>
 
       <div className="pf-palette">
-        <div className="pf-palette__label">Add colour</div>
-        <div className="pf-palette__swatches">
-          {PRESET_COLORS.map(({ label, value }) => (
-            <button
-              key={value}
-              type="button"
-              className={'pf-palette__swatch' + (addedValues.has(value) ? ' is-added' : '')}
-              style={{ background: value }}
-              title={label}
-              onClick={() => add(value)}
-              disabled={addedValues.has(value)}
-              aria-label={label}
-            />
-          ))}
+        <div className="pf-palette__header">
+          <div className="pf-palette__label">Add colour</div>
           <button
             type="button"
             className="pf-palette__swatch pf-palette__swatch--custom"
@@ -293,6 +281,20 @@ function VariantManager({ variants, onChange }) {
             tabIndex={-1}
             style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
           />
+        </div>
+        <div className="pf-palette__swatches">
+          {PRESET_COLORS.map(({ label, value }) => (
+            <button
+              key={value}
+              type="button"
+              className={'pf-palette__swatch' + (addedValues.has(value) ? ' is-added' : '')}
+              style={{ background: value }}
+              title={label}
+              onClick={() => add(value)}
+              disabled={addedValues.has(value)}
+              aria-label={label}
+            />
+          ))}
         </div>
       </div>
     </div>

@@ -5968,8 +5968,9 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* ── Product form: colour palette ── */
 .pf-palette { padding: 14px; border: 1px dashed var(--hairline); background: var(--surface-2); }
-.pf-palette__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; }
-.pf-palette__swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pf-palette__header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pf-palette__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); flex: 1; }
+.pf-palette__swatches { display: grid; grid-template-columns: repeat(10, 28px); gap: 8px; }
 .pf-palette__swatch {
   width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
   outline: 1px solid rgba(0,0,0,0.15); cursor: pointer; padding: 0; flex-shrink: 0;
