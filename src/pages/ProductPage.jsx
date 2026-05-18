@@ -196,7 +196,8 @@ function RecCard({ product, onClick }) {
           : <GarmentSilhouette type={product.category} />
         }
         {product.is_new && <span className="cproduct__badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, right: 8 }}>New</span>}
-        {isActiveSale && <span className="cproduct__sale-badge" style={{ top: 8, left: 8, fontSize: 8, padding: '2px 6px' }}>Sale</span>}
+        {product.featured && <span className="cproduct__featured-badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, left: 8 }}>★</span>}
+        {isActiveSale && !product.featured && <span className="cproduct__sale-badge" style={{ top: 8, left: 8, fontSize: 8, padding: '2px 6px' }}>Sale</span>}
       </div>
       <div className="pp-rec-card__meta">
         <div className="pp-rec-card__brand">{product.brand}</div>
