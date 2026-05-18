@@ -1418,8 +1418,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="prod-card__name">{p.name}</div>
                           <div className="prod-card__price-row">
                             <span className="prod-card__price">S${p.price}</span>
-                            {p.is_new && <span className="prod-card__new-badge">New</span>}
-                            {p.featured && <span className="prod-card__featured-badge">Featured</span>}
+                            <div className="prod-card__badges">
+                              {p.is_new && <span className="prod-card__new-badge">New</span>}
+                              {p.featured && <span className="prod-card__featured-badge">Featured</span>}
+                            </div>
                           </div>
 
                           <div className="prod-card__stats">

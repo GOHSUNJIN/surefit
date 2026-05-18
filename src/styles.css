@@ -2978,8 +2978,9 @@ img, svg { max-width: 100%; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px;
 }
 .prod-card__price-row {
-  display: flex; align-items: center; gap: 6px; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px;
 }
+.prod-card__badges { display: flex; align-items: center; gap: 4px; }
 .prod-card__price {
   font-family: var(--mono); font-size: 15px; font-weight: 700;
   letter-spacing: -0.02em; color: var(--ink);
