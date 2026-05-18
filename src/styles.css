@@ -1905,14 +1905,14 @@ img, svg { max-width: 100%; }
 }
 .cproduct__badge {
   position: absolute; top: 12px; right: 12px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase;
-  background: var(--accent); color: var(--surface); padding: 3px 8px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  background: #059669; color: #fff; padding: 3px 9px;
   z-index: 2;
 }
 .cproduct__featured-badge {
   position: absolute; top: 12px; left: 12px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
-  background: #c8960a; color: #fff; padding: 3px 8px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  background: linear-gradient(120deg, #f59e0b, #d97706); color: #fff; padding: 3px 9px;
   z-index: 2;
 }
 .cproduct__oos-badge {
@@ -2268,12 +2268,12 @@ img, svg { max-width: 100%; }
   display: flex; flex-direction: column; gap: 5px;
 }
 .pmodal__badge {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.13em;
-  text-transform: uppercase; padding: 3px 8px; line-height: 1.6;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+  text-transform: uppercase; padding: 3px 9px; line-height: 1.6;
   display: inline-block;
 }
-.pmodal__badge--new { background: var(--accent); color: #fff; }
-.pmodal__badge--featured { background: #c8960a; color: #fff; }
+.pmodal__badge--new { background: #059669; color: #fff; }
+.pmodal__badge--featured { background: linear-gradient(120deg, #f59e0b, #d97706); color: #fff; }
 .pmodal__han {
   position: absolute; bottom: 16px; right: 20px;
   font-family: var(--display); font-size: 42px; font-weight: 200;
@@ -3950,18 +3950,18 @@ img, svg { max-width: 100%; }
 .pp-new-inline-badge {
   display: inline-block; vertical-align: middle;
   margin-left: 10px; margin-bottom: 2px;
-  font-family: var(--mono); font-size: 9px; font-weight: 500;
+  font-family: var(--mono); font-size: 10px;
   letter-spacing: 0.12em; text-transform: uppercase;
-  background: var(--accent); color: #fff;
-  padding: 3px 8px; line-height: 1.6;
+  background: #059669; color: #fff;
+  padding: 3px 9px; line-height: 1.6;
 }
 .pp-featured-inline-badge {
   display: inline-block; vertical-align: middle;
   margin-left: 8px; margin-bottom: 2px;
-  font-family: var(--mono); font-size: 9px; font-weight: 500;
+  font-family: var(--mono); font-size: 10px;
   letter-spacing: 0.12em; text-transform: uppercase;
-  background: #c8960a; color: #fff;
-  padding: 3px 8px; line-height: 1.6;
+  background: linear-gradient(120deg, #f59e0b, #d97706); color: #fff;
+  padding: 3px 9px; line-height: 1.6;
 }
 .pp-stock-nudge {
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
