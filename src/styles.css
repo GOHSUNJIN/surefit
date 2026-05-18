@@ -3333,7 +3333,7 @@ img, svg { max-width: 100%; }
 .portal__content-title {
   font-family: var(--display); font-size: 22px; font-weight: 400; color: var(--ink); margin-bottom: 3px;
 }
-.portal__content-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-2); letter-spacing: 0.06em; }
+.portal__content-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-2); letter-spacing: 0.06em; font-style: normal; }
 
 .portal__section-title {
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
@@ -4588,7 +4588,7 @@ img, svg { max-width: 100%; }
 }
 .om-header__cell {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--ink-3);
+  text-transform: uppercase; color: var(--ink-3); font-style: normal;
 }
 .om-row {
   display: grid; grid-template-columns: 80px 1fr 200px 130px auto;
