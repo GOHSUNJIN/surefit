@@ -71,26 +71,13 @@ function StockGrid({ product, onScalarClick }) {
 
   if (!variantHasStock && !productHasStock) {
     const qty = product.stock_qty
-    if (qty === null) {
-      const sizes = product.sizes?.length ? product.sizes : ALL_SIZES
-      return (
-        <div className="prod-card__stock-grid">
-          {sizes.map(s => (
-            <span key={s} className="prod-card__stock-pill">
-              <span className="prod-card__stock-pill__size">{s}</span>
-              <span className="prod-card__stock-pill__qty">∞</span>
-            </span>
-          ))}
-        </div>
-      )
-    }
     const oos = qty === 0
-    const low = qty > 0 && qty <= 5
+    const low = qty !== null && qty > 0 && qty <= 5
     return (
       <div className="prod-card__stock-grid" onClick={onScalarClick} style={{ cursor: onScalarClick ? 'pointer' : 'default' }}>
         <span className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-          <span className="prod-card__stock-pill__size">stk</span>
-          <span className="prod-card__stock-pill__qty">{qty}</span>
+          <span className="prod-card__stock-pill__qty">{qty === null ? '∞' : qty}</span>
+          <span className="prod-card__stock-pill__size">{qty === null ? 'unlim' : oos ? 'OOS' : 'in stk'}</span>
         </span>
       </div>
     )
