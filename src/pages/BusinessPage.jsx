@@ -388,13 +388,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleToggleFeatured = async (product) => {
     const next = !product.featured
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return
-    fetch('/api/feature-notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ productId: product.id, feature: next }),
-    }).catch(() => {})
+    await supabase.from('products').update({ featured: next }).eq('id', product.id)
+    if (next) {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session) return
+        fetch('/api/feature-notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ productId: product.id }),
+        }).catch(() => {})
+      })
+    }
   }
 
   useEffect(() => {

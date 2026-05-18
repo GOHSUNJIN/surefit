@@ -328,7 +328,14 @@ export default function App() {
   const handleNotificationsRead = () => {
     if (user) {
       localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
-      localStorage.removeItem(`sf_dismissed_notifs_${user.id}`)
+      const featuredIds = pendingOrdersList.filter(n => n.type === 'featured').map(n => n.id)
+      const key = `sf_dismissed_notifs_${user.id}`
+      if (featuredIds.length) {
+        const existing = JSON.parse(localStorage.getItem(key) || '[]')
+        localStorage.setItem(key, JSON.stringify([...new Set([...existing, ...featuredIds])]))
+      } else {
+        localStorage.removeItem(key)
+      }
     }
     setPendingOrders(0)
     setPendingOrdersList([])
@@ -367,10 +374,7 @@ export default function App() {
           !dismissed.includes(o.id)
         )
         const featuredNotifs = (featuredProds || [])
-          .filter(p =>
-            !dismissed.includes(`featured_${p.id}`) &&
-            (!clearedAt || !p.updated_at || new Date(p.updated_at) > new Date(clearedAt))
-          )
+          .filter(p => !dismissed.includes(`featured_${p.id}`))
           .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: p.updated_at }))
 
         const all = [...featuredNotifs, ...orderNotifs]
