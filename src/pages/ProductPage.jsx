@@ -677,7 +677,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   {sizeGuideOpen ? 'Hide guide' : 'Size guide'}
                 </button>
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
