@@ -456,7 +456,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               </div>
             </div>
             <div className="pf__field">
-              <label className="pf__label">Sale price (S$) <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>optional</span></label>
+              <label className="pf__label">Sale price <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
               <div className="pf__input-prefix-wrap">
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.sale_price || ''}
@@ -464,7 +464,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               </div>
             </div>
             <div className="pf__field">
-              <label className="pf__label">Sale ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>optional</span></label>
+              <label className="pf__label">Sale ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
               <input className="pf__input" type="datetime-local" value={form.sale_ends_at || ''}
                 onChange={e => set('sale_ends_at', e.target.value)} />
             </div>
