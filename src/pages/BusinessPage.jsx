@@ -508,82 +508,87 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setSaving(true)
     setError(null)
     const isEdit = mode?.edit
-
-    const uploadedVariants = []
-    for (const v of form.variants || []) {
-      const existingUrls = v.image_urls?.length ? v.image_urls : (v.image_url ? [v.image_url] : [])
-      const newUrls = []
-      for (const pending of v._pendingFiles || []) {
-        const colorKey = v.color.replace('#', '')
-        const slot = existingUrls.length + newUrls.length
-        const ext = pending.file.name.split('.').pop()
-        const path = `${form.id}/variant-${colorKey}-${slot}.${ext}`
-        const { error: variantUploadError } = await supabase.storage
-          .from(BUCKET).upload(path, pending.file, { upsert: true, contentType: pending.file.type })
-        if (variantUploadError) {
-          setError(`Image upload failed for ${v.color}: ${variantUploadError.message}`)
-          setSaving(false)
-          return
+    try {
+      const uploadedVariants = []
+      for (const v of form.variants || []) {
+        const existingUrls = Array.isArray(v.image_urls) && v.image_urls.length
+          ? v.image_urls
+          : (v.image_url ? [v.image_url] : [])
+        const newUrls = []
+        for (const pending of v._pendingFiles || []) {
+          const colorKey = (v.color || '').replace('#', '')
+          const slot = existingUrls.length + newUrls.length
+          const ext = (pending.file?.name || 'jpg').split('.').pop()
+          const path = `${form.id}/variant-${colorKey}-${slot}.${ext}`
+          const { error: variantUploadError } = await supabase.storage
+            .from(BUCKET).upload(path, pending.file, { upsert: true, contentType: pending.file.type })
+          if (variantUploadError) {
+            setError(`Image upload failed for ${v.color}: ${variantUploadError.message}`)
+            return
+          }
+          newUrls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
         }
-        newUrls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
+        const image_urls = [...existingUrls, ...newUrls]
+        uploadedVariants.push({ color: v.color, image_url: image_urls[0] || '', image_urls, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
       }
-      const image_urls = [...existingUrls, ...newUrls]
-      uploadedVariants.push({ color: v.color, image_url: image_urls[0] || '', image_urls, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
-    }
 
-    const payload = {
-      id: form.id, name: form.name, category: form.category, brand: form.brand,
-      price: form.price,
-      swatch: uploadedVariants[0]?.color || '#2a2622',
-      swatches: uploadedVariants.map(v => v.color),
-      variants: uploadedVariants,
-      garment_image_url: uploadedVariants[0]?.image_urls?.[0] || uploadedVariants[0]?.image_url || '',
-      sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
-      han: form.han, is_new: form.is_new,
-      gender: form.gender, tags: form.tags,
-      description: form.description,
-      size_guide: form.size_guide || null,
-      published: form.published !== false,
-      size_stock: form.size_stock || {},
-      stock_qty: null,
-      featured: (form.published !== false && uploadedVariants.length > 0) ? (form.featured || false) : false,
-      sale_price: form.sale_price || null,
-      sale_ends_at: form.sale_ends_at || null,
-      ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
-    }
+      const payload = {
+        id: form.id, name: form.name, category: form.category, brand: form.brand,
+        price: form.price,
+        swatch: uploadedVariants[0]?.color || '#2a2622',
+        swatches: uploadedVariants.map(v => v.color),
+        variants: uploadedVariants,
+        garment_image_url: uploadedVariants[0]?.image_urls?.[0] || uploadedVariants[0]?.image_url || '',
+        sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
+        han: form.han, is_new: form.is_new,
+        gender: form.gender, tags: form.tags,
+        description: form.description,
+        size_guide: form.size_guide || null,
+        published: form.published !== false,
+        size_stock: form.size_stock || {},
+        stock_qty: null,
+        featured: (form.published !== false && uploadedVariants.length > 0) ? (form.featured || false) : false,
+        sale_price: form.sale_price || null,
+        sale_ends_at: form.sale_ends_at || null,
+        ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
+      }
 
-    const { error } = isEdit
-      ? await supabase.from('products').update(payload).eq('id', payload.id)
-      : await supabase.from('products').insert(payload)
+      const { error } = isEdit
+        ? await supabase.from('products').update(payload).eq('id', payload.id)
+        : await supabase.from('products').insert(payload)
 
-    if (error) {
-      setError(error.message)
-    } else {
-      await fetchProducts()
-      setMode(null)
-      flash(isEdit ? 'Product updated.' : 'Product added.')
-      if (isEdit) {
-        supabase.auth.getSession().then(({ data: { session } }) => {
-          if (!session) return
-          fetch('/api/notify-restock', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ productId: payload.id }),
+      if (error) {
+        setError(error.message)
+      } else {
+        await fetchProducts()
+        setMode(null)
+        flash(isEdit ? 'Product updated.' : 'Product added.')
+        if (isEdit) {
+          supabase.auth.getSession().then(({ data: { session } }) => {
+            if (!session) return
+            fetch('/api/notify-restock', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ productId: payload.id }),
+            }).catch(() => {})
           }).catch(() => {})
-        })
-      }
-      if (isEdit && form.featured && !mode.edit.featured) {
-        supabase.auth.getSession().then(({ data: { session } }) => {
-          if (!session) return
-          fetch('/api/feature-notify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ productId: payload.id }),
+        }
+        if (isEdit && form.featured && !mode.edit.featured) {
+          supabase.auth.getSession().then(({ data: { session } }) => {
+            if (!session) return
+            fetch('/api/feature-notify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ productId: payload.id }),
+            }).catch(() => {})
           }).catch(() => {})
-        })
+        }
       }
+    } catch (err) {
+      setError(err?.message || 'An unexpected error occurred. Please try again.')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   const handleDelete = async (id) => {
