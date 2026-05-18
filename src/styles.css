@@ -4235,6 +4235,8 @@ img, svg { max-width: 100%; }
   font-family: var(--mono); font-size: 10px; font-weight: 500;
   color: var(--ink-2); letter-spacing: 0.06em; margin-bottom: 1px;
 }
+.nav__notif-item--featured { background: #fefce8; }
+.nav__notif-item--featured .nav__notif-name { color: #854d0e; }
 .nav__notif-empty {
   padding: 32px 16px; text-align: center;
   font-family: var(--mono); font-size: 11px; color: var(--ink-3);

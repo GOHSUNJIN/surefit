@@ -131,13 +131,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [deleting, setDeleting] = useState(null)
   const [saveCounts, setSaveCounts] = useState({})
   const [orderCounts, setOrderCounts] = useState({})
-  const [featuredAcked, setFeaturedAcked] = useState(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(`sf_featured_ack_${user?.id}`) || '[]')) } catch { return new Set() }
-  })
   const [search, setSearch] = useState('')
   const [prodFilter, setProdFilter] = useState('all')
   const [prodCategory, setProdCategory] = useState('all')
-  const [prodSort, setProdSort] = useState('newest')
+  const [prodSort, setProdSort] = useState('featured')
   const [page, setPage] = useState(1)
   const formRef = useRef(null)
   const PAGE_SIZE = 12
@@ -203,21 +200,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       ? supabase.from('products').select('*').eq('owner_id', user.id).order('id')
       : supabase.from('products').select('*').order('id')
     const { data, error } = await query
-    if (!error && data) {
-      setProducts(data)
-      if (plan === 'business') {
-        const newlyFeatured = data.filter(p => p.featured && !featuredAcked.has(p.id))
-        if (newlyFeatured.length > 0) {
-          const names = newlyFeatured.map(p => `"${p.name}"`).join(', ')
-          onShowToast?.(`Your product${newlyFeatured.length > 1 ? 's' : ''} ${names} ${newlyFeatured.length > 1 ? 'are' : 'is'} now featured on the homepage!`)
-          setFeaturedAcked(prev => {
-            const next = new Set([...prev, ...newlyFeatured.map(p => p.id)])
-            localStorage.setItem(`sf_featured_ack_${user.id}`, JSON.stringify([...next]))
-            return next
-          })
-        }
-      }
-    }
+    if (!error && data) setProducts(data)
     setLoading(false)
   }
 
@@ -521,7 +504,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       (prodFilter === 'draft' && p.published === false)
     )
     .filter(p => prodCategory === 'all' || p.category === prodCategory)
+    .filter(p => prodFilter === 'featured' ? p.featured : true)
     .sort((a, b) => {
+      if (prodSort === 'featured')  return (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || new Date(b.created_at || 0) - new Date(a.created_at || 0)
       if (prodSort === 'newest')   return new Date(b.created_at || 0) - new Date(a.created_at || 0)
       if (prodSort === 'oldest')   return new Date(a.created_at || 0) - new Date(b.created_at || 0)
       if (prodSort === 'name')     return (a.name || '').localeCompare(b.name || '')
@@ -1271,6 +1256,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       value={prodSort}
                       onChange={e => { setProdSort(e.target.value); setPage(1) }}
                     >
+                      <option value="featured">Featured first</option>
                       <option value="newest">Newest first</option>
                       <option value="oldest">Oldest first</option>
                       <option value="name">Name A–Z</option>
@@ -1284,9 +1270,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="prod-toolbar__row2">
                     <div className="prod-toolbar__filters">
                       {[
-                        { key: 'all',   label: `All · ${products.length}` },
-                        { key: 'live',  label: `Live · ${products.filter(p => p.published !== false).length}` },
-                        { key: 'draft', label: `Draft · ${products.filter(p => p.published === false).length}` },
+                        { key: 'all',      label: `All · ${products.length}` },
+                        { key: 'live',     label: `Live · ${products.filter(p => p.published !== false).length}` },
+                        { key: 'draft',    label: `Draft · ${products.filter(p => p.published === false).length}` },
+                        { key: 'featured', label: `Featured · ${products.filter(p => p.featured).length}` },
                       ].map(f => (
                         <button
                           key={f.key}

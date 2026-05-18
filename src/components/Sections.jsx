@@ -162,9 +162,11 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     return () => document.removeEventListener('mousedown', close)
   }, [notifOpen])
 
+  const featuredNotifs = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'featured') : []
+  const orderList = plan === 'business' ? pendingOrdersList.filter(n => n.type !== 'featured') : pendingOrdersList
   const notifGroups = plan === 'business' ? (() => {
     const groups = []
-    pendingOrdersList.forEach(order => {
+    orderList.forEach(order => {
       const key = order.group_id || order.id
       const g = groups.find(g => g.key === key)
       if (g) { g.ids.push(order.id); g.items.push(order) }
@@ -304,7 +306,26 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                     </div>
                   ) : plan === 'business' ? (
                     <div className="nav__notif-list">
-                      {notifGroups.slice(0, 6).map(group => {
+                      {featuredNotifs.map(n => (
+                        <div key={n.id} className="nav__notif-item nav__notif-item--featured">
+                          <button
+                            className="nav__notif-item-body"
+                            onClick={() => { setNotifOpen(false); navNavigate('/products') }}
+                          >
+                            <div className="nav__notif-row1">
+                              <span className="nav__notif-name">Product featured ★</span>
+                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
+                            </div>
+                            <div className="nav__notif-buyer">"{n.product_name}" is now on the homepage</div>
+                          </button>
+                          <button
+                            className="nav__notif-dismiss"
+                            onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }}
+                            aria-label="Dismiss"
+                          >×</button>
+                        </div>
+                      ))}
+                      {notifGroups.slice(0, Math.max(0, 6 - featuredNotifs.length)).map(group => {
                         const buyer = group.buyer_email?.split('@')[0] || group.buyer_email
                         const shortId = group.key.slice(0, 8).toUpperCase()
                         const summary = group.items.map(o =>

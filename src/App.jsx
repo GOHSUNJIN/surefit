@@ -328,7 +328,12 @@ export default function App() {
   const handleNotificationsRead = () => {
     if (user) {
       localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
-      localStorage.removeItem(`sf_dismissed_notifs_${user.id}`)
+      const featuredIds = pendingOrdersList.filter(n => n.type === 'featured').map(n => n.id)
+      if (featuredIds.length > 0) {
+        localStorage.setItem(`sf_dismissed_notifs_${user.id}`, JSON.stringify(featuredIds))
+      } else {
+        localStorage.removeItem(`sf_dismissed_notifs_${user.id}`)
+      }
     }
     setPendingOrders(0)
     setPendingOrdersList([])
@@ -349,23 +354,29 @@ export default function App() {
     if (!user || !plan) { setPendingOrders(0); setPendingOrdersList([]); return }
 
     if (plan === 'business') {
-      supabase.auth.getSession().then(({ data: { session } }) => {
+      supabase.auth.getSession().then(async ({ data: { session } }) => {
         if (!session) return
-        fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
-          .then(r => r.json())
-          .then(json => {
-            if (!json.orders) return
-            const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
-            const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
-            const unread = json.orders.filter(o =>
-              o.status === 'pending' &&
-              (!clearedAt || new Date(o.created_at) > new Date(clearedAt)) &&
-              !dismissed.includes(o.id)
-            )
-            setPendingOrdersList(unread)
-            setPendingOrders(unread.length)
-          })
-          .catch(() => {})
+        const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
+        const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
+
+        const [json, { data: featuredProds }] = await Promise.all([
+          fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
+            .then(r => r.json()).catch(() => ({ orders: [] })),
+          supabase.from('products').select('id, name, updated_at').eq('owner_id', user.id).eq('featured', true),
+        ])
+
+        const orderNotifs = (json.orders || []).filter(o =>
+          o.status === 'pending' &&
+          (!clearedAt || new Date(o.created_at) > new Date(clearedAt)) &&
+          !dismissed.includes(o.id)
+        )
+        const featuredNotifs = (featuredProds || [])
+          .filter(p => !dismissed.includes(`featured_${p.id}`))
+          .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: p.updated_at }))
+
+        const all = [...featuredNotifs, ...orderNotifs]
+        setPendingOrdersList(all)
+        setPendingOrders(all.length)
       })
     } else if (plan === 'admin' || plan === 'master') {
       supabase.from('reports')
