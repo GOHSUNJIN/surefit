@@ -285,6 +285,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           </div>
 
           <div className="catalog-page__filters">
+            <button
+              onClick={() => setFeaturedFilter(v => !v)}
+              className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
+            >
+              ★ Featured
+            </button>
             {CATEGORIES.map(cat => (
               <button
                 key={cat}
@@ -294,12 +300,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 {cat}
               </button>
             ))}
-            <button
-              onClick={() => setFeaturedFilter(v => !v)}
-              className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
-            >
-              ★ Featured
-            </button>
             {plan === 'business' && (
               <button
                 onClick={() => setMyListings(v => !v)}
