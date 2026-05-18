@@ -511,21 +511,24 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
     const uploadedVariants = []
     for (const v of form.variants || []) {
-      let image_url = v.image_url
-      if (v._file) {
+      const existingUrls = v.image_urls?.length ? v.image_urls : (v.image_url ? [v.image_url] : [])
+      const newUrls = []
+      for (const pending of v._pendingFiles || []) {
         const colorKey = v.color.replace('#', '')
-        const ext = v._file.name.split('.').pop()
-        const path = `${form.id}/variant-${colorKey}.${ext}`
+        const slot = existingUrls.length + newUrls.length
+        const ext = pending.file.name.split('.').pop()
+        const path = `${form.id}/variant-${colorKey}-${slot}.${ext}`
         const { error: variantUploadError } = await supabase.storage
-          .from(BUCKET).upload(path, v._file, { upsert: true, contentType: v._file.type })
+          .from(BUCKET).upload(path, pending.file, { upsert: true, contentType: pending.file.type })
         if (variantUploadError) {
           setError(`Image upload failed for ${v.color}: ${variantUploadError.message}`)
           setSaving(false)
           return
         }
-        image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+        newUrls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
       }
-      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
+      const image_urls = [...existingUrls, ...newUrls]
+      uploadedVariants.push({ color: v.color, image_url: image_urls[0] || '', image_urls, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
     }
 
     const payload = {
@@ -534,7 +537,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       swatch: uploadedVariants[0]?.color || '#2a2622',
       swatches: uploadedVariants.map(v => v.color),
       variants: uploadedVariants,
-      garment_image_url: uploadedVariants[0]?.image_url || '',
+      garment_image_url: uploadedVariants[0]?.image_urls?.[0] || uploadedVariants[0]?.image_url || '',
       sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
       han: form.han, is_new: form.is_new,
       gender: form.gender, tags: form.tags,

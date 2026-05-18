@@ -166,17 +166,39 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
 function VariantRow({ variant, onUpdate, onRemove }) {
   const fileRef = useRef(null)
   const sizes = variant.sizes || ALL_SIZES
-  const hasImage = variant._preview || variant.image_url
+  const imageUrls = variant.image_urls?.length ? variant.image_urls : (variant.image_url ? [variant.image_url] : [])
+  const pendingFiles = variant._pendingFiles || []
+  const totalImages = imageUrls.length + pendingFiles.length
+  const canAddMore = totalImages < 4
 
-  const handleFile = (f) => {
-    if (!f || !f.type.startsWith('image/')) return
-    onUpdate({ ...variant, _file: f, _preview: URL.createObjectURL(f) })
+  const handleFiles = (files) => {
+    const valid = Array.from(files).filter(f => f.type.startsWith('image/')).slice(0, 4 - totalImages)
+    if (!valid.length) return
+    const newPending = valid.map(f => ({ file: f, preview: URL.createObjectURL(f) }))
+    onUpdate({ ...variant, _pendingFiles: [...pendingFiles, ...newPending] })
+  }
+
+  const removeExisting = (idx) => {
+    const next = imageUrls.filter((_, i) => i !== idx)
+    onUpdate({ ...variant, image_urls: next, image_url: next[0] || '' })
+  }
+
+  const removePending = (idx) => {
+    onUpdate({ ...variant, _pendingFiles: pendingFiles.filter((_, i) => i !== idx) })
   }
 
   const toggleSize = (s) => {
     const next = sizes.includes(s) ? sizes.filter(x => x !== s) : [...sizes, s]
     onUpdate({ ...variant, sizes: next })
   }
+
+  const CameraIcon = () => (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="2"/>
+      <circle cx="8.5" cy="8.5" r="1.5"/>
+      <polyline points="21 15 16 10 5 21"/>
+    </svg>
+  )
 
   return (
     <div className="pf-vrow">
@@ -185,21 +207,26 @@ function VariantRow({ variant, onUpdate, onRemove }) {
         <span className="pf-vrow__hex">{variant.color}</span>
       </div>
 
-      <div
-        className="pf-vrow__img"
-        onClick={() => fileRef.current?.click()}
-        title={hasImage ? 'Click to replace photo' : 'Upload photo'}
-      >
-        {hasImage
-          ? <img src={variant._preview || variant.image_url} alt="" />
-          : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2"/>
-              <circle cx="8.5" cy="8.5" r="1.5"/>
-              <polyline points="21 15 16 10 5 21"/>
-            </svg>
-        }
-        <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
-          onChange={e => handleFile(e.target.files[0])} />
+      <div className="pf-vrow__imgs">
+        {imageUrls.map((url, i) => (
+          <div key={url + i} className="pf-vrow__img-slot">
+            <img src={url} alt="" />
+            <button type="button" className="pf-vrow__img-remove" onClick={() => removeExisting(i)} aria-label="Remove photo">×</button>
+          </div>
+        ))}
+        {pendingFiles.map((p, i) => (
+          <div key={i} className="pf-vrow__img-slot pf-vrow__img-slot--pending">
+            <img src={p.preview} alt="" />
+            <button type="button" className="pf-vrow__img-remove" onClick={() => removePending(i)} aria-label="Remove photo">×</button>
+          </div>
+        ))}
+        {canAddMore && (
+          <div className="pf-vrow__img-slot pf-vrow__img-slot--add" onClick={() => fileRef.current?.click()} title="Add photo">
+            <CameraIcon />
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
+          onChange={e => handleFiles(e.target.files)} />
       </div>
 
       <div className="pf-vrow__sizes">
@@ -225,7 +252,7 @@ function VariantManager({ variants, onChange }) {
 
   const add = (c) => {
     if (!c || variants.find(v => v.color === c)) return
-    onChange([...variants, { color: c, image_url: '', sizes: [...ALL_SIZES] }])
+    onChange([...variants, { color: c, image_url: '', image_urls: [], sizes: [...ALL_SIZES], _pendingFiles: [] }])
   }
 
   const handleCustomPick = () => {
@@ -255,7 +282,7 @@ function VariantManager({ variants, onChange }) {
       {variants.length > 0 && (
         <div className="pf-vrow-header">
           <span style={{ minWidth: 112 }}>Colour</span>
-          <span style={{ minWidth: 52 }}>Photo</span>
+          <span style={{ minWidth: 80 }}>Photos (up to 4)</span>
           <span style={{ flex: 1 }}>Available sizes</span>
         </div>
       )}
@@ -357,7 +384,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     initial.size_guide && Object.keys(initial.size_guide).length > 0 ? 'custom' : 'default'
   )
   const initVariants = initial.variants?.length
-    ? initial.variants.map(v => ({ sizes: ALL_SIZES, ...v }))
+    ? initial.variants.map(v => ({
+        sizes: ALL_SIZES, ...v,
+        image_urls: v.image_urls?.length ? v.image_urls : (v.image_url ? [v.image_url] : []),
+        _pendingFiles: [],
+      }))
     : []
 
   const autoId = initial.id || `p${Math.random().toString(36).slice(2, 7)}`
@@ -494,7 +525,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {tab === 'colours' && (
         <div className="pf__panel">
           <p className="pf__section-hint">
-            The first colour's photo is used as the catalog thumbnail. Click a photo thumbnail to upload.
+            The first colour's first photo is the catalog thumbnail. Each colour can have up to 4 photos (front, back, detail…).
           </p>
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
@@ -503,15 +534,16 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {/* ── Inventory ── */}
       {tab === 'inventory' && (
         <div className="pf__panel">
-          <p className="pf__section-hint">
-            {form.variants.length > 0
-              ? 'Set stock per colour and size. Sizes marked — are not offered in that colour.'
-              : 'Set stock per size. Leave blank for unlimited.'}
-          </p>
-          {form.variants.length > 0
-            ? <InventoryTable variants={form.variants} onChange={v => set('variants', v)} />
-            : <SizeStockEditor sizeStock={form.size_stock || {}} onChange={v => set('size_stock', v)} />
-          }
+          {form.variants.length > 0 ? (
+            <>
+              <p className="pf__section-hint">Set stock per colour and size. Sizes marked — are not offered in that colour.</p>
+              <InventoryTable variants={form.variants} onChange={v => set('variants', v)} />
+            </>
+          ) : (
+            <div className="pf__no-colours-warning">
+              Add at least one colourway to manage inventory — stock is tracked per colour and size.
+            </div>
+          )}
         </div>
       )}
 

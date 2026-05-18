@@ -224,6 +224,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeIdx, setActiveIdx] = useState(0)
+  const [activeImgIdx, setActiveImgIdx] = useState(0)
   const [size, setSize] = useState(null)
   const [sizeError, setSizeError] = useState(false)
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
@@ -253,6 +254,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     document.body.style.overflow = (editProduct || zoomOpen) ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
   }, [editProduct, zoomOpen])
+
+  useEffect(() => { setActiveImgIdx(0) }, [activeIdx])
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
   const [businesses, setBusinesses] = useState([])
@@ -278,6 +281,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setProduct(null)
     setSize(null)
     setActiveIdx(0)
+    setActiveImgIdx(0)
     setSizeError(false)
     setAddedToCart(false)
     Promise.all([
@@ -418,17 +422,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setProductSaving(true)
     const uploadedVariants = []
     for (const v of form.variants || []) {
-      let image_url = v.image_url
-      if (v._file) {
+      const existingUrls = v.image_urls?.length ? v.image_urls : (v.image_url ? [v.image_url] : [])
+      const newUrls = []
+      for (const pending of v._pendingFiles || []) {
         const colorKey = v.color.replace('#', '')
-        const ext = v._file.name.split('.').pop()
-        const path = `${form.id}/variant-${colorKey}.${ext}`
+        const slot = existingUrls.length + newUrls.length
+        const ext = pending.file.name.split('.').pop()
+        const path = `${form.id}/variant-${colorKey}-${slot}.${ext}`
         const { error: uploadError } = await supabase.storage
-          .from(BUCKET).upload(path, v._file, { upsert: true, contentType: v._file.type })
+          .from(BUCKET).upload(path, pending.file, { upsert: true, contentType: pending.file.type })
         if (uploadError) { setProductSaving(false); return }
-        image_url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+        newUrls.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl)
       }
-      uploadedVariants.push({ color: v.color, image_url, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
+      const image_urls = [...existingUrls, ...newUrls]
+      uploadedVariants.push({ color: v.color, image_url: image_urls[0] || '', image_urls, sizes: v.sizes || ALL_SIZES, size_stock: v.size_stock || {} })
     }
     const payload = {
       id: form.id, name: form.name, category: form.category, brand: form.brand,
@@ -436,7 +443,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       swatch: uploadedVariants[0]?.color || '#2a2622',
       swatches: uploadedVariants.map(v => v.color),
       variants: uploadedVariants,
-      garment_image_url: uploadedVariants[0]?.image_url || '',
+      garment_image_url: uploadedVariants[0]?.image_urls?.[0] || uploadedVariants[0]?.image_url || '',
       sizes: [...new Set(uploadedVariants.flatMap(v => v.sizes || ALL_SIZES))],
       han: form.han, is_new: form.is_new,
       gender: form.gender, tags: form.tags,
@@ -481,7 +488,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
   const activeVariant = colorVariants[activeIdx]
   const activeTone = noColours ? '#d6d3cd' : (activeVariant?.color || product.swatch || '#d6d3cd')
-  const activeImage = activeVariant?.image_url || product.garment_image_url || null
+  const activeImages = activeVariant
+    ? (activeVariant.image_urls?.length ? activeVariant.image_urls : (activeVariant.image_url ? [activeVariant.image_url] : []))
+    : (product.garment_image_url ? [product.garment_image_url] : [])
+  const activeImage = activeImages[activeImgIdx] || activeImages[0] || null
   const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : ALL_SIZES)
   const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
   const isSaved = savedItems.includes(product.id)
@@ -553,21 +563,37 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {product.han && <span className="product-page__han">{product.han}</span>}
             {activeImage && <span className="pp-zoom-hint">Click to zoom</span>}
           </div>
-          {colorVariants.length > 1 && (
-            <div className="product-page__thumb-row">
-              {colorVariants.map((v, i) => (
-                <button
-                  key={v.color} type="button"
-                  className={'product-page__thumb' + (i === activeIdx ? ' is-on' : '')}
-                  onClick={() => { setActiveIdx(i); setSize(null) }}
-                  aria-label={v.color}
+          {activeImages.length > 1 && (
+            <div className="pp-img-strip">
+              {activeImages.map((url, i) => (
+                <button key={i} type="button"
+                  className={'pp-img-strip__thumb' + (i === activeImgIdx ? ' is-on' : '')}
+                  onClick={() => setActiveImgIdx(i)}
+                  aria-label={`Photo ${i + 1}`}
                 >
-                  {v.image_url
-                    ? <img src={v.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    : <div style={{ width: '100%', height: '100%', background: v.color }} />
-                  }
+                  <img src={url} alt="" />
                 </button>
               ))}
+            </div>
+          )}
+          {colorVariants.length > 1 && (
+            <div className="product-page__thumb-row">
+              {colorVariants.map((v, i) => {
+                const firstImg = v.image_urls?.[0] || v.image_url
+                return (
+                  <button
+                    key={v.color} type="button"
+                    className={'product-page__thumb' + (i === activeIdx ? ' is-on' : '')}
+                    onClick={() => { setActiveIdx(i); setSize(null) }}
+                    aria-label={v.color}
+                  >
+                    {firstImg
+                      ? <img src={firstImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      : <div style={{ width: '100%', height: '100%', background: v.color }} />
+                    }
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
