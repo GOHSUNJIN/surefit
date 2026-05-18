@@ -73,8 +73,8 @@ function StockGrid({ product, onScalarClick }) {
   // Variants always take priority — checked first so the unlimited path never interferes
   if (product.variants?.length) {
     const v = product.variants[Math.min(activeIdx, product.variants.length - 1)]
-    const trackedSizes = ALL_SIZES.filter(s => (v.size_stock || {})[s] !== undefined)
     const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
+    const sizeStock = v.size_stock || {}
     return (
       <div className="prod-card__stock-variants">
         <div className="prod-card__swatch-tog-row">
@@ -90,25 +90,18 @@ function StockGrid({ product, onScalarClick }) {
           ))}
         </div>
         <div className="prod-card__stock-vrow">
-          {trackedSizes.length === 0
-            ? varSizes.map(s => (
-                <span key={s} className="prod-card__stock-pill">
-                  <span className="prod-card__stock-pill__size">{s}</span>
-                  <span className="prod-card__stock-pill__qty">∞</span>
-                </span>
-              ))
-            : trackedSizes.map(s => {
-                const qty = v.size_stock[s]
-                const oos = qty === 0
-                const low = qty > 0 && qty <= 3
-                return (
-                  <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-                    <span className="prod-card__stock-pill__size">{s}</span>
-                    <span className="prod-card__stock-pill__qty">{qty}</span>
-                  </span>
-                )
-              })
-          }
+          {varSizes.map(s => {
+            const qty = sizeStock[s]
+            const tracked = qty !== undefined
+            const oos = tracked && qty === 0
+            const low = tracked && qty > 0 && qty <= 3
+            return (
+              <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+                <span className="prod-card__stock-pill__size">{s}</span>
+                <span className="prod-card__stock-pill__qty">{tracked ? qty : '∞'}</span>
+              </span>
+            )
+          })}
         </div>
       </div>
     )
