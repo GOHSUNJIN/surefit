@@ -449,18 +449,19 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const tone = TONE_MAP[product.category] || '#2a2622'
             const isSaved = savedItems.includes(product.id)
             const saveCount = saveCounts[product.id] || 0
+            const isOos = product.stock_qty === 0 || (!product.variants?.length && !product.swatches?.length)
             return (
-              <div key={product.id} className="cproduct">
+              <div key={product.id} className={'cproduct' + (isOos ? ' is-oos' : '')}>
                 <div className="cproduct__visual" style={{ '--cat-tone': tone }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Products', backTo: '/catalog' } })}>
                   <div className="cproduct__visual-inner" />
                   {product.garment_image_url
                     ? <img src={imgSrc(product.garment_image_url, 480)} alt={product.name} className="cproduct__img" loading="lazy" />
                     : <GarmentSilhouette type={product.category} />
                   }
+                  {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of stock</span></div>}
                   <span className="cproduct__han">{product.han}</span>
                   {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
                   {product.is_new && <span className="cproduct__badge">New</span>}
-                  {product.stock_qty === 0 && <span className="cproduct__oos-badge">Out of stock</span>}
                   {canEdit(plan, product, user) && (
                     <button
                       className="cproduct__edit"

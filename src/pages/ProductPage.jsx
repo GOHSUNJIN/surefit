@@ -497,13 +497,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
   const fitSize = computeFitSize(bodyTwin, sizeGuide, sizes)
 
-  const handleNotifyOos = async (s) => {
-    if (!user || notifiedSizes.has(s)) return
+  const handleNotifyOos = (s) => {
+    if (!user) return
     setNotifiedSizes(prev => new Set([...prev, s]))
     supabase.from('stock_notifications').upsert(
       { user_id: user.id, product_id: product.id, size: s },
       { onConflict: 'user_id,product_id,size' }
     ).then(() => {})
+  }
+
+  const handleCancelNotify = (s) => {
+    setNotifiedSizes(prev => { const next = new Set(prev); next.delete(s); return next })
+    supabase.from('stock_notifications')
+      .delete().eq('user_id', user.id).eq('product_id', product.id).eq('size', s)
+      .then(() => {})
   }
 
   const avgRating = reviews.length ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : null
@@ -684,11 +691,21 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {oos && user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                         <button
                           className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}
-                          onClick={() => handleNotifyOos(s)}
-                          disabled={notifiedSizes.has(s)}
-                          title={notifiedSizes.has(s) ? "You'll be notified when back in stock" : "Notify me when back in stock"}
+                          onClick={() => notifiedSizes.has(s) ? handleCancelNotify(s) : handleNotifyOos(s)}
+                          title={notifiedSizes.has(s) ? 'Cancel alert' : 'Alert me when back in stock'}
                         >
-                          {notifiedSizes.has(s) ? '✓' : '🔔'}
+                          {notifiedSizes.has(s) ? (
+                            <>
+                              <svg width="8" height="8" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 6l3 3 5-5"/></svg>
+                              Alerted
+                              <svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ marginLeft: 3, opacity: 0.6 }}><path d="M2 2l6 6M8 2l-6 6"/></svg>
+                            </>
+                          ) : (
+                            <>
+                              <svg width="8" height="8" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 1a4 4 0 014 4c0 4 1.5 5 1.5 5H1.5S3 9 3 5a4 4 0 014-4z"/><path d="M5.5 10a1.5 1.5 0 003 0"/></svg>
+                              Alert me
+                            </>
+                          )}
                         </button>
                       )}
                     </div>

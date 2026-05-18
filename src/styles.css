@@ -1918,12 +1918,19 @@ img, svg { max-width: 100%; }
   background: linear-gradient(120deg, #f59e0b, #d97706); color: #fff; padding: 3px 9px;
   z-index: 2;
 }
-.cproduct__oos-badge {
-  position: absolute; bottom: 0; left: 0; right: 0;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
-  background: rgba(0,0,0,0.6); color: rgba(255,255,255,0.8); padding: 5px 8px;
-  text-align: center; z-index: 2;
+.cproduct__oos-overlay {
+  position: absolute; inset: 0; z-index: 2;
+  background: rgba(245,244,240,0.55);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: grayscale(40%);
 }
+.cproduct__oos-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  background: rgba(255,255,255,0.9); color: var(--ink-2); padding: 5px 12px;
+  border: 1px solid rgba(0,0,0,0.1);
+}
+.cproduct.is-oos .cproduct__img { filter: grayscale(30%); }
+.cproduct.is-oos .cproduct__quickview { display: none; }
 .cproduct__save {
   position: absolute; bottom: 50px; right: 12px;
   width: 30px; height: 30px; border-radius: 50%;
@@ -6105,12 +6112,14 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* ── Product page: notify OOS button ── */
 .pp-notify-btn {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; padding: 2px 5px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; padding: 2px 6px;
   background: none; border: 1px solid var(--hairline); color: var(--ink-3); cursor: pointer;
   transition: all 120ms; line-height: 1.4;
+  display: inline-flex; align-items: center; gap: 4px;
 }
 .pp-notify-btn:hover { border-color: var(--ink-3); color: var(--ink); }
-.pp-notify-btn.is-notified { color: #059669; border-color: #a7f3d0; background: #f0fdf4; cursor: default; }
+.pp-notify-btn.is-notified { color: #059669; border-color: #a7f3d0; background: #f0fdf4; }
+.pp-notify-btn.is-notified:hover { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
 .pp-no-colours-hint {
   font-family: var(--mono); font-size: 11px; color: var(--ink-3);
   padding: 10px 12px; background: var(--surface-2); border: 1px dashed var(--hairline);

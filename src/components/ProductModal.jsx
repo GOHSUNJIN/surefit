@@ -39,11 +39,12 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       : (product.swatch ? [{ color: product.swatch, image_url: '' }] : []))
 
   const activeVariant = colorVariants[activeIdx]
-  const activeTone = activeVariant?.color || product.swatch || '#2a2622'
+  const activeTone = activeVariant?.color || product.swatch || '#d6d3cd'
   const activeImage = activeVariant?.image_url || product.garment_image_url || null
   const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : FALLBACK_SIZES)
   const sizes = [...rawSizes].sort((a, b) => FALLBACK_SIZES.indexOf(a) - FALLBACK_SIZES.indexOf(b))
   const hasImageVariants = colorVariants.length > 1 && colorVariants.some(v => v.image_url)
+  const noColours = !product.variants?.length && !product.swatches?.length
 
   const getSizeStock = (s) => {
     if (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0) {
@@ -57,7 +58,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     return null
   }
 
-  const isSizeOos = (s) => getSizeStock(s) === 0
+  const isSizeOos = (s) => noColours || getSizeStock(s) === 0
 
   const handleAddToCart = () => {
     if (!user) { onSignUp?.(); return }
@@ -195,10 +196,10 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                 <button
                   className="btn btn--solid pmodal__cart-btn"
                   onClick={handleAddToCart}
-                  disabled={size && isSizeOos(size)}
-                  style={size && isSizeOos(size) ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                  disabled={noColours || (size && isSizeOos(size))}
+                  style={noColours || (size && isSizeOos(size)) ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
                 >
-                  {size && isSizeOos(size) ? 'Out of stock' : 'Add to cart'}
+                  {noColours || (size && isSizeOos(size)) ? 'Out of stock' : 'Add to cart'}
                 </button>
               )}
               {onEdit && (
