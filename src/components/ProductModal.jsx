@@ -81,9 +81,10 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             ? <img src={activeImage} alt={product.name} className="pmodal__img" />
             : <GarmentSilhouette type={product.category} />
           }
-          {product.new && (
-            <span className="cproduct__badge" style={{ position: 'absolute', top: 14, left: 14, right: 'auto' }}>New</span>
-          )}
+          <div style={{ position: 'absolute', top: 14, left: 14, display: 'flex', flexDirection: 'column', gap: 5 }}>
+            {product.is_new && <span className="cproduct__badge" style={{ position: 'static' }}>New</span>}
+            {product.featured && <span className="cproduct__featured-badge" style={{ position: 'static' }}>★ Featured</span>}
+          </div>
           <span className="pmodal__han">{product.han}</span>
 
           {hasImageVariants && (
