@@ -610,7 +610,6 @@ export default function OrdersView({ plan, userId }) {
                       <line x1="5" y1="9" x2="9" y2="9"/>
                     </svg>
                   </button>
-                  <button className="om-btn om-btn--ghost" onClick={() => openDetail(group)} title="Details">···</button>
                   {showArchived ? (
                     <button className="om-btn om-btn--ghost" onClick={() => handleUnarchive(group.groupId)} title="Restore">↩</button>
                   ) : ARCHIVEABLE.has(group.status) ? (
