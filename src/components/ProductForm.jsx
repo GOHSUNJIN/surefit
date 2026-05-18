@@ -385,6 +385,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
       published: hasColours ? form.published !== false : false,
+      featured: (hasColours && form.published !== false) ? (form.featured || false) : false,
     })
   }
 
@@ -570,15 +571,20 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               </div>
             </label>
             {!isBusiness && (
-              <label className="pf__toggle-row">
+              <label className={'pf__toggle-row' + (form.variants.length === 0 || form.published === false ? ' pf__toggle-row--disabled' : '')}>
                 <div className="pf__toggle-wrap">
-                  <input type="checkbox" checked={!!form.featured}
-                    onChange={e => set('featured', e.target.checked)} className="pf__toggle-cb" />
+                  <input type="checkbox" checked={!!form.featured && form.variants.length > 0 && form.published !== false}
+                    onChange={e => set('featured', e.target.checked)} className="pf__toggle-cb"
+                    disabled={form.variants.length === 0 || form.published === false} />
                   <span className="pf__toggle-dot" />
                 </div>
                 <div className="pf__toggle-text">
                   <span className="pf__toggle-label">Featured</span>
-                  <span className="pf__toggle-hint">Pinned to the top of the catalog and landing page</span>
+                  <span className="pf__toggle-hint">
+                    {form.variants.length === 0 || form.published === false
+                      ? 'Product must be live before it can be featured'
+                      : 'Pinned to the top of the catalog and landing page'}
+                  </span>
                 </div>
               </label>
             )}

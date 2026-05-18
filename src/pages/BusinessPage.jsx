@@ -412,6 +412,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleToggleFeatured = async (product) => {
     const next = !product.featured
+    if (next && !isLive(product)) return
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
     await supabase.from('products').update({ featured: next }).eq('id', product.id)
     if (next) {
@@ -525,7 +526,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       published: form.published !== false,
       size_stock: form.size_stock || {},
       stock_qty: null,
-      featured: form.featured || false,
+      featured: (form.published !== false && uploadedVariants.length > 0) ? (form.featured || false) : false,
       sale_price: form.sale_price || null,
       sale_ends_at: form.sale_ends_at || null,
       ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
@@ -1456,9 +1457,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           </button>
                           {(plan === 'admin' || plan === 'master') && (
                             <button
-                              className={'prod-card__feature-chip' + (p.featured ? ' is-featured' : '')}
+                              className={'prod-card__feature-chip' + (p.featured ? ' is-featured' : '') + (!prodIsLive && !p.featured ? ' is-disabled' : '')}
                               onClick={e => { e.stopPropagation(); handleToggleFeatured(p) }}
-                              title={p.featured ? 'Click to unfeature' : 'Click to feature on homepage'}
+                              title={p.featured ? 'Click to unfeature' : (prodIsLive ? 'Click to feature on homepage' : 'Publish product before featuring')}
+                              disabled={!prodIsLive && !p.featured}
                             >
                               {p.featured ? '★' : '☆'}
                             </button>
