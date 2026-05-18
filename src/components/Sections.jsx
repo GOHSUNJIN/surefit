@@ -1127,11 +1127,6 @@ export function CTA({ onSignUp }) {
 export function Footer() {
   return (
     <footer className="footer">
-      <div className="footer__statement">
-        <div className="footer__stmt-kicker">SureFit · Est. 2026 · Singapore</div>
-        <h2 className="footer__stmt-title">Fit before<br /><em>you buy.</em></h2>
-      </div>
-
       <div className="footer__top">
         <div className="footer__brand">
           <div className="footer__brand-mark">
