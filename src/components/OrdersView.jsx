@@ -545,6 +545,13 @@ export default function OrdersView({ plan, userId }) {
         </div>
       ) : (
         <div className="om-list">
+          <div className="om-header">
+            <div className="om-header__cell" />
+            <div className="om-header__cell">Order</div>
+            <div className="om-header__cell">Customer</div>
+            <div className="om-header__cell">Amount</div>
+            <div className="om-header__cell">Actions</div>
+          </div>
           {paginated.map(group => {
             const next    = STATUS_NEXT[group.status] || []
             const prev    = STATUS_PREV[group.status]
