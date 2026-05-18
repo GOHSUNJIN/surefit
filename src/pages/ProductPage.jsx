@@ -662,9 +662,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </div>
               </div>
             )}
-            {!product.variants?.length && !product.swatches?.length && user?.id === product.owner_id && (
-              <div className="pp-no-colours-hint">
-                No colourways added — go to your product settings to add colours.
+            {noColours && canEdit && (
+              <div className="pp-no-colours-prompt">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ flexShrink: 0, opacity: 0.45 }}>
+                  <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.2"/>
+                  <path d="M10 6v4m0 3v.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+                </svg>
+                <span>No colourways yet.</span>
+                <button type="button" className="pp-no-colours-prompt__btn" onClick={() => setEditProduct(product)}>
+                  Add one →
+                </button>
               </div>
             )}
 

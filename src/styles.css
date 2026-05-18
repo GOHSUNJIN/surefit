@@ -6132,6 +6132,12 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf-stock-badge--unlimited{ background: var(--surface-2, #f8f7f4); color: var(--ink-3); border: 1px solid var(--hairline); }
 
 /* Publishing toggles */
+.pf__no-colours-warning {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em;
+  color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
+  padding: 10px 14px; margin-bottom: 14px;
+}
+.pf__toggle-row--disabled { opacity: 0.45; pointer-events: none; }
 .pf__publishing-list { border: 1px solid var(--hairline); overflow: hidden; }
 .pf__toggle-row {
   display: flex; align-items: center; gap: 16px; padding: 16px 20px;
@@ -6231,11 +6237,19 @@ main { animation: pageFadeIn 0.24s ease; }
 .pp-notify-btn:hover { border-color: var(--ink-2); color: var(--ink); }
 .pp-notify-btn.is-notified { color: #059669; border-color: #6ee7b7; background: #f0fdf4; }
 .pp-notify-btn.is-notified:hover { color: #dc2626; border-color: #fca5a5; background: #fef2f2; }
-.pp-no-colours-hint {
+.pp-no-colours-prompt {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px; background: var(--surface-2); border: 1px dashed var(--hairline);
   font-family: var(--mono); font-size: 11px; color: var(--ink-3);
-  padding: 10px 12px; background: var(--surface-2); border: 1px dashed var(--hairline);
   letter-spacing: 0.03em; margin-bottom: 10px;
 }
+.pp-no-colours-prompt__btn {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em;
+  color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+  transition: color 150ms;
+}
+.pp-no-colours-prompt__btn:hover { color: var(--accent); }
 
 /* ── Business: stock alert badges ── */
 .prod-card__stock-alert {

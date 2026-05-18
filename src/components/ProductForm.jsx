@@ -375,6 +375,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!form.id.trim() || !form.name.trim() || !form.brand.trim() || !form.price) return
+    const hasColours = form.variants.length > 0
     onSave({
       ...form,
       price: parseInt(form.price, 10),
@@ -383,6 +384,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       size_stock: form.size_stock || {},
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
+      published: hasColours ? form.published !== false : false,
     })
   }
 
@@ -538,11 +540,17 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {/* ── Publishing ── */}
       {tab === 'publishing' && (
         <div className="pf__panel">
+          {form.variants.length === 0 && (
+            <div className="pf__no-colours-warning">
+              Add at least one colourway before publishing — products without colours are saved as drafts.
+            </div>
+          )}
           <div className="pf__publishing-list">
-            <label className="pf__toggle-row">
+            <label className={'pf__toggle-row' + (form.variants.length === 0 ? ' pf__toggle-row--disabled' : '')}>
               <div className="pf__toggle-wrap">
-                <input type="checkbox" checked={form.published !== false}
-                  onChange={e => set('published', e.target.checked)} className="pf__toggle-cb" />
+                <input type="checkbox" checked={form.variants.length > 0 && form.published !== false}
+                  onChange={e => set('published', e.target.checked)} className="pf__toggle-cb"
+                  disabled={form.variants.length === 0} />
                 <span className="pf__toggle-dot" />
               </div>
               <div className="pf__toggle-text">
