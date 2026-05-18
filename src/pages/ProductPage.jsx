@@ -399,8 +399,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     })
   }
 
-  const noColours = !product.variants?.length && !product.swatches?.length
-
   const getSizeStock = (s) => {
     if (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0) {
       const qty = activeVariant.size_stock[s]
@@ -483,6 +481,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       <Link to="/catalog" className="btn btn--ghost">← Back to catalog</Link>
     </div>
   )
+
+  const noColours = !product.variants?.length && !product.swatches?.length
 
   const colorVariants = product.variants?.length
     ? product.variants
