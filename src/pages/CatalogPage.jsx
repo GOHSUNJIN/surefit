@@ -87,6 +87,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [visibleCount, setVisibleCount] = useState(24)
   const [saveCounts, setSaveCounts] = useState({})
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [brandAvatars, setBrandAvatars] = useState({})
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
@@ -109,6 +110,15 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         data?.forEach(r => { counts[r.product_id] = (counts[r.product_id] || 0) + 1 })
         setSaveCounts(counts)
       })
+    const ownerIds = [...new Set(products.map(p => p.owner_id).filter(Boolean))]
+    if (ownerIds.length) {
+      supabase.from('profiles').select('user_id, avatar_url').in('user_id', ownerIds)
+        .then(({ data }) => {
+          const map = {}
+          data?.forEach(p => { if (p.avatar_url) map[p.user_id] = p.avatar_url })
+          setBrandAvatars(map)
+        })
+    }
   }, [products])
 
   useEffect(() => {
@@ -138,9 +148,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       .filter(p => p.name.toLowerCase().includes(q))
       .slice(0, 4)
       .map(p => ({ type: 'product', label: p.name, id: p.id, brand: p.brand, image: p.garment_image_url }))
-    const brandSet = new Set()
-    products.forEach(p => { if (p.brand.toLowerCase().includes(q)) brandSet.add(p.brand) })
-    const brands = [...brandSet].slice(0, 2).map(b => ({ type: 'brand', label: b }))
+    const brandMap = {}
+    products.forEach(p => { if (p.brand.toLowerCase().includes(q)) brandMap[p.brand] = p.owner_id })
+    const brands = Object.keys(brandMap).slice(0, 2).map(b => ({ type: 'brand', label: b, owner_id: brandMap[b] }))
     return [...names, ...brands].slice(0, 6)
   }, [products, search])
 
@@ -258,9 +268,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       </>
                     ) : (
                       <>
-                        <div className="catalog-page__suggestion-img catalog-page__suggestion-brand-ico">
-                          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
-                        </div>
+                        {brandAvatars[s.owner_id]
+                          ? <img src={imgSrc(brandAvatars[s.owner_id], 40)} alt="" className="catalog-page__suggestion-img" />
+                          : <div className="catalog-page__suggestion-img catalog-page__suggestion-brand-ico">
+                              <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+                            </div>
+                        }
                         <span className="catalog-page__suggestion-name">{s.label}</span>
                         <span className="catalog-page__suggestion-brand">Brand</span>
                       </>

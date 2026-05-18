@@ -487,7 +487,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     : (product.swatches?.length ? product.swatches.map(c => ({ color: c, image_url: '' })) : (product.swatch ? [{ color: product.swatch, image_url: '' }] : []))
 
   const activeVariant = colorVariants[activeIdx]
-  const activeTone = activeVariant?.color || product.swatch || '#2a2622'
+  const activeTone = activeVariant?.color || product.swatch || '#d6d3cd'
   const activeImage = activeVariant?.image_url || (colorVariants.length === 0 ? product.garment_image_url : null)
   const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : ALL_SIZES)
   const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
@@ -643,6 +643,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     />
                   ))}
                 </div>
+              </div>
+            )}
+            {colorVariants.length === 0 && user?.id === product.owner_id && (
+              <div className="pp-no-colours-hint">
+                No colourways added — go to your product settings to add colours.
               </div>
             )}
 

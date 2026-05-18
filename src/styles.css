@@ -5979,9 +5979,11 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf-palette__swatch:hover:not(:disabled) { transform: scale(1.2); outline: 2px solid var(--ink); outline-offset: 2px; }
 .pf-palette__swatch.is-added { opacity: 0.3; cursor: not-allowed; }
 .pf-palette__swatch--custom {
-  font-size: 16px; line-height: 1; color: rgba(255,255,255,0.8);
+  font-size: 16px; line-height: 1; color: rgba(255,255,255,0.9);
   display: flex; align-items: center; justify-content: center;
   outline-style: dashed;
+  background: conic-gradient(hsl(0,75%,60%), hsl(60,75%,60%), hsl(120,65%,55%), hsl(180,65%,55%), hsl(240,70%,65%), hsl(300,70%,65%), hsl(360,75%,60%));
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
 }
 .pf-palette__custom { position: relative; }
 
@@ -6108,6 +6110,11 @@ main { animation: pageFadeIn 0.24s ease; }
 }
 .pp-notify-btn:hover { border-color: var(--ink-3); color: var(--ink); }
 .pp-notify-btn.is-notified { color: #059669; border-color: #a7f3d0; background: #f0fdf4; cursor: default; }
+.pp-no-colours-hint {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  padding: 10px 12px; background: var(--surface-2); border: 1px dashed var(--hairline);
+  letter-spacing: 0.03em; margin-bottom: 10px;
+}
 
 /* ── Business: stock alert badges ── */
 .prod-card__stock-alert {

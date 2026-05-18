@@ -220,11 +220,22 @@ function VariantRow({ variant, onUpdate, onRemove }) {
 }
 
 function VariantManager({ variants, onChange }) {
-  const [customColor, setCustomColor] = useState('#2a2622')
+  const customInputRef = useRef(null)
 
   const add = (c) => {
     if (!c || variants.find(v => v.color === c)) return
     onChange([...variants, { color: c, image_url: '', sizes: [...ALL_SIZES] }])
+  }
+
+  const handleCustomPick = () => {
+    const el = customInputRef.current
+    if (!el) return
+    const onchange = (e) => {
+      add(e.target.value)
+      el.removeEventListener('change', onchange)
+    }
+    el.addEventListener('change', onchange)
+    el.click()
   }
 
   const update = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
@@ -269,17 +280,19 @@ function VariantManager({ variants, onChange }) {
               aria-label={label}
             />
           ))}
-          <label className="pf-palette__custom" title="Custom colour">
-            <input type="color" value={customColor} onChange={e => setCustomColor(e.target.value)} style={{ opacity: 0, position: 'absolute', pointerEvents: 'none' }} />
-            <button
-              type="button"
-              className="pf-palette__swatch pf-palette__swatch--custom"
-              style={{ background: customColor }}
-              onClick={() => add(customColor)}
-              disabled={addedValues.has(customColor)}
-              title={`Custom: ${customColor}`}
-            >+</button>
-          </label>
+          <button
+            type="button"
+            className="pf-palette__swatch pf-palette__swatch--custom"
+            title="Custom colour"
+            onClick={handleCustomPick}
+            aria-label="Custom colour"
+          >+</button>
+          <input
+            ref={customInputRef}
+            type="color"
+            tabIndex={-1}
+            style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
+          />
         </div>
       </div>
     </div>
