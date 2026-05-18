@@ -10,7 +10,7 @@ export function useProducts() {
     supabase.from('products').select('*').neq('published', false).order('id')
       .then(({ data, error }) => {
         if (!error && data?.length > 0) {
-          setProducts(data.map(p => ({ ...p, new: p.is_new })))
+          setProducts(data.map(p => ({ ...p, new: p.is_new })).filter(p => p.variants?.length > 0 || p.swatches?.length > 0))
         }
         setLoading(false)
       })
