@@ -65,11 +65,23 @@ function NavItem({ icon, label, active, onClick, soon }) {
 }
 
 /* ── Stock grid (per-size counts) ──────────────────────── */
-function StockGrid({ product }) {
+function StockGrid({ product, onScalarClick }) {
   const variantHasStock = product.variants?.some(v => v.size_stock && Object.keys(v.size_stock).length > 0)
   const productHasStock = product.size_stock && Object.keys(product.size_stock).length > 0
 
-  if (!variantHasStock && !productHasStock) return null
+  if (!variantHasStock && !productHasStock) {
+    const qty = product.stock_qty
+    const oos = qty === 0
+    const low = qty !== null && qty > 0 && qty <= 5
+    return (
+      <div className="prod-card__stock-grid" onClick={onScalarClick} style={{ cursor: onScalarClick ? 'pointer' : 'default' }}>
+        <span className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+          <span className="prod-card__stock-pill__qty">{qty === null ? '∞' : qty}</span>
+          <span className="prod-card__stock-pill__size">{qty === null ? 'unlim' : oos ? 'OOS' : 'in stk'}</span>
+        </span>
+      </div>
+    )
+  }
 
   // Per-variant rows when product has colour variants
   if (product.variants?.length) {
@@ -1402,44 +1414,21 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               S${(oc.projectedRevenue || 0).toFixed(2)} revenue
                             </div>
                           )}
-                          {(() => {
-                            const variantHasStock = p.variants?.some(v => v.size_stock && Object.keys(v.size_stock).length > 0)
-                            const productHasStock = p.size_stock && Object.keys(p.size_stock || {}).length > 0
-                            if (variantHasStock || productHasStock) {
-                              return <StockGrid product={p} />
-                            }
-                            if (quickStockId === p.id) return (
-                              <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
-                                <input
-                                  type="number" min="0" value={quickStockVal}
-                                  onChange={e => setQuickStockVal(e.target.value)}
-                                  autoFocus
-                                  onKeyDown={e => { if (e.key === 'Enter') handleQuickStock(p.id); if (e.key === 'Escape') setQuickStockId(null) }}
-                                  style={{ width: 60, fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'var(--mono)' }}
-                                  placeholder="qty"
-                                />
-                                <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer' }}>✓</button>
-                                <button onClick={() => setQuickStockId(null)} style={{ fontSize: 13, padding: '1px 6px', background: 'none', border: '1px solid var(--hairline)', cursor: 'pointer', color: 'var(--ink-3)' }}>×</button>
-                              </div>
-                            )
-                            return (
-                              <div
-                                className="prod-card__date"
-                                style={{ color: p.stock_qty === 0 ? '#b83232' : p.stock_qty !== null && p.stock_qty <= 5 ? '#c07820' : 'var(--ink-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
-                                onClick={() => { setQuickStockId(p.id); setQuickStockVal(p.stock_qty ?? '') }}
-                                title="Click to update stock"
-                              >
-                                {p.stock_qty === null ? 'Stock: unlimited' : p.stock_qty === 0 ? 'Out of stock' : p.stock_qty <= 5 ? `Low stock · ${p.stock_qty} left` : `${p.stock_qty} in stock`}
-                                <svg width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ opacity: 0.4 }}>
-                                  <path d="M8.5 1.5l2 2L3 11H1V9L8.5 1.5z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-                                </svg>
-                              </div>
-                            )
-                          })()}
-                          {p.created_at && (
-                            <div className="prod-card__date">
-                              Added {new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          {quickStockId === p.id ? (
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
+                              <input
+                                type="number" min="0" value={quickStockVal}
+                                onChange={e => setQuickStockVal(e.target.value)}
+                                autoFocus
+                                onKeyDown={e => { if (e.key === 'Enter') handleQuickStock(p.id); if (e.key === 'Escape') setQuickStockId(null) }}
+                                style={{ width: 60, fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'var(--mono)' }}
+                                placeholder="qty"
+                              />
+                              <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer' }}>✓</button>
+                              <button onClick={() => setQuickStockId(null)} style={{ fontSize: 13, padding: '1px 6px', background: 'none', border: '1px solid var(--hairline)', cursor: 'pointer', color: 'var(--ink-3)' }}>×</button>
                             </div>
+                          ) : (
+                            <StockGrid product={p} onScalarClick={() => { setQuickStockId(p.id); setQuickStockVal(p.stock_qty ?? '') }} />
                           )}
                         </div>
 
