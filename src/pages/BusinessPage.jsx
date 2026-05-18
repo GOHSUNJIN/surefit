@@ -66,47 +66,35 @@ function NavItem({ icon, label, active, onClick, soon }) {
 
 /* ── Stock grid (per-size counts) ──────────────────────── */
 function StockGrid({ product, onScalarClick }) {
-  const variantHasStock = product.variants?.some(v => v.size_stock && Object.keys(v.size_stock).length > 0)
-  const productHasStock = product.size_stock && Object.keys(product.size_stock).length > 0
-
-  if (!variantHasStock && !productHasStock) {
-    const qty = product.stock_qty
-    const oos = qty === 0
-    const low = qty !== null && qty > 0 && qty <= 5
-    return (
-      <div className="prod-card__stock-grid" onClick={onScalarClick} style={{ cursor: onScalarClick ? 'pointer' : 'default' }}>
-        <span className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-          <span className="prod-card__stock-pill__qty">{qty === null ? '∞' : qty}</span>
-          <span className="prod-card__stock-pill__size">{qty === null ? 'unlim' : oos ? 'OOS' : 'in stk'}</span>
-        </span>
-      </div>
-    )
-  }
-
-  // Per-variant rows when product has colour variants
+  // Variants always take priority — checked first so the unlimited path never interferes
   if (product.variants?.length) {
     return (
       <div className="prod-card__stock-variants">
         {product.variants.map((v, i) => {
           const trackedSizes = ALL_SIZES.filter(s => (v.size_stock || {})[s] !== undefined)
+          const varSizes = v.sizes?.length ? v.sizes : ALL_SIZES
           return (
             <div key={i} className="prod-card__stock-vrow">
               <span className="prod-card__stock-swatch" style={{ background: v.color }} />
-              {trackedSizes.length === 0 ? (
-                <span className="prod-card__stock-pill">
-                  <span className="prod-card__stock-pill__qty">∞</span>
-                </span>
-              ) : trackedSizes.map(s => {
-                const qty = v.size_stock[s]
-                const oos = qty === 0
-                const low = qty > 0 && qty <= 3
-                return (
-                  <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-                    <span className="prod-card__stock-pill__size">{s}</span>
-                    <span className="prod-card__stock-pill__qty">{qty}</span>
-                  </span>
-                )
-              })}
+              {trackedSizes.length === 0
+                ? varSizes.map(s => (
+                    <span key={s} className="prod-card__stock-pill">
+                      <span className="prod-card__stock-pill__size">{s}</span>
+                      <span className="prod-card__stock-pill__qty">∞</span>
+                    </span>
+                  ))
+                : trackedSizes.map(s => {
+                    const qty = v.size_stock[s]
+                    const oos = qty === 0
+                    const low = qty > 0 && qty <= 3
+                    return (
+                      <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+                        <span className="prod-card__stock-pill__size">{s}</span>
+                        <span className="prod-card__stock-pill__qty">{qty}</span>
+                      </span>
+                    )
+                  })
+              }
             </div>
           )
         })}
@@ -114,21 +102,49 @@ function StockGrid({ product, onScalarClick }) {
     )
   }
 
-  // Product-level size_stock (no variants)
-  const sizes = ALL_SIZES.filter(s => product.size_stock?.[s] !== undefined)
-  return (
-    <div className="prod-card__stock-grid">
-      {sizes.map(s => {
-        const qty = product.size_stock[s]
-        const oos = qty === 0
-        const low = qty > 0 && qty <= 3
-        return (
-          <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+  // Product-level size_stock (no variants, tracked)
+  if (product.size_stock && Object.keys(product.size_stock).length > 0) {
+    const sizes = ALL_SIZES.filter(s => product.size_stock[s] !== undefined)
+    return (
+      <div className="prod-card__stock-grid">
+        {sizes.map(s => {
+          const qty = product.size_stock[s]
+          const oos = qty === 0
+          const low = qty > 0 && qty <= 3
+          return (
+            <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+              <span className="prod-card__stock-pill__size">{s}</span>
+              <span className="prod-card__stock-pill__qty">{qty}</span>
+            </span>
+          )
+        })}
+      </div>
+    )
+  }
+
+  // No size tracking — unlimited (null) or scalar stock_qty
+  const qty = product.stock_qty
+  if (qty === null) {
+    const sizes = product.sizes?.length ? product.sizes : ALL_SIZES
+    return (
+      <div className="prod-card__stock-grid">
+        {sizes.map(s => (
+          <span key={s} className="prod-card__stock-pill">
             <span className="prod-card__stock-pill__size">{s}</span>
-            <span className="prod-card__stock-pill__qty">{qty}</span>
+            <span className="prod-card__stock-pill__qty">∞</span>
           </span>
-        )
-      })}
+        ))}
+      </div>
+    )
+  }
+  const oos = qty === 0
+  const low = qty > 0 && qty <= 5
+  return (
+    <div className="prod-card__stock-grid" onClick={onScalarClick} style={{ cursor: onScalarClick ? 'pointer' : 'default' }}>
+      <span className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
+        <span className="prod-card__stock-pill__size">stk</span>
+        <span className="prod-card__stock-pill__qty">{qty}</span>
+      </span>
     </div>
   )
 }
@@ -1411,11 +1427,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             </div>
                           </div>
 
-                          {oc && (
-                            <div className="prod-card__revenue">
-                              S${(oc.projectedRevenue || 0).toFixed(2)} revenue
-                            </div>
-                          )}
+                          <div className="prod-card__revenue">
+                            S${(oc?.projectedRevenue || 0).toFixed(2)} revenue
+                          </div>
                           {quickStockId === p.id ? (
                             <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
                               <input
