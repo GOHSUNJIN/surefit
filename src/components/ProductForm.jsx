@@ -274,7 +274,12 @@ function VariantManager({ variants, onChange }) {
             title="Custom colour"
             onClick={handleCustomPick}
             aria-label="Custom colour"
-          >+</button>
+          >
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <line x1="6" y1="1" x2="6" y2="11" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+              <line x1="1" y1="6" x2="11" y2="6" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+            </svg>
+          </button>
           <input
             ref={customInputRef}
             type="color"

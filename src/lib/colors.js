@@ -1,6 +1,4 @@
-// Row 1 — neutrals
-// Row 2 — earth / warm
-// Row 3 — cool / colour
+// Spectrum order: neutrals → earth/warm → red/pink → purple/blue → green/yellow
 export const PRESET_COLORS = [
   { label: 'Black',       value: '#1a1a1a' },
   { label: 'Charcoal',    value: '#3d3d3d' },
@@ -9,21 +7,25 @@ export const PRESET_COLORS = [
   { label: 'White',       value: '#f5f5f0' },
   { label: 'Cream',       value: '#ede8de' },
   { label: 'Ivory',       value: '#f5f0e8' },
+  { label: 'Ecru',        value: '#d4c8b0' },
   { label: 'Sand',        value: '#d4c5a9' },
   { label: 'Beige',       value: '#c9b99a' },
   { label: 'Camel',       value: '#b5874e' },
-
-  { label: 'Brown',       value: '#6b4c35' },
   { label: 'Tan',         value: '#a07850' },
+  { label: 'Khaki',       value: '#b8a878' },
+  { label: 'Mustard',     value: '#c9a227' },
+  { label: 'Gold',        value: '#c8932a' },
+  { label: 'Brown',       value: '#6b4c35' },
+  { label: 'Chocolate',   value: '#3d1f0f' },
   { label: 'Rust',        value: '#a04a2a' },
   { label: 'Terracotta',  value: '#c4622d' },
-  { label: 'Burgundy',    value: '#6b1f2a' },
-  { label: 'Red',         value: '#b91c1c' },
   { label: 'Coral',       value: '#e0705a' },
+  { label: 'Red',         value: '#b91c1c' },
+  { label: 'Burgundy',    value: '#6b1f2a' },
   { label: 'Blush',       value: '#e8a090' },
   { label: 'Rose',        value: '#d4607a' },
+  { label: 'Fuchsia',     value: '#d4398a' },
   { label: 'Pink',        value: '#f0c4d4' },
-
   { label: 'Mauve',       value: '#b8849a' },
   { label: 'Lavender',    value: '#c4b5fd' },
   { label: 'Purple',      value: '#7c3aed' },
