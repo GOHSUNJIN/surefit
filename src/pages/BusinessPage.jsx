@@ -1339,11 +1339,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           >
                             {isLive ? 'Live' : 'Draft'}
                           </button>
-                          {p.is_new && <span className="prod-card__new-badge">New</span>}
                         </div>
 
                         <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
-                          <div className="prod-card__name">{p.name}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div className="prod-card__name">{p.name}</div>
+                            {p.is_new && <span className="prod-card__new-badge">New</span>}
+                          </div>
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
 
                           <div className="prod-card__stats">
