@@ -6091,12 +6091,15 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* ── Catalog: colour swatch filter ── */
 .catalog-page__color-swatch {
-  width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent;
-  outline: 1px solid rgba(0,0,0,0.15); cursor: pointer; padding: 0; flex-shrink: 0;
-  transition: transform 120ms, outline 120ms;
+  width: 20px; height: 20px; border-radius: 50%; border: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
+  cursor: pointer; padding: 0; flex-shrink: 0;
+  transition: transform 100ms;
 }
-.catalog-page__color-swatch:hover { transform: scale(1.2); }
-.catalog-page__color-swatch.is-on { outline: 2px solid var(--ink); outline-offset: 2px; }
+.catalog-page__color-swatch:hover { transform: scale(1.18); }
+.catalog-page__color-swatch.is-on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
 .catalog-page__filter--clear {
   padding: 4px 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
   text-transform: uppercase; border: 1px solid var(--hairline); background: none;
