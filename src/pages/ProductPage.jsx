@@ -835,7 +835,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
         {!reviewsLoading && reviews.length === 0 && !showReviewForm && (
           <div className="product-page__empty-reviews">
-            No reviews yet.{canReview ? ' Be the first.' : ''}
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true" style={{ opacity: 0.25, marginBottom: 12 }}>
+              <path d="M16 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L16 17l-5.6 3 1.1-6.2L7 9.5l6.2-.9z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+            </svg>
+            <p style={{ margin: 0 }}>No reviews yet.{canReview ? ' Be the first.' : ''}</p>
           </div>
         )}
 
@@ -845,19 +848,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <div className="product-page__review-head">
                 <Avatar name={reviewProfiles[r.user_id]?.display_name || 'A'} avatarUrl={reviewProfiles[r.user_id]?.avatar_url} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 5 }}>
-                    <span style={{ fontWeight: 500, fontSize: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 7 }}>
+                    <Stars rating={r.rating} size="md" />
+                    {verifiedBuyerIds.has(r.user_id) && (
+                      <span className="pp-verified-badge">✓ Verified purchase</span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span className="pp-reviewer-name">
                       {reviewProfiles[r.user_id]?.display_name || 'Anonymous'}
                     </span>
                     {r.user_id === user?.id && (
                       <span className="biz-badge" style={{ fontSize: 9 }}>you</span>
                     )}
-                    {verifiedBuyerIds.has(r.user_id) && (
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '2px 6px', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' }}>
-                        ✓ Verified
-                      </span>
-                    )}
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginLeft: 'auto' }}>
+                    <span className="pp-review-date">
                       {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
                     {(plan === 'admin' || plan === 'master') && (
@@ -871,7 +875,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       )
                     )}
                   </div>
-                  <Stars rating={r.rating} size="sm" />
                 </div>
               </div>
               {r.body && <p className="product-page__review-body">{r.body}</p>}
