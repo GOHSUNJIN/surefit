@@ -305,7 +305,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     const parsed = typeof raw === 'string'
       ? (() => { try { return JSON.parse(raw) } catch { return null } })()
       : raw
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
       setBrandSizeGuide(parsed)
   }
 
@@ -415,14 +415,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     })
     if (incomplete.length > 0) {
       setBrandSizeError(`Please fill in all three measurements (chest, waist, hip) for: ${incomplete.join(', ')}`)
-      return
-    }
-    const hasAny = ALL_SIZES.some(size => {
-      const row = brandSizeGuide?.[size]
-      return row && [row.chest, row.waist, row.hip].every(v => String(v ?? '').trim())
-    })
-    if (!hasAny) {
-      setBrandSizeError('Add measurements for at least one size before saving.')
       return
     }
     const cleanGuide = Object.fromEntries(
