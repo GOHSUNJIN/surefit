@@ -281,6 +281,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setLoading(true)
     setProduct(null)
     setSize(null)
+    setSizeGuide(null)
     setActiveIdx(0)
     setActiveImgIdx(0)
     setSizeError(false)
@@ -293,16 +294,26 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         onAddToHistory?.(prod)
         if (user) pushRecentlyViewed(prod.id)
       }
-      const filledGuide = (g) => g && typeof g === 'object' && Object.values(g).some(row =>
-        row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-      )
-      if (filledGuide(prod?.size_guide)) {
-        setSizeGuide(prod.size_guide)
-      } else if (prod?.owner_id) {
+      const parseGuide = (g) => {
+        if (!g) return null
+        if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+        return typeof g === 'object' ? g : null
+      }
+      const filledGuide = (g) => {
+        const obj = parseGuide(g)
+        return obj && Object.values(obj).some(row =>
+          row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+        )
+      }
+      const productGuide = parseGuide(prod?.size_guide)
+      if (filledGuide(productGuide)) {
+        setSizeGuide(productGuide)
+      }
+      if (prod?.owner_id) {
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
-        const brandGuide = profile?.default_size_guide || null
+        const brandGuide = parseGuide(profile?.default_size_guide)
         if (brandGuide) setBrandDefaultGuide(brandGuide)
-        if (filledGuide(brandGuide)) setSizeGuide(brandGuide)
+        if (!filledGuide(productGuide) && filledGuide(brandGuide)) setSizeGuide(brandGuide)
       }
       if (prod) {
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})

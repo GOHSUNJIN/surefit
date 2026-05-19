@@ -465,6 +465,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   })
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const hasSizeChart = getSizeGuideNonEmpty(sizeGuideMode === 'custom' ? form.size_guide : brandSizeGuide).length > 0
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -493,8 +494,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       size_stock: form.size_stock || {},
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
-      published: hasColours ? form.published !== false : false,
-      featured: (hasColours && form.published !== false) ? (form.featured || false) : false,
+      published: hasColours && hasSizeChart ? form.published !== false : false,
+      featured: (hasColours && hasSizeChart && form.published !== false) ? (form.featured || false) : false,
     })
   }
 
@@ -666,10 +667,15 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               Add at least one colourway before publishing — products without colours are saved as drafts.
             </div>
           )}
+          {!hasSizeChart && (
+            <div className="pf__no-colours-warning">
+              Add a size chart before publishing — set a custom guide on this product or add a brand default in Settings.
+            </div>
+          )}
           <div className="pf__publishing-list">
-            <label className={'pf__toggle-row' + (form.variants.length === 0 ? ' pf__toggle-row--disabled' : '')}>
+            <label className={'pf__toggle-row' + (form.variants.length === 0 || !hasSizeChart ? ' pf__toggle-row--disabled' : '')}>
               <div className="pf__toggle-wrap">
-                <input type="checkbox" checked={form.variants.length > 0 && form.published !== false}
+                <input type="checkbox" checked={form.variants.length > 0 && hasSizeChart && form.published !== false}
                   onChange={e => {
                     if (!e.target.checked && form.featured) {
                       setConfirmDraft(true)
@@ -678,7 +684,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                     }
                   }}
                   className="pf__toggle-cb"
-                  disabled={form.variants.length === 0} />
+                  disabled={form.variants.length === 0 || !hasSizeChart} />
                 <span className="pf__toggle-dot" />
               </div>
               <div className="pf__toggle-text">

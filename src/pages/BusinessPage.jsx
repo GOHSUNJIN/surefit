@@ -175,10 +175,17 @@ function StockGrid({ product, onScalarClick }) {
 }
 
 const hasColours = (p) => p.variants?.length > 0 || p.swatches?.length > 0
-const hasFilledGuide = (g) =>
-  g && typeof g === 'object' && Object.values(g).some(row =>
+const parseGuide = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
+const hasFilledGuide = (g) => {
+  const obj = parseGuide(g)
+  return obj && Object.values(obj).some(row =>
     row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
   )
+}
 const hasSizeChart = (p, brandGuide) => hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide)
 const isLive = (p, brandGuide) => p.published !== false && hasColours(p) && hasSizeChart(p, brandGuide)
 
@@ -203,6 +210,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const PAGE_SIZE = 12
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [editBrandGuide, setEditBrandGuide] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
   const [brandSizeError, setBrandSizeError] = useState(null)
@@ -343,7 +351,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   useEffect(fetchSizeGuide, [user])
 
   useEffect(() => {
-    if (mode?.edit) fetchBrandSizeGuideOnly()
+    if (!mode?.edit) { setEditBrandGuide({}); return }
+    const ownerId = mode.edit.owner_id
+    if (!ownerId) { setEditBrandGuide(brandSizeGuide); return }
+    supabase.from('profiles').select('default_size_guide').eq('user_id', ownerId).limit(1)
+      .then(({ data }) => setEditBrandGuide(parseGuide(data?.[0]?.default_size_guide) || {}))
   }, [mode?.edit?.id])
 
   const fetchDiscountCodes = async () => {
@@ -1464,7 +1476,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             {mode?.edit && (
               <div className="biz-section" ref={formRef}>
                 <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} businesses={businesses} />
+                <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => setMode(null)} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={editBrandGuide} businesses={businesses} />
               </div>
             )}
 
