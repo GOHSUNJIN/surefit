@@ -376,7 +376,7 @@ export default function App() {
         const [json, featuredResult] = await Promise.all([
           fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
             .then(r => r.json()).catch(() => ({ orders: [] })),
-          supabase.from('products').select('id, name, updated_at').eq('owner_id', user.id).eq('featured', true),
+          supabase.from('products').select('id, name').eq('owner_id', user.id).eq('featured', true),
         ])
         const featuredProds = featuredResult.error ? [] : (featuredResult.data || [])
 
@@ -387,7 +387,7 @@ export default function App() {
         )
         const featuredNotifs = featuredProds
           .filter(p => !dismissed.includes(`featured_${p.id}`))
-          .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: p.updated_at }))
+          .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: null }))
 
         const all = [...featuredNotifs, ...orderNotifs]
         setPendingOrdersList(all)
