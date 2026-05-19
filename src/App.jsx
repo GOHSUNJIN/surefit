@@ -161,10 +161,11 @@ export default function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         const metaName = session.user.user_metadata?.full_name
         if (metaName) {
-          supabase.from('profiles').upsert(
-            { user_id: session.user.id, display_name: metaName, updated_at: new Date().toISOString() },
-            { onConflict: 'user_id', ignoreDuplicates: true }
-          ).then(() => {})
+          supabase.from('profiles')
+            .update({ display_name: metaName, updated_at: new Date().toISOString() })
+            .eq('user_id', session.user.id)
+            .is('display_name', null)
+            .then(() => {})
         }
         setUser(session.user)
         setAuthOpen(false)
@@ -245,9 +246,10 @@ export default function App() {
             if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
           })
       })
-    supabase.from('profiles').select('display_name, avatar_url').eq('user_id', user.id).maybeSingle()
+    supabase.from('profiles').select('display_name, full_name, avatar_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         const name = data?.display_name
+          || data?.full_name
           || user.user_metadata?.full_name
           || user.user_metadata?.name
           || user.email?.split('@')[0]
@@ -264,10 +266,10 @@ export default function App() {
   useEffect(() => {
     if (!user) { clearInterval(lastSeenRef.current); return }
     const ping = () => {
-      supabase.from('profiles').upsert(
-        { user_id: user.id, last_seen_at: new Date().toISOString() },
-        { onConflict: 'user_id' }
-      ).then(() => {})
+      supabase.from('profiles')
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq('user_id', user.id)
+        .then(() => {})
     }
     ping()
     lastSeenRef.current = setInterval(ping, 60 * 1000)
