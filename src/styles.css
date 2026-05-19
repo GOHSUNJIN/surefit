@@ -1975,7 +1975,7 @@ img, svg { max-width: 100%; }
   background: rgba(10, 10, 10, 0.86);
   color: #e8c46a;
   font-family: var(--mono); font-size: 8px; font-weight: 700; letter-spacing: 0.2em;
-  text-transform: uppercase; pointer-events: none;
+  text-transform: uppercase; pointer-events: none; text-align: center;
 }
 .cproduct__oos-overlay {
   position: absolute; inset: 0; z-index: 2;
