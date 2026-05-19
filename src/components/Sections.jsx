@@ -898,48 +898,43 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
 
   return (
     <section className="section featured-section" id="featured">
-      <div className="section__head section__head--split">
-        <div>
-          <div className="section__kicker"><span>FEATURED</span></div>
-          <h2 className="section__title">
-            <span>Curated for</span>
-            <span className="section__title-italic">you.</span>
-          </h2>
-        </div>
-        <p className="section__sub">
-          Hand-picked by our team. Updated weekly.
-        </p>
+      <div className="featured-section__head">
+        <div className="featured-section__label">HAND-PICKED</div>
+        <h2 className="featured-section__title">This week's<br /><em>featured</em> picks.</h2>
+        <Link to="/catalog?sort=featured" className="featured-section__all-link">View all →</Link>
       </div>
       <div className="featured-grid">
-        {products.map(p => (
-          <div key={p.id} className="featured-card" onClick={() => navigate(`/product/${p.id}`, { state: { from: 'Home', backTo: '/' } })}>
-            <div className="featured-card__img">
-              {p.garment_image_url
-                ? <img src={p.garment_image_url} alt={p.name} />
-                : <div className="featured-card__img-empty" />
-              }
-              {p.featured && <span className="featured-card__badge featured-card__badge--featured">★ Featured</span>}
-              {p.is_new && <span className="featured-card__badge featured-card__badge--new featured-card__badge--right">New</span>}
-            </div>
-            <div className="featured-card__body">
-              <div className="featured-card__brand">{p.brand}</div>
-              <div className="featured-card__name">{p.name}</div>
-              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? (
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                  <div className="featured-card__price" style={{ color: '#dc2626' }}>S${p.sale_price}</div>
-                  <div className="featured-card__price" style={{ fontSize: 12, color: 'var(--ink-3)', textDecoration: 'line-through', fontWeight: 400 }}>S${p.price}</div>
+        {products.map((p, i) => {
+          const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date())
+          return (
+            <div
+              key={p.id}
+              className={'featured-card' + (i === 0 ? ' featured-card--hero' : '')}
+              onClick={() => navigate(`/product/${p.id}`, { state: { from: 'Home', backTo: '/' } })}
+            >
+              <div className="featured-card__img">
+                {p.garment_image_url
+                  ? <img src={p.garment_image_url} alt={p.name} />
+                  : <div className="featured-card__img-empty" />
+                }
+                <div className="featured-card__overlay">
+                  <div className="featured-card__overlay-brand">{p.brand}</div>
+                  <div className="featured-card__overlay-name">{p.name}</div>
+                  <div className="featured-card__overlay-price">
+                    {onSale ? (
+                      <>
+                        <span className="featured-card__overlay-sale">S${p.sale_price}</span>
+                        <span className="featured-card__overlay-orig">S${p.price}</span>
+                      </>
+                    ) : `S$${p.price}`}
+                  </div>
                 </div>
-              ) : (
-                <div className="featured-card__price">S${p.price}</div>
-              )}
+                {onSale && <span className="featured-card__pill featured-card__pill--sale">SALE</span>}
+                {p.is_new && !onSale && <span className="featured-card__pill featured-card__pill--new">NEW</span>}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-      <div style={{ textAlign: 'center', marginTop: 32 }}>
-        <Link to="/catalog?sort=featured" className="btn btn--ghost">
-          View all featured →
-        </Link>
+          )
+        })}
       </div>
     </section>
   )

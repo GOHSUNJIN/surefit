@@ -101,6 +101,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [colorFilter, setColorFilter] = useState(new Set())
   const [myListings, setMyListings] = useState(false)
   const [featuredFilter, setFeaturedFilter] = useState(false)
+  const [saleFilter, setSaleFilter] = useState(false)
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
   const [saveCounts, setSaveCounts] = useState({})
@@ -202,12 +203,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (featuredFilter) list = list.filter(p => p.featured)
+    if (saleFilter) list = list.filter(p => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()))
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     return list
-  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, sizeFilter, colorFilter, user])
+  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, sizeFilter, colorFilter, user])
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
@@ -308,6 +310,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
             >
               ★ Featured
+            </button>
+            <button
+              onClick={() => setSaleFilter(v => !v)}
+              className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}
+            >
+              % On Sale
             </button>
             {CATEGORIES.map(cat => (
               <button
