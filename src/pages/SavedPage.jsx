@@ -140,7 +140,9 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                       : <GarmentSilhouette type={product.category} />
                     }
                     <span className="cproduct__han">{product.han}</span>
-                    {product.is_new && <span className="cproduct__badge">New</span>}
+                    {product.featured && <span className="cproduct__featured-badge">Featured</span>}
+                    {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
+                    {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                     {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                       <button
                         className={'cproduct__save' + (isSaved ? ' is-saved' : '')}

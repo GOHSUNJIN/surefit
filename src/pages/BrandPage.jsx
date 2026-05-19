@@ -603,6 +603,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     <span className="cproduct__han">{product.han}</span>
                     {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
                     {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
+                    {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                     {canEditProducts && (
                       <button
                         className="cproduct__edit"

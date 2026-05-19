@@ -93,6 +93,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                           : <GarmentSilhouette type={item.category} />
                         }
                         <span className="cproduct__han">{item.han}</span>
+                        {item.featured && <span className="cproduct__featured-badge">Featured</span>}
+                        {item.is_new && <span className="cproduct__badge" style={item.featured ? { top: 30 } : undefined}>New</span>}
+                        {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                         {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                           <button
                             className={'cproduct__save' + (isSaved ? ' is-saved' : '')}

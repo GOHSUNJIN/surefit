@@ -1584,10 +1584,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
                           <div className="prod-card__name">{p.name}</div>
                           <div className="prod-card__price-row">
-                            <span className="prod-card__price">S${p.price}</span>
+                            {(() => { const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()); return onSale ? (
+                              <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                                <span className="prod-card__price" style={{ color: '#dc2626' }}>S${p.sale_price}</span>
+                                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${p.price}</span>
+                              </div>
+                            ) : <span className="prod-card__price">S${p.price}</span> })()}
                             <div className="prod-card__badges">
                               {p.is_new && <span className="prod-card__new-badge">New</span>}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
+                              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge" style={{ background: '#dc2626' }}>Sale</span>}
                             </div>
                           </div>
 
