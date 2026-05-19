@@ -934,44 +934,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </button>
                 </div>
 
-                {!loading && products.length > 0 && (
-                  <>
-                    <div className="portal__section-title">
-                      Recent products
-                      <button className="portal__section-link" onClick={navProducts}>View all →</button>
-                    </div>
-                    {products.slice(0, 5).map(p => {
-                      const oc = orderCounts[p.id]
-                      return (
-                        <div key={p.id} className="portal__recent-row" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
-                          {p.garment_image_url
-                            ? <img src={p.garment_image_url} alt="" className="portal__recent-thumb" loading="lazy" />
-                            : <div className="portal__recent-thumb portal__recent-thumb--empty" />
-                          }
-                          <div className="portal__recent-info">
-                            <div className="portal__recent-name">{p.name}</div>
-                            <div className="portal__recent-meta">{p.brand} · {p.category}</div>
-                          </div>
-                          {oc ? (
-                            <div className="portal__recent-sold">
-                              <div className="portal__recent-sold__num">{oc.units} sold</div>
-                              <div className="portal__recent-sold__rev">S${(oc.projectedRevenue || 0).toFixed(2)}</div>
-                            </div>
-                          ) : (
-                            <div className="portal__recent-sold">
-                              <div className="portal__recent-sold__num" style={{ opacity: 0.3 }}>—</div>
-                            </div>
-                          )}
-                          <div className="portal__recent-price">S${p.price}</div>
-                          <span className={'portal__recent-status' + (isLive(p, brandSizeGuide) ? ' is-live' : '')}>
-                            {isLive(p, brandSizeGuide) ? 'Live' : 'Draft'}
-                          </span>
-                          <button className="biz-btn-edit" onClick={e => { e.stopPropagation(); setView('products'); setMode({ edit: p }) }}>Edit</button>
-                        </div>
-                      )
-                    })}
-                  </>
-                )}
               </div>
             </>
           )
