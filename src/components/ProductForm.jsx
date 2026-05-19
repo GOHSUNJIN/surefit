@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { PRESET_COLORS } from '../lib/colors.js'
 
@@ -336,7 +336,40 @@ function VariantManager({ variants, onChange }) {
 }
 
 /* ─── Size guide editor ─── */
+const getSizeGuideNonEmpty = (g) =>
+  ALL_SIZES.filter(s => {
+    const row = g?.[s]
+    return row && typeof row === 'object' &&
+      [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+  })
+
 export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
+
+  const [shownSizes, setShownSizes] = useState(() => {
+    const ne = getSizeGuideNonEmpty(guide)
+    return ne.length > 0 ? ne : [...ALL_SIZES]
+  })
+
+  // When guide loads async (goes from empty → has data), re-sync shown sizes
+  const syncedRef = useRef(getSizeGuideNonEmpty(guide).length > 0)
+  useEffect(() => {
+    if (syncedRef.current) return
+    const ne = getSizeGuideNonEmpty(guide)
+    if (ne.length > 0) {
+      syncedRef.current = true
+      setShownSizes(ne)
+    }
+  }, [guide])
+
+  const hiddenSizes = ALL_SIZES.filter(s => !shownSizes.includes(s))
+
+  const addSize = (s) => {
+    setShownSizes(prev => ALL_SIZES.filter(x => prev.includes(x) || x === s))
+  }
+
+  // For readOnly, only show sizes that actually have data
+  const displaySizes = readOnly ? getSizeGuideNonEmpty(guide) : shownSizes
+
   return (
     <div style={{ overflowX: 'auto' }}>
       <table className="pf-guide-table">
@@ -346,7 +379,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
           </tr>
         </thead>
         <tbody>
-          {ALL_SIZES.map(size => {
+          {displaySizes.map(size => {
             const row = guide?.[size] || { chest: '', waist: '', hip: '' }
             return (
               <tr key={size}>
@@ -370,6 +403,16 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
           })}
         </tbody>
       </table>
+      {!readOnly && hiddenSizes.length > 0 && (
+        <div className="pf-guide-add-sizes">
+          <span className="pf-guide-add-sizes__label">Add size:</span>
+          {hiddenSizes.map(s => (
+            <button key={s} type="button" className="pf-guide-add-sizes__btn" onClick={() => addSize(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
       {!readOnly && (
         <p className="pf-guide-hint">Measurements in centimetres. Leave blank to hide a row.</p>
       )}

@@ -6491,6 +6491,10 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf-guide-table tr:last-child td { border-bottom: none; }
 .pf-guide-table__size { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); width: 48px; }
 .pf-guide-hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin: 8px 0 0; letter-spacing: 0.04em; }
+.pf-guide-add-sizes { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.pf-guide-add-sizes__label { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; }
+.pf-guide-add-sizes__btn { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2); cursor: pointer; transition: border-color 120ms, color 120ms, background 120ms; }
+.pf-guide-add-sizes__btn:hover { border-color: var(--ink-3); color: var(--ink); background: var(--surface-2); }
 
 /* ── ProductForm: size guide mode toggle ── */
 .pf__mode-toggle { display: flex; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
