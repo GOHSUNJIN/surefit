@@ -4227,6 +4227,39 @@ img, svg { max-width: 100%; }
 .pp-review-delete--confirm:hover { background: #d63031; color: #fff; }
 .pp-review-delete--cancel { border-color: var(--hairline); color: var(--ink-3); padding: 2px 6px; }
 
+/* Photo upload button */
+.pp-photo-upload-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  color: var(--ink-3); border: 1px dashed var(--hairline); background: none;
+  padding: 8px 14px; border-radius: 4px; cursor: pointer; transition: border-color 150ms, color 150ms;
+}
+.pp-photo-upload-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+
+/* Seller reply block */
+.pp-review-reply {
+  margin-top: 12px; padding: 12px 14px;
+  background: var(--surface-2, #f7f6f4); border-left: 2px solid var(--hairline);
+  border-radius: 0 4px 4px 0;
+}
+.pp-review-reply__head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+}
+.pp-review-reply__label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.pp-review-reply__body { font-size: 13px; color: var(--ink-2); line-height: 1.6; margin: 0; }
+
+/* Reply button + form */
+.pp-review-reply-btn {
+  margin-top: 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  color: var(--ink-3); background: none; border: 1px solid var(--hairline);
+  padding: 4px 10px; cursor: pointer; transition: border-color 150ms, color 150ms;
+}
+.pp-review-reply-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+.pp-review-reply-form { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; max-width: 480px; }
+
 .product-page__review-body {
   font-size: 14px; color: var(--ink-2); line-height: 1.7;
   margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--hairline);

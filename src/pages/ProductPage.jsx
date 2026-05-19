@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { TONE_MAP } from '../lib/products.js'
@@ -154,18 +154,40 @@ function computeFitSize(bodyTwin, sizeGuide, sizes) {
   return best
 }
 
-function ReviewForm({ productId, user, onSubmitted, initialRating = 0, initialBody = '', isEdit = false }) {
+function ReviewForm({ productId, user, onSubmitted, initialRating = 0, initialBody = '', initialImageUrl = null, isEdit = false }) {
   const [rating, setRating] = useState(initialRating)
   const [body, setBody] = useState(initialBody)
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(initialImageUrl)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const fileRef = useRef(null)
+
+  const handleImage = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setImageFile(file)
+    setImagePreview(URL.createObjectURL(file))
+  }
+
+  const removeImage = () => { setImageFile(null); setImagePreview(null); if (fileRef.current) fileRef.current.value = '' }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!rating) return
     setLoading(true); setError(null)
+    let image_url = initialImageUrl
+    if (imageFile) {
+      const ext = imageFile.name.split('.').pop()
+      const path = `${productId}/${user.id}.${ext}`
+      const { error: upErr } = await supabase.storage.from('review-images').upload(path, imageFile, { upsert: true, contentType: imageFile.type })
+      if (upErr) { setError('Image upload failed'); setLoading(false); return }
+      image_url = supabase.storage.from('review-images').getPublicUrl(path).data.publicUrl
+    } else if (imagePreview === null) {
+      image_url = null
+    }
     const { error: err } = await supabase.from('reviews').upsert(
-      { product_id: productId, user_id: user.id, rating, body: body.trim() || null },
+      { product_id: productId, user_id: user.id, rating, body: body.trim() || null, image_url: image_url || null },
       { onConflict: 'product_id,user_id' }
     )
     setLoading(false)
@@ -187,6 +209,21 @@ function ReviewForm({ productId, user, onSubmitted, initialRating = 0, initialBo
         rows={4}
         style={{ resize: 'none' }}
       />
+      <div>
+        <div className="product-page__label" style={{ marginBottom: 8 }}>Photo <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>· optional</span></div>
+        {imagePreview ? (
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <img src={imagePreview} alt="Review" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--hairline)', display: 'block' }} />
+            <button type="button" onClick={removeImage} style={{ position: 'absolute', top: -8, right: -8, width: 20, height: 20, borderRadius: '50%', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer', fontSize: 13, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+          </div>
+        ) : (
+          <button type="button" className="pp-photo-upload-btn" onClick={() => fileRef.current?.click()}>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="1" y="3" width="14" height="11" rx="1.5"/><circle cx="8" cy="8.5" r="2.3"/><path d="M5 3l1-2h4l1 2"/></svg>
+            Add photo
+          </button>
+        )}
+        <input ref={fileRef} type="file" accept="image/*" onChange={handleImage} style={{ display: 'none' }} />
+      </div>
       {error && <div style={{ fontSize: 12, color: 'red' }}>{error}</div>}
       <button type="submit" className="btn btn--solid" disabled={loading || !rating} style={{ alignSelf: 'flex-start' }}>
         {loading ? 'Submitting…' : isEdit ? 'Update review' : 'Post review'}
@@ -255,6 +292,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [productSaving, setProductSaving] = useState(false)
   const [ownerPlan, setOwnerPlan] = useState(null)
   const [confirmDeleteReview, setConfirmDeleteReview] = useState(null)
+  const [replyingTo, setReplyingTo] = useState(null)
+  const [replyText, setReplyText] = useState('')
   const [recSelected, setRecSelected] = useState(null)
   const [verifiedBuyerIds, setVerifiedBuyerIds] = useState(new Set())
   const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
@@ -375,6 +414,21 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       setReviews(prev => prev.filter(r => r.id !== reviewId))
       setConfirmDeleteReview(null)
     }
+  }
+
+  const handleSubmitReply = async (reviewId) => {
+    if (!replyText.trim()) return
+    const { error } = await supabase.from('reviews').update({ reply: replyText.trim(), replied_at: new Date().toISOString() }).eq('id', reviewId)
+    if (!error) {
+      setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, reply: replyText.trim(), replied_at: new Date().toISOString() } : r))
+      setReplyingTo(null)
+      setReplyText('')
+    }
+  }
+
+  const handleDeleteReply = async (reviewId) => {
+    const { error } = await supabase.from('reviews').update({ reply: null, replied_at: null }).eq('id', reviewId)
+    if (!error) setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, reply: null, replied_at: null } : r))
   }
 
   useEffect(() => {
@@ -1023,6 +1077,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               user={user}
               initialRating={editingMyReview && myReview ? myReview.rating : 0}
               initialBody={editingMyReview && myReview ? (myReview.body || '') : ''}
+              initialImageUrl={editingMyReview && myReview ? (myReview.image_url || null) : null}
               isEdit={editingMyReview}
               onSubmitted={() => { setShowReviewForm(false); setEditingMyReview(false); fetchReviews() }}
             />
@@ -1074,6 +1129,49 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </div>
               </div>
               {r.body && <p className="product-page__review-body">{r.body}</p>}
+              {r.image_url && (
+                <img src={r.image_url} alt="Review" style={{ marginTop: 10, width: 120, height: 120, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--hairline)', display: 'block' }} />
+              )}
+
+              {/* Owner reply */}
+              {r.reply && replyingTo !== r.id && (
+                <div className="pp-review-reply">
+                  <div className="pp-review-reply__head">
+                    <span className="pp-review-reply__label">Response from seller</span>
+                    {(isProductOwner || plan === 'admin' || plan === 'master') && (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        {isProductOwner && (
+                          <button className="pp-review-delete" onClick={() => { setReplyingTo(r.id); setReplyText(r.reply) }}>Edit</button>
+                        )}
+                        <button className="pp-review-delete" onClick={() => handleDeleteReply(r.id)}>Delete</button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="pp-review-reply__body">{r.reply}</p>
+                </div>
+              )}
+
+              {/* Reply input for owner */}
+              {isProductOwner && !r.reply && replyingTo !== r.id && (
+                <button className="pp-review-reply-btn" onClick={() => { setReplyingTo(r.id); setReplyText('') }}>Reply</button>
+              )}
+              {isProductOwner && replyingTo === r.id && (
+                <div className="pp-review-reply-form">
+                  <textarea
+                    className="biz-form__input biz-form__textarea"
+                    placeholder="Write a public response to this review…"
+                    value={replyText}
+                    onChange={e => setReplyText(e.target.value)}
+                    rows={3}
+                    style={{ resize: 'none', fontSize: 13 }}
+                    autoFocus
+                  />
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button className="btn btn--solid" style={{ fontSize: 12, padding: '7px 16px' }} onClick={() => handleSubmitReply(r.id)} disabled={!replyText.trim()}>Post reply</button>
+                    <button className="btn btn--ghost" style={{ fontSize: 12, padding: '7px 16px' }} onClick={() => { setReplyingTo(null); setReplyText('') }}>Cancel</button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
