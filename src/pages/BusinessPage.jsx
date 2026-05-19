@@ -200,6 +200,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
+  const [brandSizeError, setBrandSizeError] = useState(null)
   const [socialLinks, setSocialLinks] = useState({ instagram: '', tiktok: '', twitter: '', facebook: '', website: '' })
   const [socialSaving, setSocialSaving] = useState(false)
   const [socialSaveMsg, setSocialSaveMsg] = useState(null)
@@ -383,11 +384,35 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   const handleSaveBrandSettings = async () => {
+    setBrandSizeError(null)
+    const incomplete = ALL_SIZES.filter(size => {
+      const row = brandSizeGuide?.[size]
+      if (!row) return false
+      const filled = [row.chest, row.waist, row.hip].filter(v => String(v ?? '').trim())
+      return filled.length > 0 && filled.length < 3
+    })
+    if (incomplete.length > 0) {
+      setBrandSizeError(`Please fill in all three measurements (chest, waist, hip) for: ${incomplete.join(', ')}`)
+      return
+    }
+    const hasAny = ALL_SIZES.some(size => {
+      const row = brandSizeGuide?.[size]
+      return row && [row.chest, row.waist, row.hip].every(v => String(v ?? '').trim())
+    })
+    if (!hasAny) {
+      setBrandSizeError('Add measurements for at least one size before saving.')
+      return
+    }
     setBrandSaving(true)
-    await supabase.from('profiles')
+    const { error } = await supabase.from('profiles')
       .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-      .then(() => {})
     setBrandSaving(false)
+    if (error) {
+      setBrandSaveMsg('Save failed. Please try again.')
+      setTimeout(() => setBrandSaveMsg(null), 3500)
+      return
+    }
+    fetchSizeGuide()
     setBrandSaveMsg('Saved.')
     setTimeout(() => setBrandSaveMsg(null), 2500)
   }
@@ -1192,7 +1217,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
               <div className="settings-card__body--padded">
-                <SizeGuideEditor guide={brandSizeGuide} onChange={setBrandSizeGuide} />
+                <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} />
+                {brandSizeError && (
+                  <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
+                    {brandSizeError}
+                  </p>
+                )}
                 <div className="settings-footer">
                   <button
                     type="button"
