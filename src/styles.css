@@ -248,12 +248,12 @@ img, svg { max-width: 100%; }
 
 /* Slide-in drawer */
 .nav__drawer-scrim {
-  position: fixed; inset: 0; z-index: 48;
+  position: fixed; inset: 0; z-index: 51;
   background: rgba(0,0,0,0.3); backdrop-filter: blur(3px);
   animation: fade-in 180ms ease;
 }
 .nav__drawer {
-  position: fixed; top: 0; left: 0; bottom: 0; z-index: 49;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 52;
   width: 300px; background: var(--surface);
   border-right: 1px solid var(--hairline);
   transform: translateX(-100%);
