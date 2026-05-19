@@ -285,10 +285,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setActiveImgIdx(0)
     setSizeError(false)
     setAddedToCart(false)
-    Promise.all([
-      supabase.from('products').select('*').eq('id', id).single(),
-      supabase.from('settings').select('size_guide').eq('id', 1).single(),
-    ]).then(async ([{ data: prod }, { data: settings }]) => {
+    supabase.from('products').select('*').eq('id', id).single()
+    .then(async ({ data: prod }) => {
       setProduct(prod || null)
       setLoading(false)
       if (prod) {
@@ -298,16 +296,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       const filledGuide = (g) => g && typeof g === 'object' && Object.values(g).some(row =>
         row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
       )
-      if (prod?.owner_id) {
+      if (filledGuide(prod?.size_guide)) {
+        setSizeGuide(prod.size_guide)
+      } else if (prod?.owner_id) {
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
         const brandGuide = profile?.default_size_guide || null
         if (brandGuide) setBrandDefaultGuide(brandGuide)
-        if (filledGuide(prod?.size_guide)) setSizeGuide(prod.size_guide)
-        else if (filledGuide(brandGuide)) setSizeGuide(brandGuide)
-        else if (filledGuide(settings?.size_guide)) setSizeGuide(settings.size_guide)
-      } else {
-        if (filledGuide(prod?.size_guide)) setSizeGuide(prod.size_guide)
-        else if (filledGuide(settings?.size_guide)) setSizeGuide(settings.size_guide)
+        if (filledGuide(brandGuide)) setSizeGuide(brandGuide)
       }
       if (prod) {
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
