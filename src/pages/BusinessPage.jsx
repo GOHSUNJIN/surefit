@@ -221,6 +221,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [quickStockVal, setQuickStockVal] = useState('')
   const [businesses, setBusinesses] = useState([])
   const [bulkSelected, setBulkSelected] = useState(new Set())
+  const [confirmBulkUnpublish, setConfirmBulkUnpublish] = useState(false)
   const [revenueGoal, setRevenueGoal] = useState(() => {
     try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
   })
@@ -495,6 +496,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     const ids = [...bulkSelected]
     if (!ids.length) return
     const eligible = publish ? ids.filter(id => hasColours(products.find(p => p.id === id))) : ids
+    if (!publish) {
+      const hasFeatured = eligible.some(id => products.find(p => p.id === id)?.featured)
+      if (hasFeatured && !confirmBulkUnpublish) {
+        setConfirmBulkUnpublish(true)
+        return
+      }
+    }
+    setConfirmBulkUnpublish(false)
     const update = publish ? { published: true } : { published: false, featured: false }
     setProducts(prev => prev.map(p => eligible.includes(p.id) ? { ...p, ...update } : p))
     setBulkSelected(new Set())
@@ -1634,10 +1643,24 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         {/* Bulk action bar */}
         {view === 'products' && bulkSelected.size > 0 && (
           <div className="bulk-bar">
-            <span className="bulk-bar__info">{bulkSelected.size} selected</span>
-            <button className="bulk-bar__btn" onClick={() => handleBulkPublish(true)}>Publish</button>
-            <button className="bulk-bar__btn" onClick={() => handleBulkPublish(false)}>Unpublish</button>
-            <button className="bulk-bar__clear" onClick={() => setBulkSelected(new Set())} aria-label="Clear selection">×</button>
+            {confirmBulkUnpublish ? (
+              <>
+                <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ flexShrink: 0, color: '#92400e' }}>
+                  <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <path d="M10 6v4m0 3v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                <span className="bulk-bar__warn">Some selected products are <strong>featured</strong> — unpublishing will remove their featured tags.</span>
+                <button className="bulk-bar__btn bulk-bar__btn--confirm" onClick={() => handleBulkPublish(false)}>Yes, unpublish</button>
+                <button className="bulk-bar__btn" onClick={() => setConfirmBulkUnpublish(false)}>Cancel</button>
+              </>
+            ) : (
+              <>
+                <span className="bulk-bar__info">{bulkSelected.size} selected</span>
+                <button className="bulk-bar__btn" onClick={() => handleBulkPublish(true)}>Publish</button>
+                <button className="bulk-bar__btn" onClick={() => handleBulkPublish(false)}>Unpublish</button>
+                <button className="bulk-bar__clear" onClick={() => { setBulkSelected(new Set()); setConfirmBulkUnpublish(false) }} aria-label="Clear selection">×</button>
+              </>
+            )}
           </div>
         )}
     </div>

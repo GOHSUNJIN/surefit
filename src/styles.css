@@ -2816,12 +2816,18 @@ img, svg { max-width: 100%; }
   font-family: var(--mono); font-size: 12px; white-space: nowrap;
 }
 .bulk-bar__info { opacity: 0.65; }
+.bulk-bar__warn {
+  font-size: 11px; color: #fde68a; white-space: normal; max-width: 320px; line-height: 1.4;
+}
+.bulk-bar__warn strong { font-weight: 600; }
 .bulk-bar__btn {
   background: var(--surface); color: var(--ink); border: none;
-  padding: 5px 14px; cursor: pointer;
+  padding: 5px 14px; cursor: pointer; flex-shrink: 0;
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .bulk-bar__btn:hover { opacity: 0.8; }
+.bulk-bar__btn--confirm { background: #fde68a; color: #78350f; }
+.bulk-bar__btn--confirm:hover { background: #fcd34d; opacity: 1; }
 .bulk-bar__clear {
   background: none; border: none; color: var(--surface);
   cursor: pointer; opacity: 0.45; font-size: 20px; padding: 0 4px; line-height: 1;
