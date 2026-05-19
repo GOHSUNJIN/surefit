@@ -495,10 +495,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     const ids = [...bulkSelected]
     if (!ids.length) return
     const eligible = publish ? ids.filter(id => hasColours(products.find(p => p.id === id))) : ids
-    setProducts(prev => prev.map(p => eligible.includes(p.id) ? { ...p, published: publish } : p))
+    const update = publish ? { published: true } : { published: false, featured: false }
+    setProducts(prev => prev.map(p => eligible.includes(p.id) ? { ...p, ...update } : p))
     setBulkSelected(new Set())
     for (const id of eligible) {
-      await supabase.from('products').update({ published: publish }).eq('id', id)
+      await supabase.from('products').update(update).eq('id', id)
     }
     flash(`${eligible.length} product${eligible.length !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.`)
   }
