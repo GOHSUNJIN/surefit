@@ -490,7 +490,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of stock</span></div>}
                   <span className="cproduct__han">{product.han}</span>
                   {product.featured && <span className="cproduct__featured-badge">Featured</span>}
-                  {product.is_new && <span className="cproduct__badge">New</span>}
+                  {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                   {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
                   {canEdit(plan, product, user) && (
                     <button
