@@ -418,7 +418,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
   const handleSubmitReply = async (reviewId) => {
     if (!replyText.trim()) return
-    const { error } = await supabase.from('reviews').update({ reply: replyText.trim(), replied_at: new Date().toISOString() }).eq('id', reviewId)
+    const { error } = await supabase.rpc('set_review_reply', { p_review_id: reviewId, p_reply: replyText.trim() })
     if (!error) {
       setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, reply: replyText.trim(), replied_at: new Date().toISOString() } : r))
       setReplyingTo(null)
@@ -427,7 +427,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   }
 
   const handleDeleteReply = async (reviewId) => {
-    const { error } = await supabase.from('reviews').update({ reply: null, replied_at: null }).eq('id', reviewId)
+    const { error } = await supabase.rpc('set_review_reply', { p_review_id: reviewId, p_reply: '' })
     if (!error) setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, reply: null, replied_at: null } : r))
   }
 
