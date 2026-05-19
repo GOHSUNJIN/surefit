@@ -277,7 +277,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   }, [products])
 
   const filtered = useMemo(() => {
-    let list = activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory)
+    let list = (activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory)).filter(p => p.published === true)
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
