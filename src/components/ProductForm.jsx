@@ -380,6 +380,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
 export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandSizeGuide, businesses = [] }) {
   const [tab, setTab] = useState('details')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmDraft, setConfirmDraft] = useState(false)
   const [sizeGuideMode, setSizeGuideMode] = useState(
     initial.size_guide && Object.keys(initial.size_guide).length > 0 ? 'custom' : 'default'
   )
@@ -582,7 +583,14 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <label className={'pf__toggle-row' + (form.variants.length === 0 ? ' pf__toggle-row--disabled' : '')}>
               <div className="pf__toggle-wrap">
                 <input type="checkbox" checked={form.variants.length > 0 && form.published !== false}
-                  onChange={e => set('published', e.target.checked)} className="pf__toggle-cb"
+                  onChange={e => {
+                    if (!e.target.checked && form.featured) {
+                      setConfirmDraft(true)
+                    } else {
+                      set('published', e.target.checked)
+                    }
+                  }}
+                  className="pf__toggle-cb"
                   disabled={form.variants.length === 0} />
                 <span className="pf__toggle-dot" />
               </div>
@@ -591,6 +599,29 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 <span className="pf__toggle-hint">Visible in the catalog to all buyers</span>
               </div>
             </label>
+            {confirmDraft && (
+              <div className="pf__draft-warning">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+                  <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.3"/>
+                  <path d="M10 6v4m0 3v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                <div className="pf__draft-warning__body">
+                  <p className="pf__draft-warning__text">
+                    This product is currently <strong>featured</strong>. Setting it to draft will remove the featured tag — it won't be restored when you publish again.
+                  </p>
+                  <div className="pf__draft-warning__btns">
+                    <button type="button" className="pf__draft-warning__confirm"
+                      onClick={() => { set('published', false); set('featured', false); setConfirmDraft(false) }}>
+                      Yes, set to draft
+                    </button>
+                    <button type="button" className="pf__draft-warning__cancel"
+                      onClick={() => setConfirmDraft(false)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             <label className="pf__toggle-row">
               <div className="pf__toggle-wrap">
                 <input type="checkbox" checked={form.is_new}
