@@ -120,7 +120,14 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         }
                         <div className="cproduct__name">{item.name}</div>
                         <div className="cproduct__footer">
-                          <span className="cproduct__price">S${item.price}</span>
+                          {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) ? (
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                              <span className="cproduct__price cproduct__price--sale">S${item.sale_price}</span>
+                              <span className="cproduct__price--orig">S${item.price}</span>
+                            </div>
+                          ) : (
+                            <span className="cproduct__price">S${item.price}</span>
+                          )}
                           {item.swatches?.length > 0
                             ? (
                               <div className="cproduct__swatches">

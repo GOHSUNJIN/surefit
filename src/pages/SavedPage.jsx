@@ -167,7 +167,14 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     }
                     <div className="cproduct__name">{product.name}</div>
                     <div className="cproduct__footer">
-                      <span className="cproduct__price">S${product.price}</span>
+                      {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) ? (
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                          <span className="cproduct__price cproduct__price--sale">S${product.sale_price}</span>
+                          <span className="cproduct__price--orig">S${product.price}</span>
+                        </div>
+                      ) : (
+                        <span className="cproduct__price">S${product.price}</span>
+                      )}
                       {product.swatches?.length > 0
                         ? (
                           <div className="cproduct__swatches">

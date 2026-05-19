@@ -76,12 +76,13 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [sellerFees, setSellerFees] = useState({})
   const [breakdownOpen, setBreakdownOpen] = useState(true)
 
-  const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const effectivePrice = (p) => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price
+  const subtotal = items.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
   const hasOverstock = items.some(i => { const a = getItemAvailStock(i, liveStockMap); return a !== null && i.qty > a })
   const hasDiscount = discountAmt > 0
   const applicableSubtotal = discountScope === 'global'
     ? subtotal
-    : items.filter(i => i.product.owner_id === discountOwner).reduce((s, i) => s + i.product.price * i.qty, 0)
+    : items.filter(i => i.product.owner_id === discountOwner).reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
 
   // Group items by seller
   const sellerGroups = useMemo(() => {
@@ -245,7 +246,8 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
           <>
             <div className="cart-drawer__items">
               {items.map((item) => {
-                const lineOriginal = item.product.price * item.qty
+                const itemSaleActive = item.product.sale_price && (!item.product.sale_ends_at || new Date(item.product.sale_ends_at) > new Date())
+                const lineOriginal = effectivePrice(item.product) * item.qty
                 const isApplicable = hasDiscount && (discountScope === 'global' || item.product.owner_id === discountOwner)
                 const lineDiscount = isApplicable && applicableSubtotal > 0 ? (discountAmt * lineOriginal / applicableSubtotal) : 0
                 const lineFinal = lineOriginal - lineDiscount
@@ -269,10 +271,13 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                         {item.color && <span className="cart-item__color-dot" style={{ background: item.color }} title={item.color} />}
                         <span className="cart-item__size">{item.size}</span>
                         <span className="cart-item__price-wrap">
+                          {itemSaleActive && (
+                            <span className="cart-item__price-original">S${(item.product.price * item.qty).toFixed(2)}</span>
+                          )}
                           {isApplicable && (
                             <span className="cart-item__price-original">S${lineOriginal.toFixed(2)}</span>
                           )}
-                          <span className={'cart-item__price' + (isApplicable ? ' is-discounted' : '')}>
+                          <span className={'cart-item__price' + (isApplicable ? ' is-discounted' : '') + (itemSaleActive && !isApplicable ? ' is-discounted' : '')}>
                             S${isApplicable ? lineFinal.toFixed(2) : lineOriginal.toFixed(2)}
                           </span>
                         </span>

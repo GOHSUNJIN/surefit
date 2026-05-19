@@ -120,7 +120,17 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           </div>
 
           <h2 className="pmodal__name">{product.name}</h2>
-          <div className="pmodal__price">S${product.price}</div>
+          {(() => {
+            const onSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
+            return onSale ? (
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <div className="pmodal__price" style={{ color: '#dc2626' }}>S${product.sale_price}</div>
+                <div className="pmodal__price" style={{ fontSize: 13, color: 'var(--ink-3)', textDecoration: 'line-through', fontWeight: 400 }}>S${product.price}</div>
+              </div>
+            ) : (
+              <div className="pmodal__price">S${product.price}</div>
+            )
+          })()}
 
           {product.description && (
             <p className="pmodal__desc">{product.description}</p>

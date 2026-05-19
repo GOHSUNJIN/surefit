@@ -924,7 +924,14 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
             <div className="featured-card__body">
               <div className="featured-card__brand">{p.brand}</div>
               <div className="featured-card__name">{p.name}</div>
-              <div className="featured-card__price">S${p.price}</div>
+              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? (
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                  <div className="featured-card__price" style={{ color: '#dc2626' }}>S${p.sale_price}</div>
+                  <div className="featured-card__price" style={{ fontSize: 12, color: 'var(--ink-3)', textDecoration: 'line-through', fontWeight: 400 }}>S${p.price}</div>
+                </div>
+              ) : (
+                <div className="featured-card__price">S${p.price}</div>
+              )}
             </div>
           </div>
         ))}
