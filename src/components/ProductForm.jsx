@@ -390,7 +390,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         </thead>
         <tbody>
           {displaySizes.map(size => {
-            const row = guide?.[size] || { chest: '', waist: '', hip: '' }
+            const row = { chest: '', waist: '', hip: '', ...(guide?.[size] || {}) }
             return (
               <tr key={size}>
                 <td className="pf-guide-table__size">{size}</td>
@@ -400,7 +400,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                       ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[field] || <span style={{ opacity: 0.3 }}>—</span>}</span>
                       : <input
                           className="pf__input"
-                          value={row[field]}
+                          value={row[field] ?? ''}
                           onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
                           style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
                           placeholder="e.g. 84–89"

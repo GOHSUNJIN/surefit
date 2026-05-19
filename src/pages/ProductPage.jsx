@@ -17,6 +17,18 @@ const FALLBACK_SIZE_GUIDE = {
 
 const RECENTLY_VIEWED_KEY = 'sf_recently_viewed'
 
+const parseGuide = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
+const filledGuide = (g) => {
+  const obj = parseGuide(g)
+  return obj && Object.values(obj).some(row =>
+    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+  )
+}
+
 function pushRecentlyViewed(productId) {
   try {
     const stored = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]')
@@ -294,17 +306,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         onAddToHistory?.(prod)
         if (user) pushRecentlyViewed(prod.id)
       }
-      const parseGuide = (g) => {
-        if (!g) return null
-        if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-        return typeof g === 'object' ? g : null
-      }
-      const filledGuide = (g) => {
-        const obj = parseGuide(g)
-        return obj && Object.values(obj).some(row =>
-          row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-        )
-      }
       const productGuide = parseGuide(prod?.size_guide)
       if (filledGuide(productGuide)) {
         setSizeGuide(productGuide)
@@ -472,7 +473,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         sale_ends_at: form.sale_ends_at || null,
       }
       const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
-      if (!error && data) setProduct(data)
+      if (!error && data) {
+        setProduct(data)
+        const pg = parseGuide(data.size_guide)
+        if (filledGuide(pg)) setSizeGuide(pg)
+        else if (filledGuide(brandDefaultGuide)) setSizeGuide(brandDefaultGuide)
+        else setSizeGuide(null)
+      }
     } catch (err) {
       console.error('Product save error:', err)
     } finally {
