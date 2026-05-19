@@ -1942,7 +1942,7 @@ img, svg { max-width: 100%; }
 .catalog-page__empty-sub { color: var(--ink-3); font-size: 14px; margin-bottom: 28px; }
 
 /* Product card */
-.cproduct { display: flex; flex-direction: column; }
+.cproduct { display: flex; flex-direction: column; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; }
 
 .cproduct__visual {
   position: relative; aspect-ratio: 3/4; overflow: hidden;
@@ -2013,7 +2013,7 @@ img, svg { max-width: 100%; }
 .cproduct:hover .cproduct__quickview { transform: translateY(0); }
 .cproduct__quickview:hover { background: var(--ink); color: #fff; }
 
-.cproduct__meta { flex: 1; display: flex; flex-direction: column; }
+.cproduct__meta { flex: 1; display: flex; flex-direction: column; padding: 0 12px 14px; }
 .cproduct__brand { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cproduct__name { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cproduct__footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
@@ -3053,7 +3053,7 @@ img, svg { max-width: 100%; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px;
 }
 .prod-card__price-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
 }
 .prod-card__badges { display: flex; align-items: center; gap: 4px; }
 .prod-card__price {
@@ -6004,8 +6004,8 @@ main { animation: pageFadeIn 0.24s ease; }
 /* ═══════════════════════════════════════════════
    HOVER STATE IMPROVEMENTS
 ═══════════════════════════════════════════════ */
-.cproduct { transition: transform 0.2s; }
-.cproduct:hover { transform: translateY(-2px); }
+.cproduct { transition: transform 0.2s, box-shadow 0.2s; }
+.cproduct:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.10); }
 
 .order-row { transition: background 0.15s; }
 .order-row:hover { background: var(--surface-2, #f8f7f4); }

@@ -687,7 +687,6 @@ export default function App() {
               <Hero onSignUp={openSignUp} />
               <HowItWorks />
               <Catalog />
-              <FeaturedProducts />
               <Quote />
               <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
               <FAQ />

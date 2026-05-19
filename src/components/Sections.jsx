@@ -1370,8 +1370,6 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
         </div>
       </div>
 
-      <FeaturedProducts />
-
     </div>
   )
 }
