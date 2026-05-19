@@ -442,6 +442,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const [tab, setTab] = useState('details')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmDraft, setConfirmDraft] = useState(false)
+  const [sizeGuideError, setSizeGuideError] = useState(null)
   const [sizeGuideMode, setSizeGuideMode] = useState(
     initial.size_guide && Object.keys(initial.size_guide).length > 0 ? 'custom' : 'default'
   )
@@ -468,6 +469,21 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!form.id.trim() || !form.name.trim() || !form.brand.trim() || !form.price) return
+    if (sizeGuideMode === 'custom') {
+      const incomplete = ALL_SIZES.filter(s => {
+        const row = form.size_guide?.[s]
+        if (!row) return false
+        const vals = [row.chest, row.waist, row.hip].map(v => String(v ?? '').trim())
+        const filled = vals.filter(Boolean)
+        return filled.length > 0 && filled.length < 3
+      })
+      if (incomplete.length > 0) {
+        setSizeGuideError(`Fill in all three measurements for: ${incomplete.join(', ')}`)
+        setTab('guide')
+        return
+      }
+    }
+    setSizeGuideError(null)
     const hasColours = form.variants.length > 0
     onSave({
       ...form,
@@ -483,6 +499,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   }
 
   const detailsIncomplete = !form.name.trim() || !form.price
+  const guideIncomplete = !!sizeGuideError
 
   return (
     <form onSubmit={handleSubmit} className="pf">
@@ -491,7 +508,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       <div className="pf__tabs">
         {TABS.map(t => (
           <button key={t.key} type="button"
-            className={'pf__tab' + (tab === t.key ? ' is-on' : '') + (t.key === 'details' && detailsIncomplete ? ' has-error' : '')}
+            className={'pf__tab' + (tab === t.key ? ' is-on' : '') + (t.key === 'details' && detailsIncomplete ? ' has-error' : '') + (t.key === 'guide' && guideIncomplete ? ' has-error' : '')}
             onClick={() => setTab(t.key)}
           >
             {t.label}
@@ -622,7 +639,14 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               onClick={() => setSizeGuideMode('custom')}>Custom for this product</button>
           </div>
           {sizeGuideMode === 'custom'
-            ? <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => set('size_guide', v)} />
+            ? <>
+                <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => { setSizeGuideError(null); set('size_guide', v) }} />
+                {sizeGuideError && (
+                  <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
+                    {sizeGuideError}
+                  </p>
+                )}
+              </>
             : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
               ? <SizeGuideEditor key="default" guide={brandSizeGuide} readOnly />
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
