@@ -313,7 +313,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             })
           return
         }
-        if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide)
+        const raw = data?.[0]?.default_size_guide
+        if (raw) {
+          const parsed = typeof raw === 'string' ? (() => { try { return JSON.parse(raw) } catch { return null } })() : raw
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) setBrandSizeGuide(parsed)
+        }
         if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
         if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
       })
@@ -405,9 +409,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       setBrandSizeError('Add measurements for at least one size before saving.')
       return
     }
+    const cleanGuide = Object.fromEntries(
+      ALL_SIZES.filter(s => brandSizeGuide?.[s] && typeof brandSizeGuide[s] === 'object')
+               .map(s => [s, { chest: String(brandSizeGuide[s].chest ?? ''), waist: String(brandSizeGuide[s].waist ?? ''), hip: String(brandSizeGuide[s].hip ?? '') }])
+    )
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
-      .update({ default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() })
+      .update({ default_size_guide: cleanGuide, updated_at: new Date().toISOString() })
       .eq('user_id', user.id)
       .then(r => r)
     setBrandSaving(false)
