@@ -625,50 +625,6 @@ function SettingsView() {
         </div>
       </div>
 
-      {/* Size guide */}
-      <div className="settings-card">
-        <div className="settings-card__head">
-          <div className="settings-card__kicker">Size guide</div>
-          <div className="settings-card__hint">Default measurements shown on all product pages · cm</div>
-        </div>
-        <div className="settings-card__body--padded">
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-              <thead>
-                <tr>
-                  {['Size', 'Chest', 'Waist', 'Hip'].map(h => (
-                    <th key={h} style={{
-                      fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.14em',
-                      textTransform: 'uppercase', color: 'var(--ink-3)', textAlign: 'left',
-                      padding: '0 16px 10px 0', borderBottom: '1px solid var(--hairline)',
-                    }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {['XS', 'S', 'M', 'L', 'XL'].map(size => {
-                  const row = settings.size_guide?.[size] || { chest: '', waist: '', hip: '' }
-                  const setRow = (field, val) => set('size_guide', { ...settings.size_guide, [size]: { ...row, [field]: val } })
-                  return (
-                    <tr key={size}>
-                      <td style={{ padding: '8px 16px 8px 0', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, color: 'var(--ink-2)', letterSpacing: '0.06em' }}>{size}</td>
-                      {['chest', 'waist', 'hip'].map(field => (
-                        <td key={field} style={{ padding: '6px 16px 6px 0' }}>
-                          <input className="biz-form__input" value={row[field]}
-                            onChange={e => setRow(field, e.target.value)}
-                            style={{ width: 108, fontSize: 12, padding: '6px 10px' }}
-                            placeholder="e.g. 84–89" />
-                        </td>
-                      ))}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
       <div className="settings-footer">
         <button type="submit" className="btn btn--solid" disabled={saving} style={{ minWidth: 128 }}>
           {saving ? 'Saving…' : 'Save settings'}
@@ -2100,7 +2056,7 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="portal__content-header">
               <div>
                 <div className="portal__content-title">Platform settings</div>
-                <div className="portal__content-sub">Catalog, size guide, and access controls</div>
+                <div className="portal__content-sub">Catalog and access controls</div>
               </div>
             </div>
             <SettingsView />
