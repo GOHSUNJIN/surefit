@@ -364,7 +364,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     const cleaned = {}
     for (const [k, v] of Object.entries(socialLinks)) { if (v.trim()) cleaned[k] = v.trim() }
     await supabase.from('profiles')
-      .upsert({ user_id: user.id, social_links: cleaned, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .update({ social_links: cleaned, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
       .then(() => {})
     setSocialSaving(false)
     setSocialSaveMsg('Saved.')
@@ -375,7 +376,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setDeliverySaving(true)
     const fee = Math.max(0, parseFloat(deliveryFee) || 0)
     await supabase.from('profiles')
-      .upsert({ user_id: user.id, delivery_fee: fee, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .update({ delivery_fee: fee, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
       .then(() => {})
     setDeliveryFee(String(fee))
     setDeliverySaving(false)
@@ -405,7 +407,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
-      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .update({ default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
       .then(r => r)
     setBrandSaving(false)
     if (error) {
