@@ -601,6 +601,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     }
                     <span className="cproduct__han">{product.han}</span>
                     {product.is_new && <span className="cproduct__badge">New</span>}
+                    {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
                     {canEditProducts && (
                       <button
                         className="cproduct__edit"
