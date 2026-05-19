@@ -418,8 +418,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       return
     }
     const cleanGuide = Object.fromEntries(
-      ALL_SIZES.filter(s => brandSizeGuide?.[s] && typeof brandSizeGuide[s] === 'object')
-               .map(s => [s, { chest: String(brandSizeGuide[s].chest ?? ''), waist: String(brandSizeGuide[s].waist ?? ''), hip: String(brandSizeGuide[s].hip ?? '') }])
+      ALL_SIZES
+        .filter(s => {
+          const row = brandSizeGuide?.[s]
+          return row && typeof row === 'object' &&
+            [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+        })
+        .map(s => [s, { chest: String(brandSizeGuide[s].chest ?? ''), waist: String(brandSizeGuide[s].waist ?? ''), hip: String(brandSizeGuide[s].hip ?? '') }])
     )
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
@@ -434,8 +439,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       return
     }
     setBrandSizeGuide(cleanGuide)
-    setBrandSaveMsg('Saved.')
-    setTimeout(() => setBrandSaveMsg(null), 2500)
+    const msg = Object.keys(cleanGuide).length === 0
+      ? 'Cleared. Add measurements to set a brand default.'
+      : 'Saved.'
+    setBrandSaveMsg(msg)
+    setTimeout(() => setBrandSaveMsg(null), 3000)
   }
 
   useEffect(() => {
