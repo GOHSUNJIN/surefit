@@ -126,6 +126,7 @@ export default function App() {
   const pollRef = useRef(null)
   const justSignedInRef = useRef(false)
   const lastSeenRef = useRef(null)
+  const cartSyncEnabled = useRef(false)
 
   useEffect(() => {
     supabase.from('settings').select('maintenance_mode, announcement_enabled, announcement_text').eq('id', 1).single()
@@ -151,7 +152,7 @@ export default function App() {
       }
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') { setUser(null); return }
+      if (event === 'SIGNED_OUT') { setUser(null); setCart([]); cartSyncEnabled.current = false; return }
       if (event === 'PASSWORD_RECOVERY') {
         setUser(session?.user ?? null)
         setPasswordReset(true)
@@ -416,9 +417,48 @@ export default function App() {
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
 
+  // Load Supabase cart when user logs in, merge with any local guest items
+  useEffect(() => {
+    if (!user) { cartSyncEnabled.current = false; return }
+    cartSyncEnabled.current = false
+    supabase.from('cart_items').select('product_id, size, color, qty').eq('user_id', user.id)
+      .then(async ({ data: rows }) => {
+        if (rows?.length) {
+          const ids = [...new Set(rows.map(r => r.product_id))]
+          const { data: products } = await supabase.from('products').select('*').in('id', ids)
+          const productMap = Object.fromEntries((products || []).map(p => [p.id, p]))
+          const supabaseCart = rows
+            .filter(r => productMap[r.product_id])
+            .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty }))
+          setCart(prev => {
+            const merged = [...supabaseCart]
+            for (const local of prev) {
+              const exists = merged.find(i =>
+                i.product.id === local.product.id && i.size === local.size && (i.color ?? null) === (local.color ?? null)
+              )
+              if (!exists) merged.push(local)
+            }
+            return merged
+          })
+        }
+        cartSyncEnabled.current = true
+      })
+  }, [user?.id])
+
+  // Persist cart to localStorage and (debounced) to Supabase for logged-in users
   useEffect(() => {
     try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
-  }, [cart])
+    if (!user || !cartSyncEnabled.current) return
+    const t = setTimeout(async () => {
+      await supabase.from('cart_items').delete().eq('user_id', user.id)
+      if (cart.length) {
+        supabase.from('cart_items').insert(
+          cart.map(i => ({ user_id: user.id, product_id: i.product.id, size: i.size, color: i.color || '', qty: i.qty }))
+        ).then(() => {})
+      }
+    }, 800)
+    return () => clearTimeout(t)
+  }, [cart, user])
 
   useEffect(() => {
     try { localStorage.setItem('sf_history', JSON.stringify(historyItems)) } catch {}

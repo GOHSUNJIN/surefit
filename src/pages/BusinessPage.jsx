@@ -554,6 +554,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock_qty: qty } : p))
     setQuickStockId(null)
     onShowToast?.('Stock updated')
+    if (qty > 0) {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session) return
+        fetch('/api/notify-restock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ productId }),
+        }).catch(() => {})
+      }).catch(() => {})
+    }
   }
 
   const exportOrdersCSV = () => {
