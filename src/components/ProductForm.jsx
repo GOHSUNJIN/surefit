@@ -367,6 +367,13 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
     setShownSizes(prev => ALL_SIZES.filter(x => prev.includes(x) || x === s))
   }
 
+  const removeSize = (s) => {
+    setShownSizes(prev => prev.filter(x => x !== s))
+    const updated = { ...guide }
+    delete updated[s]
+    onChange?.(updated)
+  }
+
   // For readOnly, only show sizes that actually have data
   const displaySizes = readOnly ? getSizeGuideNonEmpty(guide) : shownSizes
 
@@ -376,6 +383,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
         <thead>
           <tr>
             <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
+            {!readOnly && <th style={{ width: 28 }}></th>}
           </tr>
         </thead>
         <tbody>
@@ -398,6 +406,13 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
                     }
                   </td>
                 ))}
+                {!readOnly && (
+                  <td style={{ padding: '0 6px', textAlign: 'center' }}>
+                    <button type="button" className="pf-guide-remove-btn" onClick={() => removeSize(size)} aria-label={`Remove ${size}`}>
+                      ×
+                    </button>
+                  </td>
+                )}
               </tr>
             )
           })}
