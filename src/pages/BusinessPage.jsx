@@ -253,6 +253,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setPendingEdit(searchParams.get('edit') || null)
   }, [location.key])
 
+  useEffect(() => {
+    if (view !== 'settings' || !location.hash) return
+    const id = location.hash.slice(1)
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+  }, [view, location.hash])
+
   const fetchProducts = async () => {
     if (plan === null) return
     setLoading(true)
@@ -1176,7 +1182,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
-            <div className="portal__section-title">Size guide</div>
+            <div className="portal__section-title" id="size-guide">Size guide</div>
 
             <div className="settings-card">
               <div className="settings-card__head">

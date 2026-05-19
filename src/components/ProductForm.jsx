@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { PRESET_COLORS } from '../lib/colors.js'
 
 export const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
@@ -564,8 +565,10 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             ? <SizeGuideEditor guide={form.size_guide || {}} onChange={v => set('size_guide', v)} />
             : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
               ? <SizeGuideEditor guide={brandSizeGuide} readOnly />
-              : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0' }}>
-                  No brand default set — go to Settings → Size guide to add one.
+              : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
+                  No brand default set.{isBusiness && (
+                    <> <Link to="/settings#size-guide" style={{ color: 'var(--ink-2)', textDecoration: 'underline' }}>Go to Settings → Size guide</Link> to add one.</>
+                  )}
                 </p>
           }
         </div>
