@@ -899,9 +899,11 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
   return (
     <section className="section featured-section" id="featured">
       <div className="featured-section__head">
-        <div className="featured-section__label">HAND-PICKED</div>
-        <h2 className="featured-section__title">This week's<br /><em>featured</em> picks.</h2>
-        <Link to="/catalog?sort=featured" className="featured-section__all-link">View all →</Link>
+        <div className="featured-section__eyebrow"><span>Featured</span></div>
+        <div className="featured-section__titlerow">
+          <h2 className="featured-section__title">The <em>Edit.</em></h2>
+          <Link to="/catalog?sort=featured" className="featured-section__all-link">All featured →</Link>
+        </div>
       </div>
       <div className="featured-grid">
         {products.map((p, i) => {
