@@ -796,14 +796,27 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           <tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr>
                         </thead>
                         <tbody>
-                          {sizes.filter(s => sizeGuide[s]).map(s => (
-                            <tr key={s} className={s === size ? 'is-active' : ''}>
-                              <td><strong>{s}</strong></td>
-                              <td>{sizeGuide[s].chest}</td>
-                              <td>{sizeGuide[s].waist}</td>
-                              <td>{sizeGuide[s].hip}</td>
-                            </tr>
-                          ))}
+                          {Object.keys(sizeGuide)
+                            .filter(s => {
+                              const row = sizeGuide[s]
+                              return row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+                            })
+                            .sort((a, b) => {
+                              const ai = ALL_SIZES.indexOf(a), bi = ALL_SIZES.indexOf(b)
+                              if (ai >= 0 && bi >= 0) return ai - bi
+                              if (ai >= 0) return -1
+                              if (bi >= 0) return 1
+                              return a.localeCompare(b)
+                            })
+                            .map(s => (
+                              <tr key={s} className={s === size ? 'is-active' : ''}>
+                                <td><strong>{s}</strong></td>
+                                <td>{sizeGuide[s].chest}</td>
+                                <td>{sizeGuide[s].waist}</td>
+                                <td>{sizeGuide[s].hip}</td>
+                              </tr>
+                            ))
+                          }
                         </tbody>
                       </table>
                       <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
