@@ -273,6 +273,14 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         {/* Right — cart + user */}
         <div className="nav__right">
           {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
+            <Link to="/settings" className="nav__settings-btn" aria-label="Settings">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="3" stroke="currentColor" strokeWidth="1.3"/>
+                <path d="M10 2v1.5M10 16.5V18M2 10h1.5M16.5 10H18M4.1 4.1l1.1 1.1M14.8 14.8l1.1 1.1M15.9 4.1l-1.1 1.1M5.2 14.8l-1.1 1.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+            </Link>
+          )}
+          {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
             <div className="nav__bell-wrap" ref={notifRef}>
               <button
                 className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
