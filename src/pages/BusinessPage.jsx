@@ -1246,7 +1246,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
               <div className="settings-card__body--padded">
-                <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} />
+                <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad />
                 {brandSizeError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {brandSizeError}

@@ -343,23 +343,25 @@ const getSizeGuideNonEmpty = (g) =>
       [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
   })
 
-export function SizeGuideEditor({ guide = {}, onChange, readOnly = false }) {
+export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false }) {
 
   const [shownSizes, setShownSizes] = useState(() => {
     const ne = getSizeGuideNonEmpty(guide)
     return ne.length > 0 ? ne : [...ALL_SIZES]
   })
 
-  // When guide loads async (goes from empty → has data), re-sync shown sizes
+  // Only sync shown sizes from guide when syncOnLoad=true (settings async load case).
+  // In custom product editing we never want to auto-collapse rows mid-edit.
   const syncedRef = useRef(getSizeGuideNonEmpty(guide).length > 0)
   useEffect(() => {
+    if (!syncOnLoad) return
     if (syncedRef.current) return
     const ne = getSizeGuideNonEmpty(guide)
     if (ne.length > 0) {
       syncedRef.current = true
       setShownSizes(ne)
     }
-  }, [guide])
+  }, [guide, syncOnLoad])
 
   const hiddenSizes = ALL_SIZES.filter(s => !shownSizes.includes(s))
 
@@ -620,9 +622,9 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               onClick={() => setSizeGuideMode('custom')}>Custom for this product</button>
           </div>
           {sizeGuideMode === 'custom'
-            ? <SizeGuideEditor guide={form.size_guide || {}} onChange={v => set('size_guide', v)} />
+            ? <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => set('size_guide', v)} />
             : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
-              ? <SizeGuideEditor guide={brandSizeGuide} readOnly />
+              ? <SizeGuideEditor key="default" guide={brandSizeGuide} readOnly />
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
                   No brand default set.{isBusiness && (
                     <> <Link to="/settings#size-guide" style={{ color: 'var(--ink-2)', textDecoration: 'underline' }}>Go to Settings → Size guide</Link> to add one.</>

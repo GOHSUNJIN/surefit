@@ -236,6 +236,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
+  const [brandDefaultGuide, setBrandDefaultGuide] = useState({})
   const [copied, setCopied] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
   const [editProduct, setEditProduct] = useState(null)
@@ -294,14 +295,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         onAddToHistory?.(prod)
         if (user) pushRecentlyViewed(prod.id)
       }
-      if (prod?.size_guide) {
-        setSizeGuide(prod.size_guide)
-      } else if (prod?.owner_id) {
+      if (prod?.owner_id) {
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
-        if (profile?.default_size_guide) setSizeGuide(profile.default_size_guide)
+        const brandGuide = profile?.default_size_guide || null
+        if (brandGuide) setBrandDefaultGuide(brandGuide)
+        if (prod?.size_guide) setSizeGuide(prod.size_guide)
+        else if (brandGuide) setSizeGuide(brandGuide)
         else if (settings?.size_guide) setSizeGuide(settings.size_guide)
-      } else if (settings?.size_guide) {
-        setSizeGuide(settings.size_guide)
+      } else {
+        if (prod?.size_guide) setSizeGuide(prod.size_guide)
+        else if (settings?.size_guide) setSizeGuide(settings.size_guide)
       }
       if (prod) {
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
@@ -1116,7 +1119,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 brandName={editProduct.brand}
                 isBusiness={plan === 'business'}
                 businesses={businesses}
-                brandSizeGuide={sizeGuide}
+                brandSizeGuide={brandDefaultGuide}
               />
             </div>
           </div>
