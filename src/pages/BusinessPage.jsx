@@ -425,7 +425,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       setTimeout(() => setBrandSaveMsg(null), 6000)
       return
     }
-    setBrandSizeGuide(brandSizeGuide)
+    setBrandSizeGuide(cleanGuide)
     setBrandSaveMsg('Saved.')
     setTimeout(() => setBrandSaveMsg(null), 2500)
   }
