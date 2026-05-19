@@ -1236,6 +1236,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
+            {plan === 'business' && (<>
             <div className="portal__section-title" id="size-guide">Size guide</div>
 
             <div className="settings-card">
@@ -1266,6 +1267,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
             </div>
+            </>)}
 
             <div className="portal__section-title" style={{ marginTop: 40 }}>Delivery</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
