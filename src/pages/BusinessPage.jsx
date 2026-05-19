@@ -185,6 +185,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [confirmDraftProduct, setConfirmDraftProduct] = useState(null)
   const [saveCounts, setSaveCounts] = useState({})
   const [orderCounts, setOrderCounts] = useState({})
   const [ratingData, setRatingData] = useState({})
@@ -423,8 +424,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleTogglePublished = async (product) => {
     const next = !product.published
     if (next && !hasColours(product)) return
+    if (!next && product.featured) {
+      setConfirmDraftProduct(product)
+      return
+    }
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: next } : p))
     await supabase.from('products').update({ published: next }).eq('id', product.id)
+  }
+
+  const handleConfirmDraft = async (product) => {
+    setConfirmDraftProduct(null)
+    setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: false, featured: false } : p))
+    await supabase.from('products').update({ published: false, featured: false }).eq('id', product.id)
   }
 
   const handleToggleFeatured = async (product) => {
@@ -1545,6 +1556,29 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           )}
                         </div>
 
+                        {confirmDraftProduct?.id === p.id && (
+                          <div className="prod-card__draft-warn">
+                            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+                              <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.3"/>
+                              <path d="M10 6v4m0 3v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                            </svg>
+                            <div style={{ flex: 1 }}>
+                              <div className="prod-card__draft-warn__text">
+                                This product is <strong>featured</strong>. Setting to draft will permanently remove the featured tag.
+                              </div>
+                              <div className="prod-card__draft-warn__btns">
+                                <button type="button" className="prod-card__draft-warn__yes"
+                                  onClick={e => { e.stopPropagation(); handleConfirmDraft(p) }}>
+                                  Yes, set to draft
+                                </button>
+                                <button type="button" className="prod-card__draft-warn__no"
+                                  onClick={e => { e.stopPropagation(); setConfirmDraftProduct(null) }}>
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                         <div className="prod-card__foot">
                           <a
                             href={`/product/${p.id}`}
