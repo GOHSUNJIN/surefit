@@ -300,12 +300,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       })
   }, [plan])
 
+  const applyRawSizeGuide = (raw) => {
+    if (!raw) return
+    const parsed = typeof raw === 'string'
+      ? (() => { try { return JSON.parse(raw) } catch { return null } })()
+      : raw
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0)
+      setBrandSizeGuide(parsed)
+  }
+
   const fetchSizeGuide = () => {
     if (!user) return
     supabase.from('profiles').select('social_links, delivery_fee, default_size_guide').eq('user_id', user.id).limit(1)
       .then(({ data, error }) => {
         if (error) {
-          // default_size_guide column may not exist yet — retry without it
           supabase.from('profiles').select('social_links, delivery_fee').eq('user_id', user.id).limit(1)
             .then(({ data }) => {
               if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
@@ -313,17 +321,25 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             })
           return
         }
-        const raw = data?.[0]?.default_size_guide
-        if (raw) {
-          const parsed = typeof raw === 'string' ? (() => { try { return JSON.parse(raw) } catch { return null } })() : raw
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) setBrandSizeGuide(parsed)
-        }
+        applyRawSizeGuide(data?.[0]?.default_size_guide)
         if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
         if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
       })
   }
 
+  const fetchBrandSizeGuideOnly = () => {
+    if (!user) return
+    supabase.from('profiles').select('default_size_guide').eq('user_id', user.id).limit(1)
+      .then(({ data, error }) => {
+        if (!error) applyRawSizeGuide(data?.[0]?.default_size_guide)
+      })
+  }
+
   useEffect(fetchSizeGuide, [user])
+
+  useEffect(() => {
+    if (mode?.edit) fetchBrandSizeGuideOnly()
+  }, [mode?.edit?.id])
 
   const fetchDiscountCodes = async () => {
     if (!user) return
