@@ -693,7 +693,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       )
     )
     .filter(p =>
-      prodFilter === 'all' ||
+      prodFilter === 'all' || prodFilter === 'featured' ||
       (prodFilter === 'live' && isLive(p)) ||
       (prodFilter === 'draft' && !isLive(p))
     )

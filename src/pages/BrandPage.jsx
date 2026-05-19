@@ -278,6 +278,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
   const filtered = useMemo(() => {
     let list = activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory)
+    if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => (b.is_new ? 1 : 0) - (a.is_new ? 1 : 0))
@@ -600,8 +601,8 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       : <GarmentSilhouette type={product.category} />
                     }
                     <span className="cproduct__han">{product.han}</span>
-                    {product.is_new && <span className="cproduct__badge">New</span>}
                     {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
+                    {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                     {canEditProducts && (
                       <button
                         className="cproduct__edit"
