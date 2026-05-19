@@ -235,7 +235,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [moreBrand, setMoreBrand] = useState([])
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
-  const [sizeGuide, setSizeGuide] = useState(FALLBACK_SIZE_GUIDE)
+  const [sizeGuide, setSizeGuide] = useState(null)
   const [brandDefaultGuide, setBrandDefaultGuide] = useState({})
   const [copied, setCopied] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
@@ -295,16 +295,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         onAddToHistory?.(prod)
         if (user) pushRecentlyViewed(prod.id)
       }
+      const filledGuide = (g) => g && typeof g === 'object' && Object.values(g).some(row =>
+        row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+      )
       if (prod?.owner_id) {
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
         const brandGuide = profile?.default_size_guide || null
         if (brandGuide) setBrandDefaultGuide(brandGuide)
-        if (prod?.size_guide) setSizeGuide(prod.size_guide)
-        else if (brandGuide) setSizeGuide(brandGuide)
-        else if (settings?.size_guide) setSizeGuide(settings.size_guide)
+        if (filledGuide(prod?.size_guide)) setSizeGuide(prod.size_guide)
+        else if (filledGuide(brandGuide)) setSizeGuide(brandGuide)
+        else if (filledGuide(settings?.size_guide)) setSizeGuide(settings.size_guide)
       } else {
-        if (prod?.size_guide) setSizeGuide(prod.size_guide)
-        else if (settings?.size_guide) setSizeGuide(settings.size_guide)
+        if (filledGuide(prod?.size_guide)) setSizeGuide(prod.size_guide)
+        else if (filledGuide(settings?.size_guide)) setSizeGuide(settings.size_guide)
       }
       if (prod) {
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
@@ -769,24 +772,32 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
               {sizeGuideOpen && (
                 <div className="product-page__size-guide">
-                  <table className="product-page__size-table">
-                    <thead>
-                      <tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr>
-                    </thead>
-                    <tbody>
-                      {sizes.filter(s => sizeGuide[s]).map(s => (
-                        <tr key={s} className={s === size ? 'is-active' : ''}>
-                          <td><strong>{s}</strong></td>
-                          <td>{sizeGuide[s].chest}</td>
-                          <td>{sizeGuide[s].waist}</td>
-                          <td>{sizeGuide[s].hip}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-                    Measurements in cm. When between sizes, size up.
-                  </div>
+                  {sizeGuide === null ? (
+                    <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', padding: '8px 0', letterSpacing: '0.04em' }}>
+                      No size guide available for this product.
+                    </div>
+                  ) : (
+                    <>
+                      <table className="product-page__size-table">
+                        <thead>
+                          <tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr>
+                        </thead>
+                        <tbody>
+                          {sizes.filter(s => sizeGuide[s]).map(s => (
+                            <tr key={s} className={s === size ? 'is-active' : ''}>
+                              <td><strong>{s}</strong></td>
+                              <td>{sizeGuide[s].chest}</td>
+                              <td>{sizeGuide[s].waist}</td>
+                              <td>{sizeGuide[s].hip}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                        Measurements in cm. When between sizes, size up.
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>

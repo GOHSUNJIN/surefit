@@ -175,10 +175,11 @@ function StockGrid({ product, onScalarClick }) {
 }
 
 const hasColours = (p) => p.variants?.length > 0 || p.swatches?.length > 0
-const hasSizeChart = (p, brandGuide) => {
-  const g = p.size_guide || brandGuide
-  return g && Object.keys(g).length > 0
-}
+const hasFilledGuide = (g) =>
+  g && typeof g === 'object' && Object.values(g).some(row =>
+    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+  )
+const hasSizeChart = (p, brandGuide) => hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide)
 const isLive = (p, brandGuide) => p.published !== false && hasColours(p) && hasSizeChart(p, brandGuide)
 
 /* ── BusinessPage ───────────────────────────────────────── */
