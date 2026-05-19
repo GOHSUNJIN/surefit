@@ -405,14 +405,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
-      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .update({ default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
     setBrandSaving(false)
     if (error) {
-      setBrandSaveMsg('Save failed. Please try again.')
-      setTimeout(() => setBrandSaveMsg(null), 3500)
+      console.error('Size guide save error:', error)
+      setBrandSaveMsg(`Save failed: ${error.message}`)
+      setTimeout(() => setBrandSaveMsg(null), 6000)
       return
     }
-    fetchSizeGuide()
+    setBrandSizeGuide(brandSizeGuide)
     setBrandSaveMsg('Saved.')
     setTimeout(() => setBrandSaveMsg(null), 2500)
   }
