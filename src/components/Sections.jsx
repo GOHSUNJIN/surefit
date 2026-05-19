@@ -883,7 +883,7 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
 
   useEffect(() => {
     supabase.from('products').select('*').eq('featured', true).eq('published', true).limit(6)
-      .then(({ data }) => { if (data) setProducts(data) })
+      .then(({ data, error }) => { if (!error && data) setProducts(data) })
   }, [])
 
   if (products.length === 0) return null

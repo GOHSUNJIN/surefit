@@ -405,8 +405,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
-      .update({ default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() })
-      .eq('user_id', user.id)
+      .upsert({ user_id: user.id, default_size_guide: brandSizeGuide, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      .then(r => r)
     setBrandSaving(false)
     if (error) {
       console.error('Size guide save error:', error)
