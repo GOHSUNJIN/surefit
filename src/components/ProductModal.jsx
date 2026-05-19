@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
+import { supabase } from '../lib/supabase.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
@@ -13,8 +14,15 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const [size, setSize] = useState(null)
   const [activeIdx, setActiveIdx] = useState(0)
   const [sizeError, setSizeError] = useState(false)
+  const [notifiedSizes, setNotifiedSizes] = useState(new Set())
 
   useEffect(() => { setActiveIdx(0); setSize(null); setSizeError(false) }, [product?.id])
+
+  useEffect(() => {
+    if (!product || !user) { setNotifiedSizes(new Set()); return }
+    supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
+      .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
+  }, [product?.id, user])
 
   useEffect(() => {
     if (!product) return
@@ -60,6 +68,22 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const isSizeOos = (s) => noColours || getSizeStock(s) === 0
 
+  const handleNotifyOos = (s) => {
+    if (!user) return
+    setNotifiedSizes(prev => new Set([...prev, s]))
+    supabase.from('stock_notifications').upsert(
+      { user_id: user.id, product_id: product.id, size: s },
+      { onConflict: 'user_id,product_id,size' }
+    ).then(() => {})
+  }
+
+  const handleCancelNotify = (s) => {
+    setNotifiedSizes(prev => { const next = new Set(prev); next.delete(s); return next })
+    supabase.from('stock_notifications')
+      .delete().eq('user_id', user.id).eq('product_id', product.id).eq('size', s)
+      .then(() => {})
+  }
+
   const handleAddToCart = () => {
     if (!user) { onSignUp?.(); return }
     if (!size) { setSizeError(true); return }
@@ -70,6 +94,9 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   }
 
   const isShopPlan = plan !== 'admin' && plan !== 'master' && plan !== 'business'
+
+  const stockQty = size ? getSizeStock(size) : null
+  const showStockNudge = isShopPlan && size && stockQty !== null && stockQty >= 0 && stockQty <= 5
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
@@ -173,16 +200,47 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               {sizes.map(s => {
                 const oos = isSizeOos(s)
                 return (
-                  <button key={s}
-                    className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '')}
-                    onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
-                    disabled={oos}
-                    title={oos ? 'Out of stock' : undefined}
-                  >{s}</button>
+                  <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                    <button
+                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '')}
+                      onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                      disabled={oos}
+                      title={oos ? 'Out of stock' : undefined}
+                    >{s}</button>
+                    {oos && user && isShopPlan && (
+                      <button
+                        className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}
+                        onClick={() => notifiedSizes.has(s) ? handleCancelNotify(s) : handleNotifyOos(s)}
+                        title={notifiedSizes.has(s) ? 'Cancel alert' : 'Alert me when back in stock'}
+                      >
+                        {notifiedSizes.has(s) ? (
+                          <>
+                            <svg width="8" height="8" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 6l3 3 5-5"/></svg>
+                            Alerted
+                            <svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ marginLeft: 3, opacity: 0.6 }}><path d="M2 2l6 6M8 2l-6 6"/></svg>
+                          </>
+                        ) : (
+                          <>
+                            <svg width="8" height="8" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 1a4 4 0 014 4c0 4 1.5 5 1.5 5H1.5S3 9 3 5a4 4 0 014-4z"/><path d="M5.5 10a1.5 1.5 0 003 0"/></svg>
+                            Alert me
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 )
               })}
             </div>
           </div>
+
+          {/* Low stock nudge */}
+          {showStockNudge && (
+            <div className="pp-stock-nudge" style={{ marginTop: -8, marginBottom: 8 }}>
+              {stockQty === 0
+                ? `Size ${size} is out of stock`
+                : `Only ${stockQty} left in size ${size} — order soon`}
+            </div>
+          )}
 
           {/* Actions */}
           <div className="pmodal__actions">
