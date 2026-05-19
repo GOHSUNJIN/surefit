@@ -175,7 +175,11 @@ function StockGrid({ product, onScalarClick }) {
 }
 
 const hasColours = (p) => p.variants?.length > 0 || p.swatches?.length > 0
-const isLive = (p) => p.published !== false && hasColours(p)
+const hasSizeChart = (p, brandGuide) => {
+  const g = p.size_guide || brandGuide
+  return g && Object.keys(g).length > 0
+}
+const isLive = (p, brandGuide) => p.published !== false && hasColours(p) && hasSizeChart(p, brandGuide)
 
 /* ── BusinessPage ───────────────────────────────────────── */
 export default function BusinessPage({ user, plan, displayName, onShowToast }) {
@@ -484,7 +488,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleTogglePublished = async (product) => {
     const next = !product.published
-    if (next && !hasColours(product)) return
+    if (next) {
+      if (!hasColours(product)) {
+        onShowToast?.('Add at least one colour variation before publishing.', 'error')
+        return
+      }
+      if (!hasSizeChart(product, brandSizeGuide)) {
+        onShowToast?.('Add a size chart before publishing — set one on the product or add a brand default in Settings.', 'error')
+        return
+      }
+    }
     if (!next && product.featured) {
       setConfirmDraftProduct(product)
       return
@@ -501,7 +514,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleToggleFeatured = async (product) => {
     const next = !product.featured
-    if (next && !isLive(product)) return
+    if (next && !isLive(product, brandSizeGuide)) return
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
     await supabase.from('products').update({ featured: next }).eq('id', product.id)
     if (next) {
@@ -555,7 +568,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleBulkPublish = async (publish) => {
     const ids = [...bulkSelected]
     if (!ids.length) return
-    const eligible = publish ? ids.filter(id => hasColours(products.find(p => p.id === id))) : ids
+    const eligible = publish ? ids.filter(id => { const p = products.find(q => q.id === id); return hasColours(p) && hasSizeChart(p, brandSizeGuide) }) : ids
     if (!publish) {
       const hasFeatured = eligible.some(id => products.find(p => p.id === id)?.featured)
       if (hasFeatured && !confirmBulkUnpublish) {
@@ -694,8 +707,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     )
     .filter(p =>
       prodFilter === 'all' || prodFilter === 'featured' ||
-      (prodFilter === 'live' && isLive(p)) ||
-      (prodFilter === 'draft' && !isLive(p))
+      (prodFilter === 'live' && isLive(p, brandSizeGuide)) ||
+      (prodFilter === 'draft' && !isLive(p, brandSizeGuide))
     )
     .filter(p => prodCategory === 'all' || p.category === prodCategory)
     .filter(p => prodFilter === 'featured' ? p.featured : true)
@@ -786,7 +799,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const totalOrders  = Object.values(orderCounts).reduce((s, c) => s + c.orders, 0)
           const totalViews   = products.reduce((s, p) => s + (p.view_count || 0), 0)
           const totalSaves   = Object.values(saveCounts).reduce((s, n) => s + n, 0)
-          const liveCount    = products.filter(isLive).length
+          const liveCount    = products.filter(p => isLive(p, brandSizeGuide)).length
 
           return (
             <>
@@ -841,7 +854,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   { num: totalViews.toLocaleString(), label: 'Views' },
                   { num: totalSaves,                  label: 'Saves' },
                   { num: liveCount,                   label: 'Live' },
-                  { num: loading ? '—' : products.filter(p => !isLive(p)).length, label: 'Draft' },
+                  { num: loading ? '—' : products.filter(p => !isLive(p, brandSizeGuide)).length, label: 'Draft' },
                 ].map(({ num, label }) => (
                   <div key={label} className="portal__meta-item">
                     <span className="portal__meta-num">{num}</span>
@@ -927,8 +940,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             </div>
                           )}
                           <div className="portal__recent-price">S${p.price}</div>
-                          <span className={'portal__recent-status' + (isLive(p) ? ' is-live' : '')}>
-                            {isLive(p) ? 'Live' : 'Draft'}
+                          <span className={'portal__recent-status' + (isLive(p, brandSizeGuide) ? ' is-live' : '')}>
+                            {isLive(p, brandSizeGuide) ? 'Live' : 'Draft'}
                           </span>
                           <button className="biz-btn-edit" onClick={e => { e.stopPropagation(); setView('products'); setMode({ edit: p }) }}>Edit</button>
                         </div>
@@ -989,7 +1002,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const enriched = products.map(p => ({ ...p, saves: saveCounts[p.id] || 0 }))
           const filtered = enriched
             .filter(p => aCatFilter === 'All' || p.category === aCatFilter)
-            .filter(p => aStatusFilter === 'all' || (aStatusFilter === 'live' ? isLive(p) : !isLive(p)))
+            .filter(p => aStatusFilter === 'all' || (aStatusFilter === 'live' ? isLive(p, brandSizeGuide) : !isLive(p, brandSizeGuide)))
             .sort((a, b) => aSortBy === 'views' ? (b.view_count || 0) - (a.view_count || 0) : b.saves - a.saves)
             .slice(0, aTopN)
 
@@ -1136,8 +1149,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
                         <td>
-                          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: isLive(p) ? 'var(--accent)' : 'var(--ink-3)' }}>
-                            {isLive(p) ? 'Live' : 'Draft'}
+                          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: isLive(p, brandSizeGuide) ? 'var(--accent)' : 'var(--ink-3)' }}>
+                            {isLive(p, brandSizeGuide) ? 'Live' : 'Draft'}
                           </span>
                         </td>
                       </tr>
@@ -1432,7 +1445,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
-                  {products.length} listing{products.length !== 1 ? 's' : ''} · {products.filter(isLive).length} live
+                  {products.length} listing{products.length !== 1 ? 's' : ''} · {products.filter(p => isLive(p, brandSizeGuide)).length} live
                 </div>
               </div>
               {mode === null && (
@@ -1485,8 +1498,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <div className="prod-toolbar__filters">
                       {[
                         { key: 'all',      label: `All · ${products.length}` },
-                        { key: 'live',     label: `Live · ${products.filter(isLive).length}` },
-                        { key: 'draft',    label: `Draft · ${products.filter(p => !isLive(p)).length}` },
+                        { key: 'live',     label: `Live · ${products.filter(p => isLive(p, brandSizeGuide)).length}` },
+                        { key: 'draft',    label: `Draft · ${products.filter(p => !isLive(p, brandSizeGuide)).length}` },
                         { key: 'featured', label: `Featured · ${products.filter(p => p.featured).length}` },
                       ].map(f => (
                         <button
@@ -1541,7 +1554,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="prod-grid">
                   {paginated.map(p => {
                     const oc = orderCounts[p.id]
-                    const prodIsLive = isLive(p)
+                    const prodIsLive = isLive(p, brandSizeGuide)
                     const stockAlert = getStockAlert(p)
                     return (
                       <div key={p.id} className={'prod-card' + (mode?.edit?.id === p.id ? ' is-editing' : '')}>
@@ -1564,7 +1577,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <button
                             className={'prod-card__live-chip' + (prodIsLive ? ' is-live' : '')}
                             onClick={e => { e.stopPropagation(); handleTogglePublished(p) }}
-                            title={prodIsLive ? 'Click to unpublish' : (hasColours(p) ? 'Click to publish' : 'Add colours before publishing')}
+                            title={prodIsLive ? 'Click to unpublish' : !hasColours(p) ? 'Add colour variations before publishing' : !hasSizeChart(p, brandSizeGuide) ? 'Add a size chart before publishing' : 'Click to publish'}
                           >
                             {prodIsLive ? 'Live' : 'Draft'}
                           </button>
