@@ -108,6 +108,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [brandAvatars, setBrandAvatars] = useState({})
   const [recentlyViewed, setRecentlyViewed] = useState([])
+  const [rvClosed, setRvClosed] = useState(false)
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
@@ -417,9 +418,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         </div>
       </div>
 
-      {!loading && recentlyViewed.length > 0 && (
+      {!loading && recentlyViewed.length > 0 && !rvClosed && (plan === 'free' || plan === 'member') && (
         <div className="catalog-recently-viewed">
-          <div className="catalog-recently-viewed__title">Recently viewed</div>
+          <div className="catalog-recently-viewed__header">
+            <div className="catalog-recently-viewed__title">Recently viewed</div>
+            <button className="catalog-recently-viewed__close" onClick={() => setRvClosed(true)} aria-label="Hide recently viewed">×</button>
+          </div>
           <div className="catalog-recently-viewed__scroll">
             {recentlyViewed.map(p => (
               <button key={p.id} className="catalog-recently-viewed__item" onClick={() => setSelected(p)}>
