@@ -1,0 +1,246 @@
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../../lib/supabase.js'
+import { PLANS } from '../../lib/planUtils.js'
+import { PLAN_COLORS } from '../../constants/plans.js'
+import PlanBadge from './PlanBadge.jsx'
+import CreateUserModal from './CreateUserModal.jsx'
+import { IcoPlus } from '../Icons.jsx'
+
+export default function UsersView({ adminUser, adminPlan }) {
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [saving, setSaving] = useState(null)
+  const [search, setSearch] = useState('')
+  const [planFilter, setPlanFilter] = useState('all')
+  const [showCreate, setShowCreate] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const isMaster = adminPlan === 'master'
+
+  useEffect(() => {
+    async function load() {
+      const { data: { session } } = await supabase.auth.getSession()
+      const token = session?.access_token
+      const res = await fetch('/api/admin-users', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); setLoading(false); return }
+      setUsers(json.users)
+      setLoading(false)
+    }
+    load()
+  }, [])
+
+  const handlePlanChange = async (userId, plan) => {
+    setSaving(userId)
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token
+    await fetch('/api/admin-users', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId, plan }),
+    })
+    setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
+    setSaving(null)
+  }
+
+  const handleDelete = async (userId) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token
+    const res = await fetch('/api/admin-users', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId }),
+    })
+    if (res.ok) { setUsers(u => u.filter(x => x.id !== userId)); setConfirmDelete(null) }
+  }
+
+  function timeAgo(dateStr) {
+    if (!dateStr) return null
+    const diff = Date.now() - new Date(dateStr).getTime()
+    const mins = Math.floor(diff / 60000)
+    if (mins < 1) return 'just now'
+    if (mins < 60) return `${mins}m ago`
+    const hrs = Math.floor(mins / 60)
+    if (hrs < 24) return `${hrs}h ago`
+    const days = Math.floor(hrs / 24)
+    return `${days}d ago`
+  }
+
+  const sortedUsers = [...users].sort((a, b) => {
+    if (a.id === adminUser?.id) return -1
+    if (b.id === adminUser?.id) return 1
+    return 0
+  })
+  const filtered = sortedUsers.filter(u => {
+    const matchSearch = !search.trim() ||
+      u.email?.toLowerCase().includes(search.toLowerCase()) ||
+      u.display_name?.toLowerCase().includes(search.toLowerCase())
+    const matchPlan = planFilter === 'all' || u.plan === planFilter
+    return matchSearch && matchPlan
+  })
+
+  if (loading) return (
+    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      Loading users…
+    </div>
+  )
+
+  if (error) return (
+    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error}</div>
+  )
+
+  return (
+    <div>
+      {showCreate && (
+        <CreateUserModal
+          onClose={() => setShowCreate(false)}
+          onCreated={u => setUsers(prev => [u, ...prev])}
+          adminPlan={adminPlan}
+        />
+      )}
+      <div className="users-toolbar">
+        <input
+          className="biz-form__input"
+          type="search"
+          placeholder="Search name or email…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ maxWidth: 260 }}
+        />
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          {['all', ...PLANS].map(p => {
+            const s = PLAN_COLORS[p] || { bg: 'var(--surface-2)', color: 'var(--ink-3)' }
+            const active = planFilter === p
+            return (
+              <button
+                key={p}
+                onClick={() => setPlanFilter(p)}
+                style={{
+                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
+                  padding: '4px 10px', border: '1px solid',
+                  borderColor: active ? 'transparent' : 'var(--hairline)',
+                  background: active ? s.bg : 'transparent',
+                  color: active ? s.color : 'var(--ink-3)',
+                  cursor: 'pointer', transition: 'all 120ms',
+                }}
+              >{p}</button>
+            )
+          })}
+        </div>
+        <span className="users-count" style={{ whiteSpace: 'nowrap' }}>
+          {filtered.length} user{filtered.length !== 1 ? 's' : ''}
+        </span>
+        <button className="btn btn--solid" onClick={() => setShowCreate(true)}
+          style={{ marginLeft: 'auto', fontSize: 12, padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+          <IcoPlus /> Create user
+        </button>
+      </div>
+
+      <div className="users-list">
+        <div className="users-list__head">
+          <span />
+          <span>User</span>
+          <span>Plan</span>
+          <span>Change plan</span>
+          <span>Actions</span>
+        </div>
+
+        {filtered.map(u => {
+          const isSelf = u.id === adminUser?.id
+          const isTargetMaster = u.plan === 'master'
+          const isTargetAdmin = u.plan === 'admin'
+          const locked = isTargetMaster && !isMaster
+          const canDelete = !isSelf && !locked && (!isTargetAdmin || isMaster)
+          const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
+          const initial = (u.display_name || u.email || '?')[0].toUpperCase()
+          const creator = u.created_by ? sortedUsers.find(x => x.id === u.created_by) : null
+          const creatorLabel = creator
+            ? (creator.display_name || creator.email?.split('@')[0] || 'admin')
+            : null
+          return (
+            <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '') + (locked ? ' users-row--locked' : '')}>
+              <div>
+                <div className="users-avatar" style={u.avatar_url ? { overflow: 'hidden' } : { background: pc.bg, color: pc.color }}>
+                  {u.avatar_url
+                    ? <img src={u.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    : initial
+                  }
+                </div>
+              </div>
+
+              <div>
+                <div className="users-name">
+                  {u.plan === 'business' && u.display_name
+                    ? <Link to={`/brand/${u.id}`} state={{ from: 'users' }} style={{ color: 'inherit', textDecoration: 'none', borderBottom: '1px solid var(--hairline)' }}>{u.display_name}</Link>
+                    : (u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>)
+                  }
+                  {isSelf && <span className="users-self-tag">you</span>}
+                </div>
+                <div className="users-email">{u.email}</div>
+                <div className="users-presence">
+                  {(() => {
+                    const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 2 * 60 * 1000
+                    const ago = timeAgo(u.last_seen_at)
+                    return (
+                      <>
+                        <span className={'users-presence__dot' + (isOnline ? ' is-online' : '')} />
+                        <span className="users-presence__label">
+                          {isOnline ? 'Online' : ago ? `Last seen ${ago}` : 'Never seen'}
+                        </span>
+                      </>
+                    )
+                  })()}
+                </div>
+                {creatorLabel && (
+                  <div style={{ fontSize: 10, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginTop: 2, letterSpacing: '0.04em' }}>
+                    created by {creatorLabel}
+                  </div>
+                )}
+              </div>
+
+              <div><PlanBadge plan={u.plan} /></div>
+
+              <div>
+                {isTargetMaster ? (
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>—</span>
+                ) : (
+                  <select
+                    className="biz-form__input"
+                    value={u.plan}
+                    onChange={e => handlePlanChange(u.id, e.target.value)}
+                    disabled={saving === u.id || isSelf}
+                    style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: isSelf ? 0.4 : 1 }}
+                  >
+                    {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                {canDelete && (
+                  confirmDelete === u.id ? (
+                    <>
+                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Confirm?</button>
+                      <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>×</button>
+                    </>
+                  ) : (
+                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Delete</button>
+                  )
+                )}
+              </div>
+            </div>
+          )
+        })}
+
+        {filtered.length === 0 && (
+          <div style={{ padding: '48px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+            No users found
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

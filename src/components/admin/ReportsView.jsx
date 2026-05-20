@@ -1,0 +1,224 @@
+import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { supabase } from '../../lib/supabase.js'
+
+const CAT_COLOR = { bug: 'var(--accent)', feature: '#2a7a4a', other: 'var(--ink-3)' }
+const CAT_LABEL = { bug: 'Bug', feature: 'Feature request', other: 'Other' }
+
+function timeAgoReport(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const m = Math.floor(diff / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.floor(h / 24)
+  return `${d}d ago`
+}
+
+function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const dateStr = new Date(report.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
+  const timeStr = new Date(report.created_at).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })
+
+  return createPortal(
+    <div className="rmodal__scrim" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="rmodal" ref={ref}>
+        <button className="rmodal__close" onClick={onClose} aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+          </svg>
+        </button>
+
+        <div className="rmodal__cat" style={{ color: CAT_COLOR[report.category] }}>
+          {CAT_LABEL[report.category] || report.category}
+        </div>
+        <h2 className="rmodal__title">{report.title}</h2>
+
+        <hr className="rmodal__divider" />
+
+        <p className="rmodal__desc">{report.description}</p>
+
+        <hr className="rmodal__divider" />
+
+        <div className="rmodal__meta">
+          <div className="rmodal__meta-row">
+            <span className="rmodal__meta-label">From</span>
+            <span className="rmodal__meta-val">{report.user_name}</span>
+          </div>
+          <div className="rmodal__meta-row">
+            <span className="rmodal__meta-label">Email</span>
+            <a href={`mailto:${report.user_email}`} className="rmodal__meta-link">{report.user_email}</a>
+          </div>
+          <div className="rmodal__meta-row">
+            <span className="rmodal__meta-label">Submitted</span>
+            <span className="rmodal__meta-val">{dateStr} · {timeStr}</span>
+          </div>
+          {report.status === 'resolved' && report.resolved_at && (
+            <div className="rmodal__meta-row">
+              <span className="rmodal__meta-label">Resolved</span>
+              <span className="rmodal__meta-val">
+                {new Date(report.resolved_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="rmodal__actions">
+          {report.status === 'open' ? (
+            <button
+              className="btn btn--solid"
+              onClick={() => onResolve(report.id)}
+              disabled={resolving === report.id}
+            >
+              {resolving === report.id ? 'Saving…' : 'Mark resolved'}
+              {resolving !== report.id && <span className="btn__arrow">→</span>}
+            </button>
+          ) : (
+            <div className="rmodal__resolved-row">
+              <div className="rmodal__resolved-badge">
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M2 7l4 4 6-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                Resolved
+              </div>
+              <button
+                className="btn btn--ghost"
+                style={{ fontSize: 12, padding: '7px 18px' }}
+                onClick={() => onReopen(report.id)}
+                disabled={resolving === report.id}
+              >
+                Reopen
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  )
+}
+
+export default function ReportsView({ currentUser }) {
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState('open')
+  const [catFilter, setCatFilter] = useState('all')
+  const [resolving, setResolving] = useState(null)
+  const [selected, setSelected] = useState(null)
+
+  useEffect(() => {
+    supabase.from('reports').select('*').order('created_at', { ascending: false })
+      .then(({ data }) => { setReports(data || []); setLoading(false) })
+  }, [])
+
+  const handleResolve = async (id) => {
+    setResolving(id)
+    await supabase.from('reports')
+      .update({ status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() })
+      .eq('id', id).then(() => {})
+    setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved', resolved_at: new Date().toISOString() } : r))
+    setSelected(prev => prev?.id === id ? { ...prev, status: 'resolved', resolved_at: new Date().toISOString() } : prev)
+    setResolving(null)
+  }
+
+  const handleReopen = async (id) => {
+    setResolving(id)
+    await supabase.from('reports')
+      .update({ status: 'open', resolved_by: null, resolved_at: null })
+      .eq('id', id).then(() => {})
+    setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'open', resolved_by: null, resolved_at: null } : r))
+    setSelected(prev => prev?.id === id ? { ...prev, status: 'open', resolved_by: null, resolved_at: null } : prev)
+    setResolving(null)
+  }
+
+  const openCount = reports.filter(r => r.status === 'open').length
+  const resolvedCount = reports.filter(r => r.status === 'resolved').length
+
+  const filtered = reports
+    .filter(r => tab === 'open' ? r.status === 'open' : r.status === 'resolved')
+    .filter(r => catFilter === 'all' || r.category === catFilter)
+
+  return (
+    <div>
+      {/* Header strip */}
+      <div className="rpt-header">
+        <div className="rpt-header__tabs">
+          <button className={'rpt-tab' + (tab === 'open' ? ' is-active' : '')} onClick={() => { setTab('open'); setCatFilter('all') }}>
+            Open
+            {openCount > 0 && <span className="rpt-tab__count">{openCount}</span>}
+          </button>
+          <button className={'rpt-tab' + (tab === 'resolved' ? ' is-active' : '')} onClick={() => { setTab('resolved'); setCatFilter('all') }}>
+            Resolved
+            {resolvedCount > 0 && <span className="rpt-tab__count rpt-tab__count--dim">{resolvedCount}</span>}
+          </button>
+        </div>
+        {tab === 'open' && (
+          <div className="rpt-header__cats">
+            {[['all', 'All'], ['bug', 'Bugs'], ['feature', 'Features'], ['other', 'Other']].map(([val, lbl]) => (
+              <button
+                key={val}
+                className={'rpt-cat-chip' + (catFilter === val ? ' is-active' : '')}
+                onClick={() => setCatFilter(val)}
+                style={catFilter === val && val !== 'all' ? { color: CAT_COLOR[val], borderColor: CAT_COLOR[val] } : {}}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+          Loading…
+        </div>
+      ) : filtered.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '80px 0' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+            {tab === 'open' ? 'No open reports' : 'No resolved reports'}
+          </div>
+        </div>
+      ) : (
+        <div className="rpt-list">
+          {filtered.map(r => (
+            <button key={r.id} className={'rpt-row' + (r.status === 'resolved' ? ' rpt-row--resolved' : '')} onClick={() => setSelected(r)}>
+              <div className="rpt-row__left">
+                <span className="rpt-row__cat" style={{ color: CAT_COLOR[r.category] }}>
+                  {CAT_LABEL[r.category] || r.category}
+                </span>
+                <span className="rpt-row__title">{r.title}</span>
+                <span className="rpt-row__preview">{r.description}</span>
+              </div>
+              <div className="rpt-row__right">
+                <span className="rpt-row__user">{r.user_name}</span>
+                <span className="rpt-row__date">{timeAgoReport(r.created_at)}</span>
+                <span className="rpt-row__dot" data-status={r.status} />
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="rpt-row__arr">
+                  <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {selected && (
+        <ReportDetailModal
+          report={selected}
+          onClose={() => setSelected(null)}
+          onResolve={handleResolve}
+          onReopen={handleReopen}
+          resolving={resolving}
+        />
+      )}
+    </div>
+  )
+}

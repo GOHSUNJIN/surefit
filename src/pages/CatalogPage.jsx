@@ -107,10 +107,19 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [saveCounts, setSaveCounts] = useState({})
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [brandAvatars, setBrandAvatars] = useState({})
+  const [recentlyViewed, setRecentlyViewed] = useState([])
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
   useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, colorFilter, featuredFilter])
+
+  useEffect(() => {
+    if (!products.length) return
+    try {
+      const ids = JSON.parse(localStorage.getItem('sf_recently_viewed') || '[]')
+      setRecentlyViewed(ids.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 8))
+    } catch {}
+  }, [products])
 
   const availableSizes = useMemo(() => {
     const set = new Set()
@@ -407,6 +416,24 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           )}
         </div>
       </div>
+
+      {!loading && recentlyViewed.length > 0 && (
+        <div className="catalog-recently-viewed">
+          <div className="catalog-recently-viewed__title">Recently viewed</div>
+          <div className="catalog-recently-viewed__scroll">
+            {recentlyViewed.map(p => (
+              <button key={p.id} className="catalog-recently-viewed__item" onClick={() => setSelected(p)}>
+                {p.garment_image_url
+                  ? <img src={imgSrc(p.garment_image_url, 120)} alt={p.name} className="catalog-recently-viewed__img" />
+                  : <div className="catalog-recently-viewed__img catalog-recently-viewed__img--empty" />
+                }
+                <div className="catalog-recently-viewed__name">{p.name}</div>
+                <div className="catalog-recently-viewed__price">S${(p.sale_price && p.sale_ends_at && new Date(p.sale_ends_at) > new Date() ? p.sale_price : p.price).toFixed(2)}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="catalog-page__grid">

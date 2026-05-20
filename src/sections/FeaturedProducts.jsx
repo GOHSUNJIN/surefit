@@ -1,0 +1,60 @@
+import { useState, useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
+
+export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user }) {
+  const [products, setProducts] = useState([])
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    supabase.from('products').select('*').eq('featured', true).eq('published', true).limit(6)
+      .then(({ data, error }) => { if (!error && data) setProducts(data) })
+  }, [])
+
+  if (products.length === 0) return null
+
+  return (
+    <section className="section featured-section" id="featured">
+      <div className="featured-section__head">
+        <div className="featured-section__eyebrow"><span>Featured</span></div>
+        <div className="featured-section__titlerow">
+          <h2 className="featured-section__title">The <em>Edit.</em></h2>
+          <Link to="/catalog?sort=featured" className="featured-section__all-link">All featured →</Link>
+        </div>
+      </div>
+      <div className="featured-grid">
+        {products.map((p, i) => {
+          const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date())
+          return (
+            <div
+              key={p.id}
+              className={'featured-card' + (i === 0 ? ' featured-card--hero' : '')}
+              onClick={() => navigate(`/product/${p.id}`, { state: { from: 'Home', backTo: '/' } })}
+            >
+              <div className="featured-card__img">
+                {p.garment_image_url
+                  ? <img src={p.garment_image_url} alt={p.name} />
+                  : <div className="featured-card__img-empty" />
+                }
+                <div className="featured-card__overlay">
+                  <div className="featured-card__overlay-brand">{p.brand}</div>
+                  <div className="featured-card__overlay-name">{p.name}</div>
+                  <div className="featured-card__overlay-price">
+                    {onSale ? (
+                      <>
+                        <span className="featured-card__overlay-sale">S${p.sale_price}</span>
+                        <span className="featured-card__overlay-orig">S${p.price}</span>
+                      </>
+                    ) : `S$${p.price}`}
+                  </div>
+                </div>
+                {onSale && <span className="featured-card__pill featured-card__pill--sale">SALE</span>}
+                {p.is_new && !onSale && <span className="featured-card__pill featured-card__pill--new">NEW</span>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}

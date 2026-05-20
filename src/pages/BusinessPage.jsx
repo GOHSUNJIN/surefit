@@ -3,66 +3,8 @@ import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-do
 import { supabase } from '../lib/supabase.js'
 import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import OrdersView from '../components/OrdersView.jsx'
-
-/* ── Icons ─────────────────────────────────────────────── */
-const IcoOverview = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-    <rect x="1" y="1" width="6" height="6" rx="0.5"/>
-    <rect x="9" y="1" width="6" height="6" rx="0.5"/>
-    <rect x="1" y="9" width="6" height="6" rx="0.5"/>
-    <rect x="9" y="9" width="6" height="6" rx="0.5"/>
-  </svg>
-)
-const IcoProducts = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <line x1="3" y1="4" x2="13" y2="4"/>
-    <line x1="3" y1="8" x2="13" y2="8"/>
-    <line x1="3" y1="12" x2="9" y2="12"/>
-  </svg>
-)
-const IcoAnalytics = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <polyline points="1 13 5 7 8 10 11 5 15 2"/>
-    <line x1="1" y1="15" x2="15" y2="15"/>
-  </svg>
-)
-const IcoSettings = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-    <circle cx="8" cy="8" r="2.5"/>
-    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/>
-  </svg>
-)
-const IcoPlus = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <line x1="8" y1="2" x2="8" y2="14"/>
-    <line x1="2" y1="8" x2="14" y2="8"/>
-  </svg>
-)
-const IcoProfile = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <circle cx="8" cy="5.5" r="2.5"/>
-    <path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
-  </svg>
-)
-const IcoOrders = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <rect x="1" y="4" width="14" height="11" rx="0.5"/>
-    <path d="M5 4V3a3 3 0 016 0v1"/>
-    <line x1="4" y1="8.5" x2="12" y2="8.5"/>
-    <line x1="4" y1="11" x2="9" y2="11"/>
-  </svg>
-)
-
-/* ── NavItem ────────────────────────────────────────────── */
-function NavItem({ icon, label, active, onClick, soon }) {
-  return (
-    <button className={'portal__nav-item' + (active ? ' is-active' : '')} onClick={onClick} disabled={soon}>
-      {icon}
-      <span>{label}</span>
-      {soon && <span className="portal__nav-soon">soon</span>}
-    </button>
-  )
-}
+import StockGrid from '../components/business/StockGrid.jsx'
+import { IcoOverview, IcoProducts, IcoAnalytics, IcoSettings, IcoPlus, IcoProfile, IcoOrders } from '../components/Icons.jsx'
 
 function getStockAlert(product) {
   const checkStock = (ss) => {
@@ -82,96 +24,6 @@ function getStockAlert(product) {
     return worst
   }
   return checkStock(product.size_stock)
-}
-
-/* ── Stock grid (per-size counts) ──────────────────────── */
-const byOrder = (sizes) => [...sizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
-
-function StockGrid({ product, onScalarClick }) {
-  const [activeIdx, setActiveIdx] = useState(0)
-
-  // Variants always take priority — checked first so the unlimited path never interferes
-  if (product.variants?.length) {
-    const v = product.variants[Math.min(activeIdx, product.variants.length - 1)]
-    const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
-    const sizeStock = v.size_stock || {}
-    return (
-      <div className="prod-card__stock-variants">
-        <div className="prod-card__swatch-tog-row">
-          {product.variants.map((variant, i) => (
-            <button
-              key={i}
-              type="button"
-              className={'prod-card__swatch-tog' + (product.variants.length > 1 && i === activeIdx ? ' is-on' : '')}
-              style={{ background: variant.color }}
-              onClick={product.variants.length > 1 ? e => { e.stopPropagation(); setActiveIdx(i) } : undefined}
-              title={variant.color}
-            />
-          ))}
-        </div>
-        <div className="prod-card__stock-vrow">
-          {varSizes.map(s => {
-            const qty = sizeStock[s]
-            const tracked = qty !== undefined
-            const oos = tracked && qty === 0
-            const low = tracked && qty > 0 && qty <= 3
-            return (
-              <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-                <span className="prod-card__stock-pill__size">{s}</span>
-                <span className="prod-card__stock-pill__qty">{tracked ? qty : '∞'}</span>
-              </span>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
-
-  // Product-level size_stock (no variants, tracked)
-  if (product.size_stock && Object.keys(product.size_stock).length > 0) {
-    const sizes = ALL_SIZES.filter(s => product.size_stock[s] !== undefined)
-    return (
-      <div className="prod-card__stock-grid">
-        {sizes.map(s => {
-          const qty = product.size_stock[s]
-          const oos = qty === 0
-          const low = qty > 0 && qty <= 3
-          return (
-            <span key={s} className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-              <span className="prod-card__stock-pill__size">{s}</span>
-              <span className="prod-card__stock-pill__qty">{qty}</span>
-            </span>
-          )
-        })}
-      </div>
-    )
-  }
-
-  // No size tracking — unlimited (null) or scalar stock_qty
-  const qty = product.stock_qty
-  if (qty === null) {
-    const sizes = byOrder(product.sizes?.length ? product.sizes : ALL_SIZES)
-    return (
-      <div className="prod-card__stock-grid">
-        {sizes.map(s => (
-          <span key={s} className="prod-card__stock-pill">
-            <span className="prod-card__stock-pill__size">{s}</span>
-            <span className="prod-card__stock-pill__qty">∞</span>
-          </span>
-        ))}
-      </div>
-    )
-  }
-  const oos = qty === 0
-  const low = qty > 0 && qty <= 5
-  return (
-    <div className="prod-card__stock-grid" onClick={onScalarClick} style={{ cursor: onScalarClick ? 'pointer' : 'default' }}>
-      <span className={'prod-card__stock-pill' + (oos ? ' is-oos' : low ? ' is-low' : '')}>
-        <span className="prod-card__stock-pill__size">stk</span>
-        <span className="prod-card__stock-pill__qty">{qty}</span>
-      </span>
-    </div>
-  )
 }
 
 const hasColours = (p) => p.variants?.length > 0 || p.swatches?.length > 0
@@ -564,6 +416,29 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         }).catch(() => {})
       }).catch(() => {})
     }
+  }
+
+  const exportDiscountCodesCSV = () => {
+    if (!discountCodes.length) return
+    const esc = v => `"${String(v || '').replace(/"/g, '""')}"`
+    const headers = ['Code', 'Type', 'Value', 'Scope', 'Used', 'Max Uses', 'Revenue (SGD)', 'Expires', 'Active']
+    const rows = discountCodes.map(dc => {
+      const rev = rawOrders
+        .filter(o => o.discount_code?.toUpperCase() === dc.code?.toUpperCase() && o.status !== 'cancelled')
+        .reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+      return [
+        esc(dc.code), dc.discount_type, dc.discount_value, dc.scope || 'business',
+        dc.used_count || 0, dc.max_uses ?? '', rev.toFixed(2),
+        dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG') : '',
+        dc.active ? 'yes' : 'no',
+      ]
+    })
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = `surefit-discount-codes-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click(); URL.revokeObjectURL(url)
   }
 
   const exportOrdersCSV = () => {
@@ -984,11 +859,30 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const topSaveEntry = Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]
           const mostSaved = topSaveEntry ? (products.find(p => p.id === topSaveEntry[0])?.name || '—') : '—'
 
-          const enriched = products.map(p => ({ ...p, saves: saveCounts[p.id] || 0 }))
+          const productRevenue = {}
+          periodOrders.forEach(o => {
+            if (!o.product_id || o.status === 'cancelled') return
+            if (!productRevenue[o.product_id]) productRevenue[o.product_id] = { orders: 0, revenue: 0 }
+            productRevenue[o.product_id].orders++
+            productRevenue[o.product_id].revenue += parseFloat(o.total_price || 0)
+          })
+
+          const enriched = products.map(p => ({
+            ...p,
+            saves: saveCounts[p.id] || 0,
+            periodOrders: productRevenue[p.id]?.orders || 0,
+            periodRevenue: productRevenue[p.id]?.revenue || 0,
+          }))
           const filtered = enriched
             .filter(p => aCatFilter === 'All' || p.category === aCatFilter)
             .filter(p => aStatusFilter === 'all' || (aStatusFilter === 'live' ? isLive(p, brandSizeGuide) : !isLive(p, brandSizeGuide)))
-            .sort((a, b) => aSortBy === 'views' ? (b.view_count || 0) - (a.view_count || 0) : b.saves - a.saves)
+            .sort((a, b) => {
+              if (aSortBy === 'views')   return (b.view_count || 0) - (a.view_count || 0)
+              if (aSortBy === 'saves')   return b.saves - a.saves
+              if (aSortBy === 'orders')  return b.periodOrders - a.periodOrders
+              if (aSortBy === 'revenue') return b.periodRevenue - a.periodRevenue
+              return 0
+            })
             .slice(0, aTopN)
 
           const chip = (active) => ({
@@ -1068,7 +962,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
-                  {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }].map(({ v, l }) => (
+                  {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }, { v: 'orders', l: 'Orders' }, { v: 'revenue', l: 'Revenue' }].map(({ v, l }) => (
                     <button key={v} onClick={() => setASortBy(v)} style={chip(aSortBy === v)}>{l}</button>
                   ))}
                 </div>
@@ -1109,12 +1003,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       <th>Category</th>
                       <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('views')}>Views {aSortBy === 'views' && '↓'}</th>
                       <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('saves')}>Saves {aSortBy === 'saves' && '↓'}</th>
+                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('orders')}>Orders {aSortBy === 'orders' && '↓'}</th>
+                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('revenue')}>Revenue {aSortBy === 'revenue' && '↓'}</th>
                       <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
+                      <tr><td colSpan={8} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
                     ) : filtered.map((p, i) => (
                       <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/analytics' } })}>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
@@ -1133,6 +1029,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td><span className="biz-badge">{p.category}</span></td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '—'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '—'}</td>
                         <td>
                           <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: isLive(p, brandSizeGuide) ? 'var(--accent)' : 'var(--ink-3)' }}>
                             {isLive(p, brandSizeGuide) ? 'Live' : 'Draft'}
@@ -1372,7 +1270,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
                 {discountCodes.length > 0 && (
                   <div style={{ marginTop: 20 }}>
-                    <div className="biz-form__label" style={{ marginBottom: 8 }}>Active codes</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <div className="biz-form__label">Active codes</div>
+                      <button className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px' }} onClick={exportDiscountCodesCSV}>Export CSV</button>
+                    </div>
                     <div className="biz-table-wrap">
                       <table className="biz-table" style={{ fontSize: 12 }}>
                         <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Revenue</th><th>Expires</th><th></th></tr></thead>

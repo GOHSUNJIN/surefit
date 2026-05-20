@@ -14,7 +14,7 @@ const DEFAULT_DESC = 'Browse a curated catalog, save pieces you love, and try th
 const SITE = 'SureFit'
 const DEFAULT_TITLE = `${SITE} — Virtual Try-On for the Way You Actually Shop`
 
-export function useMetaTags({ title, description, image, type = 'website' } = {}) {
+export function useMetaTags({ title, description, image, type = 'website', price, currency = 'SGD' } = {}) {
   useEffect(() => {
     const full = title ? `${title} — ${SITE}` : DEFAULT_TITLE
     const desc = description || DEFAULT_DESC
@@ -32,7 +32,13 @@ export function useMetaTags({ title, description, image, type = 'website' } = {}
     tag('name',     'twitter:title',       full)
     tag('name',     'twitter:description', desc)
     if (img) tag('name', 'twitter:image', img)
+    if (price) {
+      tag('property', 'og:price:amount',       String(price))
+      tag('property', 'og:price:currency',     currency)
+      tag('property', 'product:price:amount',  String(price))
+      tag('property', 'product:price:currency',currency)
+    }
 
     return () => { document.title = DEFAULT_TITLE }
-  }, [title, description, image, type])
+  }, [title, description, image, type, price, currency])
 }

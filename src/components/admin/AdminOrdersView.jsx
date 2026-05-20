@@ -1,0 +1,374 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase } from '../../lib/supabase.js'
+import { AdminReceiptModal } from '../OrdersView.jsx'
+
+/* ── Helpers ────────────────────────────────────────────── */
+const STUCK_HOURS = 48
+
+function isStuck(order) {
+  if (order.status !== 'pending') return false
+  return (Date.now() - new Date(order.created_at).getTime()) / 3600000 > STUCK_HOURS
+}
+
+function orderHealth(orders) {
+  if (orders.some(isStuck)) return 'critical'
+  if (orders.some(o => o.status === 'pending')) return 'warning'
+  return 'ok'
+}
+
+const HEALTH_ORDER = { critical: 0, warning: 1, ok: 2 }
+
+const ORDER_STATUS_STYLE = {
+  pending:   { bg: '#fffbe6', color: '#a16207', border: '#fde68a' },
+  confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
+  shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
+  delivered: { bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
+  cancelled: { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+}
+
+function AdminStatusBadge({ status }) {
+  const s = ORDER_STATUS_STYLE[status] || ORDER_STATUS_STYLE.pending
+  return (
+    <span style={{
+      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em',
+      textTransform: 'uppercase', padding: '3px 8px',
+      background: s.bg, color: s.color, border: `1px solid ${s.border}`,
+      display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0,
+    }}>{status}</span>
+  )
+}
+
+function timeAgoReport(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const m = Math.floor(diff / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.floor(h / 24)
+  return `${d}d ago`
+}
+
+const AOM_STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
+const AOM_HEALTH   = ['all', 'critical', 'warning', 'ok']
+const AOM_SORTS    = [
+  { v: 'health',  l: 'Health priority' },
+  { v: 'recent',  l: 'Most recent' },
+  { v: 'orders',  l: 'Most orders' },
+  { v: 'revenue', l: 'Revenue' },
+]
+
+export default function AdminOrdersView() {
+  const navigate = useNavigate()
+  const [orders,               setOrders]               = useState([])
+  const [loading,              setLoading]               = useState(true)
+  const [error,                setError]                 = useState(null)
+  const [profiles,             setProfiles]              = useState({})
+  const [expanded,             setExpanded]              = useState({})
+  const [search,               setSearch]                = useState('')
+  const [statusFilter,         setStatusFilter]          = useState('all')
+  const [healthFilter,         setHealthFilter]          = useState('all')
+  const [sortBy,               setSortBy]                = useState('health')
+  const [receiptGroup,         setReceiptGroup]          = useState(null)
+  const [buyerProfiles,        setBuyerProfiles]         = useState({})
+  const [receiptProfileLoading,setReceiptProfileLoading] = useState(false)
+
+  useEffect(() => {
+    async function load() {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/orders', {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error); setLoading(false); return }
+      const allOrders = json.orders || []
+      setOrders(allOrders)
+      setLoading(false)
+
+      const ownerIds = [...new Set(allOrders.map(o => o.owner_id).filter(Boolean))]
+      if (ownerIds.length > 0) {
+        const { data: profileData } = await supabase
+          .from('profiles').select('user_id, display_name').in('user_id', ownerIds)
+        if (profileData) {
+          const map = {}
+          profileData.forEach(p => { map[p.user_id] = p })
+          setProfiles(map)
+        }
+      }
+    }
+    load()
+  }, [])
+
+  const openReceipt = async (order) => {
+    const groupOrders = order.order_group_id
+      ? orders.filter(o => o.order_group_id === order.order_group_id)
+      : [order]
+    setReceiptGroup({
+      groupId:      order.order_group_id || order.id,
+      orders:       groupOrders,
+      delivery_fee: Number(order.delivery_fee || 0),
+      created_at:   (groupOrders[0] || order).created_at,
+      status:       order.status,
+      buyerEmail:   order.buyer_email,
+      userId:       order.user_id,
+    })
+    if (order.user_id && !buyerProfiles[order.user_id]) {
+      setReceiptProfileLoading(true)
+      const { data } = await supabase.from('profiles')
+        .select('display_name, full_name, phone, address_line1, address_line2, postal_code')
+        .eq('user_id', order.user_id).maybeSingle()
+      setBuyerProfiles(prev => ({ ...prev, [order.user_id]: data || {} }))
+      setReceiptProfileLoading(false)
+    }
+  }
+
+  if (loading) return (
+    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+      Loading…
+    </div>
+  )
+  if (error) return (
+    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error}</div>
+  )
+
+  const byOwner = {}
+  orders.forEach(o => {
+    const key = o.owner_id || '__unknown__'
+    if (!byOwner[key]) byOwner[key] = { owner_id: o.owner_id, brand: o.product_brand, orders: [] }
+    byOwner[key].orders.push(o)
+  })
+
+  const allGroups = Object.values(byOwner).map(g => ({ ...g, health: orderHealth(g.orders) }))
+
+  const q = search.trim().toLowerCase()
+
+  const groups = allGroups
+    .filter(g => healthFilter === 'all' || g.health === healthFilter)
+    .filter(g => {
+      const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
+      return visibleOrders.length > 0
+    })
+    .filter(g => {
+      if (!q) return true
+      const name = (profiles[g.owner_id]?.display_name || g.brand || '').toLowerCase()
+      const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
+      return name.includes(q) || visibleOrders.some(o =>
+        (o.product_name || '').toLowerCase().includes(q) ||
+        (o.buyer_email || '').toLowerCase().includes(q) ||
+        (o.id || '').toLowerCase().includes(q.replace('#', ''))
+      )
+    })
+    .sort((a, b) => {
+      if (sortBy === 'health') return HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health]
+      if (sortBy === 'orders') return b.orders.length - a.orders.length
+      if (sortBy === 'revenue') {
+        const rev = g => g.orders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+        return rev(b) - rev(a)
+      }
+      if (sortBy === 'recent') {
+        const latest = g => Math.max(...g.orders.map(o => new Date(o.created_at).getTime()))
+        return latest(b) - latest(a)
+      }
+      return 0
+    })
+
+  const pendingCount = orders.filter(o => o.status === 'pending').length
+  const stuckCount  = orders.filter(isStuck).length
+  const totalRev    = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+
+  const chip = (active) => ({
+    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase',
+    padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 100ms',
+    borderColor: active ? 'var(--ink)' : 'var(--hairline)',
+    background: active ? 'var(--ink)' : 'transparent',
+    color: active ? 'var(--surface)' : 'var(--ink-3)',
+  })
+
+  const hasActiveFilter = statusFilter !== 'all' || healthFilter !== 'all' || q
+  const activeFilterCount = (statusFilter !== 'all' ? 1 : 0) + (healthFilter !== 'all' ? 1 : 0) + (q ? 1 : 0)
+
+  return (
+    <div>
+      {/* KPI strip */}
+      <div className="aom-kpi">
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">{orders.length}</div>
+          <div className="aom-kpi__lbl">Total orders</div>
+        </div>
+        <div className="aom-kpi__cell" style={{ cursor: 'pointer' }} onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}>
+          <div className="aom-kpi__num">{pendingCount}</div>
+          <div className="aom-kpi__lbl">Pending</div>
+        </div>
+        <div className={'aom-kpi__cell' + (stuckCount > 0 ? ' is-warn' : '')} style={{ cursor: 'pointer' }} onClick={() => setHealthFilter(healthFilter === 'critical' ? 'all' : 'critical')}>
+          <div className="aom-kpi__num">{stuckCount}</div>
+          <div className="aom-kpi__lbl">Stuck &gt;48h</div>
+        </div>
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">S${totalRev.toFixed(0)}</div>
+          <div className="aom-kpi__lbl">Revenue</div>
+        </div>
+        <div className="aom-kpi__cell">
+          <div className="aom-kpi__num">{allGroups.length}</div>
+          <div className="aom-kpi__lbl">Businesses</div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="aom-filters">
+        <input
+          className="biz-form__input aom-filters__search"
+          type="search"
+          placeholder="Search by seller, product, or buyer…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+
+        <div className="aom-filters__row">
+          <div className="aom-filters__group">
+            <span className="aom-filters__label">Status</span>
+            {AOM_STATUSES.map(s => (
+              <button key={s} onClick={() => setStatusFilter(s)} style={chip(statusFilter === s)}>
+                {s === 'all' ? 'All' : s}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="aom-filters__row">
+          <div className="aom-filters__group">
+            <span className="aom-filters__label">Health</span>
+            {AOM_HEALTH.map(h => (
+              <button key={h} onClick={() => setHealthFilter(h)} style={chip(healthFilter === h)}>
+                {h === 'all' ? 'All' : h}
+              </button>
+            ))}
+          </div>
+          <div className="aom-filters__group" style={{ marginLeft: 'auto' }}>
+            <span className="aom-filters__label">Sort</span>
+            <select
+              style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '4px 8px', border: '1px solid var(--hairline)', background: 'transparent', cursor: 'pointer', color: 'var(--ink)' }}
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+            >
+              {AOM_SORTS.map(s => <option key={s.v} value={s.v}>{s.l}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {hasActiveFilter && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
+              {groups.length} group{groups.length !== 1 ? 's' : ''} · {activeFilterCount} filter{activeFilterCount !== 1 ? 's' : ''} active
+            </span>
+            <button
+              onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
+              style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '2px 8px', cursor: 'pointer' }}
+            >
+              Clear all
+            </button>
+          </div>
+        )}
+      </div>
+
+      {groups.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '80px 0' }}>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+            {hasActiveFilter ? 'No orders match these filters' : 'No orders on the platform yet'}
+          </div>
+          {hasActiveFilter && (
+            <button onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
+              style={{ marginTop: 12, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '6px 16px', cursor: 'pointer' }}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="aom-list">
+          {groups.map(g => {
+            const key = g.owner_id || '__unknown__'
+            const profile = g.owner_id ? profiles[g.owner_id] : null
+            const isOpen = expanded[key]
+            const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
+            const pending = g.orders.filter(o => o.status === 'pending').length
+            const stuck = g.orders.filter(isStuck).length
+
+            return (
+              <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
+                <button className="aom-biz__head" onClick={() => setExpanded(prev => ({ ...prev, [key]: !isOpen }))}>
+                  <span className={'aom-biz__dot aom-biz__dot--' + g.health} />
+                  <div className="aom-biz__info">
+                    <div className="aom-biz__name">
+                      {profile?.display_name || g.brand || 'Unknown seller'}
+                    </div>
+                    <div className="aom-biz__meta">
+                      {visibleOrders.length}{statusFilter !== 'all' ? ` ${statusFilter}` : ''} order{visibleOrders.length !== 1 ? 's' : ''}
+                      {statusFilter === 'all' && pending > 0 && ` · ${pending} pending`}
+                      {stuck > 0 && <span className="aom-biz__stuck-flag"> · {stuck} stuck</span>}
+                    </div>
+                  </div>
+                  {g.owner_id && (
+                    <span
+                      className="aom-biz__profile-link"
+                      role="link"
+                      tabIndex={-1}
+                      onClick={e => { e.stopPropagation(); navigate(`/brand/${g.owner_id}`) }}
+                    >
+                      Profile
+                    </span>
+                  )}
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
+                    className={'aom-biz__chevron' + (isOpen ? ' is-open' : '')}>
+                    <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
+
+                {isOpen && (
+                  <div className="aom-biz__orders">
+                    {visibleOrders.map(o => (
+                      <div key={o.id} className="aom-order">
+                        <div className="aom-order__left">
+                          <span className="aom-order__product aom-order__product--mono">#{o.id.slice(0, 8).toUpperCase()}</span>
+                          <span className="aom-order__detail">
+                            {[o.product_name, o.size, o.color, o.quantity > 1 ? `×${o.quantity}` : null].filter(Boolean).join(' · ')}
+                            {o.total_price ? ` · S$${parseFloat(o.total_price).toFixed(2)}` : ''}
+                          </span>
+                          <span className="aom-order__buyer">{o.buyer_email}</span>
+                        </div>
+                        <div className="aom-order__right">
+                          {isStuck(o) && <span className="aom-order__stuck">Stuck</span>}
+                          <AdminStatusBadge status={o.status} />
+                          <span className="aom-order__date">{timeAgoReport(o.created_at)}</span>
+                          <button
+                            className="om-btn om-btn--icon"
+                            onClick={() => openReceipt(o)}
+                            title="View receipt"
+                          >
+                            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
+                              <line x1="5" y1="6" x2="11" y2="6"/>
+                              <line x1="5" y1="9" x2="9" y2="9"/>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {receiptGroup && (
+        <AdminReceiptModal
+          group={receiptGroup}
+          profile={buyerProfiles[receiptGroup.userId] || {}}
+          profileLoading={receiptProfileLoading}
+          onClose={() => setReceiptGroup(null)}
+        />
+      )}
+    </div>
+  )
+}

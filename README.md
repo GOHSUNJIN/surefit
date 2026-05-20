@@ -66,8 +66,10 @@ FROM_EMAIL=
 
 **Catalog & Shopping**
 - Search autocomplete with brand avatars, multi-select size + colour filters, sort
+- Recently viewed row on catalog page (localStorage-persisted)
 - Product quick view modal with stock, notify-me, OOS alerts
 - Full product page — multi-photo gallery, fit score, reviews, verified purchase badge, size guide
+- OG meta tags per product including price (`og:price:amount`, `product:price:amount`)
 - Cart drawer with promo codes, per-seller delivery fees, group checkout
 
 **Orders**
@@ -79,18 +81,39 @@ FROM_EMAIL=
 - Product CRUD — variants, multi-image per colour, sale price + expiry, size guide
 - Draft enforcement — requires colour variant + size guide before publishing
 - Bulk publish/unpublish, low-stock alerts (badge + email), CSV export
-- Analytics with 7d / 30d / All-time toggle, revenue goal progress bar
-- Discount codes — percent or fixed, scoped to business or global, revenue analytics
+- Analytics with 7d / 30d / All-time toggle, revenue goal progress bar, per-SKU orders + revenue breakdown
+- Discount codes — percent or fixed, scoped to business or global, revenue analytics, CSV export
 
 **Admin / Master Portal**
 - User management, plan editing, magic-link login switching
 - Platform settings — maintenance mode, new badge threshold, signup toggles
 - Global + business-scoped discount codes, reports inbox
+- Analytics dashboard across all products and users
 
 **Other**
 - Body twin (measurements) → fit size recommendation on product pages
 - Notify-me subscriptions per size; email when back in stock
 - PWA — installable on iOS + Android
+
+---
+
+## Project Structure
+
+```
+src/
+├── constants/          # Shared constants (plan colours)
+├── lib/                # Supabase client, hooks, utilities
+├── sections/           # Landing page sections (Nav, Hero, Pricing, …)
+├── pages/              # Route-level pages
+├── components/
+│   ├── admin/          # Admin portal views (Users, Analytics, Settings, …)
+│   ├── business/       # Business portal components (StockGrid, BizNavItem)
+│   ├── Icons.jsx       # Shared SVG icon components
+│   ├── Stars.jsx       # Star rating, RatingBar, Avatar
+│   ├── ReviewForm.jsx  # Review submission form
+│   └── …               # Other shared components
+└── styles.css
+```
 
 ---
 

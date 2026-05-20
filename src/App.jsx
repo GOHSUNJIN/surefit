@@ -598,92 +598,92 @@ export default function App() {
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/brand/:brandId" element={
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <BrandPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onDisplayNameChange={setDisplayName} onAvatarChange={setAvatarUrl} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/product/:id" element={
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/saved" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} />
           </main>
         } />
         <Route path="/history" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={handleClearHistory} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
           </main>
         } />
         <Route path="/orders" element={
           !user ? <Navigate to="/" replace /> :
           (plan === 'admin' || plan === 'master') ? (
-            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+            <main className="page-main">
               <AdminPage user={user} plan={plan} displayName={displayName} />
             </main>
           ) :
           plan === 'business' ? (
-            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+            <main className="page-main">
               <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
             </main>
           ) :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <OrdersPage user={user} onAddToCart={handleAddToCart} />
           </main>
         } />
         <Route path="/report" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <ReportPage user={user} displayName={displayName} />
           </main>
         } />
         <Route path="/plans" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} />
           </main>
         } />
         <Route path="/business" element={
           plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master' ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
         <Route path="/products" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
         <Route path="/analytics" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
         <Route path="/users" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/settings" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
-            ? <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} /></main>
-            : <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}><AdminPage user={user} plan={plan} displayName={displayName} /></main>
+            ? <main className="page-main"><BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} /></main>
+            : <main className="page-main"><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/profile" element={
           !user ? <Navigate to="/" replace /> :
@@ -691,19 +691,19 @@ export default function App() {
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/reports" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
-          <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+          <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         {['/about', '/careers', '/press', '/blog', '/help', '/sizing-guide', '/privacy', '/terms'].map(path => (
           <Route key={path} path={path} element={
-            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+            <main className="page-main">
               {path === '/about' && <AboutPage />}
               {path === '/careers' && <CareersPage />}
               {path === '/press' && <PressPage />}
@@ -719,7 +719,7 @@ export default function App() {
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :
             (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
-            <main style={{ paddingTop: 'calc(76px + var(--banner-h, 0px))' }}>
+            <main className="page-main">
               <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
           ) : (
