@@ -50,7 +50,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [dialCode, setDialCode] = useState('+1')
+  const [dialCode, setDialCode] = useState('+65')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')

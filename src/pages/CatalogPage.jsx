@@ -550,7 +550,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   )}
                   <button
                     className="cproduct__quickview"
-                    onClick={e => { e.stopPropagation(); user ? (setSelected(product), onAddToHistory?.(product)) : onSignUp?.() }}
+                    onClick={e => { e.stopPropagation(); setSelected(product); if (user) onAddToHistory?.(product) }}
                   >
                     Quick view
                   </button>
