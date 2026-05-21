@@ -9,8 +9,11 @@ export default function BroadcastView() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [confirmed, setConfirmed] = useState(false)
+  const [touched, setTouched] = useState({ subject: false, body: false })
 
   const handleSend = async () => {
+    setTouched({ subject: true, body: true })
+    if (!subject.trim() || !body.trim()) return
     if (!confirmed) { setConfirmed(true); return }
     setSending(true)
     setError(null)
@@ -75,17 +78,37 @@ export default function BroadcastView() {
 
       <div className="biz-form__field" style={{ marginBottom: 16 }}>
         <label className="biz-form__label">Subject *</label>
-        <input className="biz-form__input" value={subject} onChange={e => { setSubject(e.target.value); setConfirmed(false) }} maxLength={120} placeholder="Summer sale — 20% off everything" />
+        <input
+          className="biz-form__input"
+          value={subject}
+          onChange={e => { setSubject(e.target.value); setConfirmed(false) }}
+          onBlur={() => setTouched(t => ({ ...t, subject: true }))}
+          maxLength={120}
+          placeholder="Summer sale — 20% off everything"
+          style={touched.subject && !subject.trim() ? { borderColor: '#c0392b' } : {}}
+        />
+        {touched.subject && !subject.trim() && (
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#c0392b', marginTop: 4 }}>Subject is required</div>
+        )}
       </div>
 
       <div className="biz-form__field" style={{ marginBottom: 20 }}>
         <label className="biz-form__label">Message *</label>
         <textarea className="biz-form__input biz-form__textarea sset-textarea"
-          value={body} onChange={e => { setBody(e.target.value); setConfirmed(false) }}
+          value={body}
+          onChange={e => { setBody(e.target.value); setConfirmed(false) }}
+          onBlur={() => setTouched(t => ({ ...t, body: true }))}
           rows={8} maxLength={4000}
           placeholder="Write your email body here. Plain text — line breaks are preserved."
+          style={touched.body && !body.trim() ? { borderColor: '#c0392b' } : {}}
         />
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 4 }}>{body.length}/4000</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+          {touched.body && !body.trim()
+            ? <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#c0392b' }}>Message is required</span>
+            : <span />
+          }
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{body.length}/4000</span>
+        </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -98,7 +121,6 @@ export default function BroadcastView() {
           </div>
         ) : !confirmed ? (
           <button className="btn btn--solid"
-            disabled={!subject.trim() || !body.trim()}
             onClick={handleSend}
             style={{ fontSize: 12, padding: '9px 22px' }}>
             Send broadcast
