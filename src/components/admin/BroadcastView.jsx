@@ -76,6 +76,12 @@ export default function BroadcastView() {
         </div>
       </div>
 
+      {touched.subject && touched.body && !subject.trim() && !body.trim() && (
+        <div style={{ marginBottom: 16, padding: '10px 14px', background: '#fdf0f0', border: '1px solid #e8b4b4', fontFamily: 'var(--mono)', fontSize: 12, color: '#b83232' }}>
+          Please fill in the subject and message before sending.
+        </div>
+      )}
+
       <div className="biz-form__field" style={{ marginBottom: 16 }}>
         <label className="biz-form__label">Subject *</label>
         <input
@@ -85,9 +91,9 @@ export default function BroadcastView() {
           onBlur={() => setTouched(t => ({ ...t, subject: true }))}
           maxLength={120}
           placeholder="Summer sale — 20% off everything"
-          style={touched.subject && !subject.trim() ? { borderColor: '#c0392b' } : {}}
+          style={touched.subject && !subject.trim() && body.trim() ? { borderColor: '#c0392b' } : {}}
         />
-        {touched.subject && !subject.trim() && (
+        {touched.subject && !subject.trim() && body.trim() && (
           <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#c0392b', marginTop: 4 }}>Subject is required</div>
         )}
       </div>
@@ -100,10 +106,10 @@ export default function BroadcastView() {
           onBlur={() => setTouched(t => ({ ...t, body: true }))}
           rows={8} maxLength={4000}
           placeholder="Write your email body here. Plain text — line breaks are preserved."
-          style={touched.body && !body.trim() ? { borderColor: '#c0392b' } : {}}
+          style={touched.body && !body.trim() && subject.trim() ? { borderColor: '#c0392b' } : {}}
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-          {touched.body && !body.trim()
+          {touched.body && !body.trim() && subject.trim()
             ? <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#c0392b' }}>Message is required</span>
             : <span />
           }
