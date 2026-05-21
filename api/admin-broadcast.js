@@ -45,12 +45,14 @@ export default async function handler(req, res) {
   if (recipientProfileIds.length === 0) return res.status(200).json({ ok: true, sent: 0 })
 
   // ── Fetch emails from auth ─────────────────────────────────
-  const { data: { users: authUsers } } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
-  const emails = authUsers
+  const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
+  if (listError) return res.status(500).json({ error: `Failed to fetch users: ${listError.message}` })
+
+  const emails = (listData?.users || [])
     .filter(u => recipientProfileIds.includes(u.id) && u.email)
     .map(u => u.email)
 
-  if (emails.length === 0) return res.status(200).json({ ok: true, sent: 0 })
+  if (emails.length === 0) return res.status(200).json({ ok: true, sent: 0, total: 0 })
 
   const htmlBody = body.replace(/\n/g, '<br>')
 
@@ -63,7 +65,7 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.FROM_EMAIL || 'hello@surefit.co',
+        from: process.env.FROM_EMAIL || 'onboarding@resend.dev',
         to: batch,
         subject: subject.trim(),
         html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a">
