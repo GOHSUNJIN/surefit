@@ -89,20 +89,27 @@ export default function BroadcastView() {
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        {!confirmed ? (
+        {sending ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}>
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+            Sending to {SEGMENTS.find(s => s.value === segment)?.label.toLowerCase()}…
+          </div>
+        ) : !confirmed ? (
           <button className="btn btn--solid"
-            disabled={sending || !subject.trim() || !body.trim()}
+            disabled={!subject.trim() || !body.trim()}
             onClick={handleSend}
             style={{ fontSize: 12, padding: '9px 22px' }}>
-            {sending ? 'Sending…' : 'Send broadcast'}
+            Send broadcast
           </button>
         ) : (
           <>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>Send to all {SEGMENTS.find(s => s.value === segment)?.label.toLowerCase()}?</span>
             <button className="btn btn--ghost" onClick={() => setConfirmed(false)} style={{ fontSize: 11, padding: '7px 14px' }}>Cancel</button>
-            <button className="btn btn--solid" onClick={handleSend} disabled={sending}
+            <button className="btn btn--solid" onClick={handleSend}
               style={{ fontSize: 11, padding: '7px 14px', background: '#c0392b', borderColor: '#c0392b' }}>
-              {sending ? 'Sending…' : 'Confirm send'}
+              Confirm send
             </button>
           </>
         )}
