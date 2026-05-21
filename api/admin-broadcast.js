@@ -6,6 +6,7 @@ const supabaseAdmin = createClient(
 )
 
 export default async function handler(req, res) {
+  try {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
   const token = req.headers.authorization?.replace('Bearer ', '')
@@ -80,4 +81,7 @@ export default async function handler(req, res) {
   }
 
   return res.status(200).json({ ok: true, sent, total: emails.length })
+  } catch (e) {
+    return res.status(500).json({ error: e.message || 'Unexpected server error' })
+  }
 }
