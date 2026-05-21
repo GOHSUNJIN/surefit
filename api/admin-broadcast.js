@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
   if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
 
-  const { subject, body, segment } = req.body
+  const { subject, body, segment, imageUrl } = req.body
   if (!subject?.trim() || !body?.trim()) return res.status(400).json({ error: 'Subject and body are required' })
   if (!process.env.RESEND_API_KEY) return res.status(500).json({ error: 'Email service not configured' })
 
@@ -70,6 +70,7 @@ export default async function handler(req, res) {
         to: batch,
         subject: subject.trim(),
         html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a">
+          ${imageUrl ? `<img src="${imageUrl}" alt="" style="max-width:100%;display:block;margin-bottom:24px;">` : ''}
           <p style="margin-bottom:24px">${htmlBody}</p>
           <hr style="border:none;border-top:1px solid #eee;margin:32px 0"/>
           <p style="font-size:11px;color:#999">You're receiving this because you have a SureFit account. To unsubscribe from marketing emails, update your email preferences in your account settings.</p>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
 export default function BroadcastView() {
@@ -10,6 +10,23 @@ export default function BroadcastView() {
   const [error, setError] = useState(null)
   const [confirmed, setConfirmed] = useState(false)
   const [touched, setTouched] = useState({ subject: false, body: false })
+  const [imageUrl, setImageUrl] = useState('')
+  const [imageUploading, setImageUploading] = useState(false)
+  const fileRef = useRef(null)
+
+  const handleImageSelect = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    setImageUploading(true)
+    setError(null)
+    const ext = file.name.split('.').pop()
+    const path = `broadcast/${Date.now()}.${ext}`
+    const { error: uploadError } = await supabase.storage.from('product-images').upload(path, file, { upsert: true })
+    if (uploadError) { setError('Image upload failed: ' + uploadError.message); setImageUploading(false); return }
+    const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(path)
+    setImageUrl(publicUrl)
+    setImageUploading(false)
+  }
 
   const handleSend = async () => {
     setTouched({ subject: true, body: true })
@@ -24,13 +41,14 @@ export default function BroadcastView() {
       const res = await fetch('/api/admin-broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ subject, body, segment }),
+        body: JSON.stringify({ subject, body, segment, imageUrl }),
       })
       const json = await res.json()
       if (!res.ok || json.error) { setError(json.error || 'Failed to send'); return }
       setResult(json)
       setSubject('')
       setBody('')
+      setImageUrl('')
     } catch (e) {
       setError(e.message)
     } finally {
@@ -98,7 +116,7 @@ export default function BroadcastView() {
         )}
       </div>
 
-      <div className="biz-form__field" style={{ marginBottom: 20 }}>
+      <div className="biz-form__field" style={{ marginBottom: 16 }}>
         <label className="biz-form__label">Message *</label>
         <textarea className="biz-form__input biz-form__textarea sset-textarea"
           value={body}
@@ -117,6 +135,39 @@ export default function BroadcastView() {
         </div>
       </div>
 
+      <div className="biz-form__field" style={{ marginBottom: 24 }}>
+        <label className="biz-form__label">Image (optional)</label>
+        {imageUrl ? (
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <img src={imageUrl} alt="Broadcast" style={{ maxWidth: '100%', maxHeight: 200, display: 'block', border: '1px solid var(--hairline)' }} />
+            <button
+              onClick={() => { setImageUrl(''); if (fileRef.current) fileRef.current.value = '' }}
+              style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: 2, width: 24, height: 24, cursor: 'pointer', fontSize: 14, lineHeight: '24px', textAlign: 'center', padding: 0 }}
+            >×</button>
+          </div>
+        ) : (
+          <div
+            onClick={() => fileRef.current?.click()}
+            style={{ border: '1px dashed var(--hairline)', padding: '20px 0', textAlign: 'center', cursor: imageUploading ? 'default' : 'pointer', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', transition: 'border-color 150ms' }}
+            onMouseEnter={e => !imageUploading && (e.currentTarget.style.borderColor = 'var(--ink-3)')}
+            onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--hairline)')}
+          >
+            {imageUploading ? (
+              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}>
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                </svg>
+                Uploading…
+              </span>
+            ) : 'Click to upload image'}
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/*" onChange={handleImageSelect} style={{ display: 'none' }} />
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6 }}>
+          Image appears above your message in the email. JPG, PNG, WebP.
+        </div>
+      </div>
+
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         {sending ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>
@@ -126,9 +177,7 @@ export default function BroadcastView() {
             Sending to {SEGMENTS.find(s => s.value === segment)?.label.toLowerCase()}…
           </div>
         ) : !confirmed ? (
-          <button className="btn btn--solid"
-            onClick={handleSend}
-            style={{ fontSize: 12, padding: '9px 22px' }}>
+          <button className="btn btn--solid" onClick={handleSend} style={{ fontSize: 12, padding: '9px 22px' }}>
             Send broadcast
           </button>
         ) : (
