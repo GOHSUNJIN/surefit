@@ -347,7 +347,7 @@ export default function AdminPage({ user, plan, displayName }) {
                 <div className="portal__content-sub">Read-only overview of all business orders — grouped by seller, sorted by health</div>
               </div>
             </div>
-            <AdminOrdersView />
+            <AdminOrdersView plan={plan} />
           </div>
         )}
 

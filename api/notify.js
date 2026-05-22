@@ -206,6 +206,15 @@ export default async function handler(req, res) {
     return handlePing(ownerId, res)
   }
 
+  if (type === 'ping-reset') {
+    if (sub?.plan !== 'master') return res.status(403).json({ error: 'Master only' })
+    if (!ownerId) return res.status(400).json({ error: 'Missing ownerId' })
+    const { error } = await supabaseAdmin.from('notifications').delete()
+      .eq('user_id', ownerId).eq('type', 'admin_ping')
+    if (error) return res.status(500).json({ error: error.message })
+    return res.status(200).json({ ok: true })
+  }
+
   if (!productId) return res.status(400).json({ error: 'Missing productId' })
 
   if (type === 'restock') {

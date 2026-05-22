@@ -203,7 +203,7 @@ const AOM_SORTS    = [
   { v: 'revenue', l: 'Revenue' },
 ]
 
-export default function AdminOrdersView() {
+export default function AdminOrdersView({ plan }) {
   const navigate = useNavigate()
   const [orders,               setOrders]               = useState([])
   const [loading,              setLoading]               = useState(true)
@@ -255,6 +255,18 @@ export default function AdminOrdersView() {
     }
     load()
   }, [])
+
+  async function handlePingReset(ownerId) {
+    const { data: { session } } = await supabase.auth.getSession()
+    await fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ type: 'ping-reset', ownerId }),
+    })
+    setLastPings(prev => { const n = { ...prev }; delete n[ownerId]; return n })
+    setPinged(prev => { const n = new Set(prev); n.delete(ownerId); return n })
+    setPingError(prev => { const n = { ...prev }; delete n[ownerId]; return n })
+  }
 
   async function handlePing(ownerId) {
     if (pinged.has(ownerId) || pinging.has(ownerId)) return
@@ -552,8 +564,11 @@ export default function AdminOrdersView() {
                         <path d="M6.5 13.5a1.5 1.5 0 003 0"/>
                       </svg>
                       {isOnCooldown && (
-                        <span style={{ position: 'absolute', top: -6, right: -6, background: 'var(--ink-3)', color: 'var(--surface)', borderRadius: 3, fontSize: 8, fontFamily: 'var(--mono)', padding: '1px 3px', lineHeight: 1.4 }}>
-                          {Math.ceil(hoursLeft)}h
+                        <span
+                          onClick={plan === 'master' ? e => { e.stopPropagation(); handlePingReset(g.owner_id) } : undefined}
+                          title={plan === 'master' ? 'Master: click to reset cooldown' : undefined}
+                          style={{ position: 'absolute', top: -6, right: -6, background: plan === 'master' ? 'var(--accent)' : 'var(--ink-3)', color: 'var(--surface)', borderRadius: 3, fontSize: 8, fontFamily: 'var(--mono)', padding: '1px 3px', lineHeight: 1.4, cursor: plan === 'master' ? 'pointer' : 'default' }}>
+                          {plan === 'master' ? '↺' : `${Math.ceil(hoursLeft)}h`}
                         </span>
                       )}
                     </span>
