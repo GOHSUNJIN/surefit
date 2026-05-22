@@ -43,9 +43,9 @@ const IcoAnalytics = () => (
   </svg>
 )
 const IcoSettings = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6.8 1.5h2.4l.5 1.8c.4.1.8.3 1.1.5l1.7-.7 1.7 2.9-1.3 1.2c0 .3.1.5.1.8s0 .5-.1.8l1.3 1.2-1.7 2.9-1.7-.7c-.3.2-.7.4-1.1.5l-.5 1.8H6.8l-.5-1.8a4 4 0 0 1-1.1-.5l-1.7.7-1.7-2.9 1.3-1.2c0-.3-.1-.5-.1-.8s0-.5.1-.8L1.8 6.5l1.7-2.9 1.7.7c.3-.2.7-.4 1.1-.5l.5-1.8z"/>
     <circle cx="8" cy="8" r="2.5"/>
-    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/>
   </svg>
 )
 const IcoOrders = () => (
