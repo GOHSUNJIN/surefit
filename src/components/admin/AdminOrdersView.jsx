@@ -219,6 +219,7 @@ export default function AdminOrdersView() {
   const [receiptProfileLoading,setReceiptProfileLoading] = useState(false)
   const [pinged,               setPinged]                = useState(new Set())
   const [pinging,              setPinging]               = useState(new Set())
+  const [pingError,            setPingError]             = useState({})
   const [bizModal,             setBizModal]              = useState(null)
 
   useEffect(() => {
@@ -250,14 +251,24 @@ export default function AdminOrdersView() {
   async function handlePing(ownerId) {
     if (pinged.has(ownerId) || pinging.has(ownerId)) return
     setPinging(prev => new Set([...prev, ownerId]))
-    const { data: { session } } = await supabase.auth.getSession()
-    await fetch('/api/notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ type: 'ping', ownerId }),
-    }).catch(() => {})
+    setPingError(prev => { const n = { ...prev }; delete n[ownerId]; return n })
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ type: 'ping', ownerId }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.ok) {
+        setPingError(prev => ({ ...prev, [ownerId]: json.error || 'Failed to send' }))
+      } else {
+        setPinged(prev => new Set([...prev, ownerId]))
+      }
+    } catch {
+      setPingError(prev => ({ ...prev, [ownerId]: 'Network error' }))
+    }
     setPinging(prev => { const n = new Set(prev); n.delete(ownerId); return n })
-    setPinged(prev => new Set([...prev, ownerId]))
   }
 
   const openReceipt = async (order) => {
@@ -452,6 +463,9 @@ export default function AdminOrdersView() {
             const visibleOrders = statusFilter === 'all' ? g.orders : g.orders.filter(o => o.status === statusFilter)
             const pending = g.orders.filter(o => o.status === 'pending').length
             const stuck = g.orders.filter(isStuck).length
+            const isPinged  = pinged.has(key)
+            const isPinging = pinging.has(key)
+            const pingErr   = pingError[key]
 
             return (
               <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
@@ -492,24 +506,23 @@ export default function AdminOrdersView() {
                       role="button"
                       tabIndex={-1}
                       onClick={e => { e.stopPropagation(); handlePing(g.owner_id) }}
-                      title={pinged.has(g.owner_id) ? 'Ping sent' : pinging.has(g.owner_id) ? 'Sending…' : 'Ping business to check orders'}
+                      title={isPinged ? 'Ping sent' : pingErr ? `Error: ${pingErr} — click to retry` : isPinging ? 'Sending…' : 'Ping business to check orders'}
                       style={{
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                         width: 26, height: 26, borderRadius: 4,
                         border: '1px solid',
-                        borderColor: pinged.has(g.owner_id) ? 'transparent' : 'var(--hairline)',
-                        background: pinged.has(g.owner_id) ? 'transparent' : 'transparent',
-                        color: pinged.has(g.owner_id) ? 'var(--hairline)' : pinging.has(g.owner_id) ? 'var(--ink-3)' : 'var(--ink-3)',
-                        cursor: pinged.has(g.owner_id) ? 'default' : pinging.has(g.owner_id) ? 'wait' : 'pointer',
+                        borderColor: isPinged ? 'transparent' : pingErr ? '#fca5a5' : 'var(--hairline)',
+                        color: isPinged ? 'var(--hairline)' : pingErr ? '#dc2626' : 'var(--ink-3)',
+                        cursor: isPinged ? 'default' : isPinging ? 'wait' : 'pointer',
                         flexShrink: 0,
-                        opacity: pinging.has(g.owner_id) ? 0.5 : 1,
+                        opacity: isPinging ? 0.5 : 1,
                         transition: 'color 200ms, border-color 200ms',
                       }}
                     >
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M8 2a4 4 0 00-4 4v3l-1.5 2.5h11L12 9V6a4 4 0 00-4-4z"/>
                         <path d="M6.5 13.5a1.5 1.5 0 003 0"/>
-                        {pinged.has(g.owner_id) && <line x1="2" y1="2" x2="14" y2="14" strokeOpacity="0.4"/>}
+                        {isPinged && <line x1="2" y1="2" x2="14" y2="14" strokeOpacity="0.4"/>}
                       </svg>
                     </span>
                   )}

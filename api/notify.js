@@ -6,18 +6,28 @@ const supabaseAdmin = createClient(
 )
 
 async function sendEmail(to, subject, html, text) {
-  if (!process.env.RESEND_API_KEY || !to) return
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: process.env.FROM_EMAIL || 'noreply@surefit.co',
-      to, subject, html, ...(text ? { text } : {}),
-    }),
-  }).catch(() => {})
+  if (!process.env.RESEND_API_KEY) return { ok: false, error: 'RESEND_API_KEY not configured' }
+  if (!to) return { ok: false, error: 'No recipient' }
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: process.env.FROM_EMAIL || 'noreply@surefit.co',
+        to, subject, html, ...(text ? { text } : {}),
+      }),
+    })
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}))
+      return { ok: false, error: body?.message || `Resend ${r.status}` }
+    }
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message || 'Network error' }
+  }
 }
 
 function getSizeStock(product, size) {
@@ -99,12 +109,13 @@ async function handleRestock(caller, sub, productId, res) {
 
 async function handlePing(ownerId, res) {
   if (!ownerId) return res.status(400).json({ error: 'Missing ownerId' })
-  const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(ownerId)
+  const { data: ownerData, error: userErr } = await supabaseAdmin.auth.admin.getUserById(ownerId)
+  if (userErr) return res.status(500).json({ error: `Could not fetch user: ${userErr.message}` })
   const owner = ownerData?.user
-  if (!owner?.email) return res.status(200).json({ ok: true })
+  if (!owner?.email) return res.status(404).json({ error: 'Business user has no email address' })
 
   const portalUrl = `${process.env.VITE_APP_URL || 'https://surefit.co'}/business`
-  await sendEmail(
+  const result = await sendEmail(
     owner.email,
     'Action required: You have pending orders on SureFit',
     `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;padding:32px 24px">
@@ -119,7 +130,8 @@ async function handlePing(ownerId, res) {
     </div>`,
     `Orders need your attention\n\nYou have pending orders in your SureFit business portal. Please log in and review them:\n${portalUrl}`
   )
-  return res.status(200).json({ ok: true })
+  if (!result.ok) return res.status(500).json({ error: result.error || 'Failed to send email' })
+  return res.status(200).json({ ok: true, sentTo: owner.email })
 }
 
 async function handleFeature(productId, res) {
