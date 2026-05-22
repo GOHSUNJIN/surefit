@@ -937,7 +937,7 @@ img, svg { max-width: 100%; }
 }
 
 /* ─────────── Pricing ─────────── */
-.pricing { padding: 160px 80px; max-width: 1480px; margin: 0 auto; }
+.pricing { padding: 160px 80px 80px; max-width: 1480px; margin: 0 auto; }
 .pricing__grid {
   display: grid; grid-template-columns: repeat(3, 1fr);
   border: 1px solid var(--hairline);
