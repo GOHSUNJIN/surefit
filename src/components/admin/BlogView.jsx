@@ -93,7 +93,7 @@ export default function BlogView() {
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [previewMode, setPreviewMode] = useState(false)
 
-  const [form, setForm] = useState({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', published: false })
+  const [form, setForm] = useState({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', author: '', published: false })
   const [slugLocked, setSlugLocked] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -116,7 +116,7 @@ export default function BlogView() {
 
   function openNew() {
     setEditing(null)
-    setForm({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', published: false })
+    setForm({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', author: '', published: false })
     setSlugLocked(false)
     setSaveError('')
     setPreviewMode(false)
@@ -125,7 +125,7 @@ export default function BlogView() {
 
   function openEdit(post) {
     setEditing(post)
-    setForm({ title: post.title, slug: post.slug, excerpt: post.excerpt || '', content: post.content || '', cover_image_url: post.cover_image_url || '', published: post.published })
+    setForm({ title: post.title, slug: post.slug, excerpt: post.excerpt || '', content: post.content || '', cover_image_url: post.cover_image_url || '', author: post.author || '', published: post.published })
     setSlugLocked(true)
     setSaveError('')
     setPreviewMode(false)
@@ -342,6 +342,16 @@ export default function BlogView() {
                     value={form.slug}
                     onChange={e => { setSlugLocked(true); setForm(f => ({ ...f, slug: e.target.value })) }}
                     placeholder="post-url-slug"
+                  />
+                </Field>
+
+                <Field label="Author">
+                  <input
+                    style={inputStyle}
+                    type="text"
+                    value={form.author}
+                    onChange={e => setForm(f => ({ ...f, author: e.target.value }))}
+                    placeholder="e.g. Sunjin Goh"
                   />
                 </Field>
 

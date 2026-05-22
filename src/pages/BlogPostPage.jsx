@@ -113,8 +113,9 @@ export default function BlogPostPage() {
         </div>
         <div className="section__kicker" style={{ marginBottom: 18 }}><span>BLOG</span></div>
         <h1 className="info-page__title" style={{ maxWidth: 640 }}>{post.title}</h1>
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', marginTop: 12 }}>
-          {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', marginTop: 12, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <span>{new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          {post.author && <span>By {post.author}</span>}
         </div>
       </div>
 

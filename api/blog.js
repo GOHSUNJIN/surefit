@@ -30,15 +30,15 @@ export default async function handler(req, res) {
     if (!admin) return res.status(403).json({ error: 'Forbidden' })
 
     if (req.method === 'POST') {
-      const { title, slug, excerpt, content, cover_image_url, published } = req.body
+      const { title, slug, excerpt, content, cover_image_url, published, author } = req.body
       if (!title || !slug) return res.status(400).json({ error: 'Title and slug are required' })
       const { data, error } = await supabaseAdmin.from('blog_posts').insert({
-        title,
-        slug,
+        title, slug,
         excerpt: excerpt || '',
         content: content || '',
         cover_image_url: cover_image_url || null,
         published: published ?? false,
+        author: author || null,
       }).select().single()
       if (error) {
         if (error.code === '23505') return res.status(409).json({ error: `The slug "${slug}" is already in use. Choose a different one.` })
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
     if (req.method === 'PATCH') {
       const { id, ...rest } = req.body
       if (!id) return res.status(400).json({ error: 'id required' })
-      const allowed = ['title', 'slug', 'excerpt', 'content', 'cover_image_url', 'published']
+      const allowed = ['title', 'slug', 'excerpt', 'content', 'cover_image_url', 'published', 'author']
       const updates = Object.fromEntries(Object.entries(rest).filter(([k]) => allowed.includes(k)))
       updates.updated_at = new Date().toISOString()
       const { error } = await supabaseAdmin.from('blog_posts').update(updates).eq('id', id)

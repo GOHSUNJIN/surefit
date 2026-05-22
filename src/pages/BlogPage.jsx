@@ -11,7 +11,7 @@ export default function BlogPage() {
   useEffect(() => {
     supabase
       .from('blog_posts')
-      .select('id, title, slug, excerpt, cover_image_url, created_at')
+      .select('id, title, slug, excerpt, cover_image_url, author, created_at')
       .eq('published', true)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
@@ -68,8 +68,9 @@ export default function BlogPage() {
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)' }}>
-                    {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                    <span>{new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                    {post.author && <span>By {post.author}</span>}
                   </div>
                   <h2 style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 'clamp(20px, 3vw, 28px)', lineHeight: 1.2, margin: 0 }}>{post.title}</h2>
                   {post.excerpt && (
