@@ -97,6 +97,31 @@ async function handleRestock(caller, sub, productId, res) {
   return res.status(200).json({ ok: true, sent: fulfilled.length })
 }
 
+async function handlePing(ownerId, res) {
+  if (!ownerId) return res.status(400).json({ error: 'Missing ownerId' })
+  const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(ownerId)
+  const owner = ownerData?.user
+  if (!owner?.email) return res.status(200).json({ ok: true })
+
+  const portalUrl = `${process.env.VITE_APP_URL || 'https://surefit.co'}/business`
+  await sendEmail(
+    owner.email,
+    'Action required: You have pending orders on SureFit',
+    `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;padding:32px 24px">
+      <p style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-bottom:24px">SureFit</p>
+      <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">Orders need your attention</h2>
+      <p style="color:#555;margin-bottom:24px">
+        You have pending orders waiting in your SureFit business portal.<br/>
+        Please log in and confirm or update them as soon as possible.
+      </p>
+      <a href="${portalUrl}" style="display:inline-block;padding:12px 28px;background:#1a1a1a;color:#fff;text-decoration:none;font-family:monospace;font-size:12px;letter-spacing:0.08em">VIEW ORDERS</a>
+      <p style="color:#aaa;font-size:11px;margin-top:32px">This reminder was sent by the SureFit admin team.</p>
+    </div>`,
+    `Orders need your attention\n\nYou have pending orders in your SureFit business portal. Please log in and review them:\n${portalUrl}`
+  )
+  return res.status(200).json({ ok: true })
+}
+
 async function handleFeature(productId, res) {
   const { data: product } = await supabaseAdmin.from('products')
     .select('id, name, brand, owner_id').eq('id', productId).single()
@@ -139,7 +164,13 @@ export default async function handler(req, res) {
 
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', caller.id).single()
 
-  const { type, productId } = req.body
+  const { type, productId, ownerId } = req.body
+
+  if (type === 'ping') {
+    if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
+    return handlePing(ownerId, res)
+  }
+
   if (!productId) return res.status(400).json({ error: 'Missing productId' })
 
   if (type === 'restock') {
