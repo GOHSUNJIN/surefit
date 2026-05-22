@@ -63,7 +63,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
       setLoading(false)
       setError('')
       setPhone('')
-      setDialCode('+1')
+      setDialCode('+65')
       setForgotMode(false)
       setForgotSent(false)
     }
@@ -300,7 +300,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
                       type="text"
                       value={name}
                       onChange={e => setName(e.target.value)}
-                      placeholder="Iris Mehta"
+                      placeholder="Full name"
                       autoComplete="name"
                     />
                   </label>
