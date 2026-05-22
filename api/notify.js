@@ -171,39 +171,16 @@ async function handleReportReply(to, subject, message, reporterUserId, res) {
 
 async function handleFeature(productId, res) {
   const { data: product } = await supabaseAdmin.from('products')
-    .select('id, name, brand, owner_id').eq('id', productId).single()
+    .select('id, name, owner_id').eq('id', productId).single()
   if (!product?.owner_id) return res.status(200).json({ ok: true })
 
-  supabaseAdmin.from('notifications').insert({
+  const { error } = await supabaseAdmin.from('notifications').insert({
     user_id: product.owner_id,
     type: 'featured',
     title: `"${product.name}" is now featured`,
     body: `Your product is now featured on the SureFit homepage.`,
-  }).then(() => {})
-
-  const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(product.owner_id)
-  const owner = ownerData?.user
-  if (!owner?.email) return res.status(200).json({ ok: true })
-
-  await sendEmail(
-    owner.email,
-    `"${product.name}" is now featured on SureFit`,
-    `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
-      <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">Your product is featured</h2>
-      <p style="color:#666;margin-bottom:20px">
-        Great news — <strong>${product.name}</strong> by ${product.brand} has been selected and is now
-        featured on the SureFit homepage and pinned to the top of the catalog.
-        This means increased visibility for your listing.
-      </p>
-      <div style="padding:16px;background:#f9f9f9;font-size:14px;line-height:1.6;margin-bottom:24px">
-        <strong>${product.name}</strong><br/>
-        <span style="color:#888">${product.brand}</span>
-      </div>
-      <p style="color:#666;font-size:13px">Log in to your business portal to view your listing.</p>
-    </div>`,
-    `Your product is featured\n\n"${product.name}" by ${product.brand} has been selected and is now featured on the SureFit homepage.\n\nLog in to your business portal to view your listing.`
-  )
-
+  })
+  if (error) return res.status(500).json({ error: error.message })
   return res.status(200).json({ ok: true })
 }
 
