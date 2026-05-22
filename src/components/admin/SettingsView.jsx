@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
+const CAT_NAMES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
+const imgSrc = (url) => url?.includes('/storage/v1/') ? `${url}?width=480&quality=80` : url
+
 /* ── SettingsView ───────────────────────────────────────── */
 export function SettingsView() {
   const [settings, setSettings] = useState(null)
@@ -40,6 +43,26 @@ export function SettingsView() {
   }
 
   const set = (k, v) => setSettings(s => ({ ...s, [k]: v }))
+  const [catUploading, setCatUploading] = useState(null)
+  const catRefs = useRef({})
+
+  const handleCatImage = async (cat, file) => {
+    if (!file) return
+    setCatUploading(cat)
+    const ext = file.name.split('.').pop()
+    const path = `category-covers/${cat.toLowerCase()}.${ext}`
+    const { error: uploadError } = await supabase.storage.from('product-images').upload(path, file, { upsert: true })
+    if (uploadError) { setError('Upload failed: ' + uploadError.message); setCatUploading(null); return }
+    const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(path)
+    set('category_images', { ...(settings.category_images || {}), [cat]: publicUrl })
+    setCatUploading(null)
+  }
+
+  const removeCatImage = (cat) => {
+    const updated = { ...(settings.category_images || {}) }
+    delete updated[cat]
+    set('category_images', updated)
+  }
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
@@ -213,6 +236,57 @@ export function SettingsView() {
               style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
             />
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>/mo</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Category images */}
+      <div className="settings-card">
+        <div className="settings-card__head">
+          <div className="settings-card__kicker">Category images</div>
+          <div className="settings-card__hint">Hero images for each category on the landing page. 4:5 ratio — 480 × 600 px minimum recommended.</div>
+        </div>
+        <div className="settings-card__body--padded">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 16 }}>
+            {CAT_NAMES.map(cat => {
+              const url = settings.category_images?.[cat]
+              const uploading = catUploading === cat
+              return (
+                <div key={cat}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 6 }}>{cat}</div>
+                  {url ? (
+                    <div style={{ position: 'relative' }}>
+                      <img src={imgSrc(url)} alt={cat} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', display: 'block', border: '1px solid var(--hairline)' }} />
+                      <button
+                        type="button"
+                        onClick={() => removeCatImage(cat)}
+                        style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, lineHeight: '22px', textAlign: 'center', padding: 0 }}
+                        aria-label={`Remove ${cat} image`}
+                      >×</button>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => !uploading && catRefs.current[cat]?.click()}
+                      style={{ width: '100%', aspectRatio: '4/5', border: '1px dashed var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: uploading ? 'default' : 'pointer', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.06em', transition: 'border-color 150ms' }}
+                      onMouseEnter={e => !uploading && (e.currentTarget.style.borderColor = 'var(--ink-3)')}
+                      onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--hairline)')}
+                    >
+                      {uploading ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}>
+                          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                        </svg>
+                      ) : '+ Upload'}
+                    </div>
+                  )}
+                  <input
+                    ref={el => catRefs.current[cat] = el}
+                    type="file" accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={e => handleCatImage(cat, e.target.files[0])}
+                  />
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

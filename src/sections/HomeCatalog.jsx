@@ -18,20 +18,22 @@ export function Catalog() {
   const [catImages, setCatImages] = useState({})
 
   useEffect(() => {
-    supabase
-      .from('products')
-      .select('category, garment_image_url')
-      .eq('published', true)
-      .not('garment_image_url', 'is', null)
-      .limit(60)
-      .then(({ data }) => {
-        if (!data) return
-        const map = {}
-        data.forEach(p => {
-          if (!map[p.category]) map[p.category] = p.garment_image_url
-        })
-        setCatImages(map)
+    // Fetch admin-set category images from settings, fall back to first product image
+    Promise.all([
+      supabase.from('settings').select('category_images').eq('id', 1).single(),
+      supabase.from('products').select('category, garment_image_url').eq('published', true).not('garment_image_url', 'is', null).limit(60),
+    ]).then(([{ data: settingsData }, { data: products }]) => {
+      const adminImages = settingsData?.category_images || {}
+      const productFallback = {}
+      ;(products || []).forEach(p => {
+        if (!productFallback[p.category]) productFallback[p.category] = p.garment_image_url
       })
+      const merged = {}
+      CATS.forEach(c => {
+        merged[c.name] = adminImages[c.name] || productFallback[c.name] || null
+      })
+      setCatImages(merged)
+    })
   }, [])
 
   return (
