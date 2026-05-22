@@ -1,15 +1,39 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 
+const imgSrc = (url) => url?.includes('/storage/v1/') ? `${url}?width=480&quality=80` : url
+
+const CATS = [
+  { n: '01', name: 'Outerwear', count: 312, tone: '#2a2622', han: '아우터' },
+  { n: '02', name: 'Knitwear',  count: 248, tone: '#a98c5e', han: '니트'  },
+  { n: '03', name: 'Dresses',   count: 196, tone: '#7a1f24', han: '드레스' },
+  { n: '04', name: 'Shirting',  count: 274, tone: '#9c8f6f', han: '셔츠'  },
+  { n: '05', name: 'Denim',     count: 182, tone: '#5a7493', han: '데님'  },
+  { n: '06', name: 'Suiting',   count: 141, tone: '#3d3128', han: '수트'  },
+]
+
 export function Catalog() {
-  const cats = [
-    { n: '01', name: 'Outerwear', count: 312, tone: '#2a2622', han: '아우터' },
-    { n: '02', name: 'Knitwear',  count: 248, tone: '#a98c5e', han: '니트'  },
-    { n: '03', name: 'Dresses',   count: 196, tone: '#7a1f24', han: '드레스' },
-    { n: '04', name: 'Shirting',  count: 274, tone: '#9c8f6f', han: '셔츠'  },
-    { n: '05', name: 'Denim',     count: 182, tone: '#5a7493', han: '데님'  },
-    { n: '06', name: 'Suiting',   count: 141, tone: '#3d3128', han: '수트'  },
-  ]
+  const [catImages, setCatImages] = useState({})
+
+  useEffect(() => {
+    supabase
+      .from('products')
+      .select('category, garment_image_url')
+      .eq('published', true)
+      .not('garment_image_url', 'is', null)
+      .limit(60)
+      .then(({ data }) => {
+        if (!data) return
+        const map = {}
+        data.forEach(p => {
+          if (!map[p.category]) map[p.category] = p.garment_image_url
+        })
+        setCatImages(map)
+      })
+  }, [])
+
   return (
     <section className="cat" id="catalog">
       <div className="section__head section__head--split">
@@ -27,21 +51,27 @@ export function Catalog() {
         </p>
       </div>
       <div className="cat__grid">
-        {cats.map(c => (
-          <Link className="cat__card" key={c.n} to={`/catalog?category=${encodeURIComponent(c.name)}`} style={{ '--cat-tone': c.tone }}>
-            <div className="cat__num">{c.n}</div>
-            <div className="cat__visual">
-              <div className="cat__visual-inner" />
-              <GarmentSilhouette type={c.name} />
-              <span className="cat__han">{c.han}</span>
-              <span className="cat__placeholder">model · {c.name.toLowerCase()}</span>
-            </div>
-            <div className="cat__meta">
-              <span className="cat__name">{c.name}</span>
-              <span className="cat__count">{c.count} styles →</span>
-            </div>
-          </Link>
-        ))}
+        {CATS.map(c => {
+          const imageUrl = catImages[c.name]
+          return (
+            <Link className="cat__card" key={c.n} to={`/catalog?category=${encodeURIComponent(c.name)}`} style={{ '--cat-tone': c.tone }}>
+              <div className="cat__num">{c.n}</div>
+              <div className="cat__visual">
+                <div className="cat__visual-inner" />
+                {imageUrl
+                  ? <img src={imgSrc(imageUrl)} alt={c.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.92 }} loading="lazy" />
+                  : <GarmentSilhouette type={c.name} />
+                }
+                <span className="cat__han">{c.han}</span>
+                {!imageUrl && <span className="cat__placeholder">model · {c.name.toLowerCase()}</span>}
+              </div>
+              <div className="cat__meta">
+                <span className="cat__name">{c.name}</span>
+                <span className="cat__count">{c.count} styles →</span>
+              </div>
+            </Link>
+          )
+        })}
       </div>
     </section>
   )
