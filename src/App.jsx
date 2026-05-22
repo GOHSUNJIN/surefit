@@ -671,8 +671,20 @@ export default function App() {
         } />
         <Route path="/analytics" element={
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
+          (plan === 'admin' || plan === 'master') ? (
+            <main className="page-main">
+              <AdminPage user={user} plan={plan} displayName={displayName} />
+            </main>
+          ) : (
+            <main className="page-main">
+              <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
+            </main>
+          )
+        } />
+        <Route path="/broadcast" element={
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
-            <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
+            <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/users" element={

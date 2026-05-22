@@ -31,10 +31,9 @@ const IcoUsers = () => (
 )
 const IcoProducts = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <rect x="1" y="3" width="14" height="11" rx="0.5"/>
-    <path d="M5 3V2a3 3 0 016 0v1"/>
-    <line x1="4" y1="8" x2="12" y2="8"/>
-    <line x1="4" y1="11" x2="9" y2="11"/>
+    <line x1="3" y1="4" x2="13" y2="4"/>
+    <line x1="3" y1="8" x2="13" y2="8"/>
+    <line x1="3" y1="12" x2="9" y2="12"/>
   </svg>
 )
 const IcoAnalytics = () => (
@@ -64,28 +63,6 @@ const IcoBlog = () => (
     <line x1="4" y1="9" x2="10" y2="9"/>
   </svg>
 )
-const IcoBroadcast = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <path d="M1 8h2M13 8h2M4.05 4.05l1.41 1.41M10.54 10.54l1.41 1.41M4.05 11.95l1.41-1.41M10.54 5.46l1.41-1.41"/>
-    <circle cx="8" cy="8" r="3"/>
-  </svg>
-)
-const IcoReports = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-    <path d="M2 2h12v10H9l-3 3v-3H2z"/>
-  </svg>
-)
-
-/* ── NavItem ────────────────────────────────────────────── */
-function NavItem({ icon, label, active, onClick, soon }) {
-  return (
-    <button className={'portal__nav-item' + (active ? ' is-active' : '')} onClick={onClick} disabled={soon}>
-      {icon}
-      <span>{label}</span>
-      {soon && <span className="portal__nav-soon">soon</span>}
-    </button>
-  )
-}
 
 /* ── AdminPage ──────────────────────────────────────────── */
 export default function AdminPage({ user, plan, displayName }) {
@@ -97,12 +74,16 @@ export default function AdminPage({ user, plan, displayName }) {
   const isProductsRoute = location.pathname === '/products'
   const isReportsRoute = location.pathname === '/reports'
   const isOrdersRoute = location.pathname === '/orders'
+  const isBroadcastRoute = location.pathname === '/broadcast'
+  const isAnalyticsRoute = location.pathname === '/analytics'
 
   const [view, setView] = useState(() => {
     if (location.pathname === '/users') return 'users'
     if (location.pathname === '/settings') return 'settings'
     if (location.pathname === '/orders') return 'orders'
     if (location.pathname === '/reports') return 'reports'
+    if (location.pathname === '/broadcast') return 'broadcast'
+    if (location.pathname === '/analytics') return 'analytics'
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
@@ -117,6 +98,8 @@ export default function AdminPage({ user, plan, displayName }) {
   useEffect(() => {
     if (location.pathname === '/users') { setView('users'); return }
     if (location.pathname === '/settings') { setView('settings'); return }
+    if (location.pathname === '/broadcast') { setView('broadcast'); return }
+    if (location.pathname === '/analytics') { setView('analytics'); return }
     const v = searchParams.get('view')
     setView(VIEWS.includes(v) ? v : 'home')
   }, [searchParams, location.pathname])
@@ -171,57 +154,24 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'users')    { adminNavigate('/users'); return }
     if (v === 'settings') { adminNavigate('/settings'); return }
     if (v === 'orders')    { adminNavigate('/orders'); return }
-    if (v === 'analytics') { adminNavigate('/admin?view=analytics'); return }
+    if (v === 'analytics') { adminNavigate('/analytics'); return }
+    if (v === 'broadcast') { adminNavigate('/broadcast'); return }
     if (v === 'blog')      { adminNavigate('/admin?view=blog'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
-    if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute) { adminNavigate('/admin'); return }
+    if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute || isBroadcastRoute || isAnalyticsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
-
-  const activeView = isUsersRoute ? 'users' : isSettingsRoute ? 'settings' : isProductsRoute ? 'products' : isReportsRoute ? 'reports' : isOrdersRoute ? 'orders' : view
-  const shortName = displayName || user?.email?.split('@')[0]
 
   const h = new Date().getHours()
   const greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
   const dateStr = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const shortName = displayName || user?.email?.split('@')[0]
 
   return (
-    <div className="portal">
-
-      {/* ── Sidebar ── */}
-      <aside className="portal__sidebar">
-        <div className="portal__sidebar-brand">
-          <div className="portal__sidebar-logo">SureFit</div>
-          <div className="portal__sidebar-type">Admin Portal</div>
-        </div>
-
-        <nav className="portal__nav">
-          <NavItem icon={<IcoOverview />} label="Overview"   active={activeView === 'home'}      onClick={() => nav('home')} />
-          <hr className="portal__nav-sep" />
-          <NavItem icon={<IcoOrders />}   label="Orders"     active={activeView === 'orders'}    onClick={() => nav('orders')} />
-          <NavItem icon={<IcoUsers />}    label="Users"      active={activeView === 'users'}     onClick={() => nav('users')} />
-          <NavItem icon={<IcoAnalytics />}label="Analytics"  active={activeView === 'analytics'} onClick={() => nav('analytics')} />
-          <hr className="portal__nav-sep" />
-          <NavItem icon={<IcoBlog />}     label="Blog"       active={activeView === 'blog'}      onClick={() => nav('blog')} />
-          <NavItem icon={<IcoBroadcast />}label="Broadcast"  active={activeView === 'broadcast'} onClick={() => nav('broadcast')} />
-          <hr className="portal__nav-sep" />
-          <NavItem icon={<IcoProducts />} label="Products"   active={activeView === 'products'}  onClick={() => nav('products')} />
-          <NavItem icon={<IcoReports />}  label="Reports"    active={activeView === 'reports'}   onClick={() => nav('reports')} />
-          <hr className="portal__nav-sep" />
-          <NavItem icon={<IcoSettings />} label="Settings"   active={activeView === 'settings'}  onClick={() => nav('settings')} />
-        </nav>
-
-        <div className="portal__sidebar-user">
-          <div className="portal__sidebar-user-name">{shortName}</div>
-          <div className="portal__sidebar-user-email">{user?.email}</div>
-        </div>
-      </aside>
-
-      {/* ── Main ── */}
-      <main className="portal__main">
+    <div className="portal-page">
 
         {/* ── Overview ── */}
-        {activeView === 'home' && (
+        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isOrdersRoute && (
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
@@ -282,6 +232,17 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Monitor all business order activity</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('reports')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M2 2h12v10H9l-3 3v-3H2z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="portal__action__title">Reports</div>
+                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
+                  </div>
+                </button>
                 <button className="portal__action" onClick={() => nav('users')}>
                   <div className="portal__action__icon"><IcoUsers /></div>
                   <div>
@@ -289,11 +250,16 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Manage accounts and access levels</div>
                   </div>
                 </button>
-                <button className="portal__action" onClick={() => nav('analytics')}>
-                  <div className="portal__action__icon"><IcoAnalytics /></div>
+                <button className="portal__action" onClick={() => nav('broadcast')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M1 8h2M13 8h2M4.05 4.05l1.41 1.41M10.54 10.54l1.41 1.41M4.05 11.95l1.41-1.41M10.54 5.46l1.41-1.41"/>
+                      <circle cx="8" cy="8" r="3"/>
+                    </svg>
+                  </div>
                   <div>
-                    <div className="portal__action__title">Analytics</div>
-                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
+                    <div className="portal__action__title">Broadcast</div>
+                    <div className="portal__action__sub">Send mass email to user segments</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('blog')}>
@@ -303,13 +269,6 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Write, edit, and publish blog posts</div>
                   </div>
                 </button>
-                <button className="portal__action" onClick={() => nav('broadcast')}>
-                  <div className="portal__action__icon"><IcoBroadcast /></div>
-                  <div>
-                    <div className="portal__action__title">Broadcast</div>
-                    <div className="portal__action__sub">Send mass email to user segments</div>
-                  </div>
-                </button>
                 <button className="portal__action" onClick={() => nav('products')}>
                   <div className="portal__action__icon"><IcoProducts /></div>
                   <div>
@@ -317,11 +276,11 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Browse and manage the full catalog</div>
                   </div>
                 </button>
-                <button className="portal__action" onClick={() => nav('reports')}>
-                  <div className="portal__action__icon"><IcoReports /></div>
+                <button className="portal__action" onClick={() => nav('analytics')}>
+                  <div className="portal__action__icon"><IcoAnalytics /></div>
                   <div>
-                    <div className="portal__action__title">Reports</div>
-                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
+                    <div className="portal__action__title">Analytics</div>
+                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('settings')}>
@@ -336,21 +295,8 @@ export default function AdminPage({ user, plan, displayName }) {
           </>
         )}
 
-        {/* ── Orders ── */}
-        {(activeView === 'orders') && (
-          <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Order monitor</div>
-                <div className="portal__content-sub">Read-only overview of all business orders — grouped by seller, sorted by health</div>
-              </div>
-            </div>
-            <AdminOrdersView />
-          </div>
-        )}
-
         {/* ── Users ── */}
-        {(activeView === 'users') && (
+        {(view === 'users' || isUsersRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
@@ -362,72 +308,8 @@ export default function AdminPage({ user, plan, displayName }) {
           </div>
         )}
 
-        {/* ── Analytics ── */}
-        {activeView === 'analytics' && (
-          <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Analytics</div>
-                <div className="portal__content-sub">Platform-wide product and user statistics</div>
-              </div>
-            </div>
-            <AnalyticsView />
-          </div>
-        )}
-
-        {/* ── Blog ── */}
-        {activeView === 'blog' && (
-          <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Blog</div>
-                <div className="portal__content-sub">Create and manage public blog posts</div>
-              </div>
-            </div>
-            <BlogView />
-          </div>
-        )}
-
-        {/* ── Broadcast ── */}
-        {activeView === 'broadcast' && (
-          <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Broadcast</div>
-                <div className="portal__content-sub">Send a mass email to a segment of your users</div>
-              </div>
-            </div>
-            <BroadcastView />
-          </div>
-        )}
-
-        {/* ── Products ── */}
-        {activeView === 'products' && (
-          <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Products</div>
-                <div className="portal__content-sub">Browse and manage the full catalog</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Reports ── */}
-        {(activeView === 'reports') && (
-          <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
-              <div>
-                <div className="portal__content-title">Reports</div>
-                <div className="portal__content-sub">User-submitted bugs and feedback</div>
-              </div>
-            </div>
-            <ReportsView currentUser={user} />
-          </div>
-        )}
-
         {/* ── Settings ── */}
-        {(activeView === 'settings') && (
+        {(view === 'settings' || isSettingsRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
@@ -440,7 +322,71 @@ export default function AdminPage({ user, plan, displayName }) {
           </div>
         )}
 
-      </main>
+        {/* ── Analytics ── */}
+        {(view === 'analytics' || isAnalyticsRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Analytics</div>
+                <div className="portal__content-sub">Platform-wide product and user statistics</div>
+              </div>
+            </div>
+            <AnalyticsView />
+          </div>
+        )}
+
+        {/* ── Orders ── */}
+        {(view === 'orders' || isOrdersRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Order monitor</div>
+                <div className="portal__content-sub">Read-only overview of all business orders — grouped by seller, sorted by health</div>
+              </div>
+            </div>
+            <AdminOrdersView />
+          </div>
+        )}
+
+        {/* ── Reports ── */}
+        {(view === 'reports' || isReportsRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Reports</div>
+                <div className="portal__content-sub">User-submitted bugs and feedback</div>
+              </div>
+            </div>
+            <ReportsView currentUser={user} />
+          </div>
+        )}
+
+        {/* ── Broadcast ── */}
+        {(view === 'broadcast' || isBroadcastRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Broadcast</div>
+                <div className="portal__content-sub">Send a mass email to a segment of your users</div>
+              </div>
+            </div>
+            <BroadcastView />
+          </div>
+        )}
+
+        {/* ── Blog ── */}
+        {view === 'blog' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Blog</div>
+                <div className="portal__content-sub">Create and manage public blog posts</div>
+              </div>
+            </div>
+            <BlogView />
+          </div>
+        )}
+
     </div>
   )
 }

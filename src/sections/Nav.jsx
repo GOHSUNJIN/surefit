@@ -185,10 +185,11 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Orders', to: '/orders' },
           { label: 'Reports', to: '/reports' },
           { label: 'Users', to: '/users' },
-          { label: 'Broadcast', to: '/admin?view=broadcast' },
+          { label: 'Broadcast', to: '/broadcast' },
+          { label: 'Blog', to: '/admin?view=blog' },
           { section: 'Platform' },
           { label: 'Products', to: '/products' },
-          { label: 'Analytics', to: '/admin?view=analytics' },
+          { label: 'Analytics', to: '/analytics' },
           { label: 'Settings', to: '/settings' },
           { label: 'Catalog', to: '/catalog' },
         ]
@@ -238,8 +239,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             <div className="nav__inline-links">
               <Link to="/admin" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Dashboard</Link>
               <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
-              <Link to="/reports" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Reports</Link>
-              <Link to="/products" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Products</Link>
+              <Link to="/users" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Users</Link>
+              <Link to="/admin?view=blog" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Blog</Link>
             </div>
           )}
           {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
