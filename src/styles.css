@@ -956,7 +956,7 @@ img, svg { max-width: 100%; }
 .pricing__card--hi .btn--solid { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 .pricing__card--hi .btn--solid:hover { background: transparent; color: var(--accent); }
 .pricing__card--biz {
-  background: #2a2e1e;
+  background: #2e1a1f;
   color: #fff;
 }
 .pricing__card--biz .pricing__name { color: rgba(255,255,255,0.5); opacity: 1; }
@@ -971,14 +971,9 @@ img, svg { max-width: 100%; }
   background: rgba(255,255,255,0.08);
   border-color: rgba(255,255,255,0.55);
 }
-.pricing__flag-zone {
-  height: 28px;
-  display: flex;
-  align-items: center;
-  margin-bottom: 12px;
-}
 .pricing__flag {
-  display: inline-block;
+  position: absolute;
+  top: 20px; right: 20px;
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em;
   background: var(--accent); color: var(--surface);
   padding: 4px 10px;
