@@ -56,7 +56,9 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
 
           return (
             <div key={t.name} className={cls}>
-              {t.highlight && <div className="pricing__flag">Most popular</div>}
+              <div className="pricing__flag-zone">
+                {t.highlight && <div className="pricing__flag">Most popular</div>}
+              </div>
 
               <div className="pricing__top">
                 <div className="pricing__name">{t.name}</div>
