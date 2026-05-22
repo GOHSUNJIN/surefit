@@ -40,7 +40,10 @@ export default async function handler(req, res) {
         cover_image_url: cover_image_url || null,
         published: published ?? false,
       }).select().single()
-      if (error) return res.status(500).json({ error: error.message })
+      if (error) {
+        if (error.code === '23505') return res.status(409).json({ error: `The slug "${slug}" is already in use. Choose a different one.` })
+        return res.status(500).json({ error: error.message })
+      }
       return res.status(201).json({ post: data })
     }
 
@@ -51,7 +54,10 @@ export default async function handler(req, res) {
       const updates = Object.fromEntries(Object.entries(rest).filter(([k]) => allowed.includes(k)))
       updates.updated_at = new Date().toISOString()
       const { error } = await supabaseAdmin.from('blog_posts').update(updates).eq('id', id)
-      if (error) return res.status(500).json({ error: error.message })
+      if (error) {
+        if (error.code === '23505') return res.status(409).json({ error: `The slug "${updates.slug}" is already in use. Choose a different one.` })
+        return res.status(500).json({ error: error.message })
+      }
       return res.status(200).json({ success: true })
     }
 
