@@ -81,6 +81,15 @@ export default async function handler(req, res) {
     if (resp?.ok) sent += batch.length
   }
 
+  supabaseAdmin.from('broadcast_logs').insert({
+    sent_by: user.id,
+    subject: subject.trim(),
+    body: body.trim(),
+    segment,
+    image_url: imageUrl || null,
+    recipient_count: sent,
+  }).then(() => {})
+
   return res.status(200).json({ ok: true, sent, total: emails.length })
   } catch (e) {
     return res.status(500).json({ error: e.message || 'Unexpected server error' })

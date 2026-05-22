@@ -16,7 +16,9 @@ export default function UsersView({ adminUser, adminPlan }) {
   const [planFilter, setPlanFilter] = useState('all')
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const [page, setPage] = useState(1)
   const isMaster = adminPlan === 'master'
+  const PAGE_SIZE = 25
 
   useEffect(() => {
     async function load() {
@@ -81,6 +83,10 @@ export default function UsersView({ adminUser, adminPlan }) {
     const matchPlan = planFilter === 'all' || u.plan === planFilter
     return matchSearch && matchPlan
   })
+  const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  useEffect(() => { setPage(1) }, [search, planFilter])
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
@@ -148,7 +154,7 @@ export default function UsersView({ adminUser, adminPlan }) {
           <span>Actions</span>
         </div>
 
-        {filtered.map(u => {
+        {paginated.map(u => {
           const isSelf = u.id === adminUser?.id
           const isTargetMaster = u.plan === 'master'
           const isTargetAdmin = u.plan === 'admin'
@@ -241,6 +247,24 @@ export default function UsersView({ adminUser, adminPlan }) {
           </div>
         )}
       </div>
+
+      {pageCount > 1 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 28 }}>
+          <button
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page === 1}
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', color: page === 1 ? 'var(--ink-3)' : 'var(--ink)', opacity: page === 1 ? 0.4 : 1 }}
+          >← Prev</button>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
+            {page} / {pageCount} · {filtered.length} users
+          </span>
+          <button
+            onClick={() => setPage(p => Math.min(pageCount, p + 1))}
+            disabled={page === pageCount}
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', color: page === pageCount ? 'var(--ink-3)' : 'var(--ink)', opacity: page === pageCount ? 0.4 : 1 }}
+          >Next →</button>
+        </div>
+      )}
     </div>
   )
 }

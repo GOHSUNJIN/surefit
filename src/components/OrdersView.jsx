@@ -314,6 +314,10 @@ export default function OrdersView({ plan, userId }) {
   const [shipUrl,       setShipUrl]       = useState('')
   const [selectedGroup, setSelectedGroup] = useState(null)
   const [receiptGroup,  setReceiptGroup]  = useState(null)
+  const [contactOrder,  setContactOrder]  = useState(null)
+  const [contactMsg,    setContactMsg]    = useState('')
+  const [contactSending,setContactSending]= useState(false)
+  const [contactSent,   setContactSent]   = useState(new Set())
   const [profileCache,  setProfileCache]  = useState({})
   const [profileLoading,setProfileLoading]= useState(false)
   const modalRef = useRef(null)
@@ -429,6 +433,23 @@ export default function OrdersView({ plan, userId }) {
     setUpdating(null)
     setShipInputId(null)
     setShipUrl('')
+  }
+
+  const handleContactSeller = async () => {
+    if (!contactOrder || !contactMsg.trim()) return
+    setContactSending(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/order-message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ orderId: contactOrder.id, message: contactMsg }),
+    })
+    if (res.ok) {
+      setContactSent(prev => new Set([...prev, contactOrder.groupId]))
+      setContactOrder(null)
+      setContactMsg('')
+    }
+    setContactSending(false)
   }
 
   const filtered = useMemo(() => {
@@ -635,6 +656,15 @@ export default function OrdersView({ plan, userId }) {
                       title={`Revert to ${prev}`}
                     >↩</button>
                   )}
+                  {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+                    contactSent.has(group.groupId) ? (
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#2a7a4a', padding: '4px 8px' }}>Sent ✓</span>
+                    ) : (
+                      <button className="om-btn om-btn--ghost" onClick={() => setContactOrder({ id: group.orders[0]?.id, groupId: group.groupId, name: group.orders[0]?.product_brand || group.orders[0]?.product_name })} title="Contact seller">
+                        Contact seller
+                      </button>
+                    )
+                  )}
                   <button className="om-btn om-btn--icon" onClick={() => openReceipt(group)} title="View receipt">
                     <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
@@ -775,6 +805,37 @@ export default function OrdersView({ plan, userId }) {
           profileLoading={profileLoading}
           onClose={() => setReceiptGroup(null)}
         />
+      )}
+
+      {/* ── Contact seller modal ── */}
+      {contactOrder && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
+          onClick={() => { setContactOrder(null); setContactMsg('') }}>
+          <div style={{ background: 'var(--surface)', width: '100%', maxWidth: 420, padding: 28, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Contact seller</div>
+            <p style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 16 }}>
+              Send a message to <strong>{contactOrder.name}</strong>. Your email address will be shared with the seller so they can reply.
+            </p>
+            <textarea
+              style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--hairline)', padding: '10px', fontSize: 13, fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none', lineHeight: 1.6 }}
+              rows={5}
+              placeholder="Describe your question or issue…"
+              value={contactMsg}
+              onChange={e => setContactMsg(e.target.value)}
+              autoFocus
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, justifyContent: 'flex-end' }}>
+              <button className="btn btn--ghost" style={{ fontSize: 12, padding: '7px 16px' }}
+                onClick={() => { setContactOrder(null); setContactMsg('') }}>Cancel</button>
+              <button className="btn btn--solid" style={{ fontSize: 12, padding: '7px 16px' }}
+                disabled={contactSending || !contactMsg.trim()}
+                onClick={handleContactSeller}>
+                {contactSending ? 'Sending…' : 'Send message'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   )

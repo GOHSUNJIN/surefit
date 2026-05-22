@@ -379,7 +379,7 @@ export default function App() {
           fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
             .then(r => r.json()).catch(() => ({ orders: [] })),
           supabase.from('products').select('id, name').eq('owner_id', user.id).eq('featured', true),
-          supabase.from('notifications').select('id, title, body, created_at').eq('user_id', user.id).eq('type', 'admin_ping').order('created_at', { ascending: false }).limit(5),
+          supabase.from('notifications').select('id, title, body, created_at, type').eq('user_id', user.id).in('type', ['admin_ping', 'low_stock']).order('created_at', { ascending: false }).limit(10),
         ])
         const featuredProds = featuredResult.error ? [] : (featuredResult.data || [])
 
@@ -392,10 +392,11 @@ export default function App() {
           .filter(p => !dismissed.includes(`featured_${p.id}`))
           .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: null }))
         const pingNotifs = (pingData || [])
-          .filter(n => !dismissed.includes(n.id))
-          .map(n => ({ ...n, type: 'admin_ping' }))
+          .filter(n => n.type === 'admin_ping' && !dismissed.includes(n.id))
+        const lowStockNotifs = (pingData || [])
+          .filter(n => n.type === 'low_stock' && !dismissed.includes(n.id))
 
-        const all = [...pingNotifs, ...featuredNotifs, ...orderNotifs]
+        const all = [...pingNotifs, ...lowStockNotifs, ...featuredNotifs, ...orderNotifs]
         setPendingOrdersList(all)
         setPendingOrders(all.length)
       } else if (plan === 'admin' || plan === 'master') {

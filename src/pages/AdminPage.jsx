@@ -9,8 +9,9 @@ import BroadcastView  from '../components/admin/BroadcastView.jsx'
 import BlogView        from '../components/admin/BlogView.jsx'
 import AnalyticsView  from '../components/admin/AnalyticsView.jsx'
 import ReportsView    from '../components/admin/ReportsView.jsx'
+import ProductFlagsView from '../components/admin/ProductFlagsView.jsx'
 
-const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast', 'blog']
+const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast', 'blog', 'flags']
 
 /* ── Icons ─────────────────────────────────────────────── */
 const IcoOverview = () => (
@@ -161,6 +162,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'broadcast') { adminNavigate('/broadcast'); return }
     if (v === 'blog')      { adminNavigate('/blog'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
+    if (v === 'flags')     { setSearchParams({ view: 'flags' }); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute || isBroadcastRoute || isAnalyticsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
@@ -244,6 +246,17 @@ export default function AdminPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Reports</div>
                     <div className="portal__action__sub">User-submitted bugs and feedback</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('flags')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+                      <path d="M3 2v12M3 2l9 4-9 4"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="portal__action__title">Product flags</div>
+                    <div className="portal__action__sub">User-reported product issues</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('users')}>
@@ -361,6 +374,19 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
             <ReportsView currentUser={user} />
+          </div>
+        )}
+
+        {/* ── Product Flags ── */}
+        {view === 'flags' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Product flags</div>
+                <div className="portal__content-sub">User-reported product issues</div>
+              </div>
+            </div>
+            <ProductFlagsView />
           </div>
         )}
 

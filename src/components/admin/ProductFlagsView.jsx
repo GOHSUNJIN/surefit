@@ -1,0 +1,124 @@
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../../lib/supabase.js'
+
+function timeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const m = Math.floor(diff / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  return `${Math.floor(h / 24)}d ago`
+}
+
+const STATUS_STYLE = {
+  open:      { color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
+  dismissed: { color: 'var(--ink-3)', bg: 'var(--surface-2)', border: 'var(--hairline)' },
+}
+
+export default function ProductFlagsView() {
+  const [flags, setFlags] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState('open')
+  const [updating, setUpdating] = useState(null)
+
+  useEffect(() => {
+    supabase
+      .from('product_flags')
+      .select('*, products(id, name, brand, garment_image_url)')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => { setFlags(data || []); setLoading(false) })
+  }, [])
+
+  const handleDismiss = async (id) => {
+    setUpdating(id)
+    await supabase.from('product_flags').update({ status: 'dismissed' }).eq('id', id).then(() => {})
+    setFlags(prev => prev.map(f => f.id === id ? { ...f, status: 'dismissed' } : f))
+    setUpdating(null)
+  }
+
+  const handleReopen = async (id) => {
+    setUpdating(id)
+    await supabase.from('product_flags').update({ status: 'open' }).eq('id', id).then(() => {})
+    setFlags(prev => prev.map(f => f.id === id ? { ...f, status: 'open' } : f))
+    setUpdating(null)
+  }
+
+  const filtered = flags.filter(f => f.status === tab)
+  const openCount = flags.filter(f => f.status === 'open').length
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: '1px solid var(--hairline)' }}>
+        {[['open', 'Open', openCount], ['dismissed', 'Dismissed', null]].map(([v, l, count]) => (
+          <button key={v} onClick={() => setTab(v)} style={{
+            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
+            padding: '8px 18px', background: 'none', border: 'none', cursor: 'pointer',
+            color: tab === v ? 'var(--ink)' : 'var(--ink-3)',
+            borderBottom: tab === v ? '2px solid var(--ink)' : '2px solid transparent',
+            marginBottom: -1, display: 'flex', alignItems: 'center', gap: 6,
+          }}>
+            {l}
+            {count > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, background: '#b45309', color: '#fff', borderRadius: 8, padding: '1px 5px' }}>{count}</span>}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>
+      ) : filtered.length === 0 ? (
+        <div style={{ padding: '80px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
+          {tab === 'open' ? 'No open flags' : 'No dismissed flags'}
+        </div>
+      ) : (
+        <div>
+          {filtered.map(f => {
+            const prod = f.products
+            const s = STATUS_STYLE[f.status] || STATUS_STYLE.open
+            return (
+              <div key={f.id} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--hairline)', alignItems: 'flex-start' }}>
+                {prod?.garment_image_url && (
+                  <img src={prod.garment_image_url} alt="" style={{ width: 48, height: 48, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--hairline)' }} />
+                )}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
+                    {prod ? (
+                      <Link to={`/product/${prod.id}`} style={{ fontWeight: 500, fontSize: 14, color: 'var(--ink)', textDecoration: 'none', borderBottom: '1px solid var(--hairline)' }}>
+                        {prod.name}
+                      </Link>
+                    ) : <span style={{ fontSize: 14, color: 'var(--ink-3)' }}>Deleted product</span>}
+                    {prod?.brand && <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{prod.brand}</span>}
+                  </div>
+                  {f.reason && (
+                    <div style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 6, lineHeight: 1.5 }}>"{f.reason}"</div>
+                  )}
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{timeAgo(f.created_at)}</div>
+                </div>
+                <div style={{ flexShrink: 0 }}>
+                  {f.status === 'open' ? (
+                    <button
+                      onClick={() => handleDismiss(f.id)}
+                      disabled={updating === f.id}
+                      style={{ fontFamily: 'var(--mono)', fontSize: 10, padding: '5px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}
+                    >
+                      {updating === f.id ? '…' : 'Dismiss'}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleReopen(f.id)}
+                      disabled={updating === f.id}
+                      style={{ fontFamily: 'var(--mono)', fontSize: 10, padding: '5px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}
+                    >
+                      {updating === f.id ? '…' : 'Reopen'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { usePageTitle } from '../lib/usePageTitle.js'
+import { useMetaTags } from '../lib/useMetaTags.js'
 
 function parseBold(text) {
   const parts = text.split(/(\*\*[^*]+\*\*)/)
@@ -51,7 +51,13 @@ export default function BlogPostPage() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
 
-  usePageTitle(post?.title || 'Blog')
+  const excerpt = post?.content ? post.content.replace(/[#\n*![\]()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) : ''
+  useMetaTags({
+    title: post?.title || 'Blog',
+    description: excerpt || undefined,
+    image: post?.cover_image_url || undefined,
+    type: 'article',
+  })
 
   useEffect(() => {
     supabase

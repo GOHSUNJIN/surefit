@@ -1,7 +1,70 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
+const SEGMENT_LABELS = { all: 'Everyone', members: 'Members', business: 'Business', free: 'Free users' }
+
+function timeAgo(dateStr) {
+  if (!dateStr) return ''
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const m = Math.floor(diff / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  return `${Math.floor(h / 24)}d ago`
+}
+
+function BroadcastHistory() {
+  const [logs, setLogs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [expanded, setExpanded] = useState(null)
+
+  useEffect(() => {
+    supabase.from('broadcast_logs').select('*').order('created_at', { ascending: false }).limit(50)
+      .then(({ data }) => { setLogs(data || []); setLoading(false) })
+  }, [])
+
+  if (loading) return (
+    <div style={{ padding: '40px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>
+  )
+  if (!logs.length) return (
+    <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>No broadcasts sent yet</div>
+  )
+
+  return (
+    <div>
+      {logs.map(log => (
+        <div key={log.id} style={{ borderBottom: '1px solid var(--hairline)', padding: '16px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
+            <span style={{ fontWeight: 500, fontSize: 14, color: 'var(--ink)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{log.subject}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', flexShrink: 0 }}>{timeAgo(log.created_at)}</span>
+          </div>
+          <div style={{ display: 'flex', gap: 12, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginBottom: 6 }}>
+            <span>{SEGMENT_LABELS[log.segment] || log.segment}</span>
+            <span>·</span>
+            <span>{log.recipient_count} sent</span>
+            <span>·</span>
+            <span>{new Date(log.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          </div>
+          <button
+            onClick={() => setExpanded(expanded === log.id ? null : log.id)}
+            style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.06em' }}
+          >
+            {expanded === log.id ? '▲ Hide message' : '▼ Show message'}
+          </button>
+          {expanded === log.id && (
+            <div style={{ marginTop: 10, padding: '12px 16px', background: 'var(--surface-2)', fontSize: 13, color: 'var(--ink-2)', whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
+              {log.body}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function BroadcastView() {
+  const [tab, setTab] = useState('compose')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [segment, setSegment] = useState('all')
@@ -65,6 +128,20 @@ export default function BroadcastView() {
 
   return (
     <div style={{ maxWidth: 620 }}>
+      <div style={{ display: 'flex', gap: 0, marginBottom: 28, borderBottom: '1px solid var(--hairline)' }}>
+        {[['compose', 'Compose'], ['history', 'History']].map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} style={{
+            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
+            padding: '8px 18px', background: 'none', border: 'none', cursor: 'pointer',
+            color: tab === v ? 'var(--ink)' : 'var(--ink-3)',
+            borderBottom: tab === v ? '2px solid var(--ink)' : '2px solid transparent',
+            marginBottom: -1,
+          }}>{l}</button>
+        ))}
+      </div>
+
+      {tab === 'history' ? <BroadcastHistory /> : <>
+
       {result && (
         <div style={{ marginBottom: 24, padding: '14px 18px', background: '#f0faf4', border: '1px solid #a8d8b9', fontFamily: 'var(--mono)', fontSize: 12, color: '#2a7a4b' }}>
           Sent to {result.sent} of {result.total} recipient{result.total !== 1 ? 's' : ''}.
@@ -194,6 +271,8 @@ export default function BroadcastView() {
       <div style={{ marginTop: 16, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', lineHeight: 1.8 }}>
         Only sends to users who have not opted out of marketing emails.
       </div>
+
+      </>}
     </div>
   )
 }

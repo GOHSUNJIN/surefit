@@ -223,8 +223,10 @@ export default function AdminOrdersView({ plan }) {
   const [lastPings,            setLastPings]             = useState({})
   const [pingConfirm,          setPingConfirm]           = useState(null)
   const [bizModal,             setBizModal]              = useState(null)
+  const [page,                 setPage]                  = useState(1)
 
   const PING_COOLDOWN_H = 24
+  const PAGE_SIZE = 15
 
   useEffect(() => {
     async function load() {
@@ -382,6 +384,10 @@ export default function AdminOrdersView({ plan }) {
 
   const hasActiveFilter = statusFilter !== 'all' || healthFilter !== 'all' || q
   const activeFilterCount = (statusFilter !== 'all' ? 1 : 0) + (healthFilter !== 'all' ? 1 : 0) + (q ? 1 : 0)
+  const pageCount = Math.ceil(groups.length / PAGE_SIZE)
+  const pagedGroups = groups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  useEffect(() => { setPage(1) }, [statusFilter, healthFilter, search, sortBy])
 
   return (
     <div>
@@ -480,7 +486,7 @@ export default function AdminOrdersView({ plan }) {
         </div>
       ) : (
         <div className="aom-list">
-          {groups.map(g => {
+          {pagedGroups.map(g => {
             const key = g.owner_id || '__unknown__'
             const profile = g.owner_id ? profiles[g.owner_id] : null
             const isOpen = expanded[key]
@@ -615,6 +621,16 @@ export default function AdminOrdersView({ plan }) {
               </div>
             )
           })}
+        </div>
+      )}
+
+      {pageCount > 1 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 28 }}>
+          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>← Prev</button>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>{page} / {pageCount} · {groups.length} sellers</span>
+          <button onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next →</button>
         </div>
       )}
 

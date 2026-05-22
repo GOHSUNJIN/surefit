@@ -241,10 +241,20 @@ export default async function handler(req, res) {
         }
         const LOW_THRESHOLD = 3
         if (remaining === null || remaining > LOW_THRESHOLD) continue
+        const label = `${prod.name}${r.size ? ` / ${r.size}` : ''}${r.color ? ` / ${r.color}` : ''}`
+        const notifTitle = remaining === 0 ? `Out of stock: ${prod.name}` : `Low stock: ${prod.name}`
+        const notifBody = remaining === 0
+          ? `${label} has sold out. Update your inventory.`
+          : `${label} has only ${remaining} unit${remaining !== 1 ? 's' : ''} left.`
+        await supabaseAdmin.from('notifications').insert({
+          user_id: prod.owner_id,
+          type: 'low_stock',
+          title: notifTitle,
+          body: notifBody,
+        })
         const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(prod.owner_id)
         const ownerEmail = ownerData?.user?.email
         if (!ownerEmail) continue
-        const label = `${prod.name}${r.size ? ` / ${r.size}` : ''}${r.color ? ` / ${r.color}` : ''}`
         const msg = remaining === 0 ? `<strong>${label}</strong> has sold out.` : `<strong>${label}</strong> has only ${remaining} unit${remaining !== 1 ? 's' : ''} remaining.`
         await sendEmail(
           ownerEmail,

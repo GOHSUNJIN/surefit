@@ -169,6 +169,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [bodyTwin, setBodyTwin] = useState(null)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
   const [zoomOpen, setZoomOpen] = useState(false)
+  const [flagOpen, setFlagOpen] = useState(false)
+  const [flagReason, setFlagReason] = useState('')
+  const [flagSubmitting, setFlagSubmitting] = useState(false)
+  const [flagDone, setFlagDone] = useState(false)
 
   useEffect(() => {
     document.body.style.overflow = (editProduct || zoomOpen) ? 'hidden' : ''
@@ -816,6 +820,49 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 Try on
                 <span className="pmodal__soon">· soon</span>
               </button>
+
+              {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && (
+                <div style={{ marginTop: 12 }}>
+                  {flagDone ? (
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a' }}>Report submitted ✓</span>
+                  ) : flagOpen ? (
+                    <div style={{ padding: '12px', border: '1px solid var(--hairline)', background: 'var(--surface-2)' }}>
+                      <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 8 }}>REPORT PRODUCT</div>
+                      <textarea
+                        style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--hairline)', padding: '8px', fontSize: 12, fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none' }}
+                        rows={3}
+                        placeholder="Describe the issue (misleading info, wrong sizing, etc.)"
+                        value={flagReason}
+                        onChange={e => setFlagReason(e.target.value)}
+                        maxLength={300}
+                      />
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        <button
+                          className="btn btn--solid"
+                          style={{ fontSize: 11, padding: '6px 14px' }}
+                          disabled={flagSubmitting || !flagReason.trim()}
+                          onClick={async () => {
+                            setFlagSubmitting(true)
+                            await supabase.from('product_flags').upsert(
+                              { product_id: product.id, user_id: user.id, reason: flagReason.trim(), status: 'open' },
+                              { onConflict: 'product_id,user_id' }
+                            )
+                            setFlagDone(true)
+                            setFlagOpen(false)
+                            setFlagSubmitting(false)
+                          }}
+                        >{flagSubmitting ? 'Submitting…' : 'Submit'}</button>
+                        <button className="btn btn--ghost" style={{ fontSize: 11, padding: '6px 14px' }} onClick={() => { setFlagOpen(false); setFlagReason('') }}>Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setFlagOpen(true)}
+                      style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em', textDecoration: 'underline' }}
+                    >Report product</button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Inventory — visible to owner / admin / master */}

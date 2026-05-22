@@ -214,6 +214,8 @@ export default function ReportsView({ currentUser }) {
   const [catFilter, setCatFilter] = useState('all')
   const [resolving, setResolving] = useState(null)
   const [selected, setSelected] = useState(null)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 20
 
   useEffect(() => {
     supabase.from('reports').select('*').order('created_at', { ascending: false })
@@ -246,6 +248,10 @@ export default function ReportsView({ currentUser }) {
   const filtered = reports
     .filter(r => tab === 'open' ? r.status === 'open' : r.status === 'resolved')
     .filter(r => catFilter === 'all' || r.category === catFilter)
+  const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+  useEffect(() => { setPage(1) }, [tab, catFilter])
 
   return (
     <div>
@@ -288,27 +294,38 @@ export default function ReportsView({ currentUser }) {
           </div>
         </div>
       ) : (
-        <div className="rpt-list">
-          {filtered.map(r => (
-            <button key={r.id} className={'rpt-row' + (r.status === 'resolved' ? ' rpt-row--resolved' : '')} onClick={() => setSelected(r)}>
-              <div className="rpt-row__left">
-                <span className="rpt-row__cat" style={{ color: CAT_COLOR[r.category] }}>
-                  {CAT_LABEL[r.category] || r.category}
-                </span>
-                <span className="rpt-row__title">{r.title}</span>
-                <span className="rpt-row__preview">{r.description}</span>
-              </div>
-              <div className="rpt-row__right">
-                <span className="rpt-row__user">{r.user_name}</span>
-                <span className="rpt-row__date">{timeAgoReport(r.created_at)}</span>
-                <span className="rpt-row__dot" data-status={r.status} />
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="rpt-row__arr">
-                  <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="rpt-list">
+            {paginated.map(r => (
+              <button key={r.id} className={'rpt-row' + (r.status === 'resolved' ? ' rpt-row--resolved' : '')} onClick={() => setSelected(r)}>
+                <div className="rpt-row__left">
+                  <span className="rpt-row__cat" style={{ color: CAT_COLOR[r.category] }}>
+                    {CAT_LABEL[r.category] || r.category}
+                  </span>
+                  <span className="rpt-row__title">{r.title}</span>
+                  <span className="rpt-row__preview">{r.description}</span>
+                </div>
+                <div className="rpt-row__right">
+                  <span className="rpt-row__user">{r.user_name}</span>
+                  <span className="rpt-row__date">{timeAgoReport(r.created_at)}</span>
+                  <span className="rpt-row__dot" data-status={r.status} />
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="rpt-row__arr">
+                    <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+              </button>
+            ))}
+          </div>
+          {pageCount > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 28 }}>
+              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>← Prev</button>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>{page} / {pageCount}</span>
+              <button onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}
+                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next →</button>
+            </div>
+          )}
+        </>
       )}
 
       {selected && (

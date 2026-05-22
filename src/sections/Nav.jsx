@@ -152,9 +152,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     return () => document.removeEventListener('mousedown', close)
   }, [notifOpen])
 
-  const featuredNotifs = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'featured') : []
-  const pingNotifs    = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'admin_ping') : []
-  const orderList = plan === 'business' ? pendingOrdersList.filter(n => n.type !== 'featured' && n.type !== 'admin_ping') : pendingOrdersList
+  const featuredNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'featured') : []
+  const pingNotifs      = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'admin_ping') : []
+  const lowStockNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'low_stock') : []
+  const orderList = plan === 'business' ? pendingOrdersList.filter(n => n.type !== 'featured' && n.type !== 'admin_ping' && n.type !== 'low_stock') : pendingOrdersList
   const notifGroups = plan === 'business' ? (() => {
     const groups = []
     orderList.forEach(order => {
@@ -324,6 +325,18 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                             onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }}
                             aria-label="Dismiss"
                           >×</button>
+                        </div>
+                      ))}
+                      {lowStockNotifs.map(n => (
+                        <div key={n.id} className="nav__notif-item" style={{ borderLeft: '2px solid #d97706' }}>
+                          <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); navNavigate('/products') }}>
+                            <div className="nav__notif-row1">
+                              <span className="nav__notif-name" style={{ color: '#d97706' }}>Stock alert</span>
+                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
+                            </div>
+                            <div className="nav__notif-buyer">{n.body}</div>
+                          </button>
+                          <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
                         </div>
                       ))}
                       {featuredNotifs.map(n => (
