@@ -991,13 +991,26 @@ img, svg { max-width: 100%; }
   border: 1px solid var(--hairline);
   border-top: none;
   position: relative;
+  background: #2a1f18;
+  color: var(--surface);
 }
 .pricing__banner::before {
   content: '';
   position: absolute;
   left: 0; top: 0; bottom: 0;
-  width: 2px;
+  width: 3px;
   background: var(--accent);
+}
+.pricing__banner .pricing__name { color: var(--surface); }
+.pricing__banner .pricing__blurb { color: rgba(255,255,255,0.5); }
+.pricing__banner .pricing__check-ico { color: var(--accent); }
+.pricing__banner .btn--outline {
+  border-color: rgba(255,255,255,0.25);
+  color: var(--surface);
+}
+.pricing__banner .btn--outline:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.4);
 }
 .pricing__banner-headline {
   font-family: var(--display);
@@ -1024,7 +1037,7 @@ img, svg { max-width: 100%; }
   .pricing__card:last-child { border-bottom: 1px solid var(--hairline); }
   .pricing__banner {
     grid-template-columns: 1fr;
-    border: 1px solid var(--hairline);
+    border: none;
     gap: 24px;
     padding: 32px 24px;
     margin-top: 16px;
