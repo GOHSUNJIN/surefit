@@ -1,4 +1,11 @@
 export function Pricing({ onSignUp, onUpgrade, plan, user }) {
+  const CheckIco = ({ light }) => (
+    <svg className="pricing__check-ico" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
+      style={light ? { color: 'rgba(255,255,255,0.9)' } : {}}>
+      <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+
   const tiers = [
     {
       name: 'Free',
@@ -6,7 +13,6 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
       blurb: 'Start exploring the catalog. No commitment.',
       feats: ['10 try-ons / month', '1 body twin', 'Full catalog access', 'Standard fit score'],
       cta: 'Create free account',
-      highlight: false,
     },
     {
       name: 'Member',
@@ -16,18 +22,15 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
       cta: 'Start 14-day trial',
       highlight: true,
     },
+    {
+      name: 'Business',
+      blurb: 'For brands and multi-label retailers.',
+      feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics dashboard', 'Dedicated success lead'],
+      cta: 'Book a call',
+      href: 'https://calendly.com/gohsunjin/30min',
+      biz: true,
+    },
   ]
-
-  const biz = {
-    feats: ['Bulk catalog ingestion', 'White-label widget', 'Returns analytics dashboard', 'Dedicated success lead'],
-    href: 'https://calendly.com/gohsunjin/30min',
-  }
-
-  const CheckIco = () => (
-    <svg className="pricing__check-ico" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-      <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  )
 
   return (
     <section className="pricing" id="pricing">
@@ -47,51 +50,59 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
             (t.name === 'Free' && plan === 'free') ||
             (t.name === 'Member' && plan === 'member')
           )
+          const cls = 'pricing__card'
+            + (t.highlight ? ' pricing__card--hi' : '')
+            + (t.biz ? ' pricing__card--biz' : '')
+
           return (
-            <div key={t.name} className={'pricing__card' + (t.highlight ? ' pricing__card--hi' : '')}>
+            <div key={t.name} className={cls}>
               {t.highlight && <div className="pricing__flag">Most popular</div>}
+
               <div className="pricing__top">
                 <div className="pricing__name">{t.name}</div>
                 <div className="pricing__blurb">{t.blurb}</div>
               </div>
+
               <div className="pricing__price">
-                <span className="pricing__price-num">{t.price}</span>
-                <span className="pricing__price-cad">{t.cadence}</span>
+                {t.biz ? (
+                  <span className="pricing__price-num pricing__price-custom">Custom.</span>
+                ) : (
+                  <>
+                    <span className="pricing__price-num">{t.price}</span>
+                    <span className="pricing__price-cad">{t.cadence}</span>
+                  </>
+                )}
               </div>
+
               <ul className="pricing__feats">
                 {t.feats.map(f => (
-                  <li key={f}><CheckIco /><span>{f}</span></li>
+                  <li key={f}><CheckIco light={t.highlight || t.biz} /><span>{f}</span></li>
                 ))}
               </ul>
-              <button
-                className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full pricing__cta'}
-                onClick={isCurrent ? undefined : (t.highlight ? onUpgrade : onSignUp)}
-                disabled={isCurrent}
-                style={isCurrent ? { opacity: 0.6, cursor: 'default' } : {}}
-              >
-                {isCurrent ? 'Current plan ✓' : t.cta}
-                {!isCurrent && <span className="btn__arrow">→</span>}
-              </button>
+
+              {t.href ? (
+                <a
+                  href={t.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--outline btn--full pricing__cta pricing__cta--biz"
+                >
+                  {t.cta} <span className="btn__arrow">→</span>
+                </a>
+              ) : (
+                <button
+                  className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full pricing__cta'}
+                  onClick={isCurrent ? undefined : (t.highlight ? onUpgrade : onSignUp)}
+                  disabled={isCurrent}
+                  style={isCurrent ? { opacity: 0.6, cursor: 'default' } : {}}
+                >
+                  {isCurrent ? 'Current plan ✓' : t.cta}
+                  {!isCurrent && <span className="btn__arrow">→</span>}
+                </button>
+              )}
             </div>
           )
         })}
-      </div>
-
-      {/* ── Business — full-width banner ── */}
-      <div className="pricing__banner">
-        <div className="pricing__banner-left">
-          <div className="pricing__name">Business</div>
-          <div className="pricing__banner-headline">Built for brands.</div>
-          <div className="pricing__blurb" style={{ marginTop: 6 }}>Custom pricing for multi-label retailers and agencies.</div>
-        </div>
-        <ul className="pricing__banner-feats">
-          {biz.feats.map(f => (
-            <li key={f}><CheckIco /><span>{f}</span></li>
-          ))}
-        </ul>
-        <a href={biz.href} target="_blank" rel="noopener noreferrer" className="btn btn--outline pricing__banner-cta">
-          Book a call <span className="btn__arrow">→</span>
-        </a>
       </div>
     </section>
   )
