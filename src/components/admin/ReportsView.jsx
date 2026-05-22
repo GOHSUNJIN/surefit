@@ -110,9 +110,9 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
           )}
         </div>
 
-        <hr className="rmodal__divider" />
+        {report.status === 'open' && <hr className="rmodal__divider" />}
 
-        {showCompose ? (
+        {report.status === 'open' && (showCompose ? (
           <div className="rmodal__compose">
             <div className="rmodal__compose-field">
               <span className="rmodal__meta-label">To</span>
@@ -170,7 +170,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               <span style={{ color: '#2a7a4a', fontFamily: 'var(--mono)', fontSize: 11 }}>Email sent ✓</span>
             )}
           </div>
-        )}
+        ))}
 
         <div className="rmodal__actions">
           {report.status === 'open' ? (
@@ -225,8 +225,8 @@ export default function ReportsView({ currentUser }) {
     await supabase.from('reports')
       .update({ status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() })
       .eq('id', id).then(() => {})
-    setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved', resolved_at: new Date().toISOString() } : r))
-    setSelected(prev => prev?.id === id ? { ...prev, status: 'resolved', resolved_at: new Date().toISOString() } : prev)
+    setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() } : r))
+    setSelected(prev => prev?.id === id ? { ...prev, status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() } : prev)
     setResolving(null)
   }
 
