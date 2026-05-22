@@ -116,6 +116,9 @@ export default function BlogPostPage() {
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', marginTop: 12, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <span>{new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
           {post.author && <span>By {post.author}</span>}
+          {post.updated_at && post.updated_at !== post.created_at && (
+            <span style={{ opacity: 0.6 }}>Edited {new Date(post.updated_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          )}
         </div>
       </div>
 

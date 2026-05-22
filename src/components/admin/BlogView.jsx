@@ -415,7 +415,7 @@ export default function BlogView() {
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--hairline)' }}>
-              {['Title', 'Slug', 'Status', 'Date', ''].map(h => (
+              {['Title', 'Slug', 'Status', 'Date', 'Last edited', ''].map(h => (
                 <th key={h} style={{ textAlign: 'left', padding: '8px 12px 8px 0', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', fontWeight: 500 }}>{h}</th>
               ))}
             </tr>
@@ -433,6 +433,11 @@ export default function BlogView() {
                 </td>
                 <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
                   {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </td>
+                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
+                  {post.updated_at && post.updated_at !== post.created_at
+                    ? new Date(post.updated_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : '—'}
                 </td>
                 <td style={{ padding: '12px 0', whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {post.published && (
