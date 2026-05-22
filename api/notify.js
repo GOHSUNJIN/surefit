@@ -142,6 +142,22 @@ async function handlePing(ownerId, res) {
   return res.status(200).json({ ok: true })
 }
 
+async function handleReportReply(to, subject, message, res) {
+  if (!to) return res.status(400).json({ error: 'Missing recipient' })
+  if (!message?.trim()) return res.status(400).json({ error: 'Missing message' })
+
+  const safeMsg = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;padding:32px 24px">
+    <p style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-bottom:24px">SureFit</p>
+    <p style="white-space:pre-wrap;color:#333;font-size:14px;line-height:1.7">${safeMsg}</p>
+    <p style="color:#aaa;font-size:11px;margin-top:32px">This message was sent by the SureFit team in response to your report.</p>
+  </div>`
+
+  const result = await sendEmail(to, subject || 'Message from SureFit', html, message)
+  if (!result.ok) return res.status(500).json({ error: result.error })
+  return res.status(200).json({ ok: true })
+}
+
 async function handleFeature(productId, res) {
   const { data: product } = await supabaseAdmin.from('products')
     .select('id, name, brand, owner_id').eq('id', productId).single()
@@ -213,6 +229,12 @@ export default async function handler(req, res) {
       .eq('user_id', ownerId).eq('type', 'admin_ping')
     if (error) return res.status(500).json({ error: error.message })
     return res.status(200).json({ ok: true })
+  }
+
+  if (type === 'report-reply') {
+    if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
+    const { to, subject, message } = req.body
+    return handleReportReply(to, subject, message, res)
   }
 
   if (!productId) return res.status(400).json({ error: 'Missing productId' })

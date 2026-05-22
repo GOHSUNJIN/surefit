@@ -5671,6 +5671,23 @@ img, svg { max-width: 100%; }
 .rmodal__meta-val { font-size: 13px; color: var(--ink); }
 .rmodal__meta-link { font-size: 13px; color: var(--accent); text-decoration: none; }
 .rmodal__meta-link:hover { text-decoration: underline; }
+.rmodal__compose { display: flex; flex-direction: column; gap: 10px; }
+.rmodal__compose-field { display: flex; align-items: baseline; gap: 16px; }
+.rmodal__compose-input {
+  flex: 1; background: var(--surface); border: 1px solid var(--hairline);
+  padding: 6px 10px; font-size: 13px; color: var(--ink);
+  font-family: inherit; outline: none;
+  transition: border-color 120ms;
+}
+.rmodal__compose-input:focus { border-color: var(--ink-3); }
+.rmodal__compose-body {
+  width: 100%; box-sizing: border-box;
+  background: var(--surface); border: 1px solid var(--hairline);
+  padding: 10px; font-size: 13px; color: var(--ink);
+  font-family: inherit; resize: vertical; outline: none;
+  transition: border-color 120ms; line-height: 1.6;
+}
+.rmodal__compose-body:focus { border-color: var(--ink-3); }
 .rmodal__actions { margin-top: 28px; }
 .rmodal__resolved-row { display: flex; align-items: center; gap: 16px; }
 .rmodal__resolved-badge {

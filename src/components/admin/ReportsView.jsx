@@ -18,12 +18,50 @@ function timeAgoReport(dateStr) {
 
 function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) {
   const ref = useRef(null)
+  const [resolverName, setResolverName] = useState(null)
+  const [showCompose, setShowCompose] = useState(false)
+  const [subject, setSubject] = useState(`Re: ${report.title}`)
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
+  const [sendResult, setSendResult] = useState(null)
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  useEffect(() => {
+    if (report.status === 'resolved' && report.resolved_by) {
+      supabase.from('profiles').select('display_name').eq('user_id', report.resolved_by).single()
+        .then(({ data }) => { if (data?.display_name) setResolverName(data.display_name) })
+    }
+  }, [report.resolved_by, report.status])
+
+  const handleSendEmail = async () => {
+    if (!message.trim()) return
+    setSending(true)
+    setSendResult(null)
+    try {
+      const token = (await supabase.auth.getSession()).data.session?.access_token
+      const res = await fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ type: 'report-reply', to: report.user_email, subject, message }),
+      })
+      const json = await res.json()
+      if (res.ok && json.ok) {
+        setSendResult({ ok: true })
+        setShowCompose(false)
+        setMessage('')
+      } else {
+        setSendResult({ ok: false, error: json.error || 'Failed to send' })
+      }
+    } catch (err) {
+      setSendResult({ ok: false, error: err.message || 'Network error' })
+    }
+    setSending(false)
+  }
 
   const dateStr = new Date(report.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })
   const timeStr = new Date(report.created_at).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })
@@ -66,10 +104,73 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               <span className="rmodal__meta-label">Resolved</span>
               <span className="rmodal__meta-val">
                 {new Date(report.resolved_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}
+                {resolverName && <span style={{ color: 'var(--ink-3)', marginLeft: 6 }}>· by {resolverName}</span>}
               </span>
             </div>
           )}
         </div>
+
+        <hr className="rmodal__divider" />
+
+        {showCompose ? (
+          <div className="rmodal__compose">
+            <div className="rmodal__compose-field">
+              <span className="rmodal__meta-label">To</span>
+              <span className="rmodal__meta-val" style={{ color: 'var(--ink-3)' }}>{report.user_email}</span>
+            </div>
+            <div className="rmodal__compose-field">
+              <span className="rmodal__meta-label">Subject</span>
+              <input
+                className="rmodal__compose-input"
+                value={subject}
+                onChange={e => setSubject(e.target.value)}
+              />
+            </div>
+            <textarea
+              className="rmodal__compose-body"
+              placeholder="Write your message…"
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              rows={5}
+            />
+            {sendResult?.error && (
+              <div style={{ color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 10 }}>
+                {sendResult.error}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                className="btn btn--solid"
+                style={{ fontSize: 12, padding: '7px 20px' }}
+                onClick={handleSendEmail}
+                disabled={sending || !message.trim()}
+              >
+                {sending ? 'Sending…' : 'Send'}
+              </button>
+              <button
+                className="btn btn--ghost"
+                style={{ fontSize: 12, padding: '7px 18px' }}
+                onClick={() => { setShowCompose(false); setSendResult(null) }}
+                disabled={sending}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <button
+              className="btn btn--ghost"
+              style={{ fontSize: 12, padding: '7px 18px' }}
+              onClick={() => { setShowCompose(true); setSendResult(null) }}
+            >
+              Email reporter
+            </button>
+            {sendResult?.ok && (
+              <span style={{ color: '#2a7a4a', fontFamily: 'var(--mono)', fontSize: 11 }}>Email sent ✓</span>
+            )}
+          </div>
+        )}
 
         <div className="rmodal__actions">
           {report.status === 'open' ? (
