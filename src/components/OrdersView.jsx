@@ -439,10 +439,10 @@ export default function OrdersView({ plan, userId }) {
     if (!contactOrder || !contactMsg.trim()) return
     setContactSending(true)
     const { data: { session } } = await supabase.auth.getSession()
-    const res = await fetch('/api/order-message', {
+    const res = await fetch('/api/notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ orderId: contactOrder.id, message: contactMsg }),
+      body: JSON.stringify({ type: 'order-message', orderId: contactOrder.id, message: contactMsg.trim() }),
     })
     if (res.ok) {
       setContactSent(prev => new Set([...prev, contactOrder.groupId]))
