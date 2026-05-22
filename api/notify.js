@@ -107,8 +107,31 @@ async function handleRestock(caller, sub, productId, res) {
   return res.status(200).json({ ok: true, sent: fulfilled.length })
 }
 
+const PING_COOLDOWN_H = 24
+
 async function handlePing(ownerId, res) {
   if (!ownerId) return res.status(400).json({ error: 'Missing ownerId' })
+
+  const { data: lastPing } = await supabaseAdmin
+    .from('notifications')
+    .select('created_at')
+    .eq('user_id', ownerId)
+    .eq('type', 'admin_ping')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (lastPing) {
+    const hoursLeft = PING_COOLDOWN_H - (Date.now() - new Date(lastPing.created_at).getTime()) / 3600000
+    if (hoursLeft > 0) {
+      return res.status(429).json({
+        error: `Already pinged. Next ping available in ${Math.ceil(hoursLeft)}h.`,
+        hoursLeft: Math.ceil(hoursLeft),
+        cooldown: true,
+      })
+    }
+  }
+
   const { error } = await supabaseAdmin.from('notifications').insert({
     user_id: ownerId,
     type: 'admin_ping',
@@ -151,8 +174,6 @@ async function handleFeature(productId, res) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
-
   const token = req.headers.authorization?.replace('Bearer ', '')
   if (!token) return res.status(403).json({ error: 'Forbidden' })
 
@@ -160,6 +181,23 @@ export default async function handler(req, res) {
   if (authError || !caller) return res.status(403).json({ error: 'Forbidden' })
 
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', caller.id).single()
+
+  if (req.method === 'GET') {
+    if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
+    const ownerIds = (req.query.ownerIds || '').split(',').filter(Boolean).slice(0, 200)
+    if (!ownerIds.length) return res.status(200).json({ lastPings: {} })
+    const { data } = await supabaseAdmin
+      .from('notifications')
+      .select('user_id, created_at')
+      .eq('type', 'admin_ping')
+      .in('user_id', ownerIds)
+      .order('created_at', { ascending: false })
+    const lastPings = {}
+    ;(data || []).forEach(n => { if (!lastPings[n.user_id]) lastPings[n.user_id] = n.created_at })
+    return res.status(200).json({ lastPings })
+  }
+
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
   const { type, productId, ownerId } = req.body
 

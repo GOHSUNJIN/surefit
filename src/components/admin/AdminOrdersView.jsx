@@ -220,7 +220,11 @@ export default function AdminOrdersView() {
   const [pinged,               setPinged]                = useState(new Set())
   const [pinging,              setPinging]               = useState(new Set())
   const [pingError,            setPingError]             = useState({})
+  const [lastPings,            setLastPings]             = useState({})
+  const [pingConfirm,          setPingConfirm]           = useState(null)
   const [bizModal,             setBizModal]              = useState(null)
+
+  const PING_COOLDOWN_H = 24
 
   useEffect(() => {
     async function load() {
@@ -236,13 +240,17 @@ export default function AdminOrdersView() {
 
       const ownerIds = [...new Set(allOrders.map(o => o.owner_id).filter(Boolean))]
       if (ownerIds.length > 0) {
-        const { data: profileData } = await supabase
-          .from('profiles').select('user_id, display_name').in('user_id', ownerIds)
-        if (profileData) {
+        const [profileRes, pingRes] = await Promise.all([
+          supabase.from('profiles').select('user_id, display_name').in('user_id', ownerIds),
+          fetch(`/api/notify?ownerIds=${ownerIds.join(',')}`, { headers: { Authorization: `Bearer ${session?.access_token}` } })
+            .then(r => r.json()).catch(() => ({ lastPings: {} })),
+        ])
+        if (profileRes.data) {
           const map = {}
-          profileData.forEach(p => { map[p.user_id] = p })
+          profileRes.data.forEach(p => { map[p.user_id] = p })
           setProfiles(map)
         }
+        setLastPings(pingRes.lastPings || {})
       }
     }
     load()
@@ -261,9 +269,13 @@ export default function AdminOrdersView() {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok || !json.ok) {
+        if (json.cooldown) {
+          setLastPings(prev => ({ ...prev, [ownerId]: new Date(Date.now() - (PING_COOLDOWN_H - (json.hoursLeft || PING_COOLDOWN_H)) * 3600000).toISOString() }))
+        }
         setPingError(prev => ({ ...prev, [ownerId]: json.error || 'Failed to send' }))
       } else {
         setPinged(prev => new Set([...prev, ownerId]))
+        setLastPings(prev => ({ ...prev, [ownerId]: new Date().toISOString() }))
       }
     } catch {
       setPingError(prev => ({ ...prev, [ownerId]: 'Network error' }))
@@ -466,6 +478,11 @@ export default function AdminOrdersView() {
             const isPinged  = pinged.has(key)
             const isPinging = pinging.has(key)
             const pingErr   = pingError[key]
+            const lastPingAt = lastPings[key]
+            const hoursLeft = lastPingAt && !isPinged
+              ? Math.max(0, PING_COOLDOWN_H - (Date.now() - new Date(lastPingAt).getTime()) / 3600000)
+              : 0
+            const isOnCooldown = hoursLeft > 0
 
             return (
               <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
@@ -505,15 +522,26 @@ export default function AdminOrdersView() {
                     <span
                       role="button"
                       tabIndex={-1}
-                      onClick={e => { e.stopPropagation(); handlePing(g.owner_id) }}
-                      title={isPinged ? 'Ping sent' : pingErr ? `Error: ${pingErr} — click to retry` : isPinging ? 'Sending…' : 'Ping business to check orders'}
+                      onClick={e => {
+                        e.stopPropagation()
+                        if (isPinged || isPinging || isOnCooldown) return
+                        setPingConfirm({ ownerId: g.owner_id, name: profile?.display_name || g.brand || 'this business' })
+                      }}
+                      title={
+                        isPinged ? 'Ping sent' :
+                        isOnCooldown ? `On cooldown — ${Math.ceil(hoursLeft)}h remaining` :
+                        pingErr ? `Error: ${pingErr} — click to retry` :
+                        isPinging ? 'Sending…' :
+                        'Ping business to check their orders'
+                      }
                       style={{
+                        position: 'relative',
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                         width: 26, height: 26, borderRadius: 4,
                         border: '1px solid',
-                        borderColor: isPinged ? 'transparent' : pingErr ? '#fca5a5' : 'var(--hairline)',
-                        color: isPinged ? 'var(--hairline)' : pingErr ? '#dc2626' : 'var(--ink-3)',
-                        cursor: isPinged ? 'default' : isPinging ? 'wait' : 'pointer',
+                        borderColor: isPinged ? 'transparent' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#fca5a5' : 'var(--hairline)',
+                        color: isPinged ? 'var(--hairline)' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#dc2626' : 'var(--ink-3)',
+                        cursor: (isPinged || isPinging || isOnCooldown) ? 'default' : 'pointer',
                         flexShrink: 0,
                         opacity: isPinging ? 0.5 : 1,
                         transition: 'color 200ms, border-color 200ms',
@@ -522,8 +550,12 @@ export default function AdminOrdersView() {
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M8 2a4 4 0 00-4 4v3l-1.5 2.5h11L12 9V6a4 4 0 00-4-4z"/>
                         <path d="M6.5 13.5a1.5 1.5 0 003 0"/>
-                        {isPinged && <line x1="2" y1="2" x2="14" y2="14" strokeOpacity="0.4"/>}
                       </svg>
+                      {isOnCooldown && (
+                        <span style={{ position: 'absolute', top: -6, right: -6, background: 'var(--ink-3)', color: 'var(--surface)', borderRadius: 3, fontSize: 8, fontFamily: 'var(--mono)', padding: '1px 3px', lineHeight: 1.4 }}>
+                          {Math.ceil(hoursLeft)}h
+                        </span>
+                      )}
                     </span>
                   )}
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
@@ -585,6 +617,40 @@ export default function AdminOrdersView() {
           orders={orders}
           onClose={() => setBizModal(null)}
         />
+      )}
+
+      {pingConfirm && (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
+          onClick={() => setPingConfirm(null)}
+        >
+          <div
+            style={{ background: 'var(--surface)', borderRadius: 8, width: '100%', maxWidth: 360, padding: 28, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 10 }}>Confirm ping</div>
+            <p style={{ fontSize: 14, color: 'var(--ink)', lineHeight: 1.6, marginBottom: 8 }}>
+              Send a notification to <strong>{pingConfirm.name}</strong> asking them to review their pending orders?
+            </p>
+            <p style={{ fontSize: 12, color: 'var(--ink-3)', marginBottom: 24 }}>
+              They will see this in their notification bell. You can only ping once every {PING_COOLDOWN_H} hours.
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setPingConfirm(null)}
+                style={{ fontSize: 13, padding: '8px 18px', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, cursor: 'pointer', color: 'var(--ink-3)' }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => { handlePing(pingConfirm.ownerId); setPingConfirm(null) }}
+                style={{ fontSize: 13, padding: '8px 18px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+              >
+                Send ping
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
