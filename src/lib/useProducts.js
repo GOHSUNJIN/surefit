@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase.js'
-import { PRODUCTS as STATIC_PRODUCTS } from './products.js'
 
 export function useProducts() {
-  const [products, setProducts] = useState(STATIC_PRODUCTS)
+  const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
