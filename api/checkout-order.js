@@ -251,21 +251,7 @@ export default async function handler(req, res) {
           type: 'low_stock',
           title: notifTitle,
           body: notifBody,
-        })
-        const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(prod.owner_id)
-        const ownerEmail = ownerData?.user?.email
-        if (!ownerEmail) continue
-        const msg = remaining === 0 ? `<strong>${label}</strong> has sold out.` : `<strong>${label}</strong> has only ${remaining} unit${remaining !== 1 ? 's' : ''} remaining.`
-        await sendEmail(
-          ownerEmail,
-          `${remaining === 0 ? 'Out of stock' : 'Low stock'}: ${prod.name} — SureFit`,
-          `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
-            <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">${remaining === 0 ? 'Out of stock' : 'Low stock alert'}</h2>
-            <p>${msg}</p>
-            <p style="color:#888;margin-top:8px;font-size:13px">Log in to your business portal to update your inventory.</p>
-          </div>`,
-          `${remaining === 0 ? 'Out of stock' : 'Low stock'}: ${label} — ${remaining === 0 ? 'sold out' : `${remaining} remaining`}`
-        )
+        }).then(() => {})
       } catch {}
     }
   })()

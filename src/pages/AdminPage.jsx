@@ -74,6 +74,7 @@ export default function AdminPage({ user, plan, displayName }) {
   const isSettingsRoute = location.pathname === '/settings'
   const isProductsRoute = location.pathname === '/products'
   const isReportsRoute = location.pathname === '/reports'
+  const isFlagsRoute = location.pathname === '/flags'
   const isOrdersRoute = location.pathname === '/orders'
   const isBroadcastRoute = location.pathname === '/broadcast'
   const isAnalyticsRoute = location.pathname === '/analytics'
@@ -84,6 +85,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (location.pathname === '/settings') return 'settings'
     if (location.pathname === '/orders') return 'orders'
     if (location.pathname === '/reports') return 'reports'
+    if (location.pathname === '/flags') return 'flags'
     if (location.pathname === '/broadcast') return 'broadcast'
     if (location.pathname === '/analytics') return 'analytics'
     if (location.pathname === '/blog') return 'blog'
@@ -101,6 +103,7 @@ export default function AdminPage({ user, plan, displayName }) {
   useEffect(() => {
     if (location.pathname === '/users') { setView('users'); return }
     if (location.pathname === '/settings') { setView('settings'); return }
+    if (location.pathname === '/flags') { setView('flags'); return }
     if (location.pathname === '/broadcast') { setView('broadcast'); return }
     if (location.pathname === '/analytics') { setView('analytics'); return }
     if (location.pathname === '/blog') { setView('blog'); return }
@@ -162,7 +165,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'broadcast') { adminNavigate('/broadcast'); return }
     if (v === 'blog')      { adminNavigate('/blog'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
-    if (v === 'flags')     { setSearchParams({ view: 'flags' }); return }
+    if (v === 'flags')     { adminNavigate('/flags'); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute || isBroadcastRoute || isAnalyticsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
@@ -176,7 +179,7 @@ export default function AdminPage({ user, plan, displayName }) {
     <div className="portal-page">
 
         {/* ── Overview ── */}
-        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isOrdersRoute && !isBlogRoute && (
+        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isFlagsRoute && !isOrdersRoute && !isBlogRoute && (
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
@@ -378,7 +381,7 @@ export default function AdminPage({ user, plan, displayName }) {
         )}
 
         {/* ── Product Flags ── */}
-        {view === 'flags' && (
+        {(view === 'flags' || isFlagsRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>

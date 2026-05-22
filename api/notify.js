@@ -142,7 +142,7 @@ async function handlePing(ownerId, res) {
   return res.status(200).json({ ok: true })
 }
 
-async function handleReportReply(to, subject, message, res) {
+async function handleReportReply(to, subject, message, reporterUserId, res) {
   if (!to) return res.status(400).json({ error: 'Missing recipient' })
   if (!message?.trim()) return res.status(400).json({ error: 'Missing message' })
 
@@ -155,6 +155,17 @@ async function handleReportReply(to, subject, message, res) {
 
   const result = await sendEmail(to, subject || 'Message from SureFit', html, message)
   if (!result.ok) return res.status(500).json({ error: result.error })
+
+  if (reporterUserId) {
+    const preview = message.length > 120 ? message.slice(0, 120) + '…' : message
+    supabaseAdmin.from('notifications').insert({
+      user_id: reporterUserId,
+      type: 'report_reply',
+      title: subject || 'Message from SureFit',
+      body: preview,
+    }).then(() => {})
+  }
+
   return res.status(200).json({ ok: true })
 }
 
@@ -162,6 +173,13 @@ async function handleFeature(productId, res) {
   const { data: product } = await supabaseAdmin.from('products')
     .select('id, name, brand, owner_id').eq('id', productId).single()
   if (!product?.owner_id) return res.status(200).json({ ok: true })
+
+  supabaseAdmin.from('notifications').insert({
+    user_id: product.owner_id,
+    type: 'featured',
+    title: `"${product.name}" is now featured`,
+    body: `Your product is now featured on the SureFit homepage.`,
+  }).then(() => {})
 
   const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(product.owner_id)
   const owner = ownerData?.user
@@ -243,6 +261,13 @@ export default async function handler(req, res) {
     const sellerEmail = ownerData?.user?.email
     if (!sellerEmail) return res.status(400).json({ error: 'Seller contact not available' })
     const safeMsg = message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    supabaseAdmin.from('notifications').insert({
+      user_id: order.owner_id,
+      type: 'order_message',
+      title: `Message about: ${order.product_name}`,
+      body: message.length > 120 ? message.slice(0, 120) + '…' : message,
+    }).then(() => {})
+
     const result = await sendEmail(
       sellerEmail,
       `Message about order: ${order.product_name} — SureFit`,
@@ -263,8 +288,8 @@ export default async function handler(req, res) {
 
   if (type === 'report-reply') {
     if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
-    const { to, subject, message } = req.body
-    return handleReportReply(to, subject, message, res)
+    const { to, subject, message, reporterUserId } = req.body
+    return handleReportReply(to, subject, message, reporterUserId, res)
   }
 
   if (!productId) return res.status(400).json({ error: 'Missing productId' })

@@ -341,13 +341,11 @@ export default function App() {
   const handleNotificationsRead = () => {
     if (user) {
       localStorage.setItem(`sf_notif_cleared_${user.id}`, new Date().toISOString())
-      const featuredIds = pendingOrdersList.filter(n => n.type === 'featured').map(n => n.id)
-      const key = `sf_dismissed_notifs_${user.id}`
-      if (featuredIds.length) {
+      const notifIds = pendingOrdersList.filter(n => typeof n.id === 'string').map(n => n.id)
+      if (notifIds.length) {
+        const key = `sf_dismissed_notifs_${user.id}`
         const existing = JSON.parse(localStorage.getItem(key) || '[]')
-        localStorage.setItem(key, JSON.stringify([...new Set([...existing, ...featuredIds])]))
-      } else {
-        localStorage.removeItem(key)
+        localStorage.setItem(key, JSON.stringify([...new Set([...existing, ...notifIds])]))
       }
     }
     setPendingOrders(0)
@@ -375,30 +373,26 @@ export default function App() {
         const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
         const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
 
-        const [json, featuredResult, { data: pingData }] = await Promise.all([
+        const [json, { data: pingData }] = await Promise.all([
           fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
             .then(r => r.json()).catch(() => ({ orders: [] })),
-          supabase.from('products').select('id, name').eq('owner_id', user.id).eq('featured', true),
-          supabase.from('notifications').select('id, title, body, created_at, type').eq('user_id', user.id).in('type', ['admin_ping', 'low_stock']).order('created_at', { ascending: false }).limit(10),
+          supabase.from('notifications').select('id, title, body, created_at, type').eq('user_id', user.id).in('type', ['admin_ping', 'low_stock', 'featured', 'order_message']).order('created_at', { ascending: false }).limit(20),
         ])
-        const featuredProds = featuredResult.error ? [] : (featuredResult.data || [])
 
         const orderNotifs = (json.orders || []).filter(o =>
           o.status === 'pending' &&
           (!clearedAt || new Date(o.created_at) > new Date(clearedAt)) &&
           !dismissed.includes(o.id)
         )
-        const featuredNotifs = featuredProds
-          .filter(p => !dismissed.includes(`featured_${p.id}`))
-          .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: null }))
-        const pingNotifs = (pingData || [])
-          .filter(n => n.type === 'admin_ping' && !dismissed.includes(n.id))
-        const lowStockNotifs = (pingData || [])
-          .filter(n => n.type === 'low_stock' && !dismissed.includes(n.id))
+        const pingNotifs = (pingData || []).filter(n => n.type === 'admin_ping' && !dismissed.includes(n.id))
+        const lowStockNotifs = (pingData || []).filter(n => n.type === 'low_stock' && !dismissed.includes(n.id))
+        const featuredNotifs = (pingData || []).filter(n => n.type === 'featured' && !dismissed.includes(n.id))
+        const orderMsgNotifs = (pingData || []).filter(n => n.type === 'order_message' && !dismissed.includes(n.id))
 
-        const all = [...pingNotifs, ...lowStockNotifs, ...featuredNotifs, ...orderNotifs]
+        const orderGroupCount = new Set(orderNotifs.map(o => o.group_id || o.id)).size
+        const all = [...pingNotifs, ...lowStockNotifs, ...featuredNotifs, ...orderMsgNotifs, ...orderNotifs]
         setPendingOrdersList(all)
-        setPendingOrders(all.length)
+        setPendingOrders(pingNotifs.length + lowStockNotifs.length + featuredNotifs.length + orderMsgNotifs.length + orderGroupCount)
       } else if (plan === 'admin' || plan === 'master') {
         const { data } = await supabase.from('reports')
           .select('id, title, category, user_name, user_email, created_at')
@@ -413,6 +407,21 @@ export default function App() {
         )
         setPendingOrdersList(unread)
         setPendingOrders(unread.length)
+      } else if (plan === 'free' || plan === 'member') {
+        const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
+        const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
+        const { data } = await supabase.from('notifications')
+          .select('id, title, body, created_at, type')
+          .eq('user_id', user.id)
+          .eq('type', 'report_reply')
+          .order('created_at', { ascending: false })
+          .limit(10)
+        const notifs = (data || []).filter(n =>
+          !dismissed.includes(n.id) &&
+          (!clearedAt || new Date(n.created_at) > new Date(clearedAt))
+        )
+        setPendingOrdersList(notifs)
+        setPendingOrders(notifs.length)
       }
     }
 
@@ -715,6 +724,12 @@ export default function App() {
           </main>
         } />
         <Route path="/reports" element={
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
+          <main className="page-main">
+            <AdminPage user={user} plan={plan} displayName={displayName} />
+          </main>
+        } />
+        <Route path="/flags" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />

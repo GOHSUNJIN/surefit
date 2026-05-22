@@ -47,7 +47,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
       const res = await fetch('/api/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ type: 'report-reply', to: report.user_email, subject, message }),
+        body: JSON.stringify({ type: 'report-reply', to: report.user_email, subject, message, reporterUserId: report.user_id }),
       })
       const json = await res.json()
       if (res.ok && json.ok) {

@@ -155,7 +155,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const featuredNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'featured') : []
   const pingNotifs      = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'admin_ping') : []
   const lowStockNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'low_stock') : []
-  const orderList = plan === 'business' ? pendingOrdersList.filter(n => n.type !== 'featured' && n.type !== 'admin_ping' && n.type !== 'low_stock') : pendingOrdersList
+  const orderMsgNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'order_message') : []
+  const orderList = plan === 'business' ? pendingOrdersList.filter(n => n.type !== 'featured' && n.type !== 'admin_ping' && n.type !== 'low_stock' && n.type !== 'order_message') : pendingOrdersList
   const notifGroups = plan === 'business' ? (() => {
     const groups = []
     orderList.forEach(order => {
@@ -273,7 +274,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               </svg>
             </Link>
           )}
-          {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
+          {user && (plan === 'business' || plan === 'admin' || plan === 'master' || pendingOrders > 0) && (
             <div className="nav__bell-wrap" ref={notifRef}>
               <button
                 className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
@@ -291,8 +292,8 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 <div className="nav__notif-panel">
                   <div className="nav__notif-head">
                     <span className="nav__notif-title">
-                      {plan === 'business' ? 'Pending orders' : 'Reports'}
-                      {pendingOrdersList.length > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, marginLeft: 8, opacity: 0.5 }}>{pendingOrdersList.length}</span>}
+                      {plan === 'business' ? 'Pending orders' : (plan === 'admin' || plan === 'master') ? 'Reports' : 'Notifications'}
+                      {pendingOrders > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, marginLeft: 8, opacity: 0.5 }}>{pendingOrders}</span>}
                     </span>
                     <button className="nav__notif-clear" onClick={() => onNotificationsRead?.()}>
                       Clear all
@@ -339,6 +340,18 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                           <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
                         </div>
                       ))}
+                      {orderMsgNotifs.map(n => (
+                        <div key={n.id} className="nav__notif-item">
+                          <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); navNavigate('/orders') }}>
+                            <div className="nav__notif-row1">
+                              <span className="nav__notif-name">Buyer message</span>
+                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
+                            </div>
+                            <div className="nav__notif-buyer">{n.body}</div>
+                          </button>
+                          <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
+                        </div>
+                      ))}
                       {featuredNotifs.map(n => (
                         <div key={n.id} className="nav__notif-item nav__notif-item--featured">
                           <button
@@ -349,7 +362,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                               <span className="nav__notif-name">Product featured ★</span>
                               <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
                             </div>
-                            <div className="nav__notif-buyer">"{n.product_name}" is now on the homepage</div>
+                            <div className="nav__notif-buyer">{n.title}</div>
                           </button>
                           <button
                             className="nav__notif-dismiss"
@@ -386,7 +399,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                         )
                       })}
                     </div>
-                  ) : (
+                  ) : (plan === 'admin' || plan === 'master') ? (
                     <div className="nav__notif-list">
                       {pendingOrdersList.slice(0, 6).map(report => (
                         <div key={report.id} className="nav__notif-item">
@@ -410,14 +423,31 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                         </div>
                       ))}
                     </div>
+                  ) : (
+                    <div className="nav__notif-list">
+                      {pendingOrdersList.slice(0, 6).map(n => (
+                        <div key={n.id} className="nav__notif-item">
+                          <button className="nav__notif-item-body" onClick={() => setNotifOpen(false)}>
+                            <div className="nav__notif-row1">
+                              <span className="nav__notif-name">SureFit</span>
+                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
+                            </div>
+                            <div className="nav__notif-buyer">{n.title}</div>
+                          </button>
+                          <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                  <Link
-                    to={plan === 'business' ? '/orders' : '/reports'}
-                    className="nav__notif-footer"
-                    onClick={() => setNotifOpen(false)}
-                  >
-                    {plan === 'business' ? 'View all orders →' : 'View all reports →'}
-                  </Link>
+                  {(plan === 'business' || plan === 'admin' || plan === 'master') && (
+                    <Link
+                      to={plan === 'business' ? '/orders' : '/reports'}
+                      className="nav__notif-footer"
+                      onClick={() => setNotifOpen(false)}
+                    >
+                      {plan === 'business' ? 'View all orders →' : 'View all reports →'}
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
