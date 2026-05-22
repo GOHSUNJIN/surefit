@@ -720,13 +720,23 @@ export default function App() {
             <BlogPostPage />
           </main>
         } />
-        {['/about', '/careers', '/press', '/blog', '/help', '/sizing-guide', '/privacy', '/terms', '/license'].map(path => (
+        <Route path="/blog" element={
+          (plan === 'admin' || plan === 'master') ? (
+            <main className="page-main">
+              <AdminPage user={user} plan={plan} displayName={displayName} />
+            </main>
+          ) : (
+            <main className="page-main">
+              <BlogPage />
+            </main>
+          )
+        } />
+        {['/about', '/careers', '/press', '/help', '/sizing-guide', '/privacy', '/terms', '/license'].map(path => (
           <Route key={path} path={path} element={
             <main className="page-main">
               {path === '/about' && <AboutPage />}
               {path === '/careers' && <CareersPage />}
               {path === '/press' && <PressPage />}
-              {path === '/blog' && <BlogPage />}
               {path === '/help' && <HelpPage />}
               {path === '/sizing-guide' && <SizingGuidePage />}
               {path === '/privacy' && <PrivacyPage />}

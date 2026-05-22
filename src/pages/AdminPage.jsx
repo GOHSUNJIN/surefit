@@ -76,6 +76,7 @@ export default function AdminPage({ user, plan, displayName }) {
   const isOrdersRoute = location.pathname === '/orders'
   const isBroadcastRoute = location.pathname === '/broadcast'
   const isAnalyticsRoute = location.pathname === '/analytics'
+  const isBlogRoute = location.pathname === '/blog'
 
   const [view, setView] = useState(() => {
     if (location.pathname === '/users') return 'users'
@@ -84,6 +85,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (location.pathname === '/reports') return 'reports'
     if (location.pathname === '/broadcast') return 'broadcast'
     if (location.pathname === '/analytics') return 'analytics'
+    if (location.pathname === '/blog') return 'blog'
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
@@ -100,6 +102,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (location.pathname === '/settings') { setView('settings'); return }
     if (location.pathname === '/broadcast') { setView('broadcast'); return }
     if (location.pathname === '/analytics') { setView('analytics'); return }
+    if (location.pathname === '/blog') { setView('blog'); return }
     const v = searchParams.get('view')
     setView(VIEWS.includes(v) ? v : 'home')
   }, [searchParams, location.pathname])
@@ -156,7 +159,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'orders')    { adminNavigate('/orders'); return }
     if (v === 'analytics') { adminNavigate('/analytics'); return }
     if (v === 'broadcast') { adminNavigate('/broadcast'); return }
-    if (v === 'blog')      { adminNavigate('/admin?view=blog'); return }
+    if (v === 'blog')      { adminNavigate('/blog'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute || isBroadcastRoute || isAnalyticsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
@@ -171,7 +174,7 @@ export default function AdminPage({ user, plan, displayName }) {
     <div className="portal-page">
 
         {/* ── Overview ── */}
-        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isOrdersRoute && (
+        {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isOrdersRoute && !isBlogRoute && (
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
@@ -375,7 +378,7 @@ export default function AdminPage({ user, plan, displayName }) {
         )}
 
         {/* ── Blog ── */}
-        {view === 'blog' && (
+        {(view === 'blog' || isBlogRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
