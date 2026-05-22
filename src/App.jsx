@@ -78,6 +78,7 @@ import ReportPage from './pages/ReportPage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import PrivacyPage from './pages/PrivacyPage.jsx'
 import TermsPage from './pages/TermsPage.jsx'
+import LicensePage from './pages/LicensePage.jsx'
 import HelpPage from './pages/HelpPage.jsx'
 import SizingGuidePage from './pages/SizingGuidePage.jsx'
 import CareersPage from './pages/CareersPage.jsx'
@@ -701,7 +702,7 @@ export default function App() {
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
-        {['/about', '/careers', '/press', '/blog', '/help', '/sizing-guide', '/privacy', '/terms'].map(path => (
+        {['/about', '/careers', '/press', '/blog', '/help', '/sizing-guide', '/privacy', '/terms', '/license'].map(path => (
           <Route key={path} path={path} element={
             <main className="page-main">
               {path === '/about' && <AboutPage />}
@@ -712,6 +713,7 @@ export default function App() {
               {path === '/sizing-guide' && <SizingGuidePage />}
               {path === '/privacy' && <PrivacyPage />}
               {path === '/terms' && <TermsPage />}
+              {path === '/license' && <LicensePage />}
             </main>
           } />
         ))}
