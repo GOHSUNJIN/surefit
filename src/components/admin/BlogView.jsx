@@ -11,9 +11,28 @@ const Spinner = () => (
   </svg>
 )
 
-const LABEL = {
-  display: 'block', fontSize: 11, fontFamily: 'var(--mono)',
-  letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 6, textTransform: 'uppercase',
+const Field = ({ label, hint, children }) => (
+  <div style={{ marginBottom: 20 }}>
+    <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 6, textTransform: 'uppercase' }}>{label}</label>
+    {children}
+    {hint && <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>{hint}</div>}
+  </div>
+)
+
+const inputStyle = {
+  width: '100%', boxSizing: 'border-box',
+  border: '1px solid var(--hairline)', borderRadius: 4,
+  padding: '9px 12px', fontSize: 13, fontFamily: 'inherit',
+  background: 'var(--surface)', color: 'var(--ink)',
+  outline: 'none',
+}
+
+const toolbarBtnStyle = {
+  padding: '4px 9px', fontSize: 12, fontFamily: 'var(--mono)',
+  background: 'var(--surface)', border: '1px solid var(--hairline)',
+  borderRadius: 4, cursor: 'pointer', color: 'var(--ink-2)',
+  display: 'inline-flex', alignItems: 'center', gap: 4,
+  lineHeight: 1,
 }
 
 async function getToken() {
@@ -33,7 +52,10 @@ export default function BlogView() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [coverUploading, setCoverUploading] = useState(false)
+  const [inlineUploading, setInlineUploading] = useState(false)
   const coverRef = useRef(null)
+  const inlineImageRef = useRef(null)
+  const contentRef = useRef(null)
 
   useEffect(() => { fetchPosts() }, [])
 
@@ -56,14 +78,7 @@ export default function BlogView() {
 
   function openEdit(post) {
     setEditing(post)
-    setForm({
-      title: post.title,
-      slug: post.slug,
-      excerpt: post.excerpt || '',
-      content: post.content || '',
-      cover_image_url: post.cover_image_url || '',
-      published: post.published,
-    })
+    setForm({ title: post.title, slug: post.slug, excerpt: post.excerpt || '', content: post.content || '', cover_image_url: post.cover_image_url || '', published: post.published })
     setSlugLocked(true)
     setSaveError('')
     setView('form')
@@ -74,11 +89,51 @@ export default function BlogView() {
     setForm(f => ({ ...f, title, ...(!slugLocked ? { slug: slugify(title) } : {}) }))
   }
 
-  function handleSlugChange(e) {
-    setSlugLocked(true)
-    setForm(f => ({ ...f, slug: e.target.value }))
+  /* ── Toolbar helpers ── */
+  function insertHeading(level) {
+    const el = contentRef.current
+    if (!el) return
+    const prefix = '#'.repeat(level) + ' '
+    const { selectionStart: s, value } = el
+    const lineStart = value.lastIndexOf('\n', s - 1) + 1
+    const lineEnd = value.indexOf('\n', s)
+    const lineEndPos = lineEnd === -1 ? value.length : lineEnd
+    const lineContent = value.slice(lineStart, lineEndPos).replace(/^#{1,3}\s*/, '')
+    const newVal = value.slice(0, lineStart) + prefix + lineContent + value.slice(lineEndPos)
+    setForm(f => ({ ...f, content: newVal }))
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(lineStart + prefix.length, lineStart + prefix.length + lineContent.length)
+    })
   }
 
+  function insertBold() {
+    const el = contentRef.current
+    if (!el) return
+    const { selectionStart: s, selectionEnd: e, value } = el
+    const selected = value.slice(s, e) || 'bold text'
+    const newVal = value.slice(0, s) + `**${selected}**` + value.slice(e)
+    setForm(f => ({ ...f, content: newVal }))
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(s + 2, s + 2 + selected.length)
+    })
+  }
+
+  function insertDivider() {
+    const el = contentRef.current
+    if (!el) return
+    const { selectionStart: s, value } = el
+    const insertion = '\n---\n'
+    const newVal = value.slice(0, s) + insertion + value.slice(s)
+    setForm(f => ({ ...f, content: newVal }))
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(s + insertion.length, s + insertion.length)
+    })
+  }
+
+  /* ── Cover upload ── */
   async function handleCoverUpload(e) {
     const file = e.target.files?.[0]
     if (!file) return
@@ -94,27 +149,35 @@ export default function BlogView() {
     if (coverRef.current) coverRef.current.value = ''
   }
 
-  async function handleSave() {
-    if (!form.title.trim() || !form.slug.trim()) {
-      setSaveError('Title and slug are required.')
-      return
+  /* ── Inline image upload (inserts markdown into content) ── */
+  async function handleInlineImageUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setInlineUploading(true)
+    const ext = file.name.split('.').pop()
+    const path = `blog/${Date.now()}.${ext}`
+    const { error } = await supabase.storage.from('product-images').upload(path, file, { upsert: true })
+    if (!error) {
+      const { data: { publicUrl } } = supabase.storage.from('product-images').getPublicUrl(path)
+      const el = contentRef.current
+      const pos = el ? el.selectionStart : (form.content || '').length
+      const md = `\n![image](${publicUrl})\n`
+      setForm(f => ({ ...f, content: f.content.slice(0, pos) + md + f.content.slice(pos) }))
     }
+    setInlineUploading(false)
+    if (inlineImageRef.current) inlineImageRef.current.value = ''
+  }
+
+  async function handleSave() {
+    if (!form.title.trim() || !form.slug.trim()) { setSaveError('Title and slug are required.'); return }
     setSaving(true)
     setSaveError('')
     const token = await getToken()
     const method = editing ? 'PATCH' : 'POST'
     const body = editing ? { id: editing.id, ...form } : form
-    const res = await fetch('/api/blog', {
-      method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-    })
+    const res = await fetch('/api/blog', { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) })
     const json = await res.json()
-    if (!res.ok) {
-      setSaveError(json.error || 'Save failed.')
-      setSaving(false)
-      return
-    }
+    if (!res.ok) { setSaveError(json.error || 'Save failed.'); setSaving(false); return }
     await fetchPosts()
     setSaving(false)
     setView('list')
@@ -122,136 +185,144 @@ export default function BlogView() {
 
   async function handleDelete(id) {
     const token = await getToken()
-    await fetch('/api/blog', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ id }),
-    })
+    await fetch('/api/blog', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ id }) })
     setConfirmDelete(null)
     fetchPosts()
   }
 
-  /* ── Form view ── */
+  /* ── Form ── */
   if (view === 'form') {
     return (
-      <div style={{ maxWidth: 720 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 32 }}>
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 32, paddingBottom: 20, borderBottom: '1px solid var(--hairline)' }}>
           <button className="btn btn--ghost" style={{ padding: '6px 14px', fontSize: 13 }} onClick={() => setView('list')}>← Back</button>
-          <h2 style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 22, margin: 0 }}>
-            {editing ? 'Edit post' : 'New post'}
-          </h2>
+          <span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 20 }}>{editing ? 'Edit post' : 'New post'}</span>
         </div>
 
-        <div style={{ marginBottom: 18 }}>
-          <label style={LABEL}>Title</label>
-          <input
-            className="broadcast-input"
-            type="text"
-            value={form.title}
-            onChange={handleTitleChange}
-            placeholder="Post title"
-          />
-        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 32, alignItems: 'start' }}>
+          {/* ── Main ── */}
+          <div>
+            <Field label="Title">
+              <input style={{ ...inputStyle, fontSize: 15, fontWeight: 500 }} type="text" value={form.title} onChange={handleTitleChange} placeholder="Post title" />
+            </Field>
 
-        <div style={{ marginBottom: 18 }}>
-          <label style={LABEL}>Slug</label>
-          <input
-            className="broadcast-input"
-            type="text"
-            value={form.slug}
-            onChange={handleSlugChange}
-            placeholder="post-url-slug"
-          />
-          <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
-            URL: /blog/{form.slug || '…'}
+            <div style={{ marginBottom: 20 }}>
+              <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 6, textTransform: 'uppercase' }}>Content</label>
+
+              {/* Toolbar */}
+              <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
+                {[1, 2, 3].map(level => (
+                  <button key={level} type="button" style={toolbarBtnStyle} onClick={() => insertHeading(level)} title={`Heading ${level}`}>
+                    H{level}
+                  </button>
+                ))}
+                <div style={{ width: 1, background: 'var(--hairline)', margin: '0 4px' }} />
+                <button type="button" style={{ ...toolbarBtnStyle, fontWeight: 700 }} onClick={insertBold} title="Bold">B</button>
+                <div style={{ width: 1, background: 'var(--hairline)', margin: '0 4px' }} />
+                <button type="button" style={toolbarBtnStyle} onClick={insertDivider} title="Divider">—</button>
+                <button
+                  type="button"
+                  style={{ ...toolbarBtnStyle, color: inlineUploading ? 'var(--ink-3)' : 'var(--ink-2)' }}
+                  onClick={() => inlineImageRef.current?.click()}
+                  disabled={inlineUploading}
+                  title="Insert image"
+                >
+                  {inlineUploading ? <><Spinner /> Uploading…</> : '+ image'}
+                </button>
+                <input ref={inlineImageRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleInlineImageUpload} />
+              </div>
+
+              <textarea
+                ref={contentRef}
+                style={{ ...inputStyle, resize: 'none', lineHeight: 1.7, minHeight: 460, fontFamily: 'var(--mono)', fontSize: 13 }}
+                value={form.content}
+                onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
+                placeholder={'# Heading 1\n## Heading 2\n\nWrite your post here…\n\nUse the toolbar above to add headers, bold text, and images.'}
+              />
+              <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
+                Supports: <code style={{ background: 'var(--hairline)', padding: '0 4px', borderRadius: 2 }}># H1</code>{' '}
+                <code style={{ background: 'var(--hairline)', padding: '0 4px', borderRadius: 2 }}>## H2</code>{' '}
+                <code style={{ background: 'var(--hairline)', padding: '0 4px', borderRadius: 2 }}>**bold**</code>{' '}
+                <code style={{ background: 'var(--hairline)', padding: '0 4px', borderRadius: 2 }}>![alt](url)</code>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Sidebar ── */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+            <div style={{ border: '1px solid var(--hairline)', borderRadius: 6, overflow: 'hidden' }}>
+
+              {/* Publish strip */}
+              <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: 13, fontWeight: 500 }}>{form.published ? 'Published' : 'Draft'}</span>
+                <button
+                  className={`settings-toggle${form.published ? ' is-on' : ''}`}
+                  onClick={() => setForm(f => ({ ...f, published: !f.published }))}
+                  aria-pressed={form.published}
+                />
+              </div>
+
+              <div style={{ padding: 16 }}>
+                <Field label="Slug" hint={`/blog/${form.slug || '…'}`}>
+                  <input
+                    style={inputStyle}
+                    type="text"
+                    value={form.slug}
+                    onChange={e => { setSlugLocked(true); setForm(f => ({ ...f, slug: e.target.value })) }}
+                    placeholder="post-url-slug"
+                  />
+                </Field>
+
+                <Field label="Excerpt">
+                  <textarea
+                    style={{ ...inputStyle, resize: 'none', lineHeight: 1.6 }}
+                    rows={3}
+                    value={form.excerpt}
+                    onChange={e => setForm(f => ({ ...f, excerpt: e.target.value }))}
+                    placeholder="Short summary for listings"
+                  />
+                </Field>
+
+                <Field label="Cover image" hint="Optional — shown at top of post and in listing">
+                  {form.cover_image_url ? (
+                    <div style={{ position: 'relative' }}>
+                      <img src={form.cover_image_url} alt="Cover" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 4, display: 'block' }} />
+                      <button onClick={() => setForm(f => ({ ...f, cover_image_url: '' }))}
+                        style={{ position: 'absolute', top: 6, right: 6, background: 'var(--ink)', color: 'var(--surface)', border: 'none', borderRadius: '50%', width: 22, height: 22, cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+                    </div>
+                  ) : (
+                    <div onClick={() => coverRef.current?.click()}
+                      style={{ border: '1px dashed var(--hairline)', borderRadius: 4, padding: '16px', cursor: 'pointer', textAlign: 'center', color: 'var(--ink-3)', fontSize: 12 }}>
+                      {coverUploading ? <><Spinner /> Uploading…</> : '+ Upload cover'}
+                    </div>
+                  )}
+                  <input ref={coverRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCoverUpload} />
+                </Field>
+              </div>
+
+              {saveError && (
+                <div style={{ margin: '0 16px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, padding: '8px 12px', fontSize: 12, color: '#b91c1c' }}>{saveError}</div>
+              )}
+
+              <div style={{ padding: '0 16px 16px' }}>
+                <button className="btn btn--solid btn--full" onClick={handleSave} disabled={saving}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  {saving ? <><Spinner /> Saving…</> : editing ? 'Save changes' : 'Publish post'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-
-        <div style={{ marginBottom: 18 }}>
-          <label style={LABEL}>Excerpt</label>
-          <textarea
-            className="broadcast-input"
-            rows={3}
-            value={form.excerpt}
-            onChange={e => setForm(f => ({ ...f, excerpt: e.target.value }))}
-            placeholder="Short summary shown in listings"
-            style={{ resize: 'vertical' }}
-          />
-        </div>
-
-        <div style={{ marginBottom: 18 }}>
-          <label style={LABEL}>Content</label>
-          <textarea
-            className="broadcast-input"
-            rows={14}
-            value={form.content}
-            onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
-            placeholder="Post body — plain text or markdown"
-            style={{ resize: 'vertical', fontFamily: 'var(--mono)', fontSize: 13 }}
-          />
-        </div>
-
-        <div style={{ marginBottom: 18 }}>
-          <label style={LABEL}>Cover image</label>
-          {form.cover_image_url ? (
-            <div style={{ position: 'relative', display: 'inline-block' }}>
-              <img src={form.cover_image_url} alt="Cover" style={{ height: 120, width: 200, objectFit: 'cover', borderRadius: 4, border: '1px solid var(--hairline)', display: 'block' }} />
-              <button
-                onClick={() => setForm(f => ({ ...f, cover_image_url: '' }))}
-                style={{ position: 'absolute', top: 6, right: 6, background: 'var(--ink)', color: 'var(--surface)', border: 'none', borderRadius: '50%', width: 22, height: 22, cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                aria-label="Remove cover"
-              >×</button>
-            </div>
-          ) : (
-            <div
-              onClick={() => coverRef.current?.click()}
-              style={{ border: '1px dashed var(--hairline)', borderRadius: 6, padding: '20px 24px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, color: 'var(--ink-3)', fontSize: 13 }}
-            >
-              {coverUploading ? <><Spinner /> Uploading…</> : '+ Upload cover image'}
-            </div>
-          )}
-          <input ref={coverRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCoverUpload} />
-        </div>
-
-        <div style={{ marginBottom: 28, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button
-            className={`settings-toggle${form.published ? ' is-on' : ''}`}
-            onClick={() => setForm(f => ({ ...f, published: !f.published }))}
-            aria-pressed={form.published}
-          />
-          <span style={{ fontSize: 13, color: 'var(--ink-2)' }}>
-            {form.published ? 'Published — visible to everyone' : 'Draft — only visible to admins'}
-          </span>
-        </div>
-
-        {saveError && (
-          <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 6, padding: '10px 14px', fontSize: 13, color: '#b91c1c', marginBottom: 16 }}>
-            {saveError}
-          </div>
-        )}
-
-        <button
-          className="btn btn--solid"
-          style={{ minWidth: 120, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? <><Spinner /> Saving…</> : (editing ? 'Save changes' : 'Publish post')}
-        </button>
       </div>
     )
   }
 
-  /* ── List view ── */
+  /* ── List ── */
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>
-          {loading ? '—' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}
-        </div>
-        <button className="btn btn--solid" style={{ fontSize: 13, padding: '8px 18px' }} onClick={openNew}>
-          + New post
-        </button>
+        <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>{loading ? '—' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}</div>
+        <button className="btn btn--solid" style={{ fontSize: 13, padding: '8px 18px' }} onClick={openNew}>+ New post</button>
       </div>
 
       {loading ? (
@@ -282,26 +353,14 @@ export default function BlogView() {
                   {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </td>
                 <td style={{ padding: '12px 0', whiteSpace: 'nowrap', textAlign: 'right' }}>
-                  <button
-                    onClick={() => openEdit(post)}
-                    style={{ fontSize: 12, color: 'var(--ink-2)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6 }}
-                  >Edit</button>
+                  <button onClick={() => openEdit(post)} style={{ fontSize: 12, color: 'var(--ink-2)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6 }}>Edit</button>
                   {confirmDelete === post.id ? (
                     <>
-                      <button
-                        onClick={() => handleDelete(post.id)}
-                        style={{ fontSize: 12, color: '#fff', background: '#dc2626', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 4 }}
-                      >Confirm</button>
-                      <button
-                        onClick={() => setConfirmDelete(null)}
-                        style={{ fontSize: 12, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}
-                      >Cancel</button>
+                      <button onClick={() => handleDelete(post.id)} style={{ fontSize: 12, color: '#fff', background: '#dc2626', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 4 }}>Confirm</button>
+                      <button onClick={() => setConfirmDelete(null)} style={{ fontSize: 12, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Cancel</button>
                     </>
                   ) : (
-                    <button
-                      onClick={() => setConfirmDelete(post.id)}
-                      style={{ fontSize: 12, color: '#dc2626', background: 'none', border: '1px solid #fca5a5', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}
-                    >Delete</button>
+                    <button onClick={() => setConfirmDelete(post.id)} style={{ fontSize: 12, color: '#dc2626', background: 'none', border: '1px solid #fca5a5', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Delete</button>
                   )}
                 </td>
               </tr>

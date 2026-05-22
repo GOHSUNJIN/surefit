@@ -3,6 +3,48 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
 
+function parseBold(text) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/)
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
+      : part
+  )
+}
+
+function renderContent(text) {
+  const lines = (text || '').split('\n')
+  return lines.map((line, i) => {
+    if (line.startsWith('### ')) {
+      return <h3 key={i} style={{ fontFamily: 'var(--display)', fontWeight: 400, fontSize: 18, margin: '28px 0 10px', color: 'var(--ink)' }}>{parseBold(line.slice(4))}</h3>
+    }
+    if (line.startsWith('## ')) {
+      return <h2 key={i} style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 22, margin: '36px 0 12px', color: 'var(--ink)' }}>{parseBold(line.slice(3))}</h2>
+    }
+    if (line.startsWith('# ')) {
+      return <h1 key={i} style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 28, margin: '44px 0 16px', color: 'var(--ink)' }}>{parseBold(line.slice(2))}</h1>
+    }
+    if (line.trim() === '---') {
+      return <hr key={i} style={{ border: 'none', borderTop: '1px solid var(--hairline)', margin: '32px 0' }} />
+    }
+    const imgMatch = line.match(/^!\[(.*?)\]\((.*?)\)$/)
+    if (imgMatch) {
+      return (
+        <div key={i} style={{ margin: '24px 0' }}>
+          <img src={imgMatch[2]} alt={imgMatch[1]} style={{ width: '100%', borderRadius: 6, display: 'block' }} loading="lazy" />
+          {imgMatch[1] && imgMatch[1] !== 'image' && (
+            <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 6, fontStyle: 'italic', textAlign: 'center' }}>{imgMatch[1]}</div>
+          )}
+        </div>
+      )
+    }
+    if (line.trim() === '') {
+      return <div key={i} style={{ height: 10 }} />
+    }
+    return <p key={i} style={{ marginBottom: 0, lineHeight: 1.85 }}>{parseBold(line)}</p>
+  })
+}
+
 export default function BlogPostPage() {
   const { slug } = useParams()
   const [post, setPost] = useState(null)
@@ -89,10 +131,8 @@ export default function BlogPostPage() {
               {post.excerpt}
             </p>
           )}
-          <div style={{ fontSize: 15, lineHeight: 1.85, color: 'var(--ink-2)' }}>
-            {(post.content || '').split('\n').map((para, i) =>
-              para.trim() ? <p key={i} style={{ marginBottom: 18 }}>{para}</p> : <br key={i} />
-            )}
+          <div style={{ fontSize: 15, color: 'var(--ink-2)' }}>
+            {renderContent(post.content)}
           </div>
         </div>
       </div>
