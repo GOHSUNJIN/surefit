@@ -939,7 +939,7 @@ img, svg { max-width: 100%; }
 /* ─────────── Pricing ─────────── */
 .pricing { padding: 160px 80px; max-width: 1480px; margin: 0 auto; }
 .pricing__grid {
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(2, 1fr);
   border: 1px solid var(--hairline);
 }
 .pricing__card {
@@ -982,15 +982,61 @@ img, svg { max-width: 100%; }
 .pricing__check { color: var(--accent); flex: 0 0 14px; font-weight: 500; }
 .pricing__cta { margin-top: auto; }
 
+.pricing__banner {
+  display: grid;
+  grid-template-columns: 280px 1fr auto;
+  align-items: center;
+  gap: 48px;
+  padding: 40px 44px;
+  border: 1px solid var(--hairline);
+  border-top: none;
+  position: relative;
+}
+.pricing__banner::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--accent);
+}
+.pricing__banner-headline {
+  font-family: var(--display);
+  font-weight: 200;
+  font-size: clamp(22px, 2.4vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 8px 0 0;
+}
+.pricing__banner-feats {
+  list-style: none;
+  padding: 0; margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 32px;
+}
+.pricing__banner-feats li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.5; }
+.pricing__banner-cta { white-space: nowrap; flex-shrink: 0; }
+
 @media (max-width: 880px) {
   .pricing { padding: 100px 40px; }
   .pricing__grid { grid-template-columns: 1fr; border: none; gap: 0; }
   .pricing__card { border: 1px solid var(--hairline); border-bottom: none; border-right: 1px solid var(--hairline); }
   .pricing__card:last-child { border-bottom: 1px solid var(--hairline); }
+  .pricing__banner {
+    grid-template-columns: 1fr;
+    border: 1px solid var(--hairline);
+    gap: 24px;
+    padding: 32px 24px;
+    margin-top: 16px;
+  }
+  .pricing__banner::before { display: none; }
+  .pricing__banner-cta { align-self: flex-start; }
 }
 @media (max-width: 600px) {
   .pricing { padding: 80px 20px; }
   .pricing__card { padding: 36px 24px 32px; }
+  .pricing__banner { padding: 28px 20px; }
+  .pricing__banner-feats { grid-template-columns: 1fr; }
 }
 
 /* ─────────── FAQ ─────────── */

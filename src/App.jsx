@@ -84,6 +84,7 @@ import SizingGuidePage from './pages/SizingGuidePage.jsx'
 import CareersPage from './pages/CareersPage.jsx'
 import PressPage from './pages/PressPage.jsx'
 import BlogPage from './pages/BlogPage.jsx'
+import BlogPostPage from './pages/BlogPostPage.jsx'
 import Toast from './components/Toast.jsx'
 
 const TWEAK_DEFAULTS = {
@@ -700,6 +701,11 @@ export default function App() {
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
+          </main>
+        } />
+        <Route path="/blog/:slug" element={
+          <main className="page-main">
+            <BlogPostPage />
           </main>
         } />
         {['/about', '/careers', '/press', '/blog', '/help', '/sizing-guide', '/privacy', '/terms', '/license'].map(path => (

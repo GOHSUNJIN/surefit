@@ -6,10 +6,11 @@ import UsersView      from '../components/admin/UsersView.jsx'
 import { SettingsView, AdminDiscountCodesView } from '../components/admin/SettingsView.jsx'
 import AdminOrdersView from '../components/admin/AdminOrdersView.jsx'
 import BroadcastView  from '../components/admin/BroadcastView.jsx'
+import BlogView        from '../components/admin/BlogView.jsx'
 import AnalyticsView  from '../components/admin/AnalyticsView.jsx'
 import ReportsView    from '../components/admin/ReportsView.jsx'
 
-const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast']
+const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast', 'blog']
 
 /* ── Icons ─────────────────────────────────────────────── */
 const IcoOverview = () => (
@@ -53,6 +54,14 @@ const IcoOrders = () => (
     <path d="M5 4V3a3 3 0 016 0v1"/>
     <line x1="4" y1="8.5" x2="12" y2="8.5"/>
     <line x1="4" y1="11" x2="9" y2="11"/>
+  </svg>
+)
+
+const IcoBlog = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+    <rect x="1" y="2" width="14" height="12" rx="1"/>
+    <line x1="4" y1="6" x2="12" y2="6"/>
+    <line x1="4" y1="9" x2="10" y2="9"/>
   </svg>
 )
 
@@ -152,6 +161,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'settings') { adminNavigate('/settings'); return }
     if (v === 'orders')    { adminNavigate('/orders'); return }
     if (v === 'analytics') { adminNavigate('/admin?view=analytics'); return }
+    if (v === 'blog')      { adminNavigate('/admin?view=blog'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
@@ -257,6 +267,13 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Send mass email to user segments</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('blog')}>
+                  <div className="portal__action__icon"><IcoBlog /></div>
+                  <div>
+                    <div className="portal__action__title">Blog</div>
+                    <div className="portal__action__sub">Write, edit, and publish blog posts</div>
+                  </div>
+                </button>
                 <button className="portal__action" onClick={() => nav('products')}>
                   <div className="portal__action__icon"><IcoProducts /></div>
                   <div>
@@ -359,6 +376,19 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
             <BroadcastView />
+          </div>
+        )}
+
+        {/* ── Blog ── */}
+        {view === 'blog' && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Blog</div>
+                <div className="portal__content-sub">Create and manage public blog posts</div>
+              </div>
+            </div>
+            <BlogView />
           </div>
         )}
 
