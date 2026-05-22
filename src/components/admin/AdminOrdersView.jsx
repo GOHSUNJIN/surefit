@@ -491,10 +491,11 @@ export default function AdminOrdersView({ plan }) {
             const isPinging = pinging.has(key)
             const pingErr   = pingError[key]
             const lastPingAt = lastPings[key]
-            const hoursLeft = lastPingAt && !isPinged
+            const hoursLeft = lastPingAt
               ? Math.max(0, PING_COOLDOWN_H - (Date.now() - new Date(lastPingAt).getTime()) / 3600000)
               : 0
             const isOnCooldown = hoursLeft > 0
+            const showResetBadge = plan === 'master' && (isPinged || isOnCooldown)
 
             return (
               <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
@@ -563,12 +564,12 @@ export default function AdminOrdersView({ plan }) {
                         <path d="M8 2a4 4 0 00-4 4v3l-1.5 2.5h11L12 9V6a4 4 0 00-4-4z"/>
                         <path d="M6.5 13.5a1.5 1.5 0 003 0"/>
                       </svg>
-                      {isOnCooldown && (
+                      {(showResetBadge || isOnCooldown) && (
                         <span
-                          onClick={plan === 'master' ? e => { e.stopPropagation(); handlePingReset(g.owner_id) } : undefined}
-                          title={plan === 'master' ? 'Master: click to reset cooldown' : undefined}
-                          style={{ position: 'absolute', top: -6, right: -6, background: plan === 'master' ? 'var(--accent)' : 'var(--ink-3)', color: 'var(--surface)', borderRadius: 3, fontSize: 8, fontFamily: 'var(--mono)', padding: '1px 3px', lineHeight: 1.4, cursor: plan === 'master' ? 'pointer' : 'default' }}>
-                          {plan === 'master' ? '↺' : `${Math.ceil(hoursLeft)}h`}
+                          onClick={showResetBadge ? e => { e.stopPropagation(); handlePingReset(g.owner_id) } : undefined}
+                          title={showResetBadge ? 'Reset cooldown' : `On cooldown — ${Math.ceil(hoursLeft)}h remaining`}
+                          style={{ position: 'absolute', top: -6, right: -6, background: showResetBadge ? 'var(--accent)' : 'var(--ink-3)', color: 'var(--surface)', borderRadius: 3, fontSize: 8, fontFamily: 'var(--mono)', padding: '1px 3px', lineHeight: 1.4, cursor: showResetBadge ? 'pointer' : 'default' }}>
+                          {showResetBadge ? '↺' : `${Math.ceil(hoursLeft)}h`}
                         </span>
                       )}
                     </span>
