@@ -50,7 +50,7 @@ export default async function handler(req, res) {
     if (req.method === 'PATCH') {
       const { id, ...rest } = req.body
       if (!id) return res.status(400).json({ error: 'id required' })
-      const allowed = ['title', 'slug', 'excerpt', 'content', 'cover_image_url', 'published', 'author']
+      const allowed = ['title', 'slug', 'excerpt', 'content', 'cover_image_url', 'published']
       const updates = Object.fromEntries(Object.entries(rest).filter(([k]) => allowed.includes(k)))
       updates.updated_at = new Date().toISOString()
       const { error } = await supabaseAdmin.from('blog_posts').update(updates).eq('id', id)

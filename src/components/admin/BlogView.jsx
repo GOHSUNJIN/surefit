@@ -92,6 +92,7 @@ export default function BlogView() {
   const [editing, setEditing] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [previewMode, setPreviewMode] = useState(false)
+  const [adminName, setAdminName] = useState('')
 
   const [form, setForm] = useState({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', author: '', published: false })
   const [slugLocked, setSlugLocked] = useState(false)
@@ -103,7 +104,14 @@ export default function BlogView() {
   const inlineImageRef = useRef(null)
   const contentRef = useRef(null)
 
-  useEffect(() => { fetchPosts() }, [])
+  useEffect(() => {
+    fetchPosts()
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return
+      const { data } = await supabase.from('profiles').select('display_name').eq('user_id', session.user.id).single()
+      setAdminName(data?.display_name || session.user.email?.split('@')[0] || '')
+    })
+  }, [])
 
   async function fetchPosts() {
     setLoading(true)
@@ -116,7 +124,7 @@ export default function BlogView() {
 
   function openNew() {
     setEditing(null)
-    setForm({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', author: '', published: false })
+    setForm({ title: '', slug: '', excerpt: '', content: '', cover_image_url: '', author: adminName, published: false })
     setSlugLocked(false)
     setSaveError('')
     setPreviewMode(false)
@@ -346,13 +354,9 @@ export default function BlogView() {
                 </Field>
 
                 <Field label="Author">
-                  <input
-                    style={inputStyle}
-                    type="text"
-                    value={form.author}
-                    onChange={e => setForm(f => ({ ...f, author: e.target.value }))}
-                    placeholder="e.g. Sunjin Goh"
-                  />
+                  <div style={{ fontSize: 13, color: 'var(--ink-2)', padding: '9px 12px', border: '1px solid var(--hairline)', borderRadius: 4, background: 'color-mix(in srgb, var(--surface) 60%, var(--hairline))', userSelect: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {form.author || '—'}
+                  </div>
                 </Field>
 
                 <Field label="Excerpt">
@@ -415,7 +419,7 @@ export default function BlogView() {
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--hairline)' }}>
-              {['Title', 'Slug', 'Status', 'Date', 'Last edited', ''].map(h => (
+              {['Title', 'Slug', 'Status', 'Author', 'Published', 'Last edited', ''].map(h => (
                 <th key={h} style={{ textAlign: 'left', padding: '8px 12px 8px 0', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', fontWeight: 500 }}>{h}</th>
               ))}
             </tr>
@@ -431,7 +435,10 @@ export default function BlogView() {
                     : <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ink-3)', background: 'var(--hairline)', padding: '2px 8px', borderRadius: 4 }}>Draft</span>
                   }
                 </td>
-                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
+                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 11, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {post.author || '—'}
+                </td>
+                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
                   {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </td>
                 <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
