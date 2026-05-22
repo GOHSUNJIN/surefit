@@ -385,10 +385,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     if (next) {
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (!session) return
-        fetch('/api/feature-notify', {
+        fetch('/api/notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ productId: product.id }),
+          body: JSON.stringify({ type: 'feature', productId: product.id }),
         }).catch(() => {})
       })
     }
@@ -409,10 +409,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     if (qty > 0) {
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (!session) return
-        fetch('/api/notify-restock', {
+        fetch('/api/notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ productId }),
+          body: JSON.stringify({ type: 'restock', productId }),
         }).catch(() => {})
       }).catch(() => {})
     }
@@ -558,20 +558,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         if (isEdit) {
           supabase.auth.getSession().then(({ data: { session } }) => {
             if (!session) return
-            fetch('/api/notify-restock', {
+            fetch('/api/notify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({ productId: payload.id }),
+              body: JSON.stringify({ type: 'restock', productId: payload.id }),
             }).catch(() => {})
           }).catch(() => {})
         }
         if (isEdit && form.featured && !mode.edit.featured) {
           supabase.auth.getSession().then(({ data: { session } }) => {
             if (!session) return
-            fetch('/api/feature-notify', {
+            fetch('/api/notify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({ productId: payload.id }),
+              body: JSON.stringify({ type: 'feature', productId: payload.id }),
             }).catch(() => {})
           }).catch(() => {})
         }
