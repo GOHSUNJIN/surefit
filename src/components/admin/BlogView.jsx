@@ -426,7 +426,7 @@ export default function BlogView() {
                 </td>
                 <td style={{ padding: '12px 0', whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {post.published && (
-                    <a href={`/blog/${post.slug}`} target="_blank" rel="noopener noreferrer"
+                    <a href={`/blog/${post.slug}`}
                       style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6, textDecoration: 'none' }}>
                       View ↗
                     </a>
