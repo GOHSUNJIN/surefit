@@ -375,10 +375,11 @@ export default function App() {
         const clearedAt = localStorage.getItem(`sf_notif_cleared_${user.id}`)
         const dismissed = JSON.parse(localStorage.getItem(`sf_dismissed_notifs_${user.id}`) || '[]')
 
-        const [json, featuredResult] = await Promise.all([
+        const [json, featuredResult, { data: pingData }] = await Promise.all([
           fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
             .then(r => r.json()).catch(() => ({ orders: [] })),
           supabase.from('products').select('id, name').eq('owner_id', user.id).eq('featured', true),
+          supabase.from('notifications').select('id, title, body, created_at').eq('user_id', user.id).eq('type', 'admin_ping').order('created_at', { ascending: false }).limit(5),
         ])
         const featuredProds = featuredResult.error ? [] : (featuredResult.data || [])
 
@@ -390,8 +391,11 @@ export default function App() {
         const featuredNotifs = featuredProds
           .filter(p => !dismissed.includes(`featured_${p.id}`))
           .map(p => ({ id: `featured_${p.id}`, type: 'featured', product_name: p.name, created_at: null }))
+        const pingNotifs = (pingData || [])
+          .filter(n => !dismissed.includes(n.id))
+          .map(n => ({ ...n, type: 'admin_ping' }))
 
-        const all = [...featuredNotifs, ...orderNotifs]
+        const all = [...pingNotifs, ...featuredNotifs, ...orderNotifs]
         setPendingOrdersList(all)
         setPendingOrders(all.length)
       } else if (plan === 'admin' || plan === 'master') {

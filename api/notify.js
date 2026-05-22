@@ -109,29 +109,14 @@ async function handleRestock(caller, sub, productId, res) {
 
 async function handlePing(ownerId, res) {
   if (!ownerId) return res.status(400).json({ error: 'Missing ownerId' })
-  const { data: ownerData, error: userErr } = await supabaseAdmin.auth.admin.getUserById(ownerId)
-  if (userErr) return res.status(500).json({ error: `Could not fetch user: ${userErr.message}` })
-  const owner = ownerData?.user
-  if (!owner?.email) return res.status(404).json({ error: 'Business user has no email address' })
-
-  const portalUrl = `${process.env.VITE_APP_URL || 'https://surefit.co'}/business`
-  const result = await sendEmail(
-    owner.email,
-    'Action required: You have pending orders on SureFit',
-    `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;padding:32px 24px">
-      <p style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-bottom:24px">SureFit</p>
-      <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">Orders need your attention</h2>
-      <p style="color:#555;margin-bottom:24px">
-        You have pending orders waiting in your SureFit business portal.<br/>
-        Please log in and confirm or update them as soon as possible.
-      </p>
-      <a href="${portalUrl}" style="display:inline-block;padding:12px 28px;background:#1a1a1a;color:#fff;text-decoration:none;font-family:monospace;font-size:12px;letter-spacing:0.08em">VIEW ORDERS</a>
-      <p style="color:#aaa;font-size:11px;margin-top:32px">This reminder was sent by the SureFit admin team.</p>
-    </div>`,
-    `Orders need your attention\n\nYou have pending orders in your SureFit business portal. Please log in and review them:\n${portalUrl}`
-  )
-  if (!result.ok) return res.status(500).json({ error: result.error || 'Failed to send email' })
-  return res.status(200).json({ ok: true, sentTo: owner.email })
+  const { error } = await supabaseAdmin.from('notifications').insert({
+    user_id: ownerId,
+    type: 'admin_ping',
+    title: 'Your orders need attention',
+    body: 'A SureFit admin has flagged your account. Please review and update your pending orders.',
+  })
+  if (error) return res.status(500).json({ error: error.message })
+  return res.status(200).json({ ok: true })
 }
 
 async function handleFeature(productId, res) {
