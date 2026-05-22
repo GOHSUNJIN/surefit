@@ -240,7 +240,6 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               <Link to="/admin" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Dashboard</Link>
               <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
               <Link to="/users" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Users</Link>
-              <Link to="/admin?view=blog" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Blog</Link>
             </div>
           )}
           {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
