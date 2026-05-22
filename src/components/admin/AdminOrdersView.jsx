@@ -3,6 +3,150 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
 import { AdminReceiptModal } from '../OrdersView.jsx'
 
+/* ── BizStatsModal ──────────────────────────────────────── */
+const STATUS_COLORS = {
+  pending:   { color: '#a16207',  bg: '#fffbe6', border: '#fde68a' },
+  confirmed: { color: '#1d4ed8',  bg: '#eff6ff', border: '#bfdbfe' },
+  shipped:   { color: '#6d28d9',  bg: '#f5f3ff', border: '#ddd6fe' },
+  delivered: { color: '#15803d',  bg: '#f0fdf4', border: '#bbf7d0' },
+  cancelled: { color: '#b91c1c',  bg: '#fef2f2', border: '#fecaca' },
+  returned:  { color: '#6b7280',  bg: '#f9fafb', border: '#e5e7eb' },
+}
+
+function BizStatsModal({ ownerId, name, orders, onClose }) {
+  const [products, setProducts] = useState([])
+  const [loadingProds, setLoadingProds] = useState(true)
+  const [joinedAt, setJoinedAt] = useState(null)
+
+  useEffect(() => {
+    setLoadingProds(true)
+    Promise.all([
+      supabase.from('products')
+        .select('id, name, view_count, published, category')
+        .eq('owner_id', ownerId)
+        .order('view_count', { ascending: false })
+        .limit(8),
+      supabase.from('subscriptions')
+        .select('created_at')
+        .eq('user_id', ownerId)
+        .single(),
+    ]).then(([{ data: prods }, { data: sub }]) => {
+      setProducts(prods || [])
+      setJoinedAt(sub?.created_at || null)
+      setLoadingProds(false)
+    })
+  }, [ownerId])
+
+  const bizOrders = orders.filter(o => o.owner_id === ownerId)
+  const revenue = bizOrders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+  const statusCounts = {}
+  bizOrders.forEach(o => { statusCounts[o.status] = (statusCounts[o.status] || 0) + 1 })
+  const totalProducts = products.length
+  const publishedCount = products.filter(p => p.published !== false).length
+  const totalViews = products.reduce((s, p) => s + (p.view_count || 0), 0)
+
+  return (
+    <div
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
+      onClick={onClose}
+    >
+      <div
+        style={{ background: 'var(--surface)', borderRadius: 8, width: '100%', maxWidth: 520, maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid var(--hairline)' }}>
+          <div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 4 }}>Business profile</div>
+            <div style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 22 }}>{name}</div>
+            {joinedAt && (
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
+                Member since {new Date(joinedAt).toLocaleDateString('en-SG', { month: 'long', year: 'numeric' })}
+              </div>
+            )}
+          </div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', padding: 4, fontSize: 18, lineHeight: 1 }}>×</button>
+        </div>
+
+        <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+          {/* Order KPIs */}
+          <div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Orders</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16 }}>
+              {[
+                { label: 'Revenue', value: `S$${revenue.toFixed(0)}` },
+                { label: 'Total orders', value: bizOrders.length },
+                { label: 'Pending', value: statusCounts.pending || 0 },
+              ].map(({ label, value }) => (
+                <div key={label} style={{ border: '1px solid var(--hairline)', borderRadius: 6, padding: '12px 14px' }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
+                  <div style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 22 }}>{value}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Status breakdown */}
+            {bizOrders.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {Object.entries(statusCounts).map(([status, count]) => {
+                  const s = STATUS_COLORS[status] || STATUS_COLORS.pending
+                  return (
+                    <span key={status} style={{ fontSize: 11, fontFamily: 'var(--mono)', padding: '3px 10px', background: s.bg, color: s.color, border: `1px solid ${s.border}`, borderRadius: 4 }}>
+                      {status} {count}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Catalog */}
+          <div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Catalog</div>
+            {loadingProds ? (
+              <div style={{ color: 'var(--ink-3)', fontSize: 12, fontFamily: 'var(--mono)' }}>Loading…</div>
+            ) : totalProducts === 0 ? (
+              <div style={{ color: 'var(--ink-3)', fontSize: 13 }}>No products listed.</div>
+            ) : (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16 }}>
+                  {[
+                    { label: 'Total listed', value: totalProducts },
+                    { label: 'Published', value: publishedCount },
+                    { label: 'Total views', value: totalViews.toLocaleString() },
+                  ].map(({ label, value }) => (
+                    <div key={label} style={{ border: '1px solid var(--hairline)', borderRadius: 6, padding: '12px 14px' }}>
+                      <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
+                      <div style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 22 }}>{value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                  {products.map((p, i) => (
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: i === 0 ? '1px solid var(--hairline)' : '1px solid var(--hairline)' }}>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 16, flexShrink: 0 }}>{i + 1}</span>
+                      <span style={{ flex: 1, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', flexShrink: 0 }}>{(p.view_count || 0).toLocaleString()} views</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, padding: '2px 7px', borderRadius: 4, flexShrink: 0,
+                        background: p.published !== false ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : 'var(--hairline)',
+                        color: p.published !== false ? 'var(--accent)' : 'var(--ink-3)',
+                      }}>
+                        {p.published !== false ? 'live' : 'draft'}
+                      </span>
+                    </div>
+                  ))}
+                  <div style={{ borderTop: '1px solid var(--hairline)' }} />
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ── Helpers ────────────────────────────────────────────── */
 const STUCK_HOURS = 48
 
@@ -75,6 +219,7 @@ export default function AdminOrdersView() {
   const [receiptProfileLoading,setReceiptProfileLoading] = useState(false)
   const [pinged,               setPinged]                = useState(new Set())
   const [pinging,              setPinging]               = useState(new Set())
+  const [bizModal,             setBizModal]              = useState(null)
 
   useEffect(() => {
     async function load() {
@@ -327,6 +472,16 @@ export default function AdminOrdersView() {
                       className="aom-biz__profile-link"
                       role="link"
                       tabIndex={-1}
+                      onClick={e => { e.stopPropagation(); setBizModal({ ownerId: g.owner_id, name: profile?.display_name || g.brand || 'Unknown seller' }) }}
+                    >
+                      Stats
+                    </span>
+                  )}
+                  {g.owner_id && (
+                    <span
+                      className="aom-biz__profile-link"
+                      role="link"
+                      tabIndex={-1}
                       onClick={e => { e.stopPropagation(); navigate(`/brand/${g.owner_id}`) }}
                     >
                       Profile
@@ -408,6 +563,14 @@ export default function AdminOrdersView() {
           profile={buyerProfiles[receiptGroup.userId] || {}}
           profileLoading={receiptProfileLoading}
           onClose={() => setReceiptGroup(null)}
+        />
+      )}
+      {bizModal && (
+        <BizStatsModal
+          ownerId={bizModal.ownerId}
+          name={bizModal.name}
+          orders={orders}
+          onClose={() => setBizModal(null)}
         />
       )}
     </div>
