@@ -65,7 +65,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
 
               <div className="pricing__price">
                 {t.biz ? (
-                  <span className="pricing__price-num" style={{ fontStyle: 'italic' }}>Talk to us.</span>
+                  <span className="pricing__price-num" style={{ fontStyle: 'italic' }}>Reach out.</span>
                 ) : (
                   <>
                     <span className="pricing__price-num">{t.price}</span>
