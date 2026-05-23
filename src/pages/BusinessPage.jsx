@@ -409,16 +409,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
     await supabase.from('products').update({ featured: next }).eq('id', product.id)
-    if (next) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (!session) return
-        fetch('/api/notify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ type: 'feature', productId: product.id }),
-        }).catch(() => {})
-      })
-    }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) return
+      fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ type: next ? 'feature' : 'unfeature', productId: product.id }),
+      }).catch(() => {})
+    })
   }
 
   useEffect(() => {

@@ -184,6 +184,20 @@ async function handleFeature(productId, res) {
   return res.status(200).json({ ok: true })
 }
 
+async function handleUnfeature(productId, res) {
+  const { data: product } = await supabaseAdmin.from('products')
+    .select('id, name, owner_id').eq('id', productId).single()
+  if (!product?.owner_id) return res.status(200).json({ ok: true })
+
+  const { error } = await supabaseAdmin.from('notifications')
+    .delete()
+    .eq('user_id', product.owner_id)
+    .eq('type', 'featured')
+    .eq('title', `"${product.name}" is now featured`)
+  if (error) return res.status(500).json({ error: error.message })
+  return res.status(200).json({ ok: true })
+}
+
 export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   if (!token) return res.status(403).json({ error: 'Forbidden' })
@@ -279,6 +293,11 @@ export default async function handler(req, res) {
   if (type === 'feature') {
     if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
     return handleFeature(productId, res)
+  }
+
+  if (type === 'unfeature') {
+    if (!['admin', 'master'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
+    return handleUnfeature(productId, res)
   }
 
   return res.status(400).json({ error: 'Missing or invalid type' })
