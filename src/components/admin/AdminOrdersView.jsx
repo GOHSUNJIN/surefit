@@ -320,6 +320,8 @@ export default function AdminOrdersView({ plan }) {
     }
   }
 
+  useEffect(() => { setPage(1) }, [statusFilter, healthFilter, search, sortBy])
+
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
       Loading…
@@ -386,8 +388,6 @@ export default function AdminOrdersView({ plan }) {
   const activeFilterCount = (statusFilter !== 'all' ? 1 : 0) + (healthFilter !== 'all' ? 1 : 0) + (q ? 1 : 0)
   const pageCount = Math.ceil(groups.length / PAGE_SIZE)
   const pagedGroups = groups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-
-  useEffect(() => { setPage(1) }, [statusFilter, healthFilter, search, sortBy])
 
   return (
     <div>
