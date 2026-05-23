@@ -126,7 +126,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
   }, [view, location.hash])
 
-  const isProductLive = (p) => isAdminLike(plan) ? p.published !== false : isLive(p, brandSizeGuide)
+  const isProductLive = (p) => isAdminLike(plan) ? p.published !== false && hasColours(p) : isLive(p, brandSizeGuide)
 
   const fetchProducts = async () => {
     if (plan === null) return
@@ -356,12 +356,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleTogglePublished = async (product) => {
     const next = !product.published
-    if (next && !isAdminLike(plan)) {
+    if (next) {
       if (!hasColours(product)) {
         onShowToast?.('Add at least one colour variation before publishing.', 'error')
         return
       }
-      if (!hasSizeChart(product, brandSizeGuide)) {
+      if (!isAdminLike(plan) && !hasSizeChart(product, brandSizeGuide)) {
         onShowToast?.('Add a size chart before publishing — set one on the product or add a brand default in Settings.', 'error')
         return
       }
@@ -477,13 +477,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
     let eligible = ids
     let skipped = []
-    if (publish && !isAdminLike(plan)) {
+    if (publish) {
       eligible = []
       for (const id of ids) {
         const p = products.find(q => q.id === id)
         const reasons = []
         if (!hasColours(p)) reasons.push('no colour')
-        if (!hasSizeChart(p, brandSizeGuide)) reasons.push('no size chart')
+        if (!isAdminLike(plan) && !hasSizeChart(p, brandSizeGuide)) reasons.push('no size chart')
         if (reasons.length) skipped.push({ name: p?.name || id, reasons })
         else eligible.push(id)
       }
