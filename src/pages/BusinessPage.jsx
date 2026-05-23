@@ -471,6 +471,19 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     a.click(); URL.revokeObjectURL(url)
   }
 
+  const formatSkipped = (skipped) => {
+    const byReason = {}
+    for (const s of skipped) {
+      for (const r of s.reasons) {
+        if (!byReason[r]) byReason[r] = []
+        byReason[r].push(s.name)
+      }
+    }
+    return Object.entries(byReason)
+      .map(([reason, names]) => `${reason}: ${names.join(', ')}`)
+      .join(' · ')
+  }
+
   const handleBulkPublish = async (publish) => {
     const ids = [...bulkSelected]
     if (!ids.length) return
@@ -499,8 +512,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setConfirmBulkUnpublish(false)
 
     if (!eligible.length) {
-      const lines = skipped.map(s => `${s.name}: ${s.reasons.join(', ')}`).join(' · ')
-      onShowToast?.(`Nothing published — ${lines}.`, 'error')
+      onShowToast?.(`Nothing published — ${formatSkipped(skipped)}.`, 'error')
       return
     }
 
@@ -523,7 +535,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     } else if (failed.length) {
       onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}. Failed to update: ${failed.join(', ')} — they may be missing an owner.`, 'error')
     } else {
-      const skipNote = skipped.length ? ` · ${skipped.length} skipped (${[...new Set(skipped.flatMap(s => s.reasons))].join(', ')})` : ''
+      const skipNote = skipped.length ? ` · ${skipped.length} skipped — ${formatSkipped(skipped)}` : ''
       flash(`${ok} product${ok !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.${skipNote}`)
     }
   }
