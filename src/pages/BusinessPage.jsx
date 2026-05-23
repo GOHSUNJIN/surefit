@@ -64,6 +64,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [editBrandGuide, setEditBrandGuide] = useState({})
+  const [ownerBrandGuides, setOwnerBrandGuides] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
   const [brandSaveMsg, setBrandSaveMsg] = useState(null)
   const [brandSizeError, setBrandSizeError] = useState(null)
@@ -126,7 +127,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
   }, [view, location.hash])
 
-  const isProductLive = (p) => isAdminLike(plan) ? p.published !== false && hasColours(p) : isLive(p, brandSizeGuide)
+  const isProductLive = (p) => isAdminLike(plan)
+    ? isLive(p, ownerBrandGuides[p.owner_id])
+    : isLive(p, brandSizeGuide)
 
   const fetchProducts = async () => {
     if (plan === null) return
@@ -150,6 +153,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             }
             setRatingData(map)
           })
+      }
+      if (isAdminLike(plan)) {
+        const ownerIds = [...new Set(data.map(p => p.owner_id).filter(Boolean))]
+        if (ownerIds.length) {
+          supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
+            .then(({ data: profiles }) => {
+              if (!profiles?.length) return
+              const map = {}
+              for (const p of profiles) map[p.user_id] = p.default_size_guide
+              setOwnerBrandGuides(map)
+            })
+        }
       }
     }
     setLoading(false)
@@ -361,8 +376,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         onShowToast?.('Add at least one colour variation before publishing.', 'error')
         return
       }
-      if (!isAdminLike(plan) && !hasSizeChart(product, brandSizeGuide)) {
-        onShowToast?.('Add a size chart before publishing — set one on the product or add a brand default in Settings.', 'error')
+      const guideForProduct = isAdminLike(plan) ? ownerBrandGuides[product.owner_id] : brandSizeGuide
+      if (!hasSizeChart(product, guideForProduct)) {
+        onShowToast?.('Add a size chart before publishing — set one on the product or the brand needs a default in Settings.', 'error')
         return
       }
     }
@@ -387,7 +403,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleToggleFeatured = async (product) => {
     const next = !product.featured
-    if (next && !(isAdminLike(plan) ? product.published !== false : isLive(product, brandSizeGuide))) return
+    if (next && !isProductLive(product)) return
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, featured: next } : p))
     await supabase.from('products').update({ featured: next }).eq('id', product.id)
     if (next) {
@@ -496,7 +512,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         const p = products.find(q => q.id === id)
         const reasons = []
         if (!hasColours(p)) reasons.push('no colour variants added')
-        if (!isAdminLike(plan) && !hasSizeChart(p, brandSizeGuide)) reasons.push('no size chart set')
+        const guideForProduct = isAdminLike(plan) ? ownerBrandGuides[p.owner_id] : brandSizeGuide
+        if (!hasSizeChart(p, guideForProduct)) reasons.push('no size chart set')
         if (reasons.length) skipped.push({ name: p?.name || id, reasons })
         else eligible.push(id)
       }
