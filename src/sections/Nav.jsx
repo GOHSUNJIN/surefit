@@ -285,7 +285,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   <path d="M10 2a6 6 0 0 0-6 6v3l-1.5 2.5h15L16 11V8a6 6 0 0 0-6-6z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
                   <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
                 </svg>
-                {pendingOrders > 0 && <span className="nav__bell-badge">{pendingOrders}</span>}
+                {pendingOrdersList.length > 0 && <span className="nav__bell-badge">{pendingOrdersList.length}</span>}
               </button>
 
               {notifOpen && (

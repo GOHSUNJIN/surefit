@@ -104,6 +104,13 @@ async function handleRestock(caller, sub, productId, res) {
       .eq('user_id', notif.user_id).eq('product_id', productId).eq('size', notif.size)
   }
 
+  if (product.owner_id) {
+    await supabaseAdmin.from('notifications').delete()
+      .eq('user_id', product.owner_id)
+      .eq('type', 'low_stock')
+      .or(`title.ilike.Low stock: ${product.name}%,title.ilike.Out of stock: ${product.name}%`)
+  }
+
   return res.status(200).json({ ok: true, sent: fulfilled.length })
 }
 

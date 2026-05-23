@@ -90,6 +90,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [businesses, setBusinesses] = useState([])
   const [bulkSelected, setBulkSelected] = useState(new Set())
   const [confirmBulkUnpublish, setConfirmBulkUnpublish] = useState(false)
+  const [undoPending, setUndoPending] = useState(null)
+  const [showBackToTop, setShowBackToTop] = useState(false)
+  const undoTimerRef = useRef(null)
   const [revenueGoal, setRevenueGoal] = useState(() => {
     try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
   })
@@ -554,7 +557,22 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}. Failed to update: ${failed.join(', ')} — they may be missing an owner.`, 'error')
     } else {
       const skipNote = skipped.length ? ` · ${skipped.length} skipped — ${formatSkipped(skipped)}` : ''
-      flash(`${ok} product${ok !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.${skipNote}`)
+      const msg = `${ok} product${ok !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.${skipNote}`
+      if (!publish) {
+        const snapshot = eligible.map(id => ({ id, published: true, featured: products.find(p => p.id === id)?.featured || false }))
+        showUndo(msg, async () => {
+          for (const s of snapshot) {
+            await supabase.from('products').update({ published: true }).eq('id', s.id)
+          }
+          setProducts(prev => prev.map(p => {
+            const s = snapshot.find(x => x.id === p.id)
+            return s ? { ...p, published: true } : p
+          }))
+          flash(`${snapshot.length} product${snapshot.length !== 1 ? 's' : ''} restored.`)
+        })
+      } else {
+        flash(msg)
+      }
     }
   }
 
@@ -569,6 +587,55 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setSuccess(msg)
     setTimeout(() => setSuccess(null), 3000)
   }
+
+  const showUndo = (message, onUndo) => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
+    setUndoPending({ message, onUndo })
+    undoTimerRef.current = setTimeout(() => setUndoPending(null), 6000)
+  }
+
+  const handleDuplicate = async (product) => {
+    const { id, created_at, updated_at, view_count, ...rest } = product
+    const clone = { ...rest, name: `${product.name} (Copy)`, published: false, featured: false }
+    const { data, error } = await supabase.from('products').insert(clone).select().single()
+    if (error) { onShowToast?.(error.message, 'error'); return }
+    setProducts(prev => [...prev, data])
+    flash(`"${product.name}" duplicated as draft.`)
+  }
+
+  const exportProductsCSV = () => {
+    if (!filtered.length) return
+    const esc = v => `"${String(v || '').replace(/"/g, '""')}"`
+    const headers = ['ID', 'Name', 'Brand', 'Category', 'Price', 'Sale Price', 'Status', 'Views', 'Saves', 'Orders', 'Revenue (SGD)', 'Date Created']
+    const rows = filtered.map(p => [
+      p.id, esc(p.name), esc(p.brand || ''), p.category || '',
+      p.price, p.sale_price || '',
+      isProductLive(p) ? 'Live' : 'Draft',
+      p.view_count || 0,
+      saveCounts[p.id] || 0,
+      orderCounts[p.id]?.orders || 0,
+      (orderCounts[p.id]?.projectedRevenue || 0).toFixed(2),
+      p.created_at ? new Date(p.created_at).toLocaleDateString('en-SG') : '',
+    ])
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = `surefit-products-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click(); URL.revokeObjectURL(url)
+  }
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 500)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && mode) setMode(null) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mode])
 
   const handleSave = async (form) => {
     setSaving(true)
@@ -660,7 +727,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   const handleDelete = async (id) => {
-    if (deleting !== id) { setDeleting(id); return }
+    if (deleting !== id) {
+      setDeleting(id)
+      const oc = orderCounts[id]
+      if (oc?.orders > 0) {
+        onShowToast?.(`This product has ${oc.orders} order${oc.orders !== 1 ? 's' : ''} — deleting it will not cancel them. Click Delete again to confirm.`, 'error')
+      }
+      return
+    }
     await supabase.storage.from(BUCKET).remove([`${id}.jpg`, `${id}.jpeg`, `${id}.png`, `${id}.webp`])
     const { error } = await supabase.from('products').delete().eq('id', id)
     if (error) { setError(error.message); setDeleting(null); return }
@@ -758,6 +832,23 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   return (
     <div className="portal-page">
       {success && <div className="biz-toast">{success}</div>}
+      {undoPending && (
+        <div className="biz-toast" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>{undoPending.message}</span>
+          <button
+            onClick={() => { clearTimeout(undoTimerRef.current); setUndoPending(null); undoPending.onUndo() }}
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '3px 10px', border: '1px solid currentColor', background: 'none', color: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}
+          >Undo</button>
+          <button onClick={() => { clearTimeout(undoTimerRef.current); setUndoPending(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6, fontSize: 14, lineHeight: 1 }}>×</button>
+        </div>
+      )}
+      {showBackToTop && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          style={{ position: 'fixed', bottom: 28, right: 28, zIndex: 200, width: 40, height: 40, borderRadius: '50%', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 12px rgba(0,0,0,0.18)' }}
+          aria-label="Back to top"
+        >↑</button>
+      )}
       {error && (
         <div className="biz-error" style={{ margin: '24px 48px 0' }}>
           <strong>Error:</strong> {error}
@@ -1455,6 +1546,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       <option value="saves">Most saves</option>
                       <option value="revenue">Most revenue</option>
                     </select>
+                    <button
+                      className="btn btn--ghost"
+                      style={{ fontSize: 12, padding: '5px 12px', whiteSpace: 'nowrap' }}
+                      onClick={exportProductsCSV}
+                      disabled={!filtered.length}
+                      title="Export current view to CSV"
+                    >Export CSV</button>
                   </div>
                   <div className="prod-toolbar__row2">
                     <div className="prod-toolbar__filters">
@@ -1557,11 +1655,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
                           <div className="prod-card__name">{p.name}</div>
-                          {p.created_at && (
-                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>
-                              Added {new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
-                            </div>
-                          )}
+                          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>
+                            {isAdminLike(plan) && (
+                              <span>{businesses.find(b => b.user_id === p.owner_id)?.display_name || (p.owner_id ? 'Unknown brand' : 'No owner')}{p.created_at ? ' · ' : ''}</span>
+                            )}
+                            {p.created_at && `Added ${new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+                          </div>
                           <div className="prod-card__price-row">
                             {(() => { const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()); return onSale ? (
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
@@ -1656,6 +1755,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
                             }}
                           >Edit</button>
+                          <button
+                            className="prod-card__action"
+                            onClick={() => handleDuplicate(p)}
+                            title="Duplicate as draft"
+                          >Clone</button>
                           <button
                             className={'prod-card__action prod-card__action--delete' + (deleting === p.id ? ' is-confirm' : '')}
                             onClick={() => handleDelete(p.id)}
