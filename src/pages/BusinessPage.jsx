@@ -368,7 +368,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       return
     }
     setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: next } : p))
-    await supabase.from('products').update({ published: next }).eq('id', product.id)
+    const { data: updated, error } = await supabase
+      .from('products').update({ published: next }).eq('id', product.id).select('id')
+    if (error || !updated?.length) {
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: !next } : p))
+      onShowToast?.(error?.message || 'Update blocked — this product may not have an owner set. Try re-saving it from the edit form.', 'error')
+    }
   }
 
   const handleConfirmDraft = async (product) => {
@@ -545,12 +550,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         ...(plan === 'business' && !isEdit ? { owner_id: user.id } : {}),
       }
 
-      const { error } = isEdit
-        ? await supabase.from('products').update(payload).eq('id', payload.id)
-        : await supabase.from('products').insert(payload)
+      const { data: savedRows, error } = isEdit
+        ? await supabase.from('products').update(payload).eq('id', payload.id).select('id')
+        : await supabase.from('products').insert(payload).select('id')
 
       if (error) {
         setError(error.message)
+      } else if (isEdit && !savedRows?.length) {
+        setError('Update failed — this product may not have an owner set. Contact an admin to assign owner_id.')
       } else {
         await fetchProducts()
         setMode(null)
