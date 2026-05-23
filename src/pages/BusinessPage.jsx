@@ -474,7 +474,21 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleBulkPublish = async (publish) => {
     const ids = [...bulkSelected]
     if (!ids.length) return
-    const eligible = publish ? ids.filter(id => { const p = products.find(q => q.id === id); return hasColours(p) && hasSizeChart(p, brandSizeGuide) }) : ids
+
+    let eligible = ids
+    let skipped = []
+    if (publish && !isAdminLike(plan)) {
+      eligible = []
+      for (const id of ids) {
+        const p = products.find(q => q.id === id)
+        const reasons = []
+        if (!hasColours(p)) reasons.push('no colour')
+        if (!hasSizeChart(p, brandSizeGuide)) reasons.push('no size chart')
+        if (reasons.length) skipped.push({ name: p?.name || id, reasons })
+        else eligible.push(id)
+      }
+    }
+
     if (!publish) {
       const hasFeatured = eligible.some(id => products.find(p => p.id === id)?.featured)
       if (hasFeatured && !confirmBulkUnpublish) {
@@ -483,13 +497,35 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       }
     }
     setConfirmBulkUnpublish(false)
+
+    if (!eligible.length) {
+      const reasons = [...new Set(skipped.flatMap(s => s.reasons))].join(', ')
+      onShowToast?.(`No products published — all selected are missing: ${reasons}.`, 'error')
+      return
+    }
+
     const update = publish ? { published: true } : { published: false, featured: false }
     setProducts(prev => prev.map(p => eligible.includes(p.id) ? { ...p, ...update } : p))
     setBulkSelected(new Set())
+
+    const failed = []
     for (const id of eligible) {
-      await supabase.from('products').update(update).eq('id', id)
+      const { data: rows, error } = await supabase.from('products').update(update).eq('id', id).select('id')
+      if (error || !rows?.length) {
+        failed.push(products.find(p => p.id === id)?.name || id)
+        setProducts(prev => prev.map(p => p.id === id ? { ...p, published: !publish } : p))
+      }
     }
-    flash(`${eligible.length} product${eligible.length !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.`)
+
+    const ok = eligible.length - failed.length
+    if (failed.length && ok === 0) {
+      onShowToast?.(`All updates failed — products may be missing an owner. Try re-saving them.`, 'error')
+    } else if (failed.length) {
+      onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}, ${failed.length} failed: ${failed.join(', ')}.`, 'error')
+    } else {
+      const skipNote = skipped.length ? ` (${skipped.length} skipped — missing colour or size chart)` : ''
+      flash(`${ok} product${ok !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.${skipNote}`)
+    }
   }
 
   const handleSaveRevenueGoal = (val) => {
