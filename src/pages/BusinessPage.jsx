@@ -1557,6 +1557,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
                           <div className="prod-card__name">{p.name}</div>
+                          {p.created_at && (
+                            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>
+                              Added {new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </div>
+                          )}
                           <div className="prod-card__price-row">
                             {(() => { const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()); return onSale ? (
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
