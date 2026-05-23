@@ -1550,7 +1550,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               className={'prod-card__feature-chip' + (p.featured ? ' is-featured' : '') + (!prodIsLive && !p.featured ? ' is-disabled' : '')}
                               onClick={e => { e.stopPropagation(); handleToggleFeatured(p) }}
                               title={p.featured ? 'Click to unfeature' : (prodIsLive ? 'Click to feature on homepage' : 'Publish product before featuring')}
-                              disabled={!prodIsLive && !p.featured}
                             >
                               {p.featured ? '★' : '☆'}
                             </button>
