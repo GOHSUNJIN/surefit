@@ -482,8 +482,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       for (const id of ids) {
         const p = products.find(q => q.id === id)
         const reasons = []
-        if (!hasColours(p)) reasons.push('no colour')
-        if (!isAdminLike(plan) && !hasSizeChart(p, brandSizeGuide)) reasons.push('no size chart')
+        if (!hasColours(p)) reasons.push('no colour variants added')
+        if (!isAdminLike(plan) && !hasSizeChart(p, brandSizeGuide)) reasons.push('no size chart set')
         if (reasons.length) skipped.push({ name: p?.name || id, reasons })
         else eligible.push(id)
       }
@@ -499,8 +499,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setConfirmBulkUnpublish(false)
 
     if (!eligible.length) {
-      const reasons = [...new Set(skipped.flatMap(s => s.reasons))].join(', ')
-      onShowToast?.(`No products published — all selected are missing: ${reasons}.`, 'error')
+      const lines = skipped.map(s => `${s.name}: ${s.reasons.join(', ')}`).join(' · ')
+      onShowToast?.(`Nothing published — ${lines}.`, 'error')
       return
     }
 
@@ -519,11 +519,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
     const ok = eligible.length - failed.length
     if (failed.length && ok === 0) {
-      onShowToast?.(`All updates failed — products may be missing an owner. Try re-saving them.`, 'error')
+      onShowToast?.(`All updates failed — these products may be missing an owner: ${failed.join(', ')}.`, 'error')
     } else if (failed.length) {
-      onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}, ${failed.length} failed: ${failed.join(', ')}.`, 'error')
+      onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}. Failed to update: ${failed.join(', ')} — they may be missing an owner.`, 'error')
     } else {
-      const skipNote = skipped.length ? ` (${skipped.length} skipped — missing colour or size chart)` : ''
+      const skipNote = skipped.length ? ` · ${skipped.length} skipped (${[...new Set(skipped.flatMap(s => s.reasons))].join(', ')})` : ''
       flash(`${ok} product${ok !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.${skipNote}`)
     }
   }
