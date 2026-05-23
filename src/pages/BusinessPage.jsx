@@ -596,7 +596,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleDuplicate = async (product) => {
     const { id, created_at, updated_at, view_count, ...rest } = product
-    const clone = { ...rest, name: `${product.name} (Copy)`, published: false, featured: false }
+    const clone = { ...rest, id: crypto.randomUUID(), name: `${product.name} (Copy)`, published: false, featured: false }
     const { data, error } = await supabase.from('products').insert(clone).select().single()
     if (error) { onShowToast?.(error.message, 'error'); return }
     setProducts(prev => [...prev, data])
