@@ -240,6 +240,20 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Monitor all business order activity</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('users')}>
+                  <div className="portal__action__icon"><IcoUsers /></div>
+                  <div>
+                    <div className="portal__action__title">Users</div>
+                    <div className="portal__action__sub">Manage accounts and access levels</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('products')}>
+                  <div className="portal__action__icon"><IcoProducts /></div>
+                  <div>
+                    <div className="portal__action__title">Products</div>
+                    <div className="portal__action__sub">Browse and manage the full catalog</div>
+                  </div>
+                </button>
                 <button className="portal__action" onClick={() => nav('reports')}>
                   <div className="portal__action__icon">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
@@ -262,11 +276,11 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">User-reported product issues</div>
                   </div>
                 </button>
-                <button className="portal__action" onClick={() => nav('users')}>
-                  <div className="portal__action__icon"><IcoUsers /></div>
+                <button className="portal__action" onClick={() => nav('analytics')}>
+                  <div className="portal__action__icon"><IcoAnalytics /></div>
                   <div>
-                    <div className="portal__action__title">Users</div>
-                    <div className="portal__action__sub">Manage accounts and access levels</div>
+                    <div className="portal__action__title">Analytics</div>
+                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('broadcast')}>
@@ -286,20 +300,6 @@ export default function AdminPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Blog</div>
                     <div className="portal__action__sub">Write, edit, and publish blog posts</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('products')}>
-                  <div className="portal__action__icon"><IcoProducts /></div>
-                  <div>
-                    <div className="portal__action__title">Products</div>
-                    <div className="portal__action__sub">Browse and manage the full catalog</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('analytics')}>
-                  <div className="portal__action__icon"><IcoAnalytics /></div>
-                  <div>
-                    <div className="portal__action__title">Analytics</div>
-                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('settings')}>
