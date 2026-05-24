@@ -7026,3 +7026,49 @@ main { animation: pageFadeIn 0.24s ease; }
   .tryon__rail { max-height: 210px; }
   .hero__demo-head { font-size: 10px; letter-spacing: 0.1em; margin-bottom: 14px; }
 }
+
+/* ── Hero title: reduce clamp minimum on portrait phones ── */
+@media (max-width: 480px) {
+  .hero__title { font-size: clamp(44px, 11vw, 64px); }
+  .hero__lede { font-size: 15px; }
+  .hero__cta { gap: 10px; }
+}
+
+/* ── Dashboard (free/member): fully responsive ── */
+@media (max-width: 800px) {
+  .dash { padding: 32px 24px 80px; }
+  .dash__strip { grid-template-columns: repeat(2, 1fr); }
+  .dash__strip-item:nth-child(2) { border-right: none; }
+  .dash__strip-item:nth-child(3) { border-top: 1px solid var(--hairline); }
+  .dash__strip-item:nth-child(4) { border-top: 1px solid var(--hairline); border-right: none; }
+  .dash__cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .dash { padding: 20px 14px 60px; }
+  .dash__greeting { font-size: clamp(36px, 10vw, 52px); margin-bottom: 16px; }
+  .dash__strip { grid-template-columns: repeat(2, 1fr); }
+  .dash__strip-item { padding: 16px 14px; }
+  .dash__strip-label { font-size: 13px; }
+  .dash__cards { grid-template-columns: 1fr; }
+  .dash__card { padding: 24px 18px; min-height: unset; }
+  .dash__twin-grid { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .dash__upgrade-nudge { padding: 12px 14px; font-size: 12px; }
+}
+
+/* ── pmodal (quick view): tighter on very small phones ── */
+@media (max-width: 380px) {
+  .pmodal__body { padding: 16px 14px 24px; }
+  .pmodal__visual { min-height: 44vw; }
+}
+
+/* ── Blog post page: proper padding on mobile ── */
+@media (max-width: 480px) {
+  .blog-post__body { font-size: 15px; }
+  .blog-post__body h2 { font-size: 20px; }
+  .blog-post__body h3 { font-size: 17px; }
+}
+
+/* ── Catalog product cards: 1-col on narrow portrait (≤360px) ── */
+@media (max-width: 360px) {
+  .catalog-page__grid { grid-template-columns: 1fr; gap: 16px; }
+}
