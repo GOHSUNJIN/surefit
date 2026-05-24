@@ -831,6 +831,23 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   return (
     <div className="portal-page">
+      <nav className="portal__mobile-nav" aria-label="Portal navigation">
+        <button className={`portal__mobile-nav-item${view === 'home' ? ' is-active' : ''}`} onClick={navOverview}>
+          <IcoOverview /><span>Home</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'products' ? ' is-active' : ''}`} onClick={navProducts}>
+          <IcoProducts /><span>Products</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'orders' ? ' is-active' : ''}`} onClick={navOrders}>
+          <IcoOrders /><span>Orders</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'analytics' ? ' is-active' : ''}`} onClick={navAnalytics}>
+          <IcoAnalytics /><span>Analytics</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'settings' ? ' is-active' : ''}`} onClick={navSettings}>
+          <IcoSettings /><span>Settings</span>
+        </button>
+      </nav>
       {success && <div className="biz-toast">{success}</div>}
       {undoPending && (
         <div className="biz-toast" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -850,7 +867,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         >↑</button>
       )}
       {error && (
-        <div className="biz-error" style={{ margin: '24px 48px 0' }}>
+        <div className="biz-error portal__error-banner">
           <strong>Error:</strong> {error}
           <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: 12, opacity: 0.6 }}>×</button>
         </div>
@@ -1126,26 +1143,26 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
 
               {/* Filters */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+              <div className="portal__analytics-filters" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
                   {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }, { v: 'orders', l: 'Orders' }, { v: 'revenue', l: 'Revenue' }].map(({ v, l }) => (
                     <button key={v} onClick={() => setASortBy(v)} style={chip(aSortBy === v)}>{l}</button>
                   ))}
                 </div>
-                <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+                <div className="portal__analytics-sep" style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Category</span>
                   {cats.map(c => <button key={c} onClick={() => setACatFilter(c)} style={chip(aCatFilter === c)}>{c}</button>)}
                 </div>
-                <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+                <div className="portal__analytics-sep" style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Status</span>
                   {[{ v: 'all', l: 'All' }, { v: 'live', l: 'Live' }, { v: 'draft', l: 'Draft' }].map(({ v, l }) => (
                     <button key={v} onClick={() => setAStatusFilter(v)} style={chip(aStatusFilter === v)}>{l}</button>
                   ))}
                 </div>
-                <div style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
+                <div className="portal__analytics-sep" style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Show</span>
                   {[5, 10, 20, 50].map(n => (
@@ -1162,7 +1179,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
 
               <div className="biz-table-wrap">
-                <table className="biz-table">
+                <table className="biz-table biz-table--analytics">
                   <thead>
                     <tr>
                       <th>#</th>
