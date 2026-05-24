@@ -6001,7 +6001,7 @@ img, svg { max-width: 100%; }
   .modal { padding: 0; align-items: flex-end; }
   .modal__panel { max-height: 92vh; border-radius: 0; width: 100%; max-width: 100%; }
   .brand-product-modal { width: 100%; max-width: 100%; max-height: 94vh; }
-  .rmodal__panel { width: calc(100vw - 28px); padding: 20px 16px; }
+  .rmodal { width: calc(100vw - 28px); padding: 24px 18px 28px; }
   .rmodal__meta-row { flex-direction: column; gap: 4px; }
 }
 
@@ -6674,3 +6674,88 @@ main { animation: pageFadeIn 0.24s ease; }
   padding: 5px 14px; font-size: 12px; font-family: inherit; transition: background 0.15s;
 }
 .pf__delete-final:hover { background: #9a2828; border-color: #9a2828; }
+
+
+/* ═══════════════════════════════════════════════
+   MOBILE FIXES — COMPREHENSIVE PATCH
+═══════════════════════════════════════════════ */
+
+/* ── Order rows: reflow 5-col grid to flex card ── */
+@media (max-width: 700px) {
+  .om-row {
+    display: flex; flex-wrap: wrap;
+    gap: 8px 10px; padding: 10px 12px; align-items: flex-start;
+  }
+  .om-row__thumbs { flex-shrink: 0; }
+  .om-row__thumb  { width: 28px; height: 36px; }
+  .om-row__thumb-extra { width: 22px; height: 36px; }
+  .om-row__info   { flex: 1; min-width: 120px; }
+  .om-row__buyer-col { display: none; }
+  .om-row__right  { width: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .om-row__actions { flex-wrap: wrap; gap: 4px; }
+}
+
+/* ── Report modal: proper mobile scrim + panel ── */
+@media (max-width: 560px) {
+  .rmodal__scrim { padding: 12px; align-items: flex-end; }
+  .rmodal { padding: 24px 16px 32px; }
+}
+
+/* ── Report rows: trim right side on small screens ── */
+@media (max-width: 500px) {
+  .rpt-row { padding: 10px 12px; }
+  .rpt-row__user { display: none; }
+  .rpt-row__right { gap: 6px; }
+  .rpt-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .rpt-header__cats { padding-left: 0; }
+}
+
+/* ── Notification panel: full-width on tiny screens ── */
+@media (max-width: 360px) {
+  .nav__notif-panel { width: calc(100vw - 12px); right: -4px; }
+}
+
+/* ── Variant rows: stack vertically on mobile ── */
+@media (max-width: 560px) {
+  .pf-vrow { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 10px; }
+  .pf-vrow__color { min-width: unset; }
+  .pf-vrow__imgs  { flex-wrap: wrap; }
+  .pf-vrow__sizes { width: 100%; }
+  .pf-vrow-header { display: none; }
+}
+
+/* ── Bulk action bar: wrap on mobile ── */
+@media (max-width: 560px) {
+  .bulk-bar { flex-wrap: wrap; padding: 10px 14px; gap: 8px; min-height: unset; }
+  .bulk-bar__warn { width: 100%; }
+  .bulk-bar__info { width: 100%; }
+}
+
+/* ── Product card footer: tighten with extra Clone button ── */
+@media (max-width: 380px) {
+  .prod-card__action { font-size: 9px; padding: 9px 0; letter-spacing: 0.04em; }
+  .prod-card__action--delete { padding: 9px 10px; }
+}
+
+/* ── Admin orders biz rows: hide profile link on mobile ── */
+@media (max-width: 560px) {
+  .aom-biz__profile-link { display: none; }
+}
+
+/* ── Admin orders: aom-biz__orders table scroll on mobile ── */
+@media (max-width: 600px) {
+  .aom-biz__orders { overflow-x: auto; }
+}
+
+/* ── Prod toolbar: ensure export CSV doesn't wrap awkwardly ── */
+@media (max-width: 480px) {
+  .prod-toolbar__row1 { flex-wrap: wrap; }
+  .prod-sort-select   { flex: 1; min-width: 140px; }
+}
+
+/* ── Portal goal bar: padding on mobile ── */
+@media (max-width: 480px) {
+  .portal__goal { margin: 0 16px 24px; }
+  .portal__kpi-row { gap: 0; }
+  .portal__kpi { border-top: 1px solid var(--hairline); }
+}
