@@ -6772,7 +6772,6 @@ main { animation: pageFadeIn 0.24s ease; }
   .nav__search-btn,
   .nav__settings-btn { width: 32px; height: 32px; }
   .nav__right { gap: 6px; }
-  .nav__plan-badge { display: none; }
 
   /* Search overlay: align gap to reduced nav */
   .nav__search-overlay { padding-top: 60px; }
@@ -6785,4 +6784,54 @@ main { animation: pageFadeIn 0.24s ease; }
   /* Catalog toolbar: tighten padding so it takes less vertical space */
   .catalog-page__toolbar-main { padding: 8px 0 6px; gap: 8px; }
   .catalog-page__toolbar-sub { padding: 6px 0 10px; }
+}
+
+/* ═══════════════════════════════════════════════
+   MOBILE REVAMP — COMPREHENSIVE PORTRAIT FIXES
+═══════════════════════════════════════════════ */
+
+/* ── Nav: clean portrait layout (≤640px) ──
+   Strip decorative chrome that clutters the bar:
+   gear → accessible from drawer footer / avatar menu
+   plan badge → shown in drawer footer
+   user btn border → avatar-only tap target, no pill outline */
+@media (max-width: 640px) {
+  .nav__settings-btn { display: none; }
+  .nav__plan-badge { display: none; }
+  .nav__user-btn { border: none; padding: 4px; gap: 0; }
+}
+
+/* ── CTA section: cut the 140px top padding on phones ── */
+@media (max-width: 640px) { .cta { padding: 72px 24px; } }
+@media (max-width: 480px) { .cta { padding: 52px 20px; } }
+
+/* ── Featured section: trim vertical whitespace on phones ── */
+@media (max-width: 480px) { .featured-section { padding: 44px 16px 52px; } }
+
+/* ── Pricing section: reduce top from 80px at 600px ── */
+@media (max-width: 480px) { .pricing { padding: 52px 20px 56px; } }
+
+/* ── Cart qty ± buttons: 28px → 36px touch targets ── */
+@media (max-width: 640px) {
+  .cart-item__qty button { width: 36px; height: 36px; }
+  .cart-item__qty span { line-height: 36px; height: 36px; }
+}
+
+/* ── Footer social links: 34px → 40px touch targets ── */
+@media (max-width: 640px) { .footer__social-link { width: 40px; height: 40px; } }
+
+/* ── Cart drawer close: 32px → 40px touch target ── */
+@media (max-width: 640px) { .cart-drawer__close { width: 40px; height: 40px; } }
+
+/* ── FAQ question: reduce 26px font on narrow screens ── */
+@media (max-width: 480px) {
+  .faq__q-text { font-size: 20px; }
+  .faq__q { padding: 20px 4px; }
+}
+
+/* ── Home sections: reduce large vertical gaps on phones ── */
+@media (max-width: 480px) {
+  .how { padding: 52px 20px 48px; }
+  .quote { padding: 52px 20px; }
+  .cat { padding: 48px 20px 80px; }
 }
