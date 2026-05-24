@@ -400,7 +400,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.65, marginTop: -4 }}>
                   Singapore only · saved once, auto-filled at checkout.
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="modal__name-phone">
                   <label className="field">
                     <span className="field__lbl">Full name</span>
                     <input type="text" value={addr.full_name} onChange={setA('full_name')} placeholder="Jane Doe" />

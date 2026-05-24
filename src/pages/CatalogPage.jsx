@@ -109,6 +109,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [brandAvatars, setBrandAvatars] = useState({})
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [rvClosed, setRvClosed] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
@@ -226,6 +227,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     setSizeFilter(new Set()); setColorFilter(new Set()); setFeaturedFilter(false)
   }
 
+  const activeFilterCount =
+    (activeCategory !== 'All' ? 1 : 0) +
+    (priceFilter !== 'all' ? 1 : 0) +
+    sizeFilter.size + colorFilter.size +
+    (featuredFilter ? 1 : 0) + (saleFilter ? 1 : 0)
+
   return (
     <div className="catalog-page">
       <div className="catalog-page__head">
@@ -251,6 +258,36 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       </div>
 
       <div className="catalog-page__toolbar">
+        {/* Mobile-only: filter toggle + inline sort */}
+        <div className="catalog-page__mobile-bar">
+          <button
+            className="catalog-page__filter-toggle"
+            onClick={() => setFiltersOpen(v => !v)}
+            aria-expanded={filtersOpen}
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            </svg>
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="catalog-page__filter-badge">{activeFilterCount}</span>
+            )}
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"
+              style={{ transform: filtersOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>
+              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+            </svg>
+          </button>
+          <select
+            className="catalog-page__sort"
+            value={sort}
+            onChange={e => setSort(e.target.value)}
+          >
+            {SORT_OPTIONS.map(o => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+
         {/* Row 1: search + categories + sort */}
         <div className="catalog-page__toolbar-main">
           <div className="catalog-page__search-wrap" style={{ position: 'relative' }}>
@@ -314,7 +351,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             )}
           </div>
 
-          <div className="catalog-page__filters">
+          <div className={`catalog-page__filters${!filtersOpen ? ' mobile-hidden' : ''}`}>
             <button
               onClick={() => setFeaturedFilter(v => !v)}
               className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
@@ -361,7 +398,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         </div>
 
         {/* Row 2: price + sizes + colors + count */}
-        <div className="catalog-page__toolbar-sub">
+        <div className={`catalog-page__toolbar-sub${!filtersOpen ? ' mobile-hidden' : ''}`}>
           <div className="catalog-page__filters catalog-page__filters--price">
             {PRICE_RANGES.map(r => (
               <button
