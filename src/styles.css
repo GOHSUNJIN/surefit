@@ -6797,6 +6797,7 @@ main { animation: pageFadeIn 0.24s ease; }
    user btn border → avatar-only tap target, no pill outline */
 @media (max-width: 640px) {
   .nav__settings-btn { display: none; }
+  .nav__search-btn { display: none; }
   .nav__plan-badge { display: none; }
   .nav__user-btn { border: none; padding: 4px; gap: 0; }
 }
