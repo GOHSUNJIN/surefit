@@ -86,7 +86,7 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
           </h3>
 
           <div className="modal__form" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="modal__name-phone">
               <label className="field">
                 <span className="field__lbl">Full name</span>
                 <input type="text" value={form.full_name} onChange={set('full_name')} placeholder="Jane Doe" />

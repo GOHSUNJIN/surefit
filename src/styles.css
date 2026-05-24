@@ -6759,3 +6759,30 @@ main { animation: pageFadeIn 0.24s ease; }
   .portal__kpi-row { gap: 0; }
   .portal__kpi { border-top: 1px solid var(--hairline); }
 }
+
+/* ── ShippingModal: name/phone two-up row ── */
+.modal__name-phone { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ── Portrait phone fixes (≤480px) ── */
+@media (max-width: 480px) {
+  /* Nav: shrink height + icon buttons for portrait mobile */
+  .nav { height: 60px; }
+  .nav__cart-btn,
+  .nav__bell-btn,
+  .nav__search-btn,
+  .nav__settings-btn { width: 32px; height: 32px; }
+  .nav__right { gap: 6px; }
+  .nav__plan-badge { display: none; }
+
+  /* Search overlay: align gap to reduced nav */
+  .nav__search-overlay { padding-top: 60px; }
+
+  /* ShippingModal: single-column on narrow screens, compact padding */
+  .modal__name-phone { grid-template-columns: 1fr; }
+  .modal__main { padding: 24px 18px; min-height: unset; }
+  .modal__title { font-size: 26px; margin-bottom: 16px; }
+
+  /* Catalog toolbar: tighten padding so it takes less vertical space */
+  .catalog-page__toolbar-main { padding: 8px 0 6px; gap: 8px; }
+  .catalog-page__toolbar-sub { padding: 6px 0 10px; }
+}
