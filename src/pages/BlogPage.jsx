@@ -132,7 +132,8 @@ export default function BlogPage() {
                 <Link
                   key={post.id}
                   to={`/blog/${post.slug}`}
-                  style={{ display: 'grid', gridTemplateColumns: post.cover_image_url ? '200px 1fr' : '1fr', gap: 24, textDecoration: 'none', color: 'inherit', padding: '24px 0', borderTop: '1px solid var(--hairline)' }}
+                  className={`blog-post-row${post.cover_image_url ? ' blog-post-row--has-img' : ''}`}
+                  style={{ textDecoration: 'none', color: 'inherit' }}
                 >
                   {post.cover_image_url && (
                     <div style={{ aspectRatio: '4/3', overflow: 'hidden', borderRadius: 4 }}>
