@@ -220,11 +220,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       if (filledGuide(productGuide)) {
         setSizeGuide(productGuide)
       }
+      let localBrandGuide = null
       if (prod?.owner_id) {
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
-        const brandGuide = parseGuide(profile?.default_size_guide)
-        if (brandGuide) setBrandDefaultGuide(brandGuide)
-        if (!filledGuide(productGuide) && filledGuide(brandGuide)) setSizeGuide(brandGuide)
+        localBrandGuide = parseGuide(profile?.default_size_guide)
+        if (localBrandGuide) setBrandDefaultGuide(localBrandGuide)
+        if (!filledGuide(productGuide) && filledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
       }
       if (prod) {
         supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
@@ -233,8 +234,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             .then(({ data }) => setOwnerPlan(data?.plan || 'free'))
         }
         if (prod.owner_id) {
-          supabase.from('products').select('*').eq('owner_id', prod.owner_id).eq('published', true).neq('id', prod.id).limit(6)
-            .then(({ data }) => setMoreBrand(data || []))
+          supabase.from('products').select('*').eq('owner_id', prod.owner_id).eq('published', true).neq('id', prod.id).limit(10)
+            .then(({ data }) => {
+              const live = (data || []).filter(p =>
+                (p.variants?.length > 0 || p.swatches?.length > 0) &&
+                (filledGuide(parseGuide(p.size_guide)) || filledGuide(localBrandGuide))
+              )
+              setMoreBrand(live.slice(0, 6))
+            })
         }
       }
     })
@@ -305,15 +312,26 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     if (!product) return
     fetchReviews()
-    supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(4)
-      .then(({ data }) => setRecs(data || []))
+
+    const liveFilter = async (rows) => {
+      if (!rows?.length) return []
+      const withColour = rows.filter(p => p.variants?.length > 0 || p.swatches?.length > 0)
+      const ownerIds = [...new Set(withColour.map(p => p.owner_id).filter(Boolean))]
+      const { data: profiles } = await supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
+      const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
+      return withColour.filter(p => filledGuide(parseGuide(p.size_guide)) || filledGuide(parseGuide(guideMap[p.owner_id])))
+    }
+
+    supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(12)
+      .then(async ({ data }) => setRecs((await liveFilter(data)).slice(0, 4)))
 
     const recentIds = user ? getRecentlyViewedIds(id) : []
     if (recentIds.length) {
       supabase.from('products').select('*').in('id', recentIds).neq('published', false)
-        .then(({ data }) => {
-          if (data?.length) {
-            const sorted = recentIds.map(rid => data.find(p => p.id === rid)).filter(Boolean)
+        .then(async ({ data }) => {
+          const live = await liveFilter(data)
+          if (live.length) {
+            const sorted = recentIds.map(rid => live.find(p => p.id === rid)).filter(Boolean)
             setRecentlyViewed(sorted)
           }
         })

@@ -7,8 +7,32 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
   const navigate = useNavigate()
 
   useEffect(() => {
-    supabase.from('products').select('*').eq('featured', true).eq('published', true).limit(6)
-      .then(({ data, error }) => { if (!error && data) setProducts(data) })
+    const parseGuide = (g) => {
+      if (!g) return null
+      if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+      return typeof g === 'object' ? g : null
+    }
+    const hasFilledGuide = (g) => {
+      const obj = parseGuide(g)
+      return obj && Object.values(obj).some(row =>
+        row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+      )
+    }
+    supabase.from('products').select('*').eq('featured', true).eq('published', true).limit(12)
+      .then(async ({ data, error }) => {
+        if (!error && data?.length) {
+          const withColour = data.filter(p => p.variants?.length > 0 || p.swatches?.length > 0)
+          const ownerIds = [...new Set(withColour.map(p => p.owner_id).filter(Boolean))]
+          const { data: profiles } = await supabase.from('profiles')
+            .select('user_id, default_size_guide')
+            .in('user_id', ownerIds)
+          const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
+          const live = withColour
+            .filter(p => hasFilledGuide(p.size_guide) || hasFilledGuide(guideMap[p.owner_id]))
+            .slice(0, 6)
+          setProducts(live)
+        }
+      })
   }, [])
 
   if (products.length === 0) return null

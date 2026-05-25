@@ -38,6 +38,22 @@ const SOCIAL_PLATFORMS = [
   )},
 ]
 
+const _parseGuide = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
+const _hasFilledGuide = (g) => {
+  const obj = _parseGuide(g)
+  return obj && Object.values(obj).some(row =>
+    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+  )
+}
+const _isLive = (p, brandGuide) =>
+  p.published !== false &&
+  (p.variants?.length > 0 || p.swatches?.length > 0) &&
+  (_hasFilledGuide(p.size_guide) || _hasFilledGuide(brandGuide))
+
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
   { value: 'price-asc', label: 'Price: Low to High' },
@@ -96,6 +112,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [guestBrandGuide, setGuestBrandGuide] = useState(null)
   const [brandOwnerPlan, setBrandOwnerPlan] = useState(null)
 
   const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin' || plan === 'master')
@@ -116,8 +133,9 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditCoverUrl(null)
     setEditAvatarUrl(null)
     setBrandOwnerPlan(null)
+    setGuestBrandGuide(null)
     Promise.all([
-      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url, social_links').eq('user_id', brandId).limit(1),
+      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url, social_links, default_size_guide').eq('user_id', brandId).limit(1),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
       supabase.from('subscriptions').select('plan').eq('user_id', brandId).single(),
     ]).then(async ([{ data: profileRows }, { data: prods }, { data: ownerSub }]) => {
@@ -125,6 +143,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       const profile = profileRows?.[0] || null
       const list = prods || []
       setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
+      setGuestBrandGuide(profile?.default_size_guide || null)
       setProducts(list)
       if (list.length > 0) {
         const ids = list.map(p => p.id)
@@ -267,15 +286,15 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
   const filtered = useMemo(() => {
     let list = (activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory))
-      .filter(p => canEditProducts ? true : p.published !== false)
+      .filter(p => canEditProducts ? true : _isLive(p, guestBrandGuide))
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => (b.is_new ? 1 : 0) - (a.is_new ? 1 : 0))
     return list
-  }, [products, activeCategory, sort, canEditProducts])
+  }, [products, activeCategory, sort, canEditProducts, guestBrandGuide])
 
-  const pubCount = products.filter(p => p.published !== false).length
+  const pubCount = products.filter(p => canEditProducts ? p.published !== false : _isLive(p, guestBrandGuide)).length
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
