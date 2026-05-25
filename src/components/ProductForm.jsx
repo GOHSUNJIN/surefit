@@ -505,6 +505,12 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   return (
     <form onSubmit={handleSubmit} className="pf">
 
+      {/* ── Mobile header (full-screen sheet) ── */}
+      <div className="pf__mobile-head">
+        <span className="pf__mobile-head-title">{form.name || 'New product'}</span>
+        <button type="button" className="pf__mobile-close" onClick={onCancel} aria-label="Close">×</button>
+      </div>
+
       {/* ── Tab nav ── */}
       <div className="pf__tabs">
         {TABS.map(t => (

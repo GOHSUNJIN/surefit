@@ -75,6 +75,13 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = 'hidden'
+      return () => { document.body.style.overflow = '' }
+    }
+  }, [open])
+
   if (!open) return null
 
   const isSignup = mode === 'signup'

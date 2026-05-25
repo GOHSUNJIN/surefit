@@ -36,6 +36,8 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       setConfirmCancel(false)
       setAvatarPreview(avatarUrl || null)
       if (passwordReset) setTab('password')
+      document.body.style.overflow = 'hidden'
+      return () => { document.body.style.overflow = '' }
     }
   }, [open])
 
@@ -202,7 +204,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const planColors = PLAN_COLORS[plan] || PLAN_COLORS.free
 
   return (
-    <div className="modal" role="dialog" aria-modal="true">
+    <div className="modal modal--acct" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
       <div className="acct-modal">
         <button className="modal__x" onClick={onClose} aria-label="Close">×</button>

@@ -7377,3 +7377,109 @@ main { animation: pageFadeIn 0.24s ease; }
     font-size: 10px;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   MOBILE ROUND 7 — Toolbar fix · Stats bar · AccountModal · ProductForm full-screen · Auth scroll lock
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Brand toolbar: only filter chips scroll, share button stays pinned ── */
+@media (max-width: 700px) {
+  .brand-page__toolbar {
+    overflow-x: visible;
+    flex-wrap: nowrap;
+  }
+  .brand-page__toolbar .catalog-page__filters {
+    flex: 1; min-width: 0;
+    overflow-x: auto; flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .brand-page__toolbar .catalog-page__filters::-webkit-scrollbar { display: none; }
+  .brand-page__toolbar-right { flex-shrink: 0; }
+}
+
+/* ── Brand stats bar: tighter on small phones ── */
+@media (max-width: 480px) {
+  .brand-page__stat-item { padding: 7px 12px; gap: 5px; }
+  .brand-page__stat-num { font-size: 13px; }
+  .brand-page__stat-label { font-size: 9px; }
+  .brand-page__stat-rating-val { font-size: 12px; }
+  .brand-page__stat-rating-count { font-size: 10px; }
+}
+
+/* ── AccountModal: bottom-sheet on mobile ── */
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@media (max-width: 600px) {
+  .modal--acct { align-items: flex-end; padding: 0; }
+  .modal--acct .acct-modal {
+    width: 100%;
+    height: auto;
+    max-height: 94dvh;
+    grid-template-columns: 1fr;
+    border-radius: 14px 14px 0 0;
+    border-bottom: none;
+    animation: slideUp 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modal--acct .acct-modal__aside { display: none; }
+  .modal--acct .acct-modal__main {
+    max-height: 94dvh;
+    border-radius: 14px 14px 0 0;
+  }
+  .modal--acct .acct-modal__tabs { padding: 0 40px 0 16px; }
+  .modal--acct .acct-modal__tab { padding: 14px 10px 12px; font-size: 10px; }
+  .modal--acct .acct-modal__body { padding: 20px 20px 28px; }
+  .modal--acct .modal__x { top: 12px; right: 12px; }
+}
+
+/* ── ProductForm: full-screen native-app sheet on mobile ── */
+.pf__mobile-head { display: none; }
+
+@media (max-width: 560px) {
+  .pf {
+    position: fixed; inset: 0; z-index: 150;
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .pf__mobile-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px 0;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 12px;
+  }
+  .pf__mobile-head-title {
+    font-family: var(--display); font-weight: 300; font-size: 18px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: calc(100% - 44px);
+  }
+  .pf__mobile-close {
+    width: 32px; height: 32px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none; cursor: pointer;
+    font-size: 22px; line-height: 1; color: var(--ink-3);
+    padding: 0;
+  }
+  .pf__tabs {
+    overflow-x: auto; flex-shrink: 0;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    padding: 0; border-bottom: 1px solid var(--hairline);
+  }
+  .pf__tabs::-webkit-scrollbar { display: none; }
+  .pf__panel {
+    flex: 1; overflow-y: auto;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: 16px 16px 12px;
+  }
+  .pf__actions {
+    flex-shrink: 0;
+    border-top: 1px solid var(--hairline);
+    padding: 12px 16px env(safe-area-inset-bottom, 0px);
+    background: var(--surface);
+  }
+  .pf__grid { grid-template-columns: 1fr; gap: 14px 0; }
+  .pf__input { padding: 12px 14px; font-size: 14px; }
+}
