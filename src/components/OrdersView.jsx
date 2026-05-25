@@ -364,6 +364,12 @@ export default function OrdersView({ plan, userId }) {
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('mousedown', close) }
   }, [selectedGroup])
 
+  useEffect(() => {
+    const anyOpen = !!(selectedGroup || receiptGroup)
+    document.body.style.overflow = anyOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [selectedGroup, receiptGroup])
+
   const fetchProfile = async (userId) => {
     if (!userId || profileCache[userId]) return
     const { data } = await supabase.from('profiles')

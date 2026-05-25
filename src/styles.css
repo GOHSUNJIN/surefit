@@ -4970,7 +4970,7 @@ img, svg { max-width: 100%; }
   margin-top: -2px; transition: color 120ms;
 }
 .orders-modal__close:hover { color: var(--ink); }
-.orders-modal__body { overflow-y: auto; flex: 1; padding: 0 24px; }
+.orders-modal__body { overflow-y: auto; flex: 1; padding: 0 24px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .orders-modal__section {
   padding: 16px 0; border-bottom: 1px solid var(--hairline);
 }
@@ -5167,7 +5167,7 @@ img, svg { max-width: 100%; }
 }
 .receipt-card {
   background: var(--surface); width: 100%; max-width: 440px;
-  max-height: 92vh; overflow-y: auto;
+  max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   box-shadow: 0 32px 80px rgba(0,0,0,0.28), 0 4px 16px rgba(0,0,0,0.1);
 }
 
