@@ -448,6 +448,7 @@ export default function AdminOrdersView({ plan }) {
           <div className="aom-filters__group" style={{ marginLeft: 'auto' }}>
             <span className="aom-filters__label">Sort</span>
             <select
+              className="aom-sort-select"
               style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '4px 8px', border: '1px solid var(--hairline)', background: 'transparent', cursor: 'pointer', color: 'var(--ink)' }}
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}

@@ -136,7 +136,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true">
+    <div className="modal modal--auth" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
       <div className="modal__panel">
         <button className="modal__x" onClick={onClose} aria-label="Close">×</button>

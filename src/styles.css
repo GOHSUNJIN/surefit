@@ -7700,3 +7700,98 @@ main { animation: pageFadeIn 0.24s ease; }
   .footer__bottom { font-size: 10px; gap: 4px; }
   .footer__bottom-links { gap: 14px; }
 }
+
+/* ─────────── All modals: full-screen on portrait mobile ─────────── */
+@media (max-width: 600px) {
+  /* Outer wrapper: fill the full viewport */
+  .modal { padding: 0; align-items: stretch; }
+  /* No scrim needed — the full-screen panel is opaque */
+  .modal .modal__scrim { display: none; }
+  /* Panel: entire screen */
+  .modal__panel {
+    width: 100%; height: 100dvh; max-height: none;
+    border: none; border-radius: 0; box-shadow: none;
+    grid-template-columns: 1fr;
+    animation: fade 180ms ease;
+  }
+  /* Hide decorative aside */
+  .modal__aside { display: none; }
+  /* Scrollable content area, padded below the X button */
+  .modal__main {
+    height: 100%; max-height: none;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 80px 28px 48px;
+    justify-content: flex-start;
+  }
+  /* Close button: large circular tap target */
+  .modal__x {
+    top: 20px; right: 20px;
+    width: 44px; height: 44px;
+    font-size: 22px; line-height: 44px;
+    background: var(--surface-2); border-radius: 22px;
+    border-color: var(--hairline);
+  }
+  .modal__title { font-size: 28px; margin-bottom: 18px; }
+  /* Consistent input heights across all modal forms */
+  .modal__main .field input {
+    height: 50px; padding: 0 16px;
+    font-size: 16px; box-sizing: border-box;
+  }
+  .modal__main .field select {
+    height: 50px !important; padding: 0 12px;
+    font-size: 16px; box-sizing: border-box;
+  }
+}
+
+/* Account modal: full-screen override (it uses acct-modal structure) */
+@media (max-width: 600px) {
+  .modal--acct { padding: 0; align-items: stretch; }
+  .modal--acct .acct-modal {
+    height: 100dvh; max-height: none;
+    border-radius: 0; animation: fade 180ms ease;
+  }
+  .modal--acct .acct-modal__main { max-height: none; border-radius: 0; }
+  .modal--acct .modal__x {
+    top: 20px; right: 20px;
+    width: 44px; height: 44px;
+    font-size: 22px; line-height: 44px;
+    background: var(--surface-2); border-radius: 22px;
+    border-color: var(--hairline);
+  }
+}
+
+/* ─────────── Admin order monitor: KPI border + sort select ─────────── */
+@media (max-width: 480px) {
+  /* Full-width divider line below the Stuck+Revenue row */
+  .aom-kpi__cell:nth-child(3) { border-bottom: 1px solid var(--hairline); }
+  .aom-kpi__cell:nth-child(4) { border-bottom: 1px solid var(--hairline); }
+  .aom-kpi__cell:nth-child(5) { border-top: none; }
+  /* Keep filter rows inline (wrapping) so sort stays compact */
+  .aom-filters__row { flex-direction: row; flex-wrap: wrap; }
+  /* Constrain the sort select */
+  .aom-sort-select { max-width: 140px; }
+}
+
+/* ─────────── Users page: mobile toolbar ─────────── */
+@media (max-width: 480px) {
+  .users-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .users-toolbar input[type="search"] { max-width: none; width: 100%; }
+  .users-toolbar > div {
+    overflow-x: auto; flex-wrap: nowrap !important;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .users-toolbar > div::-webkit-scrollbar { display: none; }
+  .users-count { margin-left: 0; }
+  .users-toolbar > .btn { margin-left: 0 !important; align-self: stretch; justify-content: center; }
+  .users-name, .users-email { max-width: 140px; }
+}
+
+/* ─────────── Blog page: mobile layout ─────────── */
+@media (max-width: 480px) {
+  .blog-post-row { gap: 14px; padding: 20px 0; }
+  .info-page__cta { flex-direction: column; align-items: stretch; }
+  .info-page__cta .btn { text-align: center; justify-content: center; }
+}
+
+/* Recently viewed: Link renders as <a>, restore block + no underline */
+.catalog-recently-viewed__item { display: block; text-decoration: none; color: inherit; }

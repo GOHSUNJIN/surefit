@@ -452,14 +452,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           </div>
           <div className="catalog-recently-viewed__scroll">
             {recentlyViewed.map(p => (
-              <button key={p.id} className="catalog-recently-viewed__item" onClick={() => setSelected(p)}>
+              <Link key={p.id} to={`/product/${p.id}`} className="catalog-recently-viewed__item">
                 {p.garment_image_url
                   ? <img src={imgSrc(p.garment_image_url, 120)} alt={p.name} className="catalog-recently-viewed__img" />
                   : <div className="catalog-recently-viewed__img catalog-recently-viewed__img--empty" />
                 }
                 <div className="catalog-recently-viewed__name">{p.name}</div>
                 <div className="catalog-recently-viewed__price">S${(p.sale_price && p.sale_ends_at && new Date(p.sale_ends_at) > new Date() ? p.sale_price : p.price).toFixed(2)}</div>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
