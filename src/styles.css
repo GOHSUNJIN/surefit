@@ -47,7 +47,7 @@
 *::-webkit-scrollbar { display: none; }
 * { scrollbar-width: none; }
 textarea { resize: none; }
-html { overflow-x: hidden; }
+html, body { overflow-x: hidden; }
 html, body { margin: 0; padding: 0; }
 body {
   background: var(--surface);
@@ -7288,4 +7288,92 @@ main { animation: pageFadeIn 0.24s ease; }
 @media (max-width: 480px) {
   .info-page__title { font-size: clamp(32px, 9vw, 46px); }
   .info-page__lede { font-size: 14px; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MOBILE ROUND 6 — Brand toolbar · Orders card · ProductForm
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Brand page: scrollable toolbar on mobile ── */
+@media (max-width: 700px) {
+  .brand-page__toolbar {
+    flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; justify-content: flex-start; gap: 12px;
+  }
+  .brand-page__toolbar::-webkit-scrollbar { display: none; }
+  .brand-page__toolbar .catalog-page__filters {
+    flex-wrap: nowrap; flex-shrink: 0; overflow-x: visible;
+  }
+  .brand-page__toolbar-right { flex-shrink: 0; }
+}
+
+/* ── Orders: structured card layout on mobile ── */
+@media (max-width: 700px) {
+  .om-list { border: none; display: flex; flex-direction: column; gap: 8px; }
+
+  .om-row {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    grid-template-rows: auto auto auto;
+    padding: 12px 12px 0; gap: 0;
+    border: 1px solid var(--hairline); background: var(--surface);
+  }
+  .om-row:hover { background: var(--surface-2); }
+
+  /* Thumbnails: left strip, spans rows 1-2 */
+  .om-row__thumbs {
+    grid-column: 1; grid-row: 1 / 3;
+    display: flex; flex-direction: column; gap: 3px;
+    align-self: start; padding-right: 10px; padding-top: 2px;
+  }
+  .om-row__thumb { width: 34px; height: 42px; }
+  .om-row__thumb-extra { width: 28px; height: 42px; font-size: 9px; }
+
+  /* Order # + item summary */
+  .om-row__info { grid-column: 2; grid-row: 1; min-width: 0; }
+  .om-row__name { font-size: 12px; font-family: var(--mono); letter-spacing: 0.06em; }
+  .om-row__sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Buyer email + date: row 2 middle */
+  .om-row__buyer-col {
+    grid-column: 2; grid-row: 2;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding-bottom: 8px;
+  }
+  .om-row__buyer-email { font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+  .om-row__date { font-size: 10px; }
+
+  /* Price + badge: right column, spans rows 1-2 */
+  .om-row__right {
+    grid-column: 3; grid-row: 1 / 3;
+    display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start;
+    gap: 5px; width: auto; padding-left: 8px; padding-bottom: 8px;
+  }
+  .om-row__price { font-size: 12px; }
+
+  /* Actions: full-width footer row */
+  .om-row__actions {
+    grid-column: 1 / 4; grid-row: 3;
+    display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center;
+    padding: 8px 0 10px; border-top: 1px solid var(--hairline); margin-top: 2px;
+    flex-direction: row;
+  }
+  .om-btn { font-size: 11px; padding: 6px 12px; }
+  .om-btn--icon { width: 28px; height: 28px; }
+}
+
+/* ── ProductForm: comfortable mobile experience ── */
+@media (max-width: 560px) {
+  .pf__panel { padding: 20px 0 12px; }
+  .pf__grid { grid-template-columns: 1fr; gap: 16px 0; }
+  .pf__input { padding: 12px 14px; font-size: 14px; }
+  .pf__input-prefix { padding: 12px 12px; }
+  .pf__textarea { min-height: 90px; }
+  .pf__tab { padding: 11px 14px; font-size: 11px; }
+  .pf__actions { padding: 16px 0 4px; gap: 10px; }
+  .pf__actions-save { padding: 11px 20px; font-size: 13px; }
+  .biz-section__title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px;
+  }
 }
