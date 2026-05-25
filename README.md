@@ -1,163 +1,172 @@
 # SureFit
 
-Virtual try-on for the way you actually shop. Browse a curated catalog, save pieces you love, and try them on with your body twin — before you buy.
+**Virtual try-on for the way you actually shop.**
 
-**Live:** https://surefit-nine.vercel.app · **Based in:** Singapore
+SureFit is a Singapore-based online fashion platform that helps shoppers buy clothes that actually fit — before the package arrives. Instead of guessing your size and hoping for the best, you build a "body twin" (a digital profile of your measurements), and SureFit uses it to tell you exactly which size to order and how each garment will fit your body.
 
----
-
-## Stack
-
-| Layer | Tech |
-|-------|------|
-| Frontend | React 18 + Vite |
-| Styling | Plain CSS (Korean-minimalist, Pretendard + Geist Mono) |
-| Auth | Supabase Auth (email + Google OAuth) |
-| Database | Supabase Postgres |
-| Storage | Supabase Storage |
-| Payments | Stripe (subscription billing) |
-| Email | Resend (transactional) |
-| Deployment | Vercel |
-| PWA | Web App Manifest + service worker |
+**Live site:** https://surefit-nine.vercel.app
 
 ---
 
-## Quick Start
+## What does it do?
+
+### For shoppers
+1. **Browse a curated catalog** of garments from independent and established brands
+2. **Build your body twin** — enter your height, chest, waist, and hip measurements once (takes about 90 seconds)
+3. **Get a fit score** on every product — a percentage that tells you how well a garment matches your body before you buy
+4. **See your recommended size** — not just "you're a medium", but *why*, with exact measurements showing where it's roomy or snug
+5. **Save pieces you love**, add them to your cart, and check out — all in one place
+6. **Track your orders** from purchase through to delivery
+
+### For brands and sellers
+Brands apply for a business account and get access to a seller portal where they can:
+- List products with multiple colours, sizes, photos, and pricing
+- Set a size guide so shoppers can get fit scores on their items
+- View orders and update shipping status
+- See analytics (views, saves, revenue) across their catalog
+- Create discount codes for promotions
+
+### For platform admins
+A separate admin portal lets the SureFit team manage users, review reports, control platform settings, and oversee all orders and sellers.
+
+---
+
+## Who is this for?
+
+| Person | How they use SureFit |
+|--------|----------------------|
+| **Shopper (guest)** | Browse the catalog and see the virtual try-on demo — no account needed |
+| **Shopper (free account)** | Full catalog access, cart, checkout, order tracking, body twin |
+| **Shopper (member)** | Same as free, with expanded try-on features (coming soon) |
+| **Brand / seller** | Business portal — list products, manage orders, view analytics |
+| **Platform admin** | Full control over users, settings, orders, and the entire platform |
+
+---
+
+## Key features at a glance
+
+- **Body twin fit scoring** — enter your measurements once, get size recommendations on every product
+- **Size recommendation engine** — shows recommended size with ease values (e.g. +1.4" chest room) so you know exactly how it will feel
+- **Live try-on demo** — interactive widget on the landing page showing how the system works before you sign up
+- **Full shopping cart** — promo code support, per-seller delivery fees, group checkout
+- **Order pipeline** — pending → confirmed → shipped → delivered, with emails at every step
+- **Business seller portal** — product listings, colour variants, stock tracking, analytics, discount codes
+- **Draft enforcement** — products only go live if they have colour options AND a filled size guide, protecting shoppers from incomplete listings
+- **PWA** — installable on iPhone and Android like a native app
+- **Singapore-first** — SGD pricing, local phone number support, Singapore sizing defaults
+
+---
+
+## How the fit score works
+
+When a shopper looks at a product:
+1. SureFit reads their body twin measurements
+2. It compares those measurements to the brand's size guide
+3. It calculates a fit score (0–100) for each size based on how closely the garment measurements match the shopper's body
+4. It recommends the best size and shows the difference in inches/cm for chest, waist, and hips
+
+A score of 90+ means the fit is near-perfect. Below 80 means the shopper might want to consider sizing up or down.
+
+---
+
+## Tech overview (for developers)
+
+> This section is for people who want to run or contribute to the codebase.
+
+| Layer | Technology | What it does |
+|-------|-----------|--------------|
+| Frontend | React 18 + Vite | Everything the user sees and interacts with |
+| Styling | Plain CSS | Custom design system — warm Korean-minimalist aesthetic, Pretendard + Geist Mono fonts |
+| Auth | Supabase Auth | Email/password sign-in and Google login |
+| Database | Supabase (PostgreSQL) | All app data — users, products, orders, reviews |
+| File storage | Supabase Storage | Product photos and user avatars |
+| Payments | Stripe | Subscription billing for member plans |
+| Emails | Resend | Order confirmations, shipping updates, stock alerts |
+| Deployment | Vercel | Hosting and serverless API functions |
+
+### Running it locally
+
+You'll need [Node.js](https://nodejs.org) installed. Then:
 
 ```bash
+# 1. Install dependencies
 npm install
+
+# 2. Create a .env.local file with your credentials (see below)
+
+# 3. Start the development server
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Open [http://localhost:5173](http://localhost:5173) in your browser.
 
----
+### Environment variables
 
-## Environment Variables
+Create a file called `.env.local` in the root folder with these values:
 
 ```env
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-STRIPE_SECRET_KEY=
-STRIPE_MEMBER_PRICE_ID=
-STRIPE_WEBHOOK_SECRET=
-VITE_APP_URL=
-RESEND_API_KEY=
-FROM_EMAIL=
+VITE_SUPABASE_URL=         # Your Supabase project URL
+VITE_SUPABASE_ANON_KEY=    # Supabase public anon key
+SUPABASE_SERVICE_ROLE_KEY= # Supabase service role key (server-side only)
+STRIPE_SECRET_KEY=         # Stripe secret key
+STRIPE_MEMBER_PRICE_ID=    # Stripe price ID for the member subscription
+STRIPE_WEBHOOK_SECRET=     # Stripe webhook signing secret
+VITE_APP_URL=              # Your app's public URL (e.g. https://surefit-nine.vercel.app)
+RESEND_API_KEY=            # Resend API key for sending emails
+FROM_EMAIL=                # The "from" address for outgoing emails
 ```
 
----
+### Database setup
 
-## Membership Tiers
+1. Go to your [Supabase](https://supabase.com) project → SQL Editor
+2. Run `supabase_migrations.sql` — creates all the tables
+3. Run `supabase_stock_functions.sql` — adds the stock reservation logic used at checkout
 
-| Plan | Access |
-|------|--------|
-| **Guest** | Landing page; catalog visible, interactions prompt sign-up |
-| **Free** | Catalog, cart, checkout, saved, history, reviews, order history |
-| **Member** | Same as Free (expanded try-on limits coming) |
-| **Business** | Business portal — product CRUD, orders, analytics, discount codes, storefront |
-| **Admin** | All routes — user management, orders, discount codes, platform settings |
-| **Master** | Same as Admin; protected from modification by regular admins |
-
----
-
-## Features
-
-**Catalog & Shopping**
-- Search autocomplete with brand avatars, multi-select size + colour filters, sort
-- Recently viewed row on catalog page (localStorage-persisted)
-- Product quick view modal with stock, notify-me, OOS alerts
-- Full product page — multi-photo gallery, fit score, reviews, verified purchase badge, size guide
-- OG meta tags per product including price (`og:price:amount`, `product:price:amount`)
-- Cart drawer with promo codes, per-seller delivery fees, group checkout
-
-**Orders**
-- Full order pipeline: `pending → confirmed → shipped → delivered → returned`
-- Buyers can cancel pending orders and reorder past items
-- Transactional emails on every status change; tracking link shown when shipped
-
-**Business Portal**
-- Product CRUD — variants, multi-image per colour, sale price + expiry, size guide
-- Draft enforcement — requires colour variant + size guide before publishing
-- Bulk publish/unpublish, low-stock alerts (badge + email), CSV export
-- Analytics with 7d / 30d / All-time toggle, revenue goal progress bar, per-SKU orders + revenue breakdown
-- Discount codes — percent or fixed, scoped to business or global, revenue analytics, CSV export
-
-**Admin / Master Portal**
-- User management, plan editing, magic-link login switching
-- Platform settings — maintenance mode, new badge threshold, signup toggles
-- Global + business-scoped discount codes, reports inbox
-- Analytics dashboard across all products and users
-
-**Other**
-- Body twin (measurements) → fit size recommendation on product pages
-- Notify-me subscriptions per size; email when back in stock
-- PWA — installable on iOS + Android
-
----
-
-## Project Structure
+### Project structure
 
 ```
-src/
-├── constants/          # Shared constants (plan colours)
-├── lib/                # Supabase client, hooks, utilities
-├── sections/           # Landing page sections (Nav, Hero, Pricing, …)
-├── pages/              # Route-level pages
-├── components/
-│   ├── admin/          # Admin portal views (Users, Analytics, Settings, …)
-│   ├── business/       # Business portal components (StockGrid, BizNavItem)
-│   ├── Icons.jsx       # Shared SVG icon components
-│   ├── Stars.jsx       # Star rating, RatingBar, Avatar
-│   ├── ReviewForm.jsx  # Review submission form
-│   └── …               # Other shared components
-└── styles.css
+surefit/
+├── api/                    # Serverless backend functions (checkout, orders, etc.)
+├── public/                 # Static files (icons, manifest for PWA)
+├── scripts/                # Utility scripts (e.g. seed products)
+├── src/
+│   ├── components/         # Reusable UI pieces
+│   │   ├── admin/          # Admin portal views
+│   │   └── business/       # Seller portal components
+│   ├── lib/                # Shared logic (Supabase client, hooks, utilities)
+│   ├── pages/              # Full page views (Catalog, Product, Orders, etc.)
+│   ├── sections/           # Landing page sections (Hero, Pricing, FAQ, etc.)
+│   └── styles.css          # All styling in one file
+└── index.html
 ```
 
----
+### Database tables
 
-## Database Tables
-
-| Table | Description |
-|-------|-------------|
-| `profiles` | Display name, avatar, phone, address, social links, brand default size guide |
-| `body_twins` | Chest, waist, hip measurements for fit score |
-| `subscriptions` | Plan per user (auto-created `free` on sign-up) |
-| `saved_items` | Per-user saved product IDs |
-| `products` | Catalog — variants (jsonb), sizes, tags, `owner_id`, `featured`, `size_guide` |
-| `orders` | Full order records — status, tracking URL, discount, delivery fee |
-| `reviews` | Star ratings + body text; unique per user per product |
-| `discount_codes` | Percent or fixed; usage limits, expiry, business/global scope |
-| `reports` | User feedback — open/resolved, admin-managed |
-| `settings` | Single-row platform config |
-| `stock_notifications` | Per-user OOS notify-me subscriptions (product + size) |
-
----
-
-## Setup
-
-**Run SQL migrations** — paste `supabase_migrations.sql` into the Supabase SQL Editor.
-
-**Run stock functions** — paste `supabase_stock_functions.sql` into the Supabase SQL Editor (handles atomic stock reserve/release on checkout).
-
-**Seed products:**
-```bash
-node --env-file=.env.local scripts/seed-products.js
-```
-
----
-
-## Supabase Storage Buckets
-
-| Bucket | Path pattern |
-|--------|-------------|
-| `product-images` | `{productId}/variant-{colorHex}-{slot}.{ext}` |
-| `avatars` | `{userId}.{ext}` |
+| Table | What it stores |
+|-------|---------------|
+| `profiles` | User info — name, avatar, phone, address, brand size guide |
+| `body_twins` | Shopper measurements (height, chest, waist, hip) |
+| `subscriptions` | Each user's plan (free / member / business / admin) |
+| `products` | The catalog — colours, sizes, photos, price, size guide |
+| `orders` | Purchase records — status, tracking, discount applied |
+| `saved_items` | Products each shopper has hearted/saved |
+| `reviews` | Star ratings and written reviews per product |
+| `discount_codes` | Promo codes — percentage or fixed amount, usage limits |
+| `reports` | User feedback and support requests |
+| `settings` | Platform-wide config (maintenance mode, announcements) |
+| `stock_notifications` | "Notify me when back in stock" subscriptions |
 
 ---
 
 ## Roadmap
 
-- [ ] Fashn.ai virtual try-on integration
-- [ ] Member plan expanded try-on limits
+- [ ] Fashn.ai virtual try-on integration (overlay garment on real photo)
+- [ ] Member plan — expanded try-on limits
+- [ ] Try-on Studio inside the dashboard
+- [ ] More regions beyond Singapore
+
+---
+
+## Questions?
+
+This project is built and maintained by [@GOHSUNJIN](https://github.com/GOHSUNJIN). For issues or suggestions, open a GitHub issue or reach out directly.
