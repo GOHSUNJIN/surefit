@@ -864,6 +864,70 @@ Fashn.ai supports multi-garment compositing. Encourages exploring more of the ca
 
 ---
 
+#### Return Risk Score
+
+Once post-purchase feedback exists, surface a return likelihood per product per body type:
+
+```
+  ┌────────────────────────────────────────┐
+  │  Return rate for your measurements     │
+  │  ██░░░░░░░░░░░░░░  12%                │
+  │  Low — shoppers like you usually       │
+  │  keep this one.                        │
+  └────────────────────────────────────────┘
+```
+
+No extra AI needed — a simple aggregation query over order + feedback data. High trust signal for hesitant buyers.
+
+---
+
+#### Similar Fit Products
+
+After calculating a fit score on a product, query the catalog for other products where the same user scores 80+. Surface them as a discovery strip:
+
+```
+  These also fit you well →
+  [Product A  91%] [Product B  88%] [Product C  85%]
+```
+
+Cross-sells within the catalog without any manual curation. Keeps users browsing longer.
+
+---
+
+#### Size Comparison Toggle
+
+On the product page, let users flip between two sizes to compare ease breakdowns side by side:
+
+```
+  Compare sizes for your body:
+
+  MEDIUM                    LARGE
+  Chest   +10 cm  Ideal  |  Chest   +14 cm  Relaxed
+  Waist    −1 cm  Snug   |  Waist    +3 cm  Ideal
+  Hip      +6 cm  Ideal  |  Hip     +10 cm  Relaxed
+
+  Fit score: 81            Fit score: 74
+  ● Recommended            ○
+```
+
+Makes the size decision obvious rather than asking the shopper to interpret a single number.
+
+---
+
+#### Social Sharing
+
+After a visual try-on is generated, a one-tap share button exports the composite image with a SureFit watermark:
+
+```
+  [Try-on image]
+  "Thinking about this one — what do you think?"
+  Tried on with SureFit · surefit-nine.vercel.app
+```
+
+Every share is organic reach with zero ad spend. Works on Instagram, WhatsApp, and any platform that accepts images.
+
+---
+
 ### The Data Flywheel
 
 All of the above feeds into one compounding advantage. The more users shop on SureFit, the better the calibration data becomes, which makes scores more accurate, which builds trust, which brings more users.
@@ -907,17 +971,251 @@ This is what makes the system defensible. A competitor can copy the features but
 | Fit score engine v2 (ease tables) | Score accuracy | Low | 1 |
 | Fit preference profile | Score accuracy | Low | 1 |
 | Fabric type factor | Score accuracy | Low | 1 |
+| Size comparison toggle (M vs L) | Decision clarity | Low | 1 |
 | Photo measurement extraction (1 photo) | Onboarding friction | Medium | 2 |
 | Two-photo body scan | Measurement accuracy | Medium | 2 |
 | Size comparison to past purchases | Personalisation | Low | 2 |
 | Fit forecast | Shopper confidence | Low | 2 |
+| Similar fit products | Discovery | Medium | 2 |
 | Visual try-on overlay (Fashn.ai) | Wow factor | Medium | 3 |
 | Before / after split view | Wow factor | Low | 3 |
 | "Shoppers like you" social proof | Trust | Medium | 3 |
+| Social sharing of try-on | Organic reach | Low | 3 |
 | Post-purchase feedback loop | Long-term accuracy | Medium | 3 |
+| Return risk score | Purchase confidence | Low | 3+ |
 | Brand calibration | Score accuracy | Medium | 3+ |
 | AR live camera overlay | Wow factor | High | 3+ |
 | Outfit builder | Engagement | High | Later |
+
+---
+
+### Integration Guide
+
+This section explains how the try-on system maps to the existing codebase — what already exists, what needs to be built, and in what order.
+
+#### Current state of the codebase
+
+Before starting, it helps to know what's already there and what isn't:
+
+```
+What exists today
+─────────────────────────────────────────────────────────────
+src/pages/ProductPage.jsx     computeFitSize() function
+                              Shows "Likely fits M" text badge
+                              No numeric score displayed
+
+src/components/TryOn.jsx      Demo widget with hardcoded data
+                              Hardcoded measurements (5'7" · 34C · 27W · 37H)
+                              Hardcoded fit scores per garment
+                              NOT connected to real body twin
+
+src/components/BodyTwinModal  Saves height/chest/waist/hip
+                              No validation beyond HTML min/max
+                              No photo extraction
+
+api/                          checkout, orders, email, discount
+                              No tryon.js endpoint yet
+```
+
+---
+
+#### Integration order
+
+```
+Step 1   src/lib/fitScore.js            New file — core scoring engine
+Step 2   Supabase schema changes        New columns + table
+Step 3   src/pages/ProductPage.jsx      Use real score + show breakdown
+Step 4   src/components/BodyTwinModal   Add validation + photo extraction
+Step 5   src/components/TryOn.jsx       Connect to real body twin
+Step 6   api/tryon.js                   New Fashn.ai API wrapper
+Step 7   src/components/TryOnModal.jsx  New visual try-on flow
+Step 8   src/pages/ProductPage.jsx      Add Try On button + member gate
+```
+
+---
+
+#### Step 1 — `src/lib/fitScore.js` (new file)
+
+The scoring engine that everything else depends on. Replaces and expands the existing `computeFitSize()` function in ProductPage.
+
+```
+Inputs
+  bodyTwin        { chest_cm, waist_cm, hip_cm }
+  sizeGuide       { XS: { chest, waist, hip }, S: { ... }, ... }
+  garmentType     'fitted_dress' | 'casual_top' | 'trousers' | 'outerwear' | 'knit'
+  fitPreference   'relaxed' | 'regular' | 'fitted'
+
+Outputs
+  recommendedSize   'M'
+  score             81              ← overall 0–100
+  breakdown         {
+    chest:  { ease: +10, label: 'Ideal',          score: 95 }
+    waist:  { ease:  -1, label: 'Slightly snug',  score: 72 }
+    hip:    { ease:  +6, label: 'Ideal',           score: 91 }
+  }
+  verdict           'Good fit — waist runs slightly snug'
+```
+
+---
+
+#### Step 2 — Supabase schema changes
+
+Three additions to run in the SQL Editor:
+
+```sql
+-- 1. Garment type on products
+ALTER TABLE products ADD COLUMN garment_type text;
+
+-- 2. Fit preference on body twins
+ALTER TABLE body_twins ADD COLUMN fit_preference text DEFAULT 'regular';
+
+-- 3. Cache table for visual try-on results
+CREATE TABLE tryon_results (
+  id          uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id     uuid REFERENCES auth.users ON DELETE CASCADE,
+  product_id  uuid REFERENCES products   ON DELETE CASCADE,
+  result_url  text,
+  created_at  timestamptz DEFAULT now()
+);
+```
+
+---
+
+#### Step 3 — `src/pages/ProductPage.jsx`
+
+Replace the `computeFitSize()` call with the new `fitScore()` import.
+
+```
+Currently shows:   "Likely fits M"   (plain text badge)
+
+After this step:   Score ring (0–100 with colour)
+                   Size badge with reasoning
+                   Per-measurement ease rows
+                   Size comparison toggle (M vs L)
+```
+
+---
+
+#### Step 4 — `src/components/BodyTwinModal.jsx`
+
+Two additions inside `handleSave()`:
+
+```
+Addition 1 — Validation (runs before the DB write)
+  Absolute bounds:     height 100–250 cm, chest 60–200 cm, etc.
+  Proportional check:  waist must be less than chest
+  Unit confusion:      chest > 120 in cm mode → likely inches
+  → Non-blocking warning shown inline, save still proceeds
+
+Addition 2 — "Fill from photo" button (above the form)
+  User uploads a front-facing photo + enters height
+  MediaPipe Pose runs in the browser (nothing uploaded anywhere)
+  Detects body landmarks, estimates measurements
+  Pre-fills chest / waist / hip inputs
+  User reviews and corrects before tapping Save
+  MediaPipe loads lazily — only when user taps the button
+```
+
+---
+
+#### Step 5 — `src/components/TryOn.jsx`
+
+Currently uses hardcoded body measurements. Accept `bodyTwin` as a prop and replace the hardcoded score lookups with live `fitScore()` calls.
+
+```
+Before:   const score = FIT_SCORES[selected][size]   ← hardcoded object
+
+After:    const { score, breakdown } = fitScore(
+            bodyTwin,
+            garment.sizeGuide,
+            garment.type
+          )
+```
+
+The demo on the `/demo` route already receives `bodyTwin` via App.jsx — it just needs to be wired through.
+
+---
+
+#### Step 6 — `api/tryon.js` (new file)
+
+New Vercel serverless function. Receives photo and product image, calls Fashn.ai, caches the result.
+
+```
+POST /api/tryon
+Body:    { userPhotoUrl, productImageUrl, productId, userId }
+
+Flow:
+  1. Check tryon_results for an existing cached result
+  2. If cached and < 30 days old → return cached URL immediately
+  3. Otherwise → call Fashn.ai API with both images
+  4. Upload result to Supabase Storage
+  5. Insert row into tryon_results
+  6. Return { resultUrl }
+
+New env var required:   FASHN_API_KEY
+```
+
+---
+
+#### Step 7 — `src/components/TryOnModal.jsx` (new file)
+
+The modal users see when they tap "Try on" on a product page.
+
+```
+State machine
+─────────────────────────────────────────────────────
+idle          "Try on" button visible on product page
+uploading     User picks or takes a photo
+generating    Spinner — "Generating your try-on…"
+result        Composite image displayed
+              Before / after split toggle
+              "Share" button (exports with watermark)
+              "Try another size" option
+
+For free users (not member plan)
+  → Blurred placeholder image
+  → "See how this looks on you — upgrade to Member"
+  → Upgrade button
+```
+
+---
+
+#### Step 8 — Try On button on `src/pages/ProductPage.jsx`
+
+Add a second CTA button next to "Add to cart":
+
+```
+  [  Add to cart  ]   [  Try on →  ]
+                            ↑
+                       Opens TryOnModal
+                       Gated: plan === 'member'
+                       Free users see blurred upgrade prompt
+```
+
+---
+
+#### New environment variable
+
+Add this to `.env.local`:
+
+```env
+FASHN_API_KEY=        # from your fashn.ai dashboard
+```
+
+---
+
+#### Full change summary
+
+| File | What changes |
+|------|-------------|
+| `src/lib/fitScore.js` | New file — scoring engine, ease tables, breakdown output |
+| `src/pages/ProductPage.jsx` | Real score display, size toggle, Try On button |
+| `src/components/BodyTwinModal.jsx` | Validation + photo extraction via MediaPipe |
+| `src/components/TryOn.jsx` | Connect to real body twin instead of hardcoded data |
+| `src/components/TryOnModal.jsx` | New file — full visual try-on flow with member gate |
+| `api/tryon.js` | New file — Fashn.ai API wrapper with result caching |
+| Supabase | `products.garment_type`, `body_twins.fit_preference`, `tryon_results` table |
+| `.env.local` | Add `FASHN_API_KEY` |
 
 ---
 
@@ -926,21 +1224,25 @@ This is what makes the system defensible. A competitor can copy the features but
 - [x] Body twin (manual measurement entry)
 - [x] Fit score (0–100) on every product
 - [x] Size recommendation with ease breakdown
-- [ ] **Phase 1** — Fit score engine v2 (garment-type-aware ease tables)
-- [ ] **Phase 1** — Body twin input validation
+- [ ] **Phase 1** — `src/lib/fitScore.js` — real scoring engine with ease tables
+- [ ] **Phase 1** — Body twin input validation (bounds + proportional checks)
 - [ ] **Phase 1** — Fit preference profile (relaxed / regular / fitted)
 - [ ] **Phase 1** — Fabric type factor per product
-- [ ] **Phase 2** — Photo-based body measurement extraction (MediaPipe)
-- [ ] **Phase 2** — Two-photo body scan (front + side)
+- [ ] **Phase 1** — Size comparison toggle (M vs L side by side)
+- [ ] **Phase 2** — Photo-based body measurement extraction (MediaPipe, in-browser)
+- [ ] **Phase 2** — Two-photo body scan (front + side for better accuracy)
 - [ ] **Phase 2** — Size comparison to past purchases
 - [ ] **Phase 2** — Fit forecast per garment
-- [ ] **Phase 3** — Visual try-on overlay (Fashn.ai integration)
+- [ ] **Phase 2** — Similar fit products discovery strip
+- [ ] **Phase 3** — `api/tryon.js` + `TryOnModal` — visual try-on overlay (Fashn.ai)
 - [ ] **Phase 3** — Before / after split view
+- [ ] **Phase 3** — Social sharing of try-on results
 - [ ] **Phase 3** — "Shoppers like you" social proof
 - [ ] **Phase 3** — Post-purchase fit feedback loop
+- [ ] **Phase 3+** — Return risk score per product
 - [ ] **Phase 3+** — Brand calibration from aggregated feedback
 - [ ] **Phase 3+** — AR live camera overlay
-- [ ] **Later** — Outfit builder (multi-garment try-on)
+- [ ] **Later** — Outfit builder (multi-garment compositing)
 - [ ] Member plan — expanded try-on limits
 - [ ] More regions beyond Singapore
 
