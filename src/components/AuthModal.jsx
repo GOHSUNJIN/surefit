@@ -356,7 +356,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
                         }}
                       >
                         {COUNTRY_CODES.map(c => (
-                          <option key={`${c.code}-${c.dial}`} value={c.dial}>{c.dial} {c.code}</option>
+                          <option key={`${c.code}-${c.dial}`} value={c.dial}>{c.dial}</option>
                         ))}
                       </select>
                       <input
