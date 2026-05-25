@@ -91,7 +91,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [bulkSelected, setBulkSelected] = useState(new Set())
   const [confirmBulkUnpublish, setConfirmBulkUnpublish] = useState(false)
   const [undoPending, setUndoPending] = useState(null)
-  const [showBackToTop, setShowBackToTop] = useState(false)
   const undoTimerRef = useRef(null)
   const [revenueGoal, setRevenueGoal] = useState(() => {
     try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
@@ -626,12 +625,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 500)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && mode) setMode(null) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -858,13 +851,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           >Undo</button>
           <button onClick={() => { clearTimeout(undoTimerRef.current); setUndoPending(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: 0.6, fontSize: 14, lineHeight: 1 }}>×</button>
         </div>
-      )}
-      {showBackToTop && (
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          style={{ position: 'fixed', bottom: 28, right: 28, zIndex: 200, width: 40, height: 40, borderRadius: '50%', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 12px rgba(0,0,0,0.18)' }}
-          aria-label="Back to top"
-        >↑</button>
       )}
       {error && (
         <div className="biz-error portal__error-banner">
