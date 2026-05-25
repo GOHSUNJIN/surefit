@@ -256,5 +256,6 @@ export default async function handler(req, res) {
     }
   })()
 
-  return res.status(200).json({ ok: true, count: data.length })
+  const groupIds = [...new Set(data.map(r => r.group_id))]
+  return res.status(200).json({ ok: true, count: data.length, groupIds })
 }

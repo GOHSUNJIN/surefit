@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { useMetaTags } from '../lib/useMetaTags.js'
 
 const FREE_FEATURES = [
   'Browse the full catalog',
@@ -27,7 +27,10 @@ function Check() {
 }
 
 export default function PlansPage({ user, plan, onSignUp, onUpgrade }) {
-  useEffect(() => { document.title = 'Plans & Pricing — SureFit'; return () => { document.title = 'SureFit' } }, [])
+  useMetaTags({
+    title: 'Plans & Pricing',
+    description: 'Free, member, or business — find the SureFit plan that fits how you shop or sell. Unlimited try-ons, advanced fit scores, and brand tools.',
+  })
 
   return (
     <div className="plans-page">

@@ -4501,6 +4501,10 @@ img, svg { max-width: 100%; }
 .cart-drawer__empty-cta {
   padding: 11px 28px; font-size: 13px;
 }
+.cart-order-ref {
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.10em;
+  color: var(--accent); margin: 0 0 6px !important;
+}
 .cart-drawer__items {
   flex: 1; overflow-y: auto; padding: 8px 0;
 }
@@ -6632,7 +6636,10 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf-guide-table td { padding: 7px 10px; border-bottom: 1px solid var(--hairline-2); }
 .pf-guide-table tr:last-child td { border-bottom: none; }
 .pf-guide-table__size { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); width: 48px; }
-.pf-guide-hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin: 8px 0 0; letter-spacing: 0.04em; }
+.pf-guide-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.pf-guide-hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin: 0; letter-spacing: 0.04em; }
+.pf-guide-template-btn { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: border-color 120ms, color 120ms, background 120ms; flex-shrink: 0; }
+.pf-guide-template-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
 .pf-guide-remove-btn { background: none; border: none; cursor: pointer; color: var(--ink-3); font-size: 16px; line-height: 1; padding: 2px 4px; transition: color 120ms; }
 .pf-guide-remove-btn:hover { color: #b83232; }
 .pf-guide-add-sizes { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }

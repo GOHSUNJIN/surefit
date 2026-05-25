@@ -343,6 +343,14 @@ const getSizeGuideNonEmpty = (g) =>
       [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
   })
 
+const GUIDE_TEMPLATE = {
+  XS: { chest: '80', waist: '62', hip: '86' },
+  S:  { chest: '84', waist: '66', hip: '90' },
+  M:  { chest: '88', waist: '70', hip: '94' },
+  L:  { chest: '92', waist: '74', hip: '98' },
+  XL: { chest: '96', waist: '78', hip: '102' },
+}
+
 export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false }) {
 
   const [shownSizes, setShownSizes] = useState(() => {
@@ -431,7 +439,16 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         </div>
       )}
       {!readOnly && (
-        <p className="pf-guide-hint">Measurements in centimetres. Leave blank to hide a row.</p>
+        <div className="pf-guide-footer">
+          <p className="pf-guide-hint">Measurements in centimetres. Leave blank to hide a row.</p>
+          <button
+            type="button"
+            className="pf-guide-template-btn"
+            onClick={() => { setShownSizes([...ALL_SIZES]); onChange?.(GUIDE_TEMPLATE) }}
+          >
+            Load SG standard sizing
+          </button>
+        </div>
       )}
     </div>
   )

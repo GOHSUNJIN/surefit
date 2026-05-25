@@ -176,8 +176,8 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     if (!onCheckout || placing) return
     setPlacing(true)
     try {
-      const { ok, error } = await onCheckout(discountCode || null)
-      if (ok) setSuccess(true)
+      const { ok, error, groupId } = await onCheckout(discountCode || null)
+      if (ok) setSuccess(groupId || true)
       else onShowToast?.(error || 'Something went wrong. Please try again.')
     } catch {
       onShowToast?.('Something went wrong. Please try again.')
@@ -214,10 +214,16 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               </svg>
             </div>
             <div className="cart-drawer__empty-text">
-              <h3>You're all set</h3>
+              <h3>Order placed</h3>
+              {typeof success === 'string' && (
+                <p className="cart-order-ref">#{success.slice(-8).toUpperCase()}</p>
+              )}
               <p>A confirmation email is on its way. We'll keep you posted as your order progresses.</p>
             </div>
-            <button onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta">Done</button>
+            <Link to="/orders" onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta" style={{ textDecoration: 'none' }}>
+              View order →
+            </Link>
+            <button onClick={handleClose} className="btn btn--ghost" style={{ marginTop: 8, width: '100%' }}>Back to browsing</button>
           </div>
         )}
 

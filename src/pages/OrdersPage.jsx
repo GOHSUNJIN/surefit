@@ -489,11 +489,11 @@ export default function OrdersPage({ user, onAddToCart }) {
       ) : orderGroups.length === 0 ? (
         <div className="saved-page__empty">
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M14 20c0-5.523 4.477-10 10-10s10 4.477 10 10" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
-            <path d="M8 20h32l-3.5 22H11.5L8 20z" stroke="var(--hairline)" strokeWidth="1.5" strokeLinejoin="round"/>
+            <path d="M14 20c0-5.523 4.477-10 10-10s10 4.477 10 10" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M8 20h32l-3.5 22H11.5L8 20z" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinejoin="round"/>
           </svg>
           <div className="saved-page__empty-title">No orders yet</div>
-          <div className="saved-page__empty-sub">Items you purchase will appear here.</div>
+          <div className="saved-page__empty-sub">Find something you love, try it on with your body twin, then buy with confidence.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
             Browse catalog <span className="btn__arrow">→</span>
           </Link>

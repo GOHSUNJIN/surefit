@@ -95,10 +95,10 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
         <div className="saved-page__empty">
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <path d="M24 41L6 23a10.5 10.5 0 0114.84-14.87A10.5 10.5 0 0142 23L24 41z"
-              stroke="var(--hairline)" strokeWidth="1.5" fill="none"/>
+              stroke="var(--ink-3)" strokeWidth="1.5" fill="none"/>
           </svg>
           <div className="saved-page__empty-title">Nothing saved yet</div>
-          <div className="saved-page__empty-sub">Heart pieces in the catalog to build your collection.</div>
+          <div className="saved-page__empty-sub">Heart pieces you love — they'll show fit scores once your body twin is set up.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
             Browse catalog <span className="btn__arrow">→</span>
           </Link>

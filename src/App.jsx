@@ -354,7 +354,7 @@ export default function App() {
         body: JSON.stringify({ items: cart, discountCode: discountCode || null }),
       })
       const json = await res.json()
-      if (json.ok) { setCart([]); return { ok: true, error: null } }
+      if (json.ok) { setCart([]); return { ok: true, groupId: json.groupIds?.[0] || null } }
       return { ok: false, error: json.error || 'Something went wrong. Please try again.' }
     } catch {
       return { ok: false, error: 'Something went wrong. Please try again.' }
