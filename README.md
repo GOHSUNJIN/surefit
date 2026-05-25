@@ -43,6 +43,62 @@ A separate admin portal lets the SureFit team manage users, review reports, cont
 
 ---
 
+## Free vs Member
+
+SureFit is free to use. The member plan unlocks the visual layer — actually seeing garments on your body, not just knowing your score.
+
+### The core split
+
+```
+FREE ──────────────────────────────── The "know" experience
+  ✓  Full catalog, cart, and checkout
+  ✓  Fit score (0–100) on every product
+  ✓  Size recommendation with plain-English reasoning
+  ✓  Per-measurement ease breakdown (chest / waist / hip)
+  ✓  1 body twin profile
+  ✓  Save up to 10 items
+  ✓  Full order tracking
+
+MEMBER ─────────────────────────────── The "see" experience
+  ✓  Everything in free, plus:
+  ✓  Visual try-on overlay — see the garment on your photo
+  ✓  AR live camera overlay — see it on you in real-time
+  ✓  Before / after split view
+  ✓  Outfit builder — try multiple pieces together
+  ✓  Fit forecast — how much room before it stops fitting
+  ✓  "Shoppers like you" — what similar body types bought
+  ✓  Multiple body twin profiles
+  ✓  Unlimited saved items
+```
+
+### Why free users still get the fit score
+
+The fit score and size recommendation are not locked behind the member plan. They are the core utility of SureFit — what makes it worth coming back to over any regular store. Gating them would remove the reason to use the platform at all.
+
+The upgrade exists for users who want to go further: from knowing their size to actually seeing themselves in the garment.
+
+### How the upgrade moment works
+
+Free users see the try-on button on every product. Tapping it shows a teaser:
+
+```
+  ┌──────────────────────────────────┐
+  │  [blurred try-on preview]        │
+  │                                  │
+  │  See how this looks on you.      │
+  │  Available on Member plan.       │
+  │                                  │
+  │  [ Upgrade to Member ]           │
+  │  [ Maybe later ]                 │
+  └──────────────────────────────────┘
+```
+
+The blurred preview creates desire before the paywall. The user can already imagine what it would show — that intent is a much stronger upgrade trigger than a plain "members only" message.
+
+The second natural upgrade moment is hitting the 10-save cap. Users who browse frequently will reach it and choose to upgrade rather than decide which saved items to delete.
+
+---
+
 ## Features
 
 ### Shopping & Discovery
