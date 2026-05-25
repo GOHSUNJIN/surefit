@@ -7683,4 +7683,20 @@ main { animation: pageFadeIn 0.24s ease; }
     transition: opacity 160ms;
   }
   .tryon__m-cta:active { opacity: 0.75; }
+
+  /* Prevent horizontal overflow */
+  .hero__demo { overflow: hidden; }
+  .tryon { box-sizing: border-box; }
+  .tryon__stage { overflow: hidden; }
+  .tryon__stage-inner { max-width: 100%; }
+}
+
+/* ─────────── Footer: portrait mobile ─────────── */
+@media (max-width: 560px) {
+  .footer__socials { display: none; }
+  .footer__brand { display: block; }
+  .footer__brand-mark { margin-bottom: 16px; }
+  .footer__cols { grid-template-columns: 1fr 1fr; }
+  .footer__bottom { font-size: 10px; gap: 4px; }
+  .footer__bottom-links { gap: 14px; }
 }
