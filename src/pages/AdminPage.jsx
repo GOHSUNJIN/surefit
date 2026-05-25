@@ -103,6 +103,8 @@ export default function AdminPage({ user, plan, displayName }) {
   useEffect(() => {
     if (location.pathname === '/users') { setView('users'); return }
     if (location.pathname === '/settings') { setView('settings'); return }
+    if (location.pathname === '/orders') { setView('orders'); return }
+    if (location.pathname === '/reports') { setView('reports'); return }
     if (location.pathname === '/flags') { setView('flags'); return }
     if (location.pathname === '/broadcast') { setView('broadcast'); return }
     if (location.pathname === '/analytics') { setView('analytics'); return }

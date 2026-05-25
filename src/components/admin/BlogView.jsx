@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
 
 const slugify = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -87,7 +86,6 @@ function ContentPreview({ content, excerpt, coverUrl }) {
 }
 
 export default function BlogView() {
-  const navigate = useNavigate()
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState('list')
@@ -253,7 +251,7 @@ export default function BlogView() {
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 32, paddingBottom: 20, borderBottom: '1px solid var(--hairline)' }}>
-          <button className="btn btn--ghost" style={{ padding: '6px 14px', fontSize: 13 }} onClick={() => navigate('/blog')}>← Back</button>
+          <button className="btn btn--ghost" style={{ padding: '6px 14px', fontSize: 13 }} onClick={() => setView('list')}>← Back</button>
           <span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 20 }}>{editing ? 'Edit post' : 'New post'}</span>
           {/* Edit / Preview tabs */}
           <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid var(--hairline)', borderRadius: 4, overflow: 'hidden' }}>

@@ -266,13 +266,16 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   }, [products])
 
   const filtered = useMemo(() => {
-    let list = (activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory)).filter(p => p.published === true)
+    let list = (activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory))
+      .filter(p => canEditProducts ? true : p.published !== false)
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => (b.is_new ? 1 : 0) - (a.is_new ? 1 : 0))
     return list
-  }, [products, activeCategory, sort])
+  }, [products, activeCategory, sort, canEditProducts])
+
+  const pubCount = products.filter(p => p.published !== false).length
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -446,21 +449,23 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                 brand?.brand_bio && <p className="brand-page__bio">{brand.brand_bio}</p>
               )}
 
-              {!loading && products.length > 0 && (
+              {!loading && pubCount > 0 && (
                 <div className="brand-page__stats">
                   <div className="brand-page__stat-item">
-                    <span className="brand-page__stat-num">{products.length}</span>
-                    <span className="brand-page__stat-label">{products.length === 1 ? 'piece' : 'pieces'}</span>
+                    <span className="brand-page__stat-num">{pubCount}</span>
+                    <span className="brand-page__stat-label">{pubCount === 1 ? 'piece' : 'pieces'}</span>
                   </div>
                   {avgRating && (
-                    <div className="brand-page__stat-item">
-                      <Stars rating={Math.round(avgRating)} size="sm" />
-                      <span className="brand-page__stat-num">{avgRating}</span>
-                      <span className="brand-page__stat-label">({reviewCount} reviews)</span>
+                    <div className="brand-page__stat-item brand-page__stat-item--rating">
+                      <div className="brand-page__stat-rating-row">
+                        <Stars rating={Math.round(avgRating)} size="sm" />
+                        <span className="brand-page__stat-num">{avgRating}</span>
+                      </div>
+                      <span className="brand-page__stat-label">({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
                     </div>
                   )}
                   {categories.filter(c => c !== 'All').map(c => (
-                    <div key={c} className="brand-page__stat-item">
+                    <div key={c} className="brand-page__stat-item brand-page__stat-item--cat">
                       <span className="brand-page__stat-cat">{c}</span>
                     </div>
                   ))}
