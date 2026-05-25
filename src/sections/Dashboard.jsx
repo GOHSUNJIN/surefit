@@ -74,16 +74,21 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
       {/* Main cards */}
       <div className="dash__cards">
         {/* Try-on card */}
-        <div className="dash__card dash__card--dark">
-          <div className="dash__card-kicker">Try-on</div>
-          <div className="dash__card-title">Drop a garment.<br />See the fit.</div>
+        <div className="dash__card dash__card--dark dash__card--standby">
+          <div className="dash__card-kicker">Try-on Studio</div>
+          <div className="dash__card-title">Your fit.<br />Before you buy.</div>
           <div className="dash__card-body">
-            <div className="dash__card-stat">
-              <span className="dash__card-stat-num">{plan === 'free' ? '10' : '∞'}</span>
-              <span className="dash__card-stat-lbl">{plan === 'free' ? 'try-ons / month' : 'unlimited'}</span>
+            <p className="dash__standby-desc">
+              Drop any garment, get a real-time fit score against your body twin. We're building it now.
+            </p>
+            <div className="dash__standby-bar">
+              <div className="dash__standby-bar__fill" />
             </div>
+            <div className="dash__standby-eta">In development</div>
           </div>
-          <div className="dash__card-foot dash__card-foot--muted">Coming soon · sit tight</div>
+          <Link to="/" className="dash__card-foot dash__card-foot--accent" style={{ textDecoration: 'none' }}>
+            Preview the demo →
+          </Link>
         </div>
 
         {/* Body twin card */}

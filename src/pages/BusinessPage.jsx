@@ -95,6 +95,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [revenueGoal, setRevenueGoal] = useState(() => {
     try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
   })
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try { return !localStorage.getItem(`sf_biz_onboarded_${user?.id}`) } catch { return false }
+  })
+  const dismissOnboarding = () => {
+    setShowOnboarding(false)
+    try { localStorage.setItem(`sf_biz_onboarded_${user?.id}`, '1') } catch {}
+  }
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const bizNavigate = useNavigate()
@@ -875,6 +882,60 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="portal__header-eyebrow">{dateStr}</div>
                 <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
               </div>
+
+              {/* ── Onboarding banner ── */}
+              {showOnboarding && (
+                <div className="biz-onboarding">
+                  <div className="biz-onboarding__head">
+                    <div>
+                      <div className="biz-onboarding__title">Get set up, {shortName}</div>
+                      <div className="biz-onboarding__sub">3 steps to go live and start selling.</div>
+                    </div>
+                    <button className="biz-onboarding__dismiss" onClick={dismissOnboarding} aria-label="Dismiss setup guide">
+                      Dismiss
+                    </button>
+                  </div>
+                  <div className="biz-onboarding__steps">
+                    {[
+                      {
+                        num: 1,
+                        label: 'Set up your brand profile',
+                        sub: 'Cover image, logo, name and bio',
+                        done: false,
+                        action: navSettings,
+                      },
+                      {
+                        num: 2,
+                        label: 'Add your size guide',
+                        sub: 'Buyers need this to see fit scores on your products',
+                        done: hasFilledGuide(brandSizeGuide),
+                        action: navSettings,
+                      },
+                      {
+                        num: 3,
+                        label: 'Add your first product',
+                        sub: 'List an item — it goes live once all three steps are done',
+                        done: !loading && products.length > 0,
+                        action: navProducts,
+                      },
+                    ].map(step => (
+                      <button key={step.num} className={`biz-onboarding__step${step.done ? ' is-done' : ''}`} onClick={step.action}>
+                        <div className="biz-onboarding__step-num">
+                          {step.done
+                            ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8l4 4 6-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                            : step.num
+                          }
+                        </div>
+                        <div className="biz-onboarding__step-body">
+                          <div className="biz-onboarding__step-label">{step.label}</div>
+                          <div className="biz-onboarding__step-sub">{step.sub}</div>
+                        </div>
+                        {!step.done && <div className="biz-onboarding__step-arrow">→</div>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* ── KPI row ── */}
               <div className="portal__kpi-row">

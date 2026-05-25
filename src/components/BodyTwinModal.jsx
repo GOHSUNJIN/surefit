@@ -18,6 +18,7 @@ function feetInchesToCm(feet, inches) {
 export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const [unit, setUnit] = useState('imperial')
   const [existingId, setExistingId] = useState(null)
+  const [saved, setSaved] = useState(false)
 
   const [feet, setFeet] = useState(5)
   const [inches, setInches] = useState(7)
@@ -25,6 +26,11 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const [chest, setChest] = useState(36)
   const [waist, setWaist] = useState(28)
   const [hip, setHip] = useState(38)
+
+  useEffect(() => {
+    if (!open) return
+    setSaved(false)
+  }, [open])
 
   useEffect(() => {
     if (!open || !user) return
@@ -84,14 +90,15 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       hip_cm: hipFinal,
     }
 
-    // Close and show data immediately — write to DB in background
-    onSaved?.(payload)
+    setSaved(true)
 
     if (existingId) {
       supabase.from('body_twins').update(payload).eq('id', existingId).then(() => {})
     } else {
       supabase.from('body_twins').insert(payload).then(() => {})
     }
+
+    setTimeout(() => onSaved?.(payload), 1600)
   }
 
   return (
@@ -131,6 +138,18 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
         </aside>
 
         <div className="modal__main">
+          {saved ? (
+            <div className="btwin-saved">
+              <div className="btwin-saved__icon">
+                <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+                  <circle cx="28" cy="28" r="24" stroke="var(--accent)" strokeWidth="1.4"/>
+                  <path d="M18 28l8 8 14-14" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <h3 className="btwin-saved__title">Twin saved</h3>
+              <p className="btwin-saved__desc">Your measurements are locked in. Fit scores across the catalog now reflect your body.</p>
+            </div>
+          ) : (<>
           <div className="modal__kicker">— Step 1 of 2</div>
           <h3 className="modal__title">
             Build your <span className="modal__title-italic">twin.</span>
@@ -257,6 +276,7 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
               </label>
             </div>
           </div>
+          </>)}
         </div>
       </div>
     </div>
