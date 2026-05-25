@@ -301,10 +301,294 @@ surefit/
 
 ---
 
+## Virtual Try-On System — Development Plan
+
+This section documents the planned architecture for SureFit's core AI feature: knowing whether a garment fits your body before you buy it, and eventually seeing it on you.
+
+There are two separate problems to solve:
+
+- **Fit scoring** — does the garment physically fit your measurements?
+- **Visual try-on** — what does it actually look like on your body?
+
+Both are planned. Here is the full system design.
+
+---
+
+### System Overview
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                          SHOPPER                            │
+└───────────────────────────┬─────────────────────────────────┘
+                            │
+               ┌────────────┴─────────────┐
+               │                          │
+               ▼                          ▼
+     ┌──────────────────┐      ┌───────────────────┐
+     │   Manual Entry   │      │   Photo Upload    │
+     │  (body twin form)│      │  + height input   │
+     └────────┬─────────┘      └────────┬──────────┘
+              │                         │
+              │                MediaPipe Pose
+              │               (runs in browser,
+              │                nothing uploaded)
+              │                         │
+              │              Estimated measurements
+              │              pre-fill the form →
+              │                         │
+              └──────────┬──────────────┘
+                         │
+                         ▼
+               ┌──────────────────┐
+               │    Validation    │
+               │  bounds + ratios │   ← catches troll / bad inputs
+               └────────┬─────────┘
+                        │
+                        ▼
+               ┌──────────────────┐
+               │    Body Twin     │
+               │  saved to database│
+               └────────┬─────────┘
+                        │
+                        ▼
+               ┌──────────────────┐
+               │  Fit Score Engine│
+               │  ease tables by  │
+               │  garment type    │
+               └────────┬─────────┘
+                        │
+             ┌──────────┴──────────┐
+             │                     │
+             ▼                     ▼
+     Fit Score (0–100)      Recommended size
+     per-measurement         with plain-English
+     breakdown               reasoning
+             │
+             ▼
+    ┌─────────────────────┐
+    │   Visual Try-On     │   ← member plan only
+    │   Fashn.ai API      │
+    │   garment overlaid  │
+    │   on your photo     │
+    └─────────────────────┘
+```
+
+---
+
+### Layer 1 — Body Twin Validation
+
+**The problem:** if a user enters incorrect measurements (accidentally or on purpose), every fit score downstream is wrong. Garbage in, garbage out.
+
+**What this layer does:**
+
+```
+On save →
+
+  Step 1: Absolute bounds check
+  ┌─────────────┬────────────────┐
+  │ Measurement │ Allowed range  │
+  ├─────────────┼────────────────┤
+  │ Height      │ 100 – 250 cm   │
+  │ Chest       │  60 – 200 cm   │
+  │ Waist       │  40 – 180 cm   │
+  │ Hip         │  60 – 200 cm   │
+  └─────────────┴────────────────┘
+
+  Step 2: Proportional sanity checks
+  - Waist must be smaller than chest
+  - Hip within a reasonable range of chest
+  - Waist-to-chest ratio between 0.55 and 1.0
+
+  Step 3: Unit confusion detection
+  - If chest > 120 in cm mode → likely entered inches by mistake
+  - Show a warning: "That looks like it might be in inches —
+    did you mean X cm?"
+```
+
+Warnings are **non-blocking** — they show a nudge but don't prevent saving. The goal is to catch mistakes, not to gate real users.
+
+---
+
+### Layer 2 — Fit Score Engine
+
+**The problem:** the current fit score is a raw number difference between body measurement and garment measurement. This treats a fitted dress and an oversized hoodie the same way, when "good fit" means something completely different for each.
+
+**The fix — ease tables by garment type:**
+
+"Ease" is the difference between what the garment measures and what your body measures. The key insight is that different garment types have different *ideal* ease ranges.
+
+```
+Garment Type     Chest ease      Waist ease      Hip ease
+─────────────────────────────────────────────────────────
+Fitted dress     +2 to +6 cm     +2 to +4 cm     +4 to +8 cm
+Casual top       +8 to +14 cm    flexible        +6 to +12 cm
+Oversized        +16 to +28 cm   flexible        flexible
+Trousers         flexible        +2 to +6 cm     +4 to +10 cm
+Outerwear        +12 to +20 cm   flexible        flexible
+```
+
+**How scoring works:**
+
+```
+For each measurement (chest / waist / hip):
+
+  Ease falls in ideal range   →  90–100 points
+  Ease falls in acceptable    →  60–89  points  (slightly off)
+  Ease outside range          →  0–59   points  (scaled by how far off)
+
+Final fit score = weighted average
+  (weights differ by garment type — e.g. waist matters
+   more for trousers than for a jacket)
+```
+
+**What the shopper sees:**
+
+```
+  Fit score: 81 / 100
+
+  ✓ Chest    Ideal — 10 cm of room, relaxed fit
+  ⚠ Waist    Slightly snug — 1 cm under ideal ease
+  ✗ Hip      Too tight — running 6 cm small, size up
+```
+
+---
+
+### Layer 3 — Photo Measurement Extraction
+
+**The problem:** most people don't own a tape measure, and even those who do often measure themselves wrong. A photo-based flow removes the friction and improves data quality.
+
+**How it works — no server, no API key, everything runs in your browser:**
+
+```
+  User opens body twin setup
+
+  ┌─────────────────────────────────────┐
+  │  Option A          Option B         │
+  │  Enter manually    Fill from photo  │
+  │  (existing)        (new)            │
+  └────────────────────┬────────────────┘
+                       │
+                       ▼
+          Upload a front-facing photo
+          + enter your height (for scale)
+                       │
+                       ▼
+          MediaPipe Pose runs in browser
+          (Google's free pose estimation,
+           nothing ever leaves your device)
+                       │
+                       ▼
+          Detects ~33 body landmarks
+          (shoulders, waist, hips, ankles…)
+                       │
+                       ▼
+          Calculates pixel distances
+          relative to total body height
+                       │
+                       ▼
+          Applies anthropometric formulas
+          to estimate real-world measurements
+                       │
+                       ▼
+          Pre-fills the body twin form
+          → user reviews and corrects before saving
+```
+
+**Accuracy:** ±3–6 cm on most measurements. Not perfect — a 2D photo can't capture depth — but significantly better than guessing. The result is always shown as an editable estimate, never locked in.
+
+**Privacy:** the photo is processed entirely on your device using WebAssembly. It is never uploaded, stored, or sent anywhere.
+
+---
+
+### Layer 4 — Visual Try-On
+
+**The problem:** fit scores tell you whether something fits, but shoppers also want to *see* it on their body. This is the feature that makes SureFit feel like magic.
+
+**How it works:**
+
+```
+  Shopper on a product page
+          │
+          ▼
+  Taps "Try on" button   ← member plan only
+          │
+          ▼
+  Uploads (or reuses) a photo of themselves
+          │
+          ▼
+  SureFit sends to Fashn.ai:
+  ┌─────────────────┐   ┌──────────────────────┐
+  │  Your photo     │ + │  Product image       │
+  └────────┬────────┘   └──────────┬───────────┘
+           └──────────┬────────────┘
+                      │
+                      ▼
+              Fashn.ai API
+         (garment compositing AI)
+                      │
+                      ▼
+         Returns composited image:
+         garment overlaid on your body
+                      │
+                      ▼
+         Shown in a modal alongside
+         the fit score + size recommendation
+```
+
+**Cost:** approximately $0.02–0.05 per try-on generation via Fashn.ai.
+
+**Storage:** generated images are cached per user + product combination for 30 days so repeat visits don't re-generate.
+
+**Gating:** visual try-on is a member-only feature. Free users see the fit score and size recommendation; members get the full overlay.
+
+---
+
+### Build Phases
+
+```
+Phase 1 ──────────────────────────────────────── No external dependencies
+  └── Body twin validation (bounds + ratio checks)
+  └── Improved fit score engine (garment-type ease tables)
+
+Phase 2 ──────────────────────────────────────── No API key needed
+  └── Photo measurement extraction (MediaPipe, runs in browser)
+
+Phase 3 ──────────────────────────────────────── Requires Fashn.ai API key
+  └── Visual try-on overlay
+  └── Member gating + try-on result caching
+```
+
+| Phase | What ships | Why this order |
+|-------|-----------|----------------|
+| **1** | Better fit scores + input validation | Highest value, zero external deps — can ship immediately |
+| **2** | Photo-based body twin setup | Lowers onboarding friction, still no API cost |
+| **3** | Visual garment overlay | Most impressive feature, needs API key + member plan |
+
+---
+
+### Open Questions
+
+Before development starts, these need answers:
+
+| Question | Why it matters |
+|----------|---------------|
+| Do existing product categories map to garment types? | Ease tables are indexed by garment type — if category values like "Dresses" / "Tops" / "Trousers" already exist, mapping is trivial |
+| Is there a Fashn.ai API key? | Phase 3 is fully blocked without it |
+| Should photo extraction replace manual entry or sit alongside it? | Recommendation: alongside — photo pre-fills the form, user confirms before saving |
+| Is visual try-on member-only from day one? | Affects how Phase 3 is gated in the UI |
+
+---
+
 ## Roadmap
 
-- [ ] Fashn.ai virtual try-on integration (overlay garment on a real photo)
-- [ ] Try-on Studio inside the logged-in dashboard
+- [x] Body twin (manual measurement entry)
+- [x] Fit score (0–100) on every product
+- [x] Size recommendation with ease breakdown
+- [ ] **Phase 1** — Fit score engine v2 (garment-type-aware ease tables)
+- [ ] **Phase 1** — Body twin input validation
+- [ ] **Phase 2** — Photo-based body measurement extraction (MediaPipe)
+- [ ] **Phase 3** — Visual try-on overlay (Fashn.ai integration)
+- [ ] **Phase 3** — Try-on Studio inside the dashboard
 - [ ] Member plan — expanded try-on limits
 - [ ] More regions beyond Singapore
 
