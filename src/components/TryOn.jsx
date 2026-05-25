@@ -201,17 +201,12 @@ export default function TryOn({ onSignUp }) {
         </div>
       </div>
 
-      {/* Mobile-only CTA block */}
-      <div className="tryon__m-cta-block">
-        <div className="tryon__m-cta-eyebrow">YOUR FIT PREVIEW</div>
-        <div className="tryon__m-cta-heading">
-          See the fit<br /><em>before</em> you buy.
-        </div>
-        <button className="tryon__m-cta" onClick={onSignUp}>
-          Create free account <span>→</span>
-        </button>
-        <div className="tryon__m-cta-fine">10 try-ons · no card needed</div>
-      </div>
+      {/* Mobile-only CTA */}
+      <button className="tryon__m-cta" onClick={onSignUp}>
+        <span className="tryon__m-cta-headline">See the fit before you buy.</span>
+        <span className="tryon__m-cta-action">Create free account →</span>
+        <span className="tryon__m-cta-fine">10 try-ons · no card needed</span>
+      </button>
     </div>
   )
 }

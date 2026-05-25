@@ -8262,3 +8262,59 @@ select.aom-sort-select {
     font-size: 16px !important;
   }
 }
+
+/* ── TryOn: suppress slot on all mobile/tablet sizes (prevents duplicate CTA) ── */
+@media (max-width: 1024px) {
+  .tryon__slot { display: none !important; }
+}
+
+/* ── TryOn: redesigned mobile CTA button (updated older design) ── */
+@media (max-width: 560px) {
+  .tryon__m-cta-block { display: none !important; }
+  .tryon__m-cta {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    padding: 28px 24px 24px;
+    background: var(--surface);
+    color: var(--ink);
+    border: none;
+    border-top: 1px solid var(--hairline);
+    cursor: pointer;
+    gap: 0;
+    transition: opacity 160ms;
+  }
+  .tryon__m-cta:active { opacity: 0.75; }
+  .tryon__m-cta-headline {
+    display: block;
+    font-family: var(--display);
+    font-size: clamp(28px, 8.5vw, 38px);
+    font-weight: 200;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    color: var(--ink);
+    margin-bottom: 22px;
+  }
+  .tryon__m-cta-action {
+    display: block;
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--ink);
+    color: var(--surface);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .tryon__m-cta-fine {
+    display: block;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+}
