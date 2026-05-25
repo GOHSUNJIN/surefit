@@ -8870,3 +8870,54 @@ select.aom-sort-select {
   .tryon2__rec-size { font-size: 44px; }
   .tryon2__section--comps { display: none; }
 }
+
+/* ── Landscape block — mobile portrait enforcement ── */
+.landscape-block {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .landscape-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #131110;
+    color: #f1ece1;
+  }
+
+  .landscape-block__icon {
+    width: 56px;
+    height: 56px;
+    color: rgba(241,236,225,0.5);
+    animation: lb-rock 2.4s ease-in-out infinite;
+  }
+
+  @keyframes lb-rock {
+    0%, 100% { transform: rotate(0deg); }
+    40%       { transform: rotate(15deg); }
+    60%       { transform: rotate(15deg); }
+  }
+
+  .landscape-block__title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: #f1ece1;
+    margin: 0;
+  }
+
+  .landscape-block__sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(241,236,225,0.4);
+    margin: 0;
+  }
+}

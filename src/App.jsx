@@ -1,6 +1,30 @@
 import { useState, useEffect, useRef } from 'react'
 import { Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom'
 
+function LandscapeBlock() {
+  const [blocked, setBlocked] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 500px)')
+    const update = () => setBlocked(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  if (!blocked) return null
+  return (
+    <div className="landscape-block" aria-live="polite">
+      <svg className="landscape-block__icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="8" y="16" width="28" height="42" rx="4" stroke="currentColor" strokeWidth="2.5"/>
+        <circle cx="22" cy="51" r="2.5" fill="currentColor"/>
+        <path d="M42 22 C52 22 58 28 58 36 C58 44 52 50 42 50" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+        <path d="M54 44 L58 50 L62 44" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+      <p className="landscape-block__title">Rotate your device</p>
+      <p className="landscape-block__sub">SureFit is designed for portrait mode</p>
+    </div>
+  )
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
@@ -597,6 +621,7 @@ export default function App() {
 
   return (
     <>
+      <LandscapeBlock />
       <ScrollToTop />
       {showBanner && (
         <div className="announcement-banner">
