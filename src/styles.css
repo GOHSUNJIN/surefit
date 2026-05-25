@@ -7178,3 +7178,114 @@ main { animation: pageFadeIn 0.24s ease; }
   .prod-toolbar__row1 { gap: 8px; }
   .prod-toolbar__row1 .btn--ghost { font-size: 11px; padding: 5px 10px; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   COMPREHENSIVE MOBILE OVERHAUL — ROUND 4
+   Auth modal · Product gallery · Orders header · ProductForm ·
+   Size guide table · Brand stats · Product info section
+═══════════════════════════════════════════════════════════ */
+
+/* ── Auth / Shipping modal: bottom sheet on phones ── */
+@media (max-width: 480px) {
+  .modal { padding: 0; align-items: flex-end; }
+  .modal__panel {
+    width: 100vw;
+    max-height: 96vh;
+    max-height: 96dvh;
+    border: none;
+    border-top: 1px solid var(--hairline);
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.18);
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .modal__main {
+    max-height: 96vh;
+    max-height: 96dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start;
+    padding: 24px 18px 32px;
+  }
+  .modal__title { font-size: 26px; margin-bottom: 18px; }
+}
+
+/* ── Product page gallery: side strip → bottom row on mobile ── */
+@media (max-width: 600px) {
+  .pp-gallery { flex-direction: column-reverse; gap: 8px; }
+  .pp-img-strip {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .pp-img-strip::-webkit-scrollbar { display: none; }
+  .pp-img-strip__thumb { width: 44px; height: 54px; flex-shrink: 0; }
+}
+
+/* ── Product page: tighten info section on phones ── */
+@media (max-width: 480px) {
+  .product-page__price-row { gap: 10px; margin-bottom: 18px; padding-bottom: 18px; }
+  .product-page__price { font-size: 19px; }
+  .product-page__size-guide { padding: 12px 14px; }
+  .product-page__size-table th { padding: 5px 10px 5px 0; font-size: 9px; }
+  .product-page__size-table td { padding: 7px 10px 7px 0; font-size: 11px; }
+  .product-page__cta-col { gap: 8px; }
+  .product-page__cta-row { flex-wrap: wrap; }
+}
+
+/* ── OrdersView: hide 5-col header when rows become flex cards ── */
+@media (max-width: 700px) {
+  .om-header { display: none; }
+}
+
+/* ── OrdersView: wrap actions on very small phones ── */
+@media (max-width: 420px) {
+  .om-row__actions { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── ProductForm: compact panel padding + action buttons on mobile ── */
+@media (max-width: 560px) {
+  .pf__panel { padding: 16px 0 8px; }
+  .pf__actions { flex-wrap: wrap; gap: 8px; }
+  .pf__actions-right { margin-left: 0; width: 100%; justify-content: flex-end; }
+}
+
+/* ── SizeGuide table: tighter cells on narrow screens ── */
+@media (max-width: 560px) {
+  .pf-guide-table th { padding: 5px 8px; font-size: 9px; }
+  .pf-guide-table td { padding: 5px 6px; }
+  .pf-guide-table__size { width: 36px; }
+}
+
+/* ── Brand page stats: iOS momentum scroll ── */
+.brand-page__stats {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.brand-page__stats::-webkit-scrollbar { display: none; }
+
+/* ── ProductForm grid: prevent overflow on very narrow phones ── */
+@media (max-width: 400px) {
+  .pf__grid { grid-template-columns: 1fr; }
+}
+
+/* ── Plans page: card heading size on small phones ── */
+@media (max-width: 380px) {
+  .plans-card__amount { font-size: 36px; }
+  .plans-card { padding: 24px 16px; }
+}
+
+/* ── Help page: tighter accordion on phones ── */
+@media (max-width: 480px) {
+  .help-faq__q { padding: 14px 0; font-size: 13px; }
+  .help-cat__h { font-size: 11px; margin-bottom: 10px; }
+}
+
+/* ── About / info pages: remove excess heading padding on mobile ── */
+@media (max-width: 480px) {
+  .info-page__title { font-size: clamp(32px, 9vw, 46px); }
+  .info-page__lede { font-size: 14px; }
+}
