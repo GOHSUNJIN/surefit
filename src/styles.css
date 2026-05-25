@@ -7408,7 +7408,7 @@ main { animation: pageFadeIn 0.24s ease; }
 }
 
 /* ── AccountModal: bottom-sheet on mobile ── */
-@keyframes slideUp {
+@keyframes slideUpSheet {
   from { transform: translateY(100%); opacity: 0; }
   to   { transform: translateY(0);    opacity: 1; }
 }
@@ -7421,7 +7421,7 @@ main { animation: pageFadeIn 0.24s ease; }
     grid-template-columns: 1fr;
     border-radius: 14px 14px 0 0;
     border-bottom: none;
-    animation: slideUp 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: slideUpSheet 320ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .modal--acct .acct-modal__aside { display: none; }
   .modal--acct .acct-modal__main {
@@ -7482,4 +7482,87 @@ main { animation: pageFadeIn 0.24s ease; }
   }
   .pf__grid { grid-template-columns: 1fr; gap: 14px 0; }
   .pf__input { padding: 12px 14px; font-size: 14px; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   MOBILE ROUND 8 — Landing demo · Safe-area · Nav · Typography
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Safe-area insets: home bar on modern iPhones ── */
+.toast { bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px)); }
+.biz-toast { bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px)); }
+.bulk-bar { bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px)); }
+
+/* ── Nav drawer: full-width on very small phones ── */
+@media (max-width: 320px) {
+  .nav__drawer { width: 100vw; }
+  .nav__drawer-links { padding: 0 20px; }
+}
+
+/* ── Hero demo: proper layout on portrait phones ── */
+@media (max-width: 560px) {
+  .hero__widget { min-height: unset; }
+  .hero__demo { padding: 20px 14px 0; }
+  .hero__demo-head { font-size: 10px; letter-spacing: 0.1em; margin-bottom: 12px; }
+
+  .tryon { grid-template-columns: 1fr; padding: 10px; gap: 0; }
+  .tryon__stage { min-height: 260px; margin-bottom: 0; }
+
+  /* Smaller overlay card */
+  .tryon__card { top: 8px; right: 8px; min-width: 126px; padding: 8px 10px; }
+  .tryon__card-name { font-size: 15px; }
+  .tryon__card-row { padding-top: 7px; margin-top: 7px; }
+  .tryon__chip { font-size: 9px; padding: 4px 8px; gap: 5px; }
+  .tryon__angle { bottom: 8px; }
+
+  /* Rail: natural flow below stage */
+  .tryon__rail {
+    max-height: unset; overflow-y: visible;
+    padding: 12px 0 4px; gap: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* Garments: horizontal scroll strip */
+  .tryon__garments {
+    grid-template-columns: unset;
+    display: flex; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    gap: 5px; padding-bottom: 2px;
+  }
+  .tryon__garments::-webkit-scrollbar { display: none; }
+  .tryon__garment { flex-shrink: 0; width: 108px; padding: 6px 8px; gap: 6px; }
+  .tryon__garment-swatch { width: 18px; height: 24px; flex: 0 0 18px; }
+
+  /* Inline row stays horizontal */
+  .tryon__rail-row--inline { flex-direction: row; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+
+  /* Hide static body twin demo data — not meaningful in unauthenticated demo */
+  .tryon__measure { display: none; }
+}
+
+/* ── Typography: rein in large text on phones ── */
+@media (max-width: 480px) {
+  /* Section headings */
+  .section__title { font-size: clamp(32px, 9vw, 56px); }
+  .info-page__title { font-size: clamp(30px, 9vw, 46px); }
+  .featured-section__title { font-size: clamp(28px, 8vw, 40px); }
+
+  /* Hero */
+  .hero__title { font-size: clamp(40px, 11vw, 64px); }
+  .hero__lede { font-size: 15px; }
+  .hero__index-num { font-size: clamp(22px, 6vw, 40px); }
+
+  /* Quote section */
+  .quote__mark { font-size: 64px; }
+  .quote__stat-num { font-size: 42px; }
+  .quote__stat-num span { font-size: 18px; }
+
+  /* Plans / pricing */
+  .plans-card__amount { font-size: 44px; }
+}
+@media (max-width: 380px) {
+  .section__title { font-size: clamp(28px, 8vw, 40px); }
+  .hero__title { font-size: clamp(36px, 10vw, 52px); }
+  .quote__stat-num { font-size: 36px; }
+  .plans-card__amount { font-size: 38px; }
 }
