@@ -554,10 +554,15 @@ export default function App() {
 
   const handleRemoveHistory = (id) => {
     setHistoryItems(h => h.filter(p => p.id !== id))
+    try {
+      const ids = JSON.parse(localStorage.getItem('sf_recently_viewed') || '[]')
+      localStorage.setItem('sf_recently_viewed', JSON.stringify(ids.filter(i => i !== id)))
+    } catch {}
   }
 
   const handleClearHistory = () => {
     setHistoryItems([])
+    try { localStorage.removeItem('sf_recently_viewed') } catch {}
   }
 
   if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {
