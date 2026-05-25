@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { useScrollLock } from '../lib/useScrollLock.js'
 
 const COUNTRY_CODES = [
   { dial: '+1',   code: 'US', name: 'United States' },
@@ -75,12 +76,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-      return () => { document.body.style.overflow = '' }
-    }
-  }, [open])
+  useScrollLock(open)
 
   if (!open) return null
 

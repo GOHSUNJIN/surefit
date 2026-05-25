@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
-
-const EMPTY = { full_name: '', phone: '', address_line1: '', address_line2: '', postal_code: '' }
+import { EMPTY_ADDRESS } from '../constants/address.js'
 
 export default function ShippingModal({ open, user, onClose, onSaved }) {
-  const [form, setForm] = useState(EMPTY)
+  const [form, setForm] = useState(EMPTY_ADDRESS)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -14,7 +13,7 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
       .select('full_name, phone, address_line1, address_line2, postal_code')
       .eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
-        if (data) setForm({ ...EMPTY, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
+        if (data) setForm({ ...EMPTY_ADDRESS, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
       })
   }, [open, user])
 

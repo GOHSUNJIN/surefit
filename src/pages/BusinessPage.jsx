@@ -5,6 +5,7 @@ import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/P
 import OrdersView from '../components/OrdersView.jsx'
 import StockGrid from '../components/business/StockGrid.jsx'
 import { IcoOverview, IcoProducts, IcoAnalytics, IcoSettings, IcoPlus, IcoProfile, IcoOrders } from '../components/Icons.jsx'
+import { isAdmin } from '../lib/planUtils.js'
 
 function getStockAlert(product) {
   const checkStock = (ss) => {
@@ -40,7 +41,6 @@ const hasFilledGuide = (g) => {
 }
 const hasSizeChart = (p, brandGuide) => hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide)
 const isLive = (p, brandGuide) => p.published !== false && hasColours(p) && hasSizeChart(p, brandGuide)
-const isAdminLike = (plan) => plan === 'admin' || plan === 'master'
 
 /* ── BusinessPage ───────────────────────────────────────── */
 export default function BusinessPage({ user, plan, displayName, onShowToast }) {
@@ -129,7 +129,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
   }, [view, location.hash])
 
-  const isProductLive = (p) => isAdminLike(plan)
+  const isProductLive = (p) => isAdmin(plan)
     ? isLive(p, ownerBrandGuides[p.owner_id])
     : isLive(p, brandSizeGuide)
 
@@ -156,7 +156,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             setRatingData(map)
           })
       }
-      if (isAdminLike(plan)) {
+      if (isAdmin(plan)) {
         const ownerIds = [...new Set(data.map(p => p.owner_id).filter(Boolean))]
         if (ownerIds.length) {
           supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
@@ -378,7 +378,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         onShowToast?.('Add at least one colour variation before publishing.', 'error')
         return
       }
-      const guideForProduct = isAdminLike(plan) ? ownerBrandGuides[product.owner_id] : brandSizeGuide
+      const guideForProduct = isAdmin(plan) ? ownerBrandGuides[product.owner_id] : brandSizeGuide
       if (!hasSizeChart(product, guideForProduct)) {
         onShowToast?.('Add a size chart before publishing — set one on the product or the brand needs a default in Settings.', 'error')
         return
@@ -515,7 +515,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         const p = products.find(q => q.id === id)
         const reasons = []
         if (!hasColours(p)) reasons.push('no colour variants added')
-        const guideForProduct = isAdminLike(plan) ? ownerBrandGuides[p.owner_id] : brandSizeGuide
+        const guideForProduct = isAdmin(plan) ? ownerBrandGuides[p.owner_id] : brandSizeGuide
         if (!hasSizeChart(p, guideForProduct)) reasons.push('no size chart set')
         if (reasons.length) skipped.push({ name: p?.name || id, reasons })
         else eligible.push(id)
@@ -1659,7 +1659,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
                           <div className="prod-card__name">{p.name}</div>
                           <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>
-                            {isAdminLike(plan) && (
+                            {isAdmin(plan) && (
                               <span>{businesses.find(b => b.user_id === p.owner_id)?.display_name || (p.owner_id ? 'Unknown brand' : 'No owner')}{p.created_at ? ' · ' : ''}</span>
                             )}
                             {p.created_at && `Added ${new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}`}

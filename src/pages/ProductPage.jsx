@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { useScrollLock } from '../lib/useScrollLock.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
@@ -174,10 +175,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [flagSubmitting, setFlagSubmitting] = useState(false)
   const [flagDone, setFlagDone] = useState(false)
 
-  useEffect(() => {
-    document.body.style.overflow = (editProduct || zoomOpen) ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [editProduct, zoomOpen])
+  useScrollLock(!!(editProduct || zoomOpen))
 
   useEffect(() => { setActiveImgIdx(0) }, [activeIdx])
   const [reviewSort, setReviewSort] = useState('newest')

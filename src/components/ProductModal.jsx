@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
+import { useScrollLock } from '../lib/useScrollLock.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
@@ -24,12 +25,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
       .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
   }, [product?.id, user])
 
-  useEffect(() => {
-    if (!product) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [product])
+  useScrollLock(!!product)
 
   useEffect(() => {
     if (!product) return

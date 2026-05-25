@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { useScrollLock } from '../lib/useScrollLock.js'
 
 const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'returned', 'cancelled']
 
@@ -364,11 +365,7 @@ export default function OrdersView({ plan, userId }) {
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('mousedown', close) }
   }, [selectedGroup])
 
-  useEffect(() => {
-    const anyOpen = !!(selectedGroup || receiptGroup)
-    document.body.style.overflow = anyOpen ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
-  }, [selectedGroup, receiptGroup])
+  useScrollLock(!!(selectedGroup || receiptGroup))
 
   const fetchProfile = async (userId) => {
     if (!userId || profileCache[userId]) return

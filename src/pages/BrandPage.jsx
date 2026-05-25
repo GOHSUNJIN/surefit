@@ -6,6 +6,7 @@ import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
+import ProductSkeleton from '../components/ProductSkeleton.jsx'
 
 const SOCIAL_PLATFORMS = [
   { key: 'instagram', label: 'Instagram', icon: (
@@ -44,18 +45,6 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
-function ProductSkeleton() {
-  return (
-    <div className="cproduct cproduct--skeleton" aria-hidden="true">
-      <div className="cproduct__visual skeleton-block" />
-      <div className="cproduct__meta">
-        <div className="skeleton-line" style={{ width: '38%', marginBottom: 8 }} />
-        <div className="skeleton-line" style={{ width: '72%', marginBottom: 8 }} />
-        <div className="skeleton-line" style={{ width: '28%' }} />
-      </div>
-    </div>
-  )
-}
 
 function Stars({ rating, size = 'sm' }) {
   const sz = size === 'sm' ? 13 : 16

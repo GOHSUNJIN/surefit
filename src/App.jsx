@@ -58,6 +58,7 @@ function MobileNav({ user, plan }) {
   )
 }
 import { supabase } from './lib/supabase.js'
+import { useScrollLock } from './lib/useScrollLock.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import AuthModal from './components/AuthModal.jsx'
@@ -221,9 +222,7 @@ export default function App() {
     setBannerDismissed(true)
   }
 
-  useEffect(() => {
-    document.body.style.overflow = authOpen ? 'hidden' : ''
-  }, [authOpen])
+  useScrollLock(authOpen)
 
   useEffect(() => {
     if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); return }

@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase.js'
 import { PRESET_COLORS } from '../lib/colors.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
+import ProductSkeleton from '../components/ProductSkeleton.jsx'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
@@ -63,18 +64,6 @@ function getLowestStock(product) {
   return null
 }
 
-function ProductSkeleton() {
-  return (
-    <div className="cproduct cproduct--skeleton" aria-hidden="true">
-      <div className="cproduct__visual skeleton-block" />
-      <div className="cproduct__meta">
-        <div className="skeleton-line" style={{ width: '38%', marginBottom: 8 }} />
-        <div className="skeleton-line" style={{ width: '72%', marginBottom: 8 }} />
-        <div className="skeleton-line" style={{ width: '28%' }} />
-      </div>
-    </div>
-  )
-}
 
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory }) {
   const { products, loading } = useProducts()

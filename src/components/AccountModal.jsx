@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { PLAN_COLORS } from '../constants/plans.js'
-
-const ADDR_EMPTY = { full_name: '', phone: '', address_line1: '', address_line2: '', postal_code: '' }
+import { isPrivileged } from '../lib/planUtils.js'
+import { useScrollLock } from '../lib/useScrollLock.js'
+import { EMPTY_ADDRESS } from '../constants/address.js'
 
 export default function AccountModal({ open, user, displayName, avatarUrl, plan, passwordReset, onClose, onUpdate, onAvatarUpdate, onDeleted, onPlanChange, onUpgrade }) {
   const [tab, setTab] = useState('profile')
@@ -16,7 +17,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelLoading, setCancelLoading] = useState(false)
-  const [addr, setAddr] = useState(ADDR_EMPTY)
+  const [addr, setAddr] = useState(EMPTY_ADDRESS)
   const [addrLoading, setAddrLoading] = useState(false)
   const [addrMessage, setAddrMessage] = useState('')
   const [addrError, setAddrError] = useState('')
@@ -27,6 +28,8 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const [notifSaving, setNotifSaving] = useState(false)
   const [notifMsg, setNotifMsg] = useState('')
 
+  useScrollLock(open)
+
   useEffect(() => {
     if (open) {
       setName(displayName || '')
@@ -36,8 +39,6 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       setConfirmCancel(false)
       setAvatarPreview(avatarUrl || null)
       if (passwordReset) setTab('password')
-      document.body.style.overflow = 'hidden'
-      return () => { document.body.style.overflow = '' }
     }
   }, [open])
 
@@ -48,7 +49,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       .eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
         if (data) {
-          setAddr({ ...ADDR_EMPTY, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
+          setAddr({ ...EMPTY_ADDRESS, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })
           setNotifPrefs({
             email_order_updates: data.email_order_updates !== false,
             email_marketing: data.email_marketing !== false,
@@ -195,8 +196,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     onAvatarUpdate?.(null)
   }
 
-  const isPrivileged = plan === 'admin' || plan === 'master' || plan === 'business'
-  const tabs = isPrivileged
+  const tabs = isPrivileged(plan)
     ? ['profile', 'password', 'plan', 'notifications']
     : ['profile', 'address', 'password', 'billing', 'notifications']
 
