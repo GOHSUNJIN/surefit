@@ -579,6 +579,292 @@ Before development starts, these need answers:
 
 ---
 
+### Accuracy Improvements
+
+Beyond the four core layers, these additions meaningfully improve how correct the fit scores are.
+
+---
+
+#### Fit Preference Profile
+
+The single biggest accuracy gap in the current plan. Two people with identical measurements might want completely different fits — one wears everything oversized, the other wants everything tight.
+
+A one-time "how do you like your clothes to fit?" preference shifts the entire ease table for that user:
+
+```
+  ← Relaxed ───────────────── Regular ───────────────── Fitted →
+       │                          │                         │
+  Ease ranges              Default ranges             Ease ranges
+  shift looser                                        shift tighter
+```
+
+Set once during body twin setup. Can be updated any time from account settings. Simple to build, high accuracy gain.
+
+---
+
+#### Fabric Type Factor
+
+A jersey dress and a denim jacket have the same measurements on the tag but fit completely differently because stretch fabric forgives where woven fabric doesn't.
+
+Adding a `fabric_type` field to products adjusts the ease ranges automatically:
+
+```
+  Fabric type     Ease adjustment
+  ──────────────────────────────────────
+  Woven           Standard ease ranges apply
+  (cotton, denim, linen)
+
+  Stretch         Ease ranges shift tighter by ~30%
+  (jersey, spandex, modal)   (the fabric compensates)
+
+  Knit            Ease ranges shift slightly tighter
+  (knitwear, ribbed)
+```
+
+Sellers select fabric type when listing a product — one extra dropdown. No change to the scoring formula, just to the ease table values used.
+
+---
+
+#### Two-Photo Body Scan
+
+The current photo extraction plan uses one front-facing photo. The problem is depth — a 2D front photo can see how wide someone is but not how deep, which is what determines circumference.
+
+Adding a side profile photo fixes this:
+
+```
+  Front photo          Side photo
+      │                    │
+  Body width           Body depth
+  at chest/waist/hip   at chest/waist/hip
+      │                    │
+      └──────────┬──────────┘
+                 │
+         Width × depth → circumference
+         (far more accurate than width alone)
+
+  Accuracy:  single photo ±4–6 cm
+             two photos   ±2–3 cm
+```
+
+---
+
+#### Brand Calibration
+
+Some brands consistently cut small. Some run large. The fit score engine doesn't know this — it trusts the size guide measurements the seller entered.
+
+The fix is to collect post-purchase feedback and build a brand-level calibration layer:
+
+```
+  After delivery →  "How did it fit?"
+                    [Too small] [Perfect] [Too large]
+                         │
+                         ▼
+               Aggregated per brand
+
+  If 70%+ of buyers report "too small" for a brand:
+  → Flag brand as "runs small"
+  → Adjust all size recommendations for that brand by +1 size
+  → Show badge: "This brand tends to run small —
+                 we've adjusted your recommendation"
+```
+
+This improves accuracy for every user automatically, not just the one who left feedback.
+
+---
+
+#### Post-Purchase Feedback Loop
+
+After a purchase is marked delivered, a short prompt is sent:
+
+```
+  "How did [product] fit?"
+
+  ○ Way too small
+  ○ Slightly small
+  ○ Perfect fit
+  ○ Slightly large
+  ○ Way too large
+
+  Optional: which measurement was off?
+  □ Chest   □ Waist   □ Hip   □ Length
+```
+
+This data does two things:
+1. Feeds into brand calibration (above)
+2. Personalises future scores for that individual user — if you consistently say things fit smaller than predicted, your ease targets adjust
+
+Over time this becomes the most accurate signal in the system because it is real-world outcome data, not estimated.
+
+---
+
+### Wow Factor Features
+
+These are the features that make shoppers tell other people about SureFit.
+
+---
+
+#### AR Live Camera Overlay
+
+Instead of uploading a static photo, you point your phone camera at yourself and see the garment appear on your body in real-time — like a Snapchat filter, but for clothes.
+
+```
+  Phone camera (live feed)
+          │
+          ▼
+  MediaPipe Pose detects
+  your body landmarks
+  in real-time
+          │
+          ▼
+  Garment image warped
+  and composited over
+  your body on screen
+          │
+          ▼
+  Move around, see how
+  it drapes and moves
+```
+
+Uses the same MediaPipe library already in the plan, applied to a live camera stream instead of a still image. No extra API cost. Members only.
+
+The highest wow-factor feature on this list.
+
+---
+
+#### "Shoppers Like You"
+
+Below the fit score, show aggregate data from real buyers with a similar body twin:
+
+```
+  ┌─────────────────────────────────────────┐
+  │  Shoppers with your measurements        │
+  │                                         │
+  │  ████████████░░░░  14 bought a Medium   │
+  │  ████░░░░░░░░░░░░   5 bought a Large    │
+  │                                         │
+  │  12 out of 14 who bought M kept it ✓   │
+  └─────────────────────────────────────────┘
+```
+
+Combines the algorithmic fit score with real purchase behaviour from similar body types. Builds trust in a way a number alone cannot. Requires enough user volume to be meaningful — best enabled once there's sufficient order data.
+
+---
+
+#### Before / After Split View
+
+On the try-on result screen, a swipeable split between the original product photo and the user's try-on:
+
+```
+  ◄ drag ──────────────────────────────── drag ►
+
+  │  Original product  │  On your body       │
+  │  photo             │  (Fashn.ai overlay) │
+```
+
+Simple to build once the Fashn.ai overlay exists — just a CSS clip + drag interaction. Makes the comparison viscerally satisfying to interact with.
+
+---
+
+#### Size Comparison to Past Purchases
+
+When viewing a new product, reference what the user already owns:
+
+```
+  You ordered a Medium from [Brand] last month.
+  This brand's Medium is 3 cm smaller in the chest.
+  → We recommend sizing up to Large.
+```
+
+No AI required — just a query linking order history to product measurements, both of which are already in the database. High value for repeat shoppers.
+
+---
+
+#### Fit Forecast
+
+Below the fit score, show how much measurement change the garment can absorb before it stops fitting:
+
+```
+  This size will still fit comfortably if:
+  · Your chest increases by up to 5 cm
+  · Your waist increases by up to 3 cm
+  · Your hip increases by up to 7 cm
+```
+
+Calculated directly from the ease values already in the scoring engine — no extra data needed. Useful for anyone shopping ahead (for an event, a holiday, seasonal changes).
+
+---
+
+#### Outfit Builder
+
+Let members try on multiple pieces together — a top and bottom combination, or a full outfit:
+
+```
+  Try on:   [Top: Linen shirt, White]
+          + [Bottom: Wide-leg trousers, Navy]
+          = Combined overlay on your photo
+```
+
+Fashn.ai supports multi-garment compositing. Encourages exploring more of the catalog per session and increases average basket size.
+
+---
+
+### The Data Flywheel
+
+All of the above feeds into one compounding advantage. The more users shop on SureFit, the better the calibration data becomes, which makes scores more accurate, which builds trust, which brings more users.
+
+```
+  User buys something
+         │
+         ▼
+  Delivery confirmed
+         │
+         ▼
+  "How did it fit?" prompt
+         │
+         ├──────────────────────────────┐
+         │                              │
+         ▼                              ▼
+  User calibration               Brand calibration
+  (personal preference           (this brand runs
+   learned over time)             small / large)
+         │                              │
+         └──────────────┬───────────────┘
+                        │
+                        ▼
+          Better scores for everyone
+          with similar measurements
+                        │
+                        ▼
+          More trust → more purchases
+          → more feedback → better scores
+```
+
+This is what makes the system defensible. A competitor can copy the features but cannot copy the accumulated fit data.
+
+---
+
+### Full Feature Priority Table
+
+| Feature | What it improves | Effort | Phase |
+|---------|-----------------|--------|-------|
+| Body twin validation | Data quality | Low | 1 |
+| Fit score engine v2 (ease tables) | Score accuracy | Low | 1 |
+| Fit preference profile | Score accuracy | Low | 1 |
+| Fabric type factor | Score accuracy | Low | 1 |
+| Photo measurement extraction (1 photo) | Onboarding friction | Medium | 2 |
+| Two-photo body scan | Measurement accuracy | Medium | 2 |
+| Size comparison to past purchases | Personalisation | Low | 2 |
+| Fit forecast | Shopper confidence | Low | 2 |
+| Visual try-on overlay (Fashn.ai) | Wow factor | Medium | 3 |
+| Before / after split view | Wow factor | Low | 3 |
+| "Shoppers like you" social proof | Trust | Medium | 3 |
+| Post-purchase feedback loop | Long-term accuracy | Medium | 3 |
+| Brand calibration | Score accuracy | Medium | 3+ |
+| AR live camera overlay | Wow factor | High | 3+ |
+| Outfit builder | Engagement | High | Later |
+
+---
+
 ## Roadmap
 
 - [x] Body twin (manual measurement entry)
@@ -586,9 +872,19 @@ Before development starts, these need answers:
 - [x] Size recommendation with ease breakdown
 - [ ] **Phase 1** — Fit score engine v2 (garment-type-aware ease tables)
 - [ ] **Phase 1** — Body twin input validation
+- [ ] **Phase 1** — Fit preference profile (relaxed / regular / fitted)
+- [ ] **Phase 1** — Fabric type factor per product
 - [ ] **Phase 2** — Photo-based body measurement extraction (MediaPipe)
+- [ ] **Phase 2** — Two-photo body scan (front + side)
+- [ ] **Phase 2** — Size comparison to past purchases
+- [ ] **Phase 2** — Fit forecast per garment
 - [ ] **Phase 3** — Visual try-on overlay (Fashn.ai integration)
-- [ ] **Phase 3** — Try-on Studio inside the dashboard
+- [ ] **Phase 3** — Before / after split view
+- [ ] **Phase 3** — "Shoppers like you" social proof
+- [ ] **Phase 3** — Post-purchase fit feedback loop
+- [ ] **Phase 3+** — Brand calibration from aggregated feedback
+- [ ] **Phase 3+** — AR live camera overlay
+- [ ] **Later** — Outfit builder (multi-garment try-on)
 - [ ] Member plan — expanded try-on limits
 - [ ] More regions beyond Singapore
 
