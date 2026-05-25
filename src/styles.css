@@ -9126,3 +9126,46 @@ select.aom-sort-select {
   .btwin-saved { min-height: 260px; padding: 28px 20px; }
   .btwin-saved__title { font-size: 22px; }
 }
+
+/* ── /demo page ── */
+.demo-page {
+  padding: 48px 24px 80px;
+  max-width: 920px;
+  margin: 0 auto;
+}
+.demo-page__head {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.demo-page__tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 3px 10px;
+  border-radius: 2px;
+  margin-bottom: 16px;
+}
+.demo-page__title {
+  font-family: var(--display);
+  font-size: clamp(28px, 5vw, 42px);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+.demo-page__sub {
+  font-family: var(--display);
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.65;
+  margin: 0 auto;
+  max-width: 480px;
+}
+@media (max-width: 600px) {
+  .demo-page { padding: 28px 16px 60px; }
+  .demo-page__head { margin-bottom: 24px; }
+}

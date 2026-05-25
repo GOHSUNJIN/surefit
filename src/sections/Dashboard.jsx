@@ -86,7 +86,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
             </div>
             <div className="dash__standby-eta">In development</div>
           </div>
-          <Link to="/" className="dash__card-foot dash__card-foot--accent" style={{ textDecoration: 'none' }}>
+          <Link to="/demo" className="dash__card-foot dash__card-foot--accent" style={{ textDecoration: 'none' }}>
             Preview the demo →
           </Link>
         </div>

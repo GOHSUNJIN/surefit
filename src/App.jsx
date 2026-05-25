@@ -85,6 +85,7 @@ import { supabase } from './lib/supabase.js'
 import { useScrollLock } from './lib/useScrollLock.js'
 import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
 import { Nav, Hero, HowItWorks, Catalog, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
+import TryOn from './components/TryOn.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import ShippingModal from './components/ShippingModal.jsx'
@@ -794,6 +795,20 @@ export default function App() {
             </main>
           } />
         ))}
+        <Route path="/demo" element={
+          <main className="page-main">
+            <div className="demo-page">
+              <div className="demo-page__head">
+                <div className="demo-page__tag">LIVE DEMO</div>
+                <h1 className="demo-page__title">Try it before we launch</h1>
+                <p className="demo-page__sub">Interact with the fit engine — switch garments, change sizes, see how the score shifts with your body twin.</p>
+              </div>
+              <div className="hero__widget" style={{ maxWidth: 860, margin: '0 auto' }}>
+                <TryOn onSignUp={openSignUp} />
+              </div>
+            </div>
+          </main>
+        } />
         <Route path="*" element={
           user ? (
             plan === 'business' ? <Navigate to="/business" replace /> :
