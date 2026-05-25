@@ -274,7 +274,7 @@ export default function BlogView() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 32, alignItems: 'start' }}>
+        <div className="blog-form__layout" style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 32, alignItems: 'start' }}>
           {/* ── Main ── */}
           <div>
             <Field label="Title">
@@ -418,7 +418,8 @@ export default function BlogView() {
       ) : posts.length === 0 ? (
         <div style={{ color: 'var(--ink-3)', fontSize: 13, padding: '40px 0' }}>No posts yet. Create your first one.</div>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table style={{ width: '100%', minWidth: 580, borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--hairline)' }}>
               {['Title', 'Slug', 'Status', 'Author', 'Published', 'Last edited', ''].map(h => (
@@ -469,6 +470,7 @@ export default function BlogView() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   )

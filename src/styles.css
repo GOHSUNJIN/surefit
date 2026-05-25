@@ -7795,3 +7795,125 @@ main { animation: pageFadeIn 0.24s ease; }
 
 /* Recently viewed: Link renders as <a>, restore block + no underline */
 .catalog-recently-viewed__item { display: block; text-decoration: none; color: inherit; }
+
+/* ══════════════════════════════════════════════════════════
+   MOBILE ROUND 11 — TryOn rewrite · Admin nav · Blog · Reports · Phone
+   ══════════════════════════════════════════════════════════ */
+
+/* ── TryOn: definitive flex-column rewrite (overrides all prior mobile rules) ── */
+@media (max-width: 560px) {
+  .tryon {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100%; max-width: 100%;
+    overflow-x: hidden;
+    padding: 0; gap: 0;
+    height: auto !important;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+  }
+  .tryon__stage {
+    width: 100%; flex-shrink: 0;
+    height: 240px;
+    overflow: hidden;
+    background: var(--ink); border: none;
+  }
+  .tryon__stage-inner {
+    width: 100%; max-width: 100%; overflow: hidden;
+  }
+  .tryon__slot  { display: none; }
+  .tryon__card  { display: none; }
+  .tryon__angle { display: none; }
+  .tryon__chip {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.8);
+    font-size: 9px; padding: 4px 8px; gap: 5px;
+  }
+  .tryon__m-info {
+    display: flex !important; flex-shrink: 0;
+    align-items: center; justify-content: space-between;
+    width: 100%; padding: 12px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--hairline);
+    gap: 12px; box-sizing: border-box;
+  }
+  .tryon__m-label { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 3px; }
+  .tryon__m-name  { display: block; font-family: var(--display); font-weight: 300; font-size: 17px; letter-spacing: -0.02em; line-height: 1.1; color: var(--ink); }
+  .tryon__m-fit   { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+  .tryon__m-score { font-family: var(--display); font-size: 24px; font-weight: 500; line-height: 1; color: var(--accent); letter-spacing: -0.02em; }
+  .tryon__m-score-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin-top: 2px; }
+  .tryon__rail {
+    width: 100%; flex-shrink: 0;
+    display: flex; flex-direction: column;
+    max-height: none; overflow: visible;
+    padding: 12px 14px 4px; gap: 10px;
+    background: var(--surface); border-top: none;
+    box-sizing: border-box;
+  }
+  .tryon__rail-label { color: var(--ink-3); }
+  .tryon__garments {
+    display: flex; flex-direction: row;
+    overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    gap: 6px; width: 100%; padding-bottom: 2px;
+  }
+  .tryon__garments::-webkit-scrollbar { display: none; }
+  .tryon__garment { flex-shrink: 0; width: 96px; padding: 6px 8px; gap: 6px; }
+  .tryon__garment-swatch { width: 18px; height: 24px; flex: 0 0 18px; }
+  .tryon__garment-price { display: none; }
+  .tryon__rail-row--inline { display: none; }
+  .tryon__measure { display: none; }
+  .tryon__m-cta {
+    display: block !important; flex-shrink: 0; width: 100%;
+    padding: 14px 16px;
+    background: var(--ink); color: var(--surface);
+    border: none; cursor: pointer;
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    text-align: center; transition: opacity 160ms;
+  }
+  .tryon__m-cta:active { opacity: 0.75; }
+  .hero__demo   { overflow: hidden; }
+  .hero__widget { overflow: hidden; max-width: 100%; }
+}
+
+/* ── Admin blog form: single column on mobile ── */
+@media (max-width: 640px) {
+  .blog-form__layout { grid-template-columns: 1fr !important; }
+}
+
+/* ── Reports modal: full-width bottom sheet + compose layout ── */
+@media (max-width: 560px) {
+  .rmodal__scrim { padding: 0 !important; align-items: flex-end !important; }
+  .rmodal { width: 100% !important; max-width: 100% !important; border-radius: 0 !important; padding: 28px 16px 40px; }
+  .rmodal__compose-field { flex-direction: column; gap: 4px; }
+  .rmodal__compose-input { width: 100%; box-sizing: border-box; }
+  .rmodal__meta-row { flex-direction: column; gap: 3px; }
+}
+
+/* ── Auth modal: phone row alignment ── */
+@media (max-width: 600px) {
+  .auth-phone-row { display: flex !important; align-items: stretch; }
+  .auth-phone-row select {
+    height: 50px; box-sizing: border-box;
+    flex-shrink: 0; min-width: 0; width: 72px;
+    -webkit-appearance: none; appearance: none;
+    font-size: 13px !important;
+    padding: 0 8px;
+  }
+  .auth-phone-row input {
+    height: 50px; box-sizing: border-box; flex: 1;
+  }
+}
+
+/* ── Admin order sort select: iOS font override ── */
+select.aom-sort-select {
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 12px !important;
+  max-width: 140px;
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+}

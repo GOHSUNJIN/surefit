@@ -177,6 +177,27 @@ export default function AdminPage({ user, plan, displayName }) {
 
   return (
     <div className="portal-page">
+      <nav className="portal__mobile-nav" aria-label="Admin navigation">
+        <button className={`portal__mobile-nav-item${view === 'home' ? ' is-active' : ''}`} onClick={() => nav('home')}>
+          <IcoOverview /><span>Home</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'orders' ? ' is-active' : ''}`} onClick={() => nav('orders')}>
+          <IcoOrders /><span>Orders</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'reports' ? ' is-active' : ''}`} onClick={() => nav('reports')}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><path d="M2 2h12v10H9l-3 3v-3H2z"/></svg>
+          <span>Reports</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'users' ? ' is-active' : ''}`} onClick={() => nav('users')}>
+          <IcoUsers /><span>Users</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'blog' ? ' is-active' : ''}`} onClick={() => nav('blog')}>
+          <IcoBlog /><span>Blog</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'settings' ? ' is-active' : ''}`} onClick={() => nav('settings')}>
+          <IcoSettings /><span>Settings</span>
+        </button>
+      </nav>
 
         {/* ── Overview ── */}
         {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isFlagsRoute && !isOrdersRoute && !isBlogRoute && (

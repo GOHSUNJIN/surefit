@@ -345,7 +345,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
                       Phone
                       <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11, marginLeft: 6 }}>optional</span>
                     </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }}>
+                    <div className="auth-phone-row" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr' }}>
                       <select
                         value={dialCode}
                         onChange={e => setDialCode(e.target.value)}
