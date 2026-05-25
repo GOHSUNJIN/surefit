@@ -7566,3 +7566,121 @@ main { animation: pageFadeIn 0.24s ease; }
   .quote__stat-num { font-size: 36px; }
   .plans-card__amount { font-size: 38px; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   MOBILE ROUND 9 — TryOn demo redesign · Save button fix
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Mobile-only TryOn elements (hidden on desktop) ── */
+.tryon__m-info { display: none; }
+.tryon__m-cta  { display: none; }
+
+/* ── Product card: save button always visible + repositioned when no quick view ── */
+@media (max-width: 640px) {
+  .cproduct__save {
+    opacity: 1;
+    bottom: 12px;
+  }
+}
+
+/* ── TryOn demo: full mobile redesign ── */
+@media (max-width: 560px) {
+  /* Wrapper: clean card, no padding, dark top */
+  .tryon {
+    grid-template-columns: 1fr;
+    padding: 0; gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+  }
+
+  /* Stage: dark background, shorter height */
+  .tryon__stage {
+    min-height: 200px;
+    background: var(--ink);
+    border: none;
+  }
+
+  /* Hide the empty garment slot (hover-only CTA) — useless on touch */
+  .tryon__slot { display: none; }
+
+  /* Hide card overlay and angle picker — info moved below */
+  .tryon__card  { display: none; }
+  .tryon__angle { display: none; }
+
+  /* Chip: lighter on dark stage */
+  .tryon__chip {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.8);
+    font-size: 9px; padding: 4px 8px; gap: 5px;
+  }
+
+  /* Garment info row (mobile-only) */
+  .tryon__m-info {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; background: var(--surface);
+    border-bottom: 1px solid var(--hairline);
+    gap: 12px;
+  }
+  .tryon__m-label {
+    display: block;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 3px;
+  }
+  .tryon__m-name {
+    display: block;
+    font-family: var(--display); font-weight: 300; font-size: 20px;
+    letter-spacing: -0.02em; line-height: 1.1; color: var(--ink);
+  }
+  .tryon__m-fit {
+    display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;
+  }
+  .tryon__m-score {
+    font-family: var(--display); font-size: 28px; font-weight: 500;
+    line-height: 1; color: var(--accent); letter-spacing: -0.02em;
+  }
+  .tryon__m-score-lbl {
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3);
+    margin-top: 2px;
+  }
+
+  /* Rail: light surface, compact */
+  .tryon__rail {
+    max-height: unset; overflow-y: visible;
+    padding: 12px 14px 4px; gap: 10px;
+    background: var(--surface);
+    border-top: none;
+  }
+  .tryon__rail-label { color: var(--ink-3); }
+
+  /* Garments: horizontal scroll strip */
+  .tryon__garments {
+    grid-template-columns: unset;
+    display: flex; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px;
+  }
+  .tryon__garments::-webkit-scrollbar { display: none; }
+  .tryon__garment { flex-shrink: 0; width: 100px; padding: 6px 8px; gap: 6px; }
+  .tryon__garment-swatch { width: 18px; height: 24px; flex: 0 0 18px; }
+  .tryon__garment-price { display: none; }
+
+  /* Hide size selector and fit map toggle */
+  .tryon__rail-row--inline { display: none; }
+
+  /* Hide body twin measurements */
+  .tryon__measure { display: none; }
+
+  /* Mobile CTA button */
+  .tryon__m-cta {
+    display: block; width: 100%;
+    padding: 14px 16px;
+    background: var(--ink); color: var(--surface);
+    border: none; cursor: pointer;
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    text-align: center;
+    transition: opacity 160ms;
+  }
+  .tryon__m-cta:active { opacity: 0.75; }
+}

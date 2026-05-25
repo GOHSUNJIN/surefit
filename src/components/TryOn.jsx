@@ -130,6 +130,18 @@ export default function TryOn({ onSignUp }) {
 
       </div>
 
+      {/* Mobile-only info row (garment name + fit score) */}
+      <div className="tryon__m-info">
+        <div>
+          <span className="tryon__m-label">{garment.label}</span>
+          <span className="tryon__m-name">{garment.name}</span>
+        </div>
+        <div className="tryon__m-fit">
+          <span className="tryon__m-score">{fitScore}</span>
+          <span className="tryon__m-score-lbl">fit score</span>
+        </div>
+      </div>
+
       <div className="tryon__rail">
         <div className="tryon__rail-row">
           <div className="tryon__rail-label">Garment · {GARMENTS.length} in scene</div>
@@ -188,6 +200,11 @@ export default function TryOn({ onSignUp }) {
           </div>
         </div>
       </div>
+
+      {/* Mobile-only CTA */}
+      <button className="tryon__m-cta" onClick={onSignUp}>
+        Create free account <span>→</span>
+      </button>
     </div>
   )
 }
