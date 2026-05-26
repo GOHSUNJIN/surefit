@@ -602,23 +602,47 @@ Final fit score = weighted average
 ### Build Phases
 
 ```
-Phase 1 ──────────────────────────────────────── No external dependencies
-  └── Body twin validation (bounds + ratio checks)
-  └── Improved fit score engine (garment-type ease tables)
+Phase 1 ──────────────────────────────────────── ✅ COMPLETE
+  └── [x] Body twin input validation (bounds + proportional checks)
+  └── [x] Fit scoring engine with garment-type ease tables
+  └── [x] Fit preference per twin (relaxed / regular / fitted)
+  └── [x] Fabric type factor per product (woven / stretch / knit)
+  └── [x] Score badge + collapsible breakdown on product page
+  └── [x] Size comparison toggle (selected size vs recommended)
+  └── [x] Multi-body-twin support (unlimited for members, 1 for free)
+  └── [x] Active twin toggle + paywall for free users
+  └── [x] Compact card modal redesign (body twin + address)
+  └── [x] Cart & history isolated per account (no cross-account leak)
 
 Phase 2 ──────────────────────────────────────── No API key needed
   └── Photo measurement extraction (MediaPipe, runs in browser)
+  └── Two-photo body scan (front + side view)
+  └── Size comparison against past purchases
+  └── Fit forecast (how much room before it stops fitting)
+  └── Similar fit products strip
 
 Phase 3 ──────────────────────────────────────── Requires Fashn.ai API key
   └── Visual try-on overlay
   └── Member gating + try-on result caching
+  └── Before / after split view
+  └── Social sharing of try-on results
 ```
 
-| Phase | What ships | Why this order |
-|-------|-----------|----------------|
-| **1** | Better fit scores + input validation | Highest value, zero external deps — can ship immediately |
-| **2** | Photo-based body twin setup | Lowers onboarding friction, still no API cost |
-| **3** | Visual garment overlay | Most impressive feature, needs API key + member plan |
+| Phase | What ships | Status |
+|-------|-----------|--------|
+| **1** | Fit scoring engine, validation, twin management, modal redesign, cart isolation | ✅ Complete — branch `phase-1-complete` |
+| **2** | Photo-based body twin setup, size comparison, fit forecast | Not started |
+| **3** | Visual garment overlay (needs Fashn.ai API key + member plan) | Not started |
+
+#### Phase 1 — DB migrations required
+
+Run these once in Supabase SQL Editor before testing Phase 1 features:
+
+```sql
+ALTER TABLE body_twins ADD COLUMN IF NOT EXISTS fit_preference text DEFAULT 'regular';
+ALTER TABLE body_twins ADD COLUMN IF NOT EXISTS is_active boolean DEFAULT false;
+ALTER TABLE products    ADD COLUMN IF NOT EXISTS fabric_type text DEFAULT 'woven';
+```
 
 ---
 
@@ -1406,28 +1430,43 @@ The most efficient moderation is preventing bad uploads before they happen. A ti
 
 ## Roadmap
 
+**Platform core**
 - [x] Body twin (manual measurement entry)
 - [x] Fit score (0–100) on every product
 - [x] Size recommendation with ease breakdown
-- [ ] **Phase 1** — `src/lib/fitScore.js` — real scoring engine with ease tables
-- [ ] **Phase 1** — Body twin input validation (bounds + proportional checks)
-- [ ] **Phase 1** — Fit preference profile (relaxed / regular / fitted)
-- [ ] **Phase 1** — Fabric type factor per product
-- [ ] **Phase 1** — Size comparison toggle (M vs L side by side)
-- [ ] **Phase 2** — Photo-based body measurement extraction (MediaPipe, in-browser)
-- [ ] **Phase 2** — Two-photo body scan (front + side for better accuracy)
-- [ ] **Phase 2** — Size comparison to past purchases
-- [ ] **Phase 2** — Fit forecast per garment
-- [ ] **Phase 2** — Similar fit products discovery strip
-- [ ] **Phase 3** — `api/tryon.js` + `TryOnModal` — visual try-on overlay (Fashn.ai)
-- [ ] **Phase 3** — Before / after split view
-- [ ] **Phase 3** — Social sharing of try-on results
-- [ ] **Phase 3** — "Shoppers like you" social proof
-- [ ] **Phase 3** — Post-purchase fit feedback loop
-- [ ] **Phase 3+** — Return risk score per product
-- [ ] **Phase 3+** — Brand calibration from aggregated feedback
-- [ ] **Phase 3+** — AR live camera overlay
-- [ ] **Later** — Outfit builder (multi-garment compositing)
+- [x] Cart and history isolated per user account
+
+**Phase 1 — complete ✅**
+- [x] `src/lib/fitScore.js` — scoring engine with garment-type ease tables
+- [x] Body twin input validation (bounds + proportional checks)
+- [x] Fit preference per twin (relaxed / regular / fitted)
+- [x] Fabric type factor per product (woven / stretch / knit)
+- [x] Score badge + collapsible measurement breakdown on product page
+- [x] Size comparison toggle (selected size vs recommended)
+- [x] Multi-body-twin support — unlimited for members, 1 for free
+- [x] Active twin toggle, per-twin edit/delete, upgrade paywall
+- [x] Compact card modal redesign (body twin + shipping address)
+- [x] Address modal success state + timing gap before next prompt
+
+**Phase 2 — not started**
+- [ ] Photo-based body measurement extraction (MediaPipe, in-browser)
+- [ ] Two-photo body scan (front + side for better accuracy)
+- [ ] Size comparison to past purchases
+- [ ] Fit forecast per garment
+- [ ] Similar fit products discovery strip
+
+**Phase 3 — not started (requires Fashn.ai API key)**
+- [ ] `api/tryon.js` + `TryOnModal` — visual try-on overlay
+- [ ] Before / after split view
+- [ ] Social sharing of try-on results
+- [ ] "Shoppers like you" social proof
+- [ ] Post-purchase fit feedback loop
+- [ ] Return risk score per product
+- [ ] Brand calibration from aggregated feedback
+- [ ] AR live camera overlay
+
+**Later**
+- [ ] Outfit builder (multi-garment compositing)
 - [ ] Member plan — expanded try-on limits
 - [ ] More regions beyond Singapore
 
