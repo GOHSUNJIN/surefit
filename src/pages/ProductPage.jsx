@@ -470,7 +470,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
   const isSaved = savedItems.includes(product.id)
 
-  const fitResult = fitScore(bodyTwin, sizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
+  const filteredSizeGuide = sizeGuide
+    ? Object.fromEntries(Object.entries(sizeGuide).filter(([s]) => sizes.includes(s)))
+    : null
+  const fitResult = fitScore(bodyTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
   const fitSize = fitResult?.recommendedSize ?? null
 
   const handleNotifyOos = (s) => {
