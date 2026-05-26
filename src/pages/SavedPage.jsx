@@ -165,6 +165,11 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                     {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                     {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
+                    {fitScoreMap[product.id] != null && (
+                      <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id])}`}>
+                        {fitScoreMap[product.id]}
+                      </span>
+                    )}
                     {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                       <button
                         className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
@@ -191,7 +196,6 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     }
                     <div className="cproduct__name">{product.name}</div>
                     <div className="cproduct__footer">
-                      <div>
                       {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) ? (
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
                           <span className="cproduct__price cproduct__price--sale">S${product.sale_price}</span>
@@ -200,12 +204,6 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                       ) : (
                         <span className="cproduct__price">S${product.price}</span>
                       )}
-                      {fitScoreMap[product.id] != null && (
-                        <span className={`cproduct__fit-chip cproduct__fit-chip--${scoreColor(fitScoreMap[product.id])}`}>
-                          {fitScoreMap[product.id]}
-                        </span>
-                      )}
-                      </div>
                       {product.swatches?.length > 0
                         ? (
                           <div className="cproduct__swatches">

@@ -9719,16 +9719,17 @@ select.aom-sort-select {
   color: var(--ink-3); cursor: pointer; transition: all 0.15s;
 }
 .dash__twin-tab:hover { border-color: var(--ink-3); color: var(--ink-2); }
-.dash__twin-tab.is-on { border-color: var(--ink); color: var(--ink); background: var(--ink); color: var(--bg); }
+.dash__twin-tab.is-on { border-color: var(--accent); color: var(--accent); }
 
-/* ── Catalog / saved card fit score chip ─────────────────────────────────── */
-.cproduct__fit-chip {
-  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
-  padding: 1px 5px; margin-top: 3px; display: inline-block;
+/* ── Catalog / saved card fit score overlay ──────────────────────────────── */
+.cproduct__fit-overlay {
+  position: absolute; bottom: 8px; left: 8px; z-index: 2;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 3px 7px;
 }
-.cproduct__fit-chip--good { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
-.cproduct__fit-chip--ok   { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
-.cproduct__fit-chip--poor { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
+.cproduct__fit-overlay--good { background: color-mix(in srgb, #5a9c6e 90%, transparent); color: #fff; }
+.cproduct__fit-overlay--ok   { background: color-mix(in srgb, #c4a05a 90%, transparent); color: #fff; }
+.cproduct__fit-overlay--poor { background: color-mix(in srgb, #c4635a 90%, transparent); color: #fff; }
 
 /* ── Product page score legend ───────────────────────────────────────────── */
 .pp-score-legend {

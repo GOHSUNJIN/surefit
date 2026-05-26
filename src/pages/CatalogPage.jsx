@@ -592,6 +592,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                   {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                   {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
+                  {fitScoreMap[product.id] != null && (
+                    <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id])}`}>
+                      {fitScoreMap[product.id]}
+                    </span>
+                  )}
                   {canEdit(plan, product, user) && (
                     <button
                       className="cproduct__edit"
@@ -653,11 +658,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       )}
                       {lowestStock !== null && lowestStock <= 3 && (
                         <div className="cproduct__stock-nudge">Only {lowestStock} left</div>
-                      )}
-                      {fitScoreMap[product.id] != null && (
-                        <span className={`cproduct__fit-chip cproduct__fit-chip--${scoreColor(fitScoreMap[product.id])}`}>
-                          {fitScoreMap[product.id]}
-                        </span>
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
