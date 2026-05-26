@@ -712,11 +712,11 @@ The current photo extraction plan uses one front-facing photo. The problem is de
 Adding a side profile photo fixes this:
 
 ```
-  Front photo          Side photo
-      │                    │
-  Body width           Body depth
+  Front photo           Side photo
+      │                     │
+  Body width            Body depth
   at chest/waist/hip   at chest/waist/hip
-      │                    │
+      │                     │
       └──────────┬──────────┘
                  │
          Width × depth → circumference
@@ -822,7 +822,7 @@ Below the fit score, show aggregate data from real buyers with a similar body tw
   │  ████████████░░░░  14 bought a Medium   │
   │  ████░░░░░░░░░░░░   5 bought a Large    │
   │                                         │
-  │  12 out of 14 who bought M kept it ✓   │
+  │  12 out of 14 who bought M kept it ✓    │
   └─────────────────────────────────────────┘
 ```
 
@@ -895,7 +895,7 @@ Once post-purchase feedback exists, surface a return likelihood per product per 
 ```
   ┌────────────────────────────────────────┐
   │  Return rate for your measurements     │
-  │  ██░░░░░░░░░░░░░░  12%                │
+  │  ██░░░░░░░░░░░░░░  12%                 │
   │  Low — shoppers like you usually       │
   │  keep this one.                        │
   └────────────────────────────────────────┘

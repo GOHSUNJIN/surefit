@@ -706,13 +706,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
-                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                       <button type="button"
                         className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '')}
                         onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
                         disabled={oos}
                         title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
                       >{s}</button>
+                      {fitResult?.allSizes?.[s] && (
+                        <span className={`pp-size-fit pp-size-fit--${scoreColor(fitResult.allSizes[s].overall)}`}>
+                          {fitResult.allSizes[s].overall}
+                        </span>
+                      )}
                       {oos && user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                         <button
                           className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}
@@ -787,13 +792,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <>
                       <table className="product-page__size-table">
                         <thead>
-                          <tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr>
+                          <tr>
+                            <th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th>
+                            {fitResult && <th>Fit</th>}
+                          </tr>
                         </thead>
                         <tbody>
                           {Object.keys(sizeGuide)
                             .filter(s => {
                               const row = sizeGuide[s]
-                              return row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+                              return sizes.includes(s) && row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
                             })
                             .sort((a, b) => {
                               const ai = ALL_SIZES.indexOf(a), bi = ALL_SIZES.indexOf(b)
@@ -802,14 +810,22 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                               if (bi >= 0) return 1
                               return a.localeCompare(b)
                             })
-                            .map(s => (
-                              <tr key={s} className={s === size ? 'is-active' : ''}>
-                                <td><strong>{s}</strong></td>
-                                <td>{sizeGuide[s].chest}</td>
-                                <td>{sizeGuide[s].waist}</td>
-                                <td>{sizeGuide[s].hip}</td>
-                              </tr>
-                            ))
+                            .map(s => {
+                              const sizeScore = fitResult?.allSizes?.[s]
+                              return (
+                                <tr key={s} className={s === size ? 'is-active' : ''}>
+                                  <td><strong>{s}</strong></td>
+                                  <td>{sizeGuide[s].chest}</td>
+                                  <td>{sizeGuide[s].waist}</td>
+                                  <td>{sizeGuide[s].hip}</td>
+                                  {fitResult && (
+                                    <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
+                                      {sizeScore ? sizeScore.overall : '—'}
+                                    </td>
+                                  )}
+                                </tr>
+                              )
+                            })
                           }
                         </tbody>
                       </table>

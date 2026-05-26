@@ -4136,28 +4136,39 @@ img, svg { max-width: 100%; }
 }
 .pp-link-btn:hover { color: var(--ink); }
 .product-page__size-guide {
-  margin-top: 14px; padding: 16px 18px;
+  margin-top: 14px; padding: 18px 20px;
   border: 1px solid var(--hairline);
   background: var(--surface-2, #f5f3ef);
+  border-radius: 6px;
   animation: pp-fade-in 150ms ease;
 }
 @keyframes pp-fade-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .product-page__size-table {
-  width: 100%; border-collapse: collapse; font-size: 12px;
+  width: 100%; border-collapse: collapse; font-size: 13px;
 }
 .product-page__size-table th {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--ink-3);
-  text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--hairline);
+  text-align: left; padding: 8px 18px 8px 0; border-bottom: 1px solid var(--hairline);
 }
+.product-page__size-table th:first-child { min-width: 52px; }
 .product-page__size-table td {
-  padding: 9px 16px 9px 0; color: var(--ink-2); border-bottom: 1px solid var(--hairline);
-  font-size: 12px;
+  padding: 11px 18px 11px 0; color: var(--ink-2); border-bottom: 1px solid var(--hairline);
+  font-size: 13px;
 }
+.product-page__size-table tr:last-child td { border-bottom: none; }
 .product-page__size-table tr.is-active td {
   background: color-mix(in srgb, var(--accent, #c8a96e) 10%, transparent);
   color: var(--ink);
 }
+/* Per-size fit score — shown under each size button and in the guide Fit column */
+.pp-size-fit {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.04em; line-height: 1;
+}
+.pp-size-fit--good { color: #5a9c6e; }
+.pp-size-fit--ok   { color: #c4a05a; }
+.pp-size-fit--poor { color: var(--accent); }
 .product-page__cta-col {
   display: flex; flex-direction: column; gap: 10px;
   margin-bottom: 28px;
@@ -7244,9 +7255,9 @@ main { animation: pageFadeIn 0.24s ease; }
 @media (max-width: 480px) {
   .product-page__price-row { gap: 10px; margin-bottom: 18px; padding-bottom: 18px; }
   .product-page__price { font-size: 19px; }
-  .product-page__size-guide { padding: 12px 14px; }
-  .product-page__size-table th { padding: 5px 10px 5px 0; font-size: 9px; }
-  .product-page__size-table td { padding: 7px 10px 7px 0; font-size: 11px; }
+  .product-page__size-guide { padding: 14px 16px; }
+  .product-page__size-table th { padding: 6px 12px 6px 0; font-size: 9px; }
+  .product-page__size-table td { padding: 9px 12px 9px 0; font-size: 12px; }
   .product-page__cta-col { gap: 8px; }
   .product-page__cta-row { flex-wrap: wrap; }
 }

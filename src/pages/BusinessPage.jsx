@@ -64,6 +64,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandProfileDone, setBrandProfileDone] = useState(false)
+  const [profileLoaded, setProfileLoaded] = useState(false)
   const [editBrandGuide, setEditBrandGuide] = useState({})
   const [ownerBrandGuides, setOwnerBrandGuides] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
@@ -222,6 +223,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           !!(p?.display_name?.trim()) &&
           !!(p?.brand_bio?.trim() || p?.brand_cover_url || p?.avatar_url)
         )
+        setProfileLoaded(true)
       })
   }
 
@@ -234,6 +236,19 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(fetchSizeGuide, [user])
+
+  useEffect(() => {
+    if (loading || !profileLoaded) return
+    const allDone = brandProfileDone && hasFilledGuide(brandSizeGuide) && products.length > 0
+    const key = `sf_biz_onboarded_${user?.id}`
+    if (allDone) {
+      setShowOnboarding(false)
+      try { localStorage.setItem(key, '1') } catch {}
+    } else if (localStorage.getItem(key)) {
+      try { localStorage.removeItem(key) } catch {}
+      setShowOnboarding(true)
+    }
+  }, [loading, profileLoaded, brandProfileDone, brandSizeGuide, products])
 
   useEffect(() => {
     if (!mode?.edit) { setEditBrandGuide({}); return }
