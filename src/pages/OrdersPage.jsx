@@ -40,7 +40,7 @@ const STATUS_TEXT = {
   returned: 'Returned', cancelled: 'Cancelled',
 }
 
-function ReceiptModal({ group, onClose }) {
+function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
   const { groupId, orders, delivery_fee, created_at, status } = group
   const ref     = groupId.slice(-8).toUpperCase()
   const fullRef = groupId.replace(/-/g, '').toUpperCase()
@@ -609,7 +609,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
           })}
         </div>
       )}
-      {receipt && <ReceiptModal group={receipt} onClose={() => setReceipt(null)} />}
+      {receipt && <ReceiptModal group={receipt} onClose={() => setReceipt(null)} bodyTwin={bodyTwin} productGuideMap={productGuideMap} />}
     </div>
   )
 }
