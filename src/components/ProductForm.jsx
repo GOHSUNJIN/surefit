@@ -8,7 +8,7 @@ export const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 export const BUCKET = 'product-images'
 
 export const EMPTY_FORM = {
-  id: '', name: '', category: 'Outerwear', brand: '', price: '',
+  id: '', name: '', category: 'Outerwear', fabric_type: 'woven', brand: '', price: '',
   variants: [], han: '', is_new: false, gender: 'unisex',
   tags: [], description: '', published: true, size_stock: {}, featured: false,
   sale_price: '', sale_ends_at: '',
@@ -606,6 +606,14 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               <label className="pf__label">Category</label>
               <select className="pf__input" value={form.category} onChange={e => set('category', e.target.value)}>
                 {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="pf__field">
+              <label className="pf__label">Fabric type <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 11 }}>affects fit scoring</span></label>
+              <select className="pf__input" value={form.fabric_type || 'woven'} onChange={e => set('fabric_type', e.target.value)}>
+                <option value="woven">Woven (cotton, denim, linen)</option>
+                <option value="stretch">Stretch (jersey, spandex, modal)</option>
+                <option value="knit">Knit (knitwear, ribbed)</option>
               </select>
             </div>
             <div className="pf__field">

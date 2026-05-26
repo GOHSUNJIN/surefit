@@ -9,6 +9,7 @@ import ProductModal from '../components/ProductModal.jsx'
 import { useMetaTags } from '../lib/useMetaTags.js'
 import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
+import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -168,6 +169,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
   const [editingMyReview, setEditingMyReview] = useState(false)
   const [bodyTwin, setBodyTwin] = useState(null)
+  const [showFitBreakdown, setShowFitBreakdown] = useState(false)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
   const [zoomOpen, setZoomOpen] = useState(false)
   const [flagOpen, setFlagOpen] = useState(false)
@@ -251,7 +253,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!user || !product) return
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
-    supabase.from('body_twins').select('chest,waist,hip').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    supabase.from('body_twins').select('chest_cm,waist_cm,hip_cm,fit_preference').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => setBodyTwin(data || null))
     supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
       .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
@@ -465,7 +467,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
   const isSaved = savedItems.includes(product.id)
 
-  const fitSize = computeFitSize(bodyTwin, sizeGuide, sizes)
+  const fitResult = fitScore(bodyTwin, sizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
+  const fitSize = fitResult?.recommendedSize ?? null
 
   const handleNotifyOos = (s) => {
     if (!user) return
@@ -680,10 +683,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
                     {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
                   </div>
-                  {fitSize && (
-                    <span className="pp-fit-badge" title="Based on your body twin measurements">
-                      Likely fits {fitSize}
-                    </span>
+                  {fitResult && (
+                    <button
+                      type="button"
+                      className={'pp-fit-badge' + (showFitBreakdown ? ' is-open' : '')}
+                      onClick={() => setShowFitBreakdown(v => !v)}
+                    >
+                      <span className={`pp-fit-badge__score pp-fit-badge__score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
+                      <span className="pp-fit-badge__label">Fits {fitResult.recommendedSize}</span>
+                      <svg width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true" style={{ transition: 'transform 160ms', transform: showFitBreakdown ? 'rotate(180deg)' : 'none' }}><path d="M1 1l3 3.5L7 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                    </button>
                   )}
                 </div>
                 <button onClick={() => setSizeGuideOpen(v => !v)} className="pp-link-btn">
@@ -722,6 +731,48 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )
                 })}
               </div>
+
+              {showFitBreakdown && fitResult && (
+                <div className="pp-fit-details">
+                  {['chest', 'waist', 'hip'].map(m => {
+                    const row = fitResult.breakdown[m]
+                    if (!row) return null
+                    return (
+                      <div key={m} className="pp-fit-row">
+                        <span className="pp-fit-row__name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                        <span className="pp-fit-row__ease">{row.ease >= 0 ? '+' : ''}{row.ease} cm</span>
+                        <span className={`pp-fit-row__tag pp-fit-row__tag--${labelColor(row.label)}`}>{row.label}</span>
+                      </div>
+                    )
+                  })}
+                  {fitResult.verdict && <div className="pp-fit-verdict">{fitResult.verdict}</div>}
+                  {size && size !== fitResult.recommendedSize && fitResult.allSizes[size] && (
+                    <div className="pp-fit-compare">
+                      <div className="pp-fit-compare__head">
+                        <span>{fitResult.recommendedSize}</span>
+                        <span className="pp-fit-compare__vs">vs</span>
+                        <span>{size}</span>
+                      </div>
+                      {['chest', 'waist', 'hip'].map(m => {
+                        const recRow = fitResult.breakdown[m]
+                        const selRow = fitResult.allSizes[size]?.breakdown[m]
+                        if (!recRow && !selRow) return null
+                        return (
+                          <div key={m} className="pp-fit-compare__row">
+                            <span className="pp-fit-compare__name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                            <span className={`pp-fit-compare__cell pp-fit-compare__cell--${labelColor(recRow?.label)}`}>
+                              {recRow ? `${recRow.ease >= 0 ? '+' : ''}${recRow.ease} cm` : '—'}{recRow ? ` · ${recRow.label}` : ''}
+                            </span>
+                            <span className={`pp-fit-compare__cell pp-fit-compare__cell--${labelColor(selRow?.label)}`}>
+                              {selRow ? `${selRow.ease >= 0 ? '+' : ''}${selRow.ease} cm` : '—'}{selRow ? ` · ${selRow.label}` : ''}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {sizeGuideOpen && (
                 <div className="product-page__size-guide">

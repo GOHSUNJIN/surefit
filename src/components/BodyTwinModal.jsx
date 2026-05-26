@@ -15,10 +15,25 @@ function feetInchesToCm(feet, inches) {
   return Math.round((feet * 12 + inches) * IN_TO_CM)
 }
 
+function validateMeasurements(heightCm, chestCm, waistCm, hipCm) {
+  const w = []
+  if (heightCm < 100 || heightCm > 250) w.push('Height looks unusual — expected 100–250 cm')
+  if (chestCm  <  60 || chestCm  > 200) w.push('Chest measurement looks unusual — expected 60–200 cm')
+  if (waistCm  <  40 || waistCm  > 180) w.push('Waist measurement looks unusual — expected 40–180 cm')
+  if (hipCm    <  60 || hipCm    > 200) w.push('Hip measurement looks unusual — expected 60–200 cm')
+  if (waistCm >= chestCm && chestCm > 0) w.push('Waist looks wider than chest — double-check your measurements')
+  if (hipCm > chestCm + 65 && chestCm > 0) w.push('Hip seems very large relative to chest — double-check')
+  if (chestCm > 130) w.push('Chest over 130 cm — did you mean to enter inches?')
+  if (waistCm > 115) w.push('Waist over 115 cm — did you mean to enter inches?')
+  return w
+}
+
 export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const [unit, setUnit] = useState('imperial')
   const [existingId, setExistingId] = useState(null)
   const [saved, setSaved] = useState(false)
+  const [warnings, setWarnings] = useState([])
+  const [fitPref, setFitPref] = useState('regular')
 
   const [feet, setFeet] = useState(5)
   const [inches, setInches] = useState(7)
@@ -30,6 +45,7 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   useEffect(() => {
     if (!open) return
     setSaved(false)
+    setWarnings([])
   }, [open])
 
   useEffect(() => {
@@ -45,6 +61,7 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       setChest(Math.round(twin.chest_cm * CM_TO_IN))
       setWaist(Math.round(twin.waist_cm * CM_TO_IN))
       setHip(Math.round(twin.hip_cm * CM_TO_IN))
+      if (twin.fit_preference) setFitPref(twin.fit_preference)
     })
   }, [open, user])
 
@@ -71,11 +88,16 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
   const toDisplayHeight = () =>
     unit === 'imperial' ? `${feet}'${inches}"` : `${heightCm} cm`
 
-  function handleSave() {
+  function handleSave(force = false) {
     const heightFinal = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
     const chestFinal  = unit === 'imperial' ? Math.round(chest * IN_TO_CM) : chest
     const waistFinal  = unit === 'imperial' ? Math.round(waist * IN_TO_CM) : waist
     const hipFinal    = unit === 'imperial' ? Math.round(hip   * IN_TO_CM) : hip
+
+    if (!force) {
+      const w = validateMeasurements(heightFinal, chestFinal, waistFinal, hipFinal)
+      if (w.length) { setWarnings(w); return }
+    }
 
     const name = user?.user_metadata?.full_name
       ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin`
@@ -88,6 +110,7 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       chest_cm: chestFinal,
       waist_cm: waistFinal,
       hip_cm: hipFinal,
+      fit_preference: fitPref,
     }
 
     setSaved(true)
@@ -246,6 +269,38 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
               min={unit === 'imperial' ? 28 : 70}
               max={unit === 'imperial' ? 72 : 180}
             />
+
+            {/* Fit preference */}
+            <div className="btwin-pref">
+              <span className="btwin-pref__lbl">How do you like your clothes to fit?</span>
+              <div className="btwin-pref__opts">
+                {['relaxed', 'regular', 'fitted'].map(p => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={'btwin-pref__opt' + (fitPref === p ? ' is-on' : '')}
+                    onClick={() => setFitPref(p)}
+                  >
+                    {p.charAt(0).toUpperCase() + p.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Validation warnings */}
+            {warnings.length > 0 && (
+              <div className="btwin-warn">
+                {warnings.map((w, i) => (
+                  <div key={i} className="btwin-warn__item">
+                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1l6 11H1L7 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M7 6v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><circle cx="7" cy="10.5" r="0.6" fill="currentColor"/></svg>
+                    {w}
+                  </div>
+                ))}
+                <button type="button" className="btwin-warn__override" onClick={() => { setWarnings([]); handleSave(true) }}>
+                  Looks right — save anyway
+                </button>
+              </div>
+            )}
 
             <button
               type="button"

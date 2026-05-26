@@ -1,0 +1,222 @@
+// ─── Ease tables ────────────────────────────────────────────────────────────
+// ease = garment_measurement_cm - body_measurement_cm
+// ideal  → 85–100 score
+// accept → 60–84 score
+// outside accept → 0–59 score (drops with distance)
+
+const EASE_TABLES = {
+  fitted_dress: {
+    chest:  { ideal: [2,  6],  accept: [-2, 10] },
+    waist:  { ideal: [2,  4],  accept: [-2,  8] },
+    hip:    { ideal: [4,  8],  accept: [ 0, 14] },
+    weights: { chest: 0.35, waist: 0.35, hip: 0.30 },
+  },
+  casual_top: {
+    chest:  { ideal: [8,  14], accept: [2, 22] },
+    waist:  { ideal: [6,  16], accept: [0, 24] },
+    hip:    { ideal: [6,  12], accept: [0, 20] },
+    weights: { chest: 0.50, waist: 0.25, hip: 0.25 },
+  },
+  oversized: {
+    chest:  { ideal: [16, 28], accept: [ 8, 40] },
+    waist:  { ideal: [10, 30], accept: [ 4, 42] },
+    hip:    { ideal: [10, 26], accept: [ 4, 38] },
+    weights: { chest: 0.60, waist: 0.20, hip: 0.20 },
+  },
+  trousers: {
+    chest:  { ideal: [4, 20],  accept: [-4, 32] },
+    waist:  { ideal: [2,  6],  accept: [-2, 12] },
+    hip:    { ideal: [4, 10],  accept: [ 0, 18] },
+    weights: { chest: 0.10, waist: 0.45, hip: 0.45 },
+  },
+  outerwear: {
+    chest:  { ideal: [12, 20], accept: [4, 30] },
+    waist:  { ideal: [ 8, 18], accept: [2, 26] },
+    hip:    { ideal: [ 8, 16], accept: [2, 24] },
+    weights: { chest: 0.55, waist: 0.25, hip: 0.20 },
+  },
+  knit: {
+    chest:  { ideal: [4, 12],  accept: [-4, 20] },
+    waist:  { ideal: [2, 10],  accept: [-4, 18] },
+    hip:    { ideal: [4, 12],  accept: [-4, 20] },
+    weights: { chest: 0.40, waist: 0.30, hip: 0.30 },
+  },
+}
+
+// Maps existing product categories to ease table keys
+const CATEGORY_TO_TYPE = {
+  Outerwear: 'outerwear',
+  Knitwear:  'knit',
+  Dresses:   'fitted_dress',
+  Shirting:  'casual_top',
+  Denim:     'trousers',
+  Suiting:   'outerwear',
+}
+
+// Knitwear and stretch fabrics need less ease — the fabric compensates
+const FABRIC_MULT = {
+  woven:   1.0,
+  stretch: 0.72,
+  knit:    0.88,
+}
+
+// Shifts ideal and acceptable ease ranges up (relaxed) or down (fitted)
+const PREF_SHIFT = { relaxed: 4, regular: 0, fitted: -4 }
+
+
+// ─── Internal helpers ────────────────────────────────────────────────────────
+
+function parseGuideVal(val) {
+  if (val === null || val === undefined || val === '') return null
+  const s = String(val).trim()
+  const range = s.match(/(\d+(?:\.\d+)?)[–\-](\d+(?:\.\d+)?)/)
+  if (range) return (parseFloat(range[1]) + parseFloat(range[2])) / 2
+  const n = parseFloat(s)
+  return isNaN(n) ? null : n
+}
+
+function scoreMeasurement(ease, ideal, accept, shift) {
+  const i = [ideal[0] + shift, ideal[1] + shift]
+  const a = [accept[0] + shift, accept[1] + shift]
+
+  if (ease >= i[0] && ease <= i[1]) {
+    const center = (i[0] + i[1]) / 2
+    const half   = (i[1] - i[0]) / 2 || 1
+    return Math.round(100 - (Math.abs(ease - center) / half) * 15)
+  }
+  if (ease >= a[0] && ease <= a[1]) {
+    if (ease < i[0]) {
+      return Math.round(84 - ((i[0] - ease) / Math.max(i[0] - a[0], 1)) * 24)
+    }
+    return Math.round(84 - ((ease - i[1]) / Math.max(a[1] - i[1], 1)) * 24)
+  }
+  if (ease < a[0]) return Math.max(0, Math.round(59 - (a[0] - ease) * 6))
+  return Math.max(0, Math.round(59 - (ease - a[1]) * 4))
+}
+
+function easeLabel(ease, ideal, accept, shift) {
+  const i = [ideal[0] + shift, ideal[1] + shift]
+  const a = [accept[0] + shift, accept[1] + shift]
+  if (ease < a[0] - 3)  return 'Too tight'
+  if (ease < a[0])       return 'Slightly tight'
+  if (ease < i[0])       return 'Snug'
+  if (ease <= i[1])      return 'Ideal'
+  if (ease <= a[1])      return 'Relaxed'
+  if (ease <= a[1] + 8)  return 'Very loose'
+  return 'Too loose'
+}
+
+function runSizeScore(bodyTwin, guide, table, shift, fabricMult) {
+  const breakdown = {}
+  let weightedScore = 0
+  let totalWeight   = 0
+
+  for (const m of ['chest', 'waist', 'hip']) {
+    const bodyVal  = bodyTwin[`${m}_cm`]
+    const guideVal = parseGuideVal(guide?.[m])
+    const entry    = table[m]
+
+    if (!bodyVal || guideVal === null || !entry) {
+      breakdown[m] = null
+      continue
+    }
+
+    const ease   = guideVal - bodyVal
+    const ideal  = entry.ideal.map(v => v * fabricMult)
+    const accept = entry.accept.map(v => v * fabricMult)
+    const score  = scoreMeasurement(ease, ideal, accept, shift)
+    const label  = easeLabel(ease, ideal, accept, shift)
+
+    breakdown[m]  = { ease: Math.round(ease * 10) / 10, label, score }
+    weightedScore += score * table.weights[m]
+    totalWeight   += table.weights[m]
+  }
+
+  return {
+    overall: totalWeight > 0 ? Math.round(weightedScore / totalWeight) : 0,
+    breakdown,
+  }
+}
+
+function buildVerdict(score, breakdown) {
+  if (!breakdown) return null
+  const entries = Object.entries(breakdown).filter(([, v]) => v !== null)
+  if (!entries.length) return null
+  if (score >= 88) return 'Great fit'
+  if (score >= 75) return 'Good fit'
+
+  const [m, worst] = [...entries].sort((a, b) => a[1].score - b[1].score)[0]
+  const name = m.charAt(0).toUpperCase() + m.slice(1)
+  if (worst.label === 'Too tight' || worst.label === 'Slightly tight')
+    return `Runs snug in the ${name.toLowerCase()} — consider sizing up`
+  if (worst.label === 'Too loose' || worst.label === 'Very loose')
+    return `Runs large in the ${name.toLowerCase()} — consider sizing down`
+  return 'Fair fit'
+}
+
+
+// ─── Public API ──────────────────────────────────────────────────────────────
+
+/**
+ * Score all sizes for a product against a body twin.
+ * Returns the recommended size, overall score, per-measurement breakdown,
+ * and scores for every size (used in the comparison toggle).
+ */
+export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fitPreference = 'regular') {
+  if (!bodyTwin || !sizeGuide) return null
+
+  const table      = EASE_TABLES[CATEGORY_TO_TYPE[category] || 'casual_top']
+  const shift      = PREF_SHIFT[fitPreference] ?? 0
+  const fabricMult = FABRIC_MULT[fabricType]   ?? 1.0
+  const sizes      = Object.keys(sizeGuide).filter(s => sizeGuide[s])
+  if (!sizes.length) return null
+
+  const allSizes = {}
+  for (const size of sizes) {
+    allSizes[size] = runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult)
+  }
+
+  let bestSize  = null
+  let bestScore = -1
+  for (const size of sizes) {
+    if (allSizes[size].overall > bestScore) {
+      bestScore = allSizes[size].overall
+      bestSize  = size
+    }
+  }
+
+  const best = allSizes[bestSize] || { overall: 0, breakdown: {} }
+
+  return {
+    recommendedSize: bestSize,
+    score:           bestScore,
+    allSizes,
+    breakdown:       best.breakdown,
+    verdict:         buildVerdict(bestScore, best.breakdown),
+  }
+}
+
+/** Score a single specific size — used when showing a comparison panel. */
+export function scoreOneSize(bodyTwin, sizeGuide, size, category, fabricType = 'woven', fitPreference = 'regular') {
+  if (!bodyTwin || !sizeGuide || !size || !sizeGuide[size]) return null
+  const table      = EASE_TABLES[CATEGORY_TO_TYPE[category] || 'casual_top']
+  const shift      = PREF_SHIFT[fitPreference] ?? 0
+  const fabricMult = FABRIC_MULT[fabricType]   ?? 1.0
+  return runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult)
+}
+
+/** Colour bucket for a score — used to pick CSS modifier classes. */
+export function scoreColor(score) {
+  if (score >= 85) return 'good'
+  if (score >= 68) return 'ok'
+  return 'poor'
+}
+
+/** Colour bucket for an ease label. */
+export function labelColor(label) {
+  if (!label) return 'neutral'
+  if (label === 'Ideal')                                   return 'good'
+  if (label === 'Snug' || label === 'Relaxed')             return 'ok'
+  if (label === 'Slightly tight' || label === 'Very loose') return 'warn'
+  return 'poor'
+}
