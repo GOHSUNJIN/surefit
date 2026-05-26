@@ -46,7 +46,7 @@ const Mark = () => (
   </div>
 )
 
-export default function BodyTwinModal({ open, user, plan, onClose, onSaved, initialTwinId }) {
+export default function BodyTwinModal({ open, user, plan, onClose, onSaved, initialTwinId, onTwinSwitch }) {
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
 
   const [twins,           setTwins]           = useState([])
@@ -160,7 +160,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     setJustActivatedId(twin.id)
     supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
     supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {})
-    onSaved?.(twin)
+    onTwinSwitch?.(twin)
     setTimeout(() => setJustActivatedId(null), 1600)
   }
 

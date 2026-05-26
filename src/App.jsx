@@ -660,7 +660,7 @@ export default function App() {
       )}
       <Toast message={toast.message} visible={toast.visible} />
       <MobileNav user={user} plan={plan} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
@@ -835,7 +835,7 @@ export default function App() {
             plan === 'business' ? <Navigate to="/business" replace /> :
             (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
             <main className="page-main">
-              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
+              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
           ) : (
             <main>
@@ -865,6 +865,7 @@ export default function App() {
         plan={plan}
         initialTwinId={twinOpenId}
         onClose={() => { setTwinOpen(false); setTwinUser(null); setTwinOpenId(null) }}
+        onTwinSwitch={(twin) => { if (twin) setBodyTwin(twin) }}
         onSaved={(payload) => {
           setTwinOpen(false)
           setTwinUser(null)
