@@ -231,7 +231,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         if (!filledGuide(productGuide) && filledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
       }
       if (prod) {
-        supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
+        if (!['admin', 'master', 'business'].includes(plan)) {
+          supabase.rpc('increment_view_count', { pid: prod.id }).then(() => {})
+        }
         if (prod.owner_id) {
           supabase.from('subscriptions').select('plan').eq('user_id', prod.owner_id).single()
             .then(({ data }) => setOwnerPlan(data?.plan || 'free'))
