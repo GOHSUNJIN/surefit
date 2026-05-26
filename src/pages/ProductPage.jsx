@@ -170,6 +170,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
   const [editingMyReview, setEditingMyReview] = useState(false)
   const [bodyTwin, setBodyTwin] = useState(null)
+  const [bodyTwins, setBodyTwins] = useState([])
+  const [activeTwinId, setActiveTwinId] = useState(null)
   const [showFitBreakdown, setShowFitBreakdown] = useState(false)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
   const [zoomOpen, setZoomOpen] = useState(false)
@@ -256,8 +258,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!user || !product) return
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
-    supabase.from('body_twins').select('chest_cm,waist_cm,hip_cm,fit_preference,is_active').eq('user_id', user.id).order('is_active', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle()
-      .then(({ data }) => setBodyTwin(data || null))
+    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,fit_preference,is_active').eq('user_id', user.id).order('is_active', { ascending: false }).order('created_at', { ascending: false })
+      .then(({ data }) => {
+        const twins = data || []
+        setBodyTwins(twins)
+        const active = twins.find(t => t.is_active) || twins[0] || null
+        setBodyTwin(active)
+        setActiveTwinId(active?.id || null)
+      })
     supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
       .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
   }, [user, product, plan])
@@ -684,6 +692,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             {/* Size */}
             <div className="product-page__section">
+              {bodyTwins.length > 1 && (
+                <div className="pp-twin-switcher">
+                  {bodyTwins.map((t, i) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={'pp-twin-tab' + (t.id === activeTwinId ? ' is-on' : '')}
+                      onClick={() => { setBodyTwin(t); setActiveTwinId(t.id); setShowFitBreakdown(false) }}
+                    >
+                      {t.name || `Twin ${i + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>

@@ -9222,6 +9222,23 @@ select.aom-sort-select {
   .demo-page__widget { padding: 12px 12px 16px; }
 }
 
+/* ── Body twin switcher on product page ──────────────────────────────────── */
+.pp-twin-switcher {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.pp-twin-tab {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 4px 10px;
+  border: 1px solid var(--hairline); border-radius: 2px;
+  background: var(--surface); color: var(--ink-3);
+  cursor: pointer; transition: all 140ms;
+}
+.pp-twin-tab:hover { border-color: var(--ink-3); color: var(--ink); }
+.pp-twin-tab.is-on {
+  background: var(--ink); border-color: var(--ink); color: var(--surface);
+}
+
 /* ── Phase 1: Fit score badge (product page) ──────────────────────────────── */
 .pp-fit-badge {
   display: inline-flex; align-items: center; gap: 6px;
@@ -9282,8 +9299,8 @@ select.aom-sort-select {
   font-family: var(--mono); font-size: 11px; color: var(--ink-2);
   display: flex; flex-direction: column; gap: 1px;
 }
-.pp-fit-compare__cell b { font-weight: 600; }
-.pp-fit-compare__cell small { font-size: 9px; letter-spacing: 0.04em; opacity: 0.8; }
+.pp-fit-compare__cell b { font-weight: 600; white-space: nowrap; }
+.pp-fit-compare__cell small { font-size: 9px; letter-spacing: 0.04em; opacity: 0.8; white-space: nowrap; }
 .pp-fit-compare__cell--good { color: #3d7a52; }
 .pp-fit-compare__cell--ok   { color: #9a7530; }
 .pp-fit-compare__cell--warn { color: #a05030; }
