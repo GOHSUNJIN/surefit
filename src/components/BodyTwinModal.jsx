@@ -166,11 +166,16 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     setTimeout(() => setJustActivatedId(null), 1600)
   }
 
-  function handleDelete(twin) {
+  async function handleDelete(twin) {
     setDeletingId(null)
     const remaining = twins.filter(t => t.id !== twin.id)
     setTwins(remaining)
-    supabase.from('body_twins').delete().eq('id', twin.id).then(() => {})
+    const { error } = await supabase.from('body_twins').delete().eq('id', twin.id).eq('user_id', user.id)
+    if (error) {
+      console.error('Delete twin error:', error)
+      setTwins(prev => [...prev, twin])
+      return
+    }
     if (twin.is_active && remaining.length > 0) {
       const next = remaining[0]
       setTwins(prev => prev.map(t => ({ ...t, is_active: t.id === next.id })))
