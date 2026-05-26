@@ -271,7 +271,7 @@ export default function App() {
         }
         const isRegularUser = userPlan === 'free' || userPlan === 'member'
         if (!isRegularUser) return
-        supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+        supabase.from('body_twins').select('*').eq('user_id', user.id).order('is_active', { ascending: false }).order('created_at', { ascending: true }).limit(1).maybeSingle()
           .then(({ data: twin }) => {
             setBodyTwin(twin || null)
             if (!twin && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
@@ -674,7 +674,7 @@ export default function App() {
         } />
         <Route path="/product/:id" element={
           <main className="page-main">
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} initialBodyTwin={bodyTwin} />
           </main>
         } />
         <Route path="/saved" element={

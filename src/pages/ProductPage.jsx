@@ -135,7 +135,7 @@ function RecCard({ product, onClick }) {
   )
 }
 
-export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory, onEditTwin }) {
+export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory, onEditTwin, initialBodyTwin }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -169,9 +169,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [verifiedBuyerIds, setVerifiedBuyerIds] = useState(new Set())
   const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
   const [editingMyReview, setEditingMyReview] = useState(false)
-  const [bodyTwin, setBodyTwin] = useState(null)
+  const [bodyTwin, setBodyTwin] = useState(initialBodyTwin ?? null)
   const [bodyTwins, setBodyTwins] = useState([])
-  const [activeTwinId, setActiveTwinId] = useState(null)
+  const [activeTwinId, setActiveTwinId] = useState(initialBodyTwin?.id ?? null)
   const [showFitBreakdown, setShowFitBreakdown] = useState(false)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
   const [zoomOpen, setZoomOpen] = useState(false)
@@ -262,7 +262,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!user || !product) return
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
-    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,fit_preference,is_active').eq('user_id', user.id).order('is_active', { ascending: false }).order('created_at', { ascending: false })
+    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
       .then(({ data }) => {
         const twins = data || []
         setBodyTwins(twins)
@@ -709,7 +709,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       key={t.id}
                       type="button"
                       className={'pp-twin-tab' + (t.id === activeTwinId ? ' is-on' : '')}
-                      onClick={() => { setBodyTwin(t); setActiveTwinId(t.id); setShowFitBreakdown(false) }}
+                      onClick={() => {
+                        setBodyTwin(t); setActiveTwinId(t.id); setShowFitBreakdown(false)
+                        supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
+                        supabase.from('body_twins').update({ is_active: true }).eq('id', t.id).then(() => {})
+                      }}
                     >
                       {t.name || `Twin ${i + 1}`}
                     </button>
