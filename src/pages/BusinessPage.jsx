@@ -902,7 +902,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         label: 'Set up your brand profile',
                         sub: 'Cover image, logo, name and bio',
                         done: false,
-                        action: navSettings,
+                        action: navProfile,
                       },
                       {
                         num: 2,
