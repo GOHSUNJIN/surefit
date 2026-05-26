@@ -8,6 +8,13 @@ import { PRESET_COLORS } from '../lib/colors.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
+import { fitScore } from '../lib/fitScore.js'
+
+const parseGuideCatalog = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
@@ -65,8 +72,8 @@ function getLowestStock(product) {
 }
 
 
-export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory }) {
-  const { products, loading } = useProducts()
+export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory, bodyTwin }) {
+  const { products, loading, sizeGuideMap } = useProducts()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const searchRef = useRef(null)
@@ -91,6 +98,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [myListings, setMyListings] = useState(false)
   const [featuredFilter, setFeaturedFilter] = useState(false)
   const [saleFilter, setSaleFilter] = useState(false)
+  const [fitFilter, setFitFilter] = useState(false)
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
   const [saveCounts, setSaveCounts] = useState({})
@@ -102,7 +110,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
-  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, colorFilter, featuredFilter])
+  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, colorFilter, featuredFilter, fitFilter])
 
   useEffect(() => {
     if (!products.length) return
@@ -205,23 +213,34 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (featuredFilter) list = list.filter(p => p.featured)
     if (saleFilter) list = list.filter(p => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()))
+    if (fitFilter && bodyTwin) {
+      list = list.filter(p => {
+        const guide = parseGuideCatalog(p.size_guide) || parseGuideCatalog(sizeGuideMap[p.owner_id])
+        if (!guide) return false
+        const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
+        const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+        if (!Object.keys(fg).length) return false
+        const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+        return result && result.score >= 60
+      })
+    }
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     return list
-  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, sizeFilter, colorFilter, user])
+  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, user, bodyTwin, sizeGuideMap])
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
-    setSizeFilter(new Set()); setColorFilter(new Set()); setFeaturedFilter(false)
+    setSizeFilter(new Set()); setColorFilter(new Set()); setFeaturedFilter(false); setFitFilter(false)
   }
 
   const activeFilterCount =
     (activeCategory !== 'All' ? 1 : 0) +
     (priceFilter !== 'all' ? 1 : 0) +
     sizeFilter.size + colorFilter.size +
-    (featuredFilter ? 1 : 0) + (saleFilter ? 1 : 0)
+    (featuredFilter ? 1 : 0) + (saleFilter ? 1 : 0) + (fitFilter ? 1 : 0)
 
   return (
     <div className="catalog-page">
@@ -354,6 +373,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             >
               % On Sale
             </button>
+            {bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+              <button
+                onClick={() => setFitFilter(v => !v)}
+                className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}
+              >
+                ✦ Fits me
+              </button>
+            )}
             {CATEGORIES.map(cat => (
               <button
                 key={cat}

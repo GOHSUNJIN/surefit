@@ -129,7 +129,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
       setTwinName(''); setFeet(5); setInches(7); setHeightCm(170)
       setChest(36); setWaist(28); setHip(38); setFitPref('regular')
     }
-    setUnit('imperial'); setWarnings([])
+    setUnit(listUnit); setWarnings([])
   }
 
   function openEdit(twin) { setEditingTwin(twin); resetForm(twin); setShowPaywall(false); setView('form') }
@@ -163,6 +163,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
 
   const switchUnit = (u) => {
     if (u === unit) return
+    toggleListUnit(u)
     if (u === 'metric') {
       setHeightCm(feetInchesToCm(feet, inches))
       setChest(Math.round(chest * IN_TO_CM)); setWaist(Math.round(waist * IN_TO_CM)); setHip(Math.round(hip * IN_TO_CM))
@@ -443,9 +444,9 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
               )}
             </div>
 
-            <MF label="Chest" hint="Fullest part of chest"  value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60}  max={unit === 'imperial' ? 72 : 180} />
-            <MF label="Waist" hint="Natural waist, not hips" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50}  max={unit === 'imperial' ? 60 : 150} />
-            <MF label="Hip"   hint="Fullest part of hips"   value={hip}   onChange={setHip}   unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70}  max={unit === 'imperial' ? 72 : 180} />
+            <MF label="Chest" hint="Fullest part of chest"  value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60}  max={unit === 'imperial' ? 72 : 180} guide="Wrap the tape around the fullest part of your chest, arms relaxed at your sides." />
+            <MF label="Waist" hint="Natural waist, not hips" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50}  max={unit === 'imperial' ? 60 : 150} guide="Measure your natural waist — the narrowest part of your torso, just above the belly button." />
+            <MF label="Hip"   hint="Fullest part of hips"   value={hip}   onChange={setHip}   unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70}  max={unit === 'imperial' ? 72 : 180} guide="Stand with feet together, wrap tape around the fullest part of your hips and seat." />
 
             {/* Fit preference */}
             <div className="btwin-pref">
@@ -495,17 +496,33 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
   )
 }
 
-function MF({ label, hint, value, onChange, unit, min, max }) {
+function MF({ label, hint, value, onChange, unit, min, max, guide }) {
+  const [showGuide, setShowGuide] = useState(false)
   return (
     <div className="field">
-      <span className="field__lbl">
-        {label}
-        <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11 }}>{hint}</span>
+      <span className="field__lbl" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span>
+          {label}
+          <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11, marginLeft: 4 }}>{hint}</span>
+        </span>
+        {guide && (
+          <button type="button" className={'mf-guide-btn' + (showGuide ? ' is-on' : '')} onClick={() => setShowGuide(v => !v)} aria-label={`How to measure ${label}`}>?</button>
+        )}
       </span>
       <div style={{ position: 'relative' }}>
         <input type="number" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))} style={{ width: '100%', paddingRight: 40 }} />
         <span style={ulStyle}>{unit}</span>
       </div>
+      {guide && showGuide && (
+        <div className="mf-guide">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+            <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.2"/>
+            <path d="M7 5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+            <circle cx="7" cy="3.5" r="0.6" fill="currentColor"/>
+          </svg>
+          <span>{guide}</span>
+        </div>
+      )}
     </div>
   )
 }

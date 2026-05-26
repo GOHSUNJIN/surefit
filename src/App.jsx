@@ -663,7 +663,7 @@ export default function App() {
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
-            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
+            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} bodyTwin={bodyTwin} />
           </main>
         } />
         <Route path="/brand/:brandId" element={
@@ -673,7 +673,7 @@ export default function App() {
         } />
         <Route path="/product/:id" element={
           <main className="page-main">
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} />
           </main>
         } />
         <Route path="/saved" element={
@@ -905,6 +905,7 @@ export default function App() {
         onCheckout={handleCheckout}
         onShowToast={showToast}
         user={user}
+        bodyTwin={bodyTwin}
       />
 
       <TweaksPanel title="Tweaks">

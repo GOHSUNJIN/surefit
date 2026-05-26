@@ -16,6 +16,7 @@ const hasFilledGuide = (g) => {
 export function useProducts() {
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [sizeGuideMap, setSizeGuideMap] = useState({})
 
   useEffect(() => {
     supabase.from('products').select('*').neq('published', false).order('id')
@@ -27,6 +28,7 @@ export function useProducts() {
             .select('user_id, default_size_guide')
             .in('user_id', ownerIds)
           const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
+          setSizeGuideMap(guideMap)
           setProducts(
             withColour
               .map(p => ({ ...p, new: p.is_new }))
@@ -37,5 +39,5 @@ export function useProducts() {
       })
   }, [])
 
-  return { products, loading }
+  return { products, loading, sizeGuideMap }
 }

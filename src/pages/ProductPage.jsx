@@ -135,7 +135,7 @@ function RecCard({ product, onClick }) {
   )
 }
 
-export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory }) {
+export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory, onEditTwin }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -179,6 +179,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [flagReason, setFlagReason] = useState('')
   const [flagSubmitting, setFlagSubmitting] = useState(false)
   const [flagDone, setFlagDone] = useState(false)
+  const [showGuestPreview, setShowGuestPreview] = useState(false)
+  const [guestChest, setGuestChest] = useState(91)
+  const [guestWaist, setGuestWaist] = useState(71)
+  const [guestHip, setGuestHip] = useState(97)
 
   useScrollLock(!!(editProduct || zoomOpen))
 
@@ -484,6 +488,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const fitResult = fitScore(bodyTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
   const fitSize = fitResult?.recommendedSize ?? null
 
+  const showGuestPanel = !bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master'
+  const guestTwin = showGuestPanel && showGuestPreview
+    ? { chest_cm: guestChest, waist_cm: guestWaist, hip_cm: guestHip, fit_preference: 'regular' }
+    : null
+  const guestResult = guestTwin ? fitScore(guestTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular') : null
+
   const handleNotifyOos = (s) => {
     if (!user) return
     setNotifiedSizes(prev => new Set([...prev, s]))
@@ -767,7 +777,49 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 })}
               </div>
 
-              {showFitBreakdown && fitResult && (
+              {showGuestPanel && (
+              <div className="pp-guest-preview">
+                <button
+                  type="button"
+                  className={'pp-guest-preview__toggle' + (showGuestPreview ? ' is-open' : '')}
+                  onClick={() => setShowGuestPreview(v => !v)}
+                >
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3.5" stroke="currentColor" strokeWidth="1.2"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+                  Try fit with your measurements
+                  <svg width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true" style={{ marginLeft: 'auto', transition: 'transform 160ms', transform: showGuestPreview ? 'rotate(180deg)' : 'none' }}><path d="M1 1l3 3.5L7 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                </button>
+                {showGuestPreview && (
+                  <div className="pp-guest-preview__body">
+                    <div className="pp-guest-preview__inputs">
+                      {[['Chest', guestChest, setGuestChest], ['Waist', guestWaist, setGuestWaist], ['Hip', guestHip, setGuestHip]].map(([lbl, val, set]) => (
+                        <label key={lbl} className="pp-guest-preview__field">
+                          <span>{lbl}</span>
+                          <div style={{ position: 'relative' }}>
+                            <input type="number" min={50} max={180} value={val} onChange={e => set(Number(e.target.value))} />
+                            <span className="pp-guest-preview__unit">cm</span>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                    {guestResult && (
+                      <div className="pp-guest-preview__result">
+                        <span className={`pp-fit-badge pp-fit-badge--inline pp-fit-badge__score--${scoreColor(guestResult.score)}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px' }}>
+                          <span className={`pp-fit-badge__score pp-fit-badge__score--${scoreColor(guestResult.score)}`}>{guestResult.score}</span>
+                          Best fit: <strong>{guestResult.recommendedSize}</strong>
+                        </span>
+                        {user ? (
+                          <button type="button" className="pp-guest-preview__cta" onClick={onEditTwin}>Save measurements →</button>
+                        ) : (
+                          <button type="button" className="pp-guest-preview__cta" onClick={onSignUp}>Sign up to save →</button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {showFitBreakdown && fitResult && (
                 <div className="pp-fit-details">
                   {['chest', 'waist', 'hip'].map(m => {
                     const row = fitResult.breakdown[m]
@@ -781,6 +833,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     )
                   })}
                   {fitResult.verdict && <div className="pp-fit-verdict">{fitResult.verdict}</div>}
+                  {bodyTwin && (
+                    <div className="pp-quick-edit">
+                      <span className="pp-quick-edit__meas">
+                        C {bodyTwin.chest_cm}cm · W {bodyTwin.waist_cm}cm · H {bodyTwin.hip_cm}cm
+                      </span>
+                      {onEditTwin && (
+                        <button type="button" className="pp-quick-edit__btn" onClick={onEditTwin}>Edit →</button>
+                      )}
+                    </div>
+                  )}
                   {size && size !== fitResult.recommendedSize && fitResult.allSizes[size] && (
                     <div className="pp-fit-compare">
                       <div className="pp-fit-compare__head">

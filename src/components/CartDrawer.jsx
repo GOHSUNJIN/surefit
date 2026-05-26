@@ -1,6 +1,13 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
+
+const parseGuideCart = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
 
 const DEFAULT_DELIVERY_FEE = 4.99
 const imgSrc = (url, w = 480) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
@@ -60,7 +67,7 @@ function SwipeItem({ children, onRemove }) {
   )
 }
 
-export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast }) {
+export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
   const [liveStockMap, setLiveStockMap] = useState({})
@@ -261,6 +268,9 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 const atMax = avail !== null && item.qty >= avail
                 const overStock = avail !== null && item.qty > avail
                 const color = item.color ?? null
+                const cartGuide = parseGuideCart(item.product.size_guide)
+                const cartResult = bodyTwin && cartGuide ? fitScore(bodyTwin, cartGuide, item.product.category, item.product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular') : null
+                const cartSizeScore = cartResult?.allSizes?.[item.size]
                 return (
                   <SwipeItem key={`${item.product.id}-${item.size}-${item.color || ''}`} onRemove={() => onRemove(item.product.id, item.size, color)}>
                   <div className={'cart-item' + (isApplicable ? ' has-discount' : '') + (overStock ? ' has-stock-warn' : '')}>
@@ -276,6 +286,11 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       <div className="cart-item__meta">
                         {item.color && <span className="cart-item__color-dot" style={{ background: item.color }} title={item.color} />}
                         <span className="cart-item__size">{item.size}</span>
+                        {cartSizeScore && (
+                          <span className={`cart-fit-badge cart-fit-badge--${scoreColor(cartSizeScore.overall)}`} title="Fit score for your body twin">
+                            {cartSizeScore.overall}
+                          </span>
+                        )}
                         <span className="cart-item__price-wrap">
                           {itemSaleActive && (
                             <span className="cart-item__price-original">S${(item.product.price * item.qty).toFixed(2)}</span>
