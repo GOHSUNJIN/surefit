@@ -37,7 +37,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
 
   const filtered = useMemo(() => {
     let list = activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
-    if (fitFilter && bodyTwin) list = list.filter(p => (fitScoreMap[p.id] ?? 0) >= 60)
+    if (fitFilter && bodyTwin) list = list.filter(p => (fitScoreMap[p.id]?.score ?? 0) >= 60)
     return list
   }, [saved, activeCategory, fitFilter, bodyTwin, fitScoreMap])
 
@@ -51,7 +51,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
       if (!Object.keys(fg).length) continue
       const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-      if (result) map[p.id] = result.score
+      if (result) map[p.id] = { score: result.score, size: result.recommendedSize }
     }
     return map
   }, [bodyTwin, saved, sizeGuideMap])
@@ -170,8 +170,8 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                     {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                     {fitScoreMap[product.id] != null && (
-                      <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id])}`}>
-                        {fitScoreMap[product.id]}
+                      <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}>
+                        {fitScoreMap[product.id].score} · {fitScoreMap[product.id].size}
                       </span>
                     )}
                     {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (

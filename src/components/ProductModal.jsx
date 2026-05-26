@@ -19,16 +19,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const [sizeError, setSizeError] = useState(false)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
 
-  useEffect(() => { setActiveIdx(0); setSize(null); setSizeError(false) }, [product?.id])
-
-  useEffect(() => {
-    if (!product || !user) { setNotifiedSizes(new Set()); return }
-    supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
-      .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
-  }, [product?.id, user])
-
-  useScrollLock(!!product)
-
   const fitResult = useMemo(() => {
     if (!bodyTwin || !product) return null
     const guide = parseGuide(product.size_guide) || parseGuide(sizeGuideMap?.[product.owner_id])
@@ -40,6 +30,16 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     if (!Object.keys(fg).length) return null
     return fitScore(bodyTwin, fg, product.category, product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
   }, [bodyTwin, product, sizeGuideMap])
+
+  useEffect(() => { setActiveIdx(0); setSize(fitResult?.recommendedSize ?? null); setSizeError(false) }, [product?.id])
+
+  useEffect(() => {
+    if (!product || !user) { setNotifiedSizes(new Set()); return }
+    supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
+      .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
+  }, [product?.id, user])
+
+  useScrollLock(!!product)
 
   useEffect(() => {
     if (!product) return

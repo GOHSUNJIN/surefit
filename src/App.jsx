@@ -129,6 +129,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [plan, setPlan] = useState(null)
   const isBusinessGate = location.pathname === '/business' && (!user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master'))
+  const isPortalPlan = plan === 'business' || plan === 'admin' || plan === 'master'
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
   const [twinOpenId, setTwinOpenId] = useState(null)
@@ -668,7 +669,7 @@ export default function App() {
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
-            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} bodyTwin={bodyTwin} />
+            <CatalogPage user={user} plan={plan} onSignUp={openSignUp} savedItems={savedItems} onToggleSave={handleToggleSave} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} bodyTwin={isPortalPlan ? null : bodyTwin} />
           </main>
         } />
         <Route path="/brand/:brandId" element={
@@ -678,21 +679,21 @@ export default function App() {
         } />
         <Route path="/product/:id" element={
           <main className="page-main">
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} initialBodyTwin={bodyTwin} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} initialBodyTwin={isPortalPlan ? null : bodyTwin} />
           </main>
         } />
         <Route path="/saved" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
-            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} bodyTwin={bodyTwin} />
+            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} bodyTwin={isPortalPlan ? null : bodyTwin} />
           </main>
         } />
         <Route path="/history" element={
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
-            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={handleClearHistory} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} bodyTwin={bodyTwin} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={handleClearHistory} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} bodyTwin={isPortalPlan ? null : bodyTwin} />
           </main>
         } />
         <Route path="/orders" element={

@@ -195,7 +195,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
       if (!Object.keys(fg).length) continue
       const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-      if (result) map[p.id] = result.score
+      if (result) map[p.id] = { score: result.score, size: result.recommendedSize }
     }
     return map
   }, [bodyTwin, products, sizeGuideMap])
@@ -239,7 +239,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
-    if (sort === 'fit-score')  list = [...list].sort((a, b) => (fitScoreMap[b.id] ?? -1) - (fitScoreMap[a.id] ?? -1))
+    if (sort === 'fit-score')  list = [...list].sort((a, b) => (fitScoreMap[b.id]?.score ?? -1) - (fitScoreMap[a.id]?.score ?? -1))
     return list
   }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, user, bodyTwin, sizeGuideMap, fitScoreMap])
 
@@ -590,8 +590,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                   {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
                   {fitScoreMap[product.id] != null && (
-                    <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id])}`}>
-                      {fitScoreMap[product.id]}
+                    <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}>
+                      {fitScoreMap[product.id].score} · {fitScoreMap[product.id].size}
                     </span>
                   )}
                   {canEdit(plan, product, user) && (

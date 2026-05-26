@@ -38,7 +38,7 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, b
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
       if (!Object.keys(fg).length) continue
       const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-      if (result) map[p.id] = result.score
+      if (result) map[p.id] = { score: result.score, size: result.recommendedSize }
     }
     return map
   }, [bodyTwin, products, sizeGuideMap])
@@ -84,8 +84,8 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, b
                 {onSale && <span className="featured-card__pill featured-card__pill--sale">SALE</span>}
                 {p.is_new && !onSale && <span className="featured-card__pill featured-card__pill--new">NEW</span>}
                 {score != null && (
-                  <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(score)}`}>
-                    {score}
+                  <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(score.score)}`}>
+                    {score.score} · {score.size}
                   </span>
                 )}
               </div>
