@@ -380,7 +380,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!size) { setSizeError(true); return }
     if (isSizeOos(size)) return
     setSizeError(false)
-    onAddToCart?.(product, size, activeVariant?.color || null)
+    const cartProduct = (!product.size_guide && sizeGuide) ? { ...product, size_guide: sizeGuide } : product
+    onAddToCart?.(cartProduct, size, activeVariant?.color || null)
     setAddedToCart(true)
     setTimeout(() => setAddedToCart(false), 2000)
   }
@@ -849,27 +850,32 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )}
                   {size && size !== fitResult.recommendedSize && fitResult.allSizes[size] && (
                     <div className="pp-fit-compare">
-                      <div className="pp-fit-compare__head">
-                        <span>{fitResult.recommendedSize}</span>
-                        <span className="pp-fit-compare__vs">vs</span>
-                        <span>{size}</span>
-                      </div>
-                      {['chest', 'waist', 'hip'].map(m => {
-                        const recRow = fitResult.breakdown[m]
-                        const selRow = fitResult.allSizes[size]?.breakdown[m]
-                        if (!recRow && !selRow) return null
-                        return (
-                          <div key={m} className="pp-fit-compare__row">
-                            <span className="pp-fit-compare__name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
-                            <span className={`pp-fit-compare__cell pp-fit-compare__cell--${labelColor(recRow?.label)}`}>
-                              {recRow ? <><b>{recRow.ease >= 0 ? '+' : ''}{recRow.ease} cm</b><small>{recRow.label}</small></> : '—'}
-                            </span>
-                            <span className={`pp-fit-compare__cell pp-fit-compare__cell--${labelColor(selRow?.label)}`}>
-                              {selRow ? <><b>{selRow.ease >= 0 ? '+' : ''}{selRow.ease} cm</b><small>{selRow.label}</small></> : '—'}
-                            </span>
+                      <div className="pp-fit-compare__label">Comparing sizes</div>
+                      <div className="pp-fit-compare__cards">
+                        {[
+                          { sizeKey: fitResult.recommendedSize, data: fitResult.breakdown, isRec: true },
+                          { sizeKey: size, data: fitResult.allSizes[size]?.breakdown, isRec: false },
+                        ].map(({ sizeKey, data, isRec }) => (
+                          <div key={sizeKey} className={'pp-fit-compare__card' + (isRec ? ' is-rec' : '')}>
+                            <div className="pp-fit-compare__card-head">
+                              <span className="pp-fit-compare__card-size">{sizeKey}</span>
+                              {isRec && <span className="pp-fit-compare__rec-pill">Rec</span>}
+                            </div>
+                            {['chest', 'waist', 'hip'].map(m => {
+                              const row = data?.[m]
+                              return (
+                                <div key={m} className="pp-fit-compare__card-row">
+                                  <span className="pp-fit-compare__card-name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                                  <div className={`pp-fit-compare__card-val pp-fit-compare__card-val--${labelColor(row?.label)}`}>
+                                    <span className="pp-fit-compare__card-ease">{row ? `${row.ease >= 0 ? '+' : ''}${row.ease} cm` : '—'}</span>
+                                    <span className="pp-fit-compare__card-lbl">{row?.label || ''}</span>
+                                  </div>
+                                </div>
+                              )
+                            })}
                           </div>
-                        )
-                      })}
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

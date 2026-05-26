@@ -9283,29 +9283,52 @@ select.aom-sort-select {
 }
 
 /* ── Size comparison panel ───────────────────────────────────────────────── */
-.pp-fit-compare { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.pp-fit-compare__head {
-  display: grid; grid-template-columns: 52px 1fr 28px 1fr;
-  align-items: center; gap: 8px; margin-bottom: 6px;
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
-  color: var(--ink); text-transform: uppercase; letter-spacing: 0.06em;
+.pp-fit-compare { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pp-fit-compare__label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px;
 }
-.pp-fit-compare__vs { text-align: center; color: var(--ink-3); font-weight: 400; }
-.pp-fit-compare__row {
-  display: grid; grid-template-columns: 52px 1fr 28px 1fr;
-  align-items: center; gap: 8px; font-size: 12px; padding: 3px 0;
+.pp-fit-compare__cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pp-fit-compare__card {
+  padding: 10px 12px; border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--bg);
 }
-.pp-fit-compare__name { font-family: var(--mono); font-size: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
-.pp-fit-compare__cell {
-  font-family: var(--mono); font-size: 11px; color: var(--ink-2);
-  display: flex; flex-direction: column; gap: 1px;
+.pp-fit-compare__card.is-rec { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--bg)); }
+.pp-fit-compare__card-head {
+  display: flex; align-items: center; gap: 6px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--line);
 }
-.pp-fit-compare__cell b { font-weight: 600; white-space: nowrap; }
-.pp-fit-compare__cell small { font-size: 9px; letter-spacing: 0.04em; opacity: 0.8; white-space: nowrap; }
-.pp-fit-compare__cell--good { color: #3d7a52; }
-.pp-fit-compare__cell--ok   { color: #9a7530; }
-.pp-fit-compare__cell--warn { color: #a05030; }
-.pp-fit-compare__cell--poor { color: #9a3530; }
+.pp-fit-compare__card-size {
+  font-family: var(--mono); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.06em; color: var(--ink);
+}
+.pp-fit-compare__rec-pill {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 1px 6px;
+  background: var(--accent); color: var(--bg); font-weight: 600;
+}
+.pp-fit-compare__card-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.pp-fit-compare__card-name {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-3); flex-shrink: 0;
+}
+.pp-fit-compare__card-val {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+}
+.pp-fit-compare__card-ease {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+}
+.pp-fit-compare__card-lbl {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em;
+}
+.pp-fit-compare__card-val--good { color: #3d7a52; }
+.pp-fit-compare__card-val--ok   { color: #9a7530; }
+.pp-fit-compare__card-val--warn { color: #a05030; }
+.pp-fit-compare__card-val--poor { color: #9a3530; }
+.pp-fit-compare__card-val--neutral { color: var(--ink-3); }
 
 /* ── Body twin fit preference selector ──────────────────────────────────── */
 .btwin-pref { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
@@ -9684,7 +9707,6 @@ select.aom-sort-select {
 @media (max-width: 600px) {
   .pp-fit-details { padding: 12px; }
   .pp-fit-row { grid-template-columns: 46px 52px 1fr; gap: 6px; }
-  .pp-fit-compare__head, .pp-fit-compare__row { grid-template-columns: 46px 1fr 24px 1fr; }
 }
 
 /* ── Measurement guide "?" button ── */
