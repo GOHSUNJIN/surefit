@@ -10,6 +10,7 @@ import { useMetaTags } from '../lib/useMetaTags.js'
 import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
 import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
+import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -21,17 +22,6 @@ const FALLBACK_SIZE_GUIDE = {
 
 const rvKey = (userId) => userId ? `sf_recently_viewed_${userId}` : 'sf_recently_viewed'
 
-const parseGuide = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
-const filledGuide = (g) => {
-  const obj = parseGuide(g)
-  return obj && Object.values(obj).some(row =>
-    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-  )
-}
 
 function pushRecentlyViewed(productId, userId) {
   try {
@@ -226,7 +216,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         if (user) pushRecentlyViewed(prod.id, user.id)
       }
       const productGuide = parseGuide(prod?.size_guide)
-      if (filledGuide(productGuide)) {
+      if (hasFilledGuide(productGuide)) {
         setSizeGuide(productGuide)
       }
       let localBrandGuide = null
@@ -234,7 +224,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
         localBrandGuide = parseGuide(profile?.default_size_guide)
         if (localBrandGuide) setBrandDefaultGuide(localBrandGuide)
-        if (!filledGuide(productGuide) && filledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
+        if (!hasFilledGuide(productGuide) && hasFilledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
       }
       if (prod) {
         if (!['admin', 'master', 'business'].includes(plan)) {
@@ -249,7 +239,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             .then(({ data }) => {
               const live = (data || []).filter(p =>
                 (p.variants?.length > 0 || p.swatches?.length > 0) &&
-                (filledGuide(parseGuide(p.size_guide)) || filledGuide(localBrandGuide))
+                (hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(localBrandGuide))
               )
               setMoreBrand(live.slice(0, 6))
             })
@@ -336,7 +326,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       const ownerIds = [...new Set(withColour.map(p => p.owner_id).filter(Boolean))]
       const { data: profiles } = await supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
       const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
-      return withColour.filter(p => filledGuide(parseGuide(p.size_guide)) || filledGuide(parseGuide(guideMap[p.owner_id])))
+      return withColour.filter(p => hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(parseGuide(guideMap[p.owner_id])))
     }
 
     supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(12)
@@ -437,8 +427,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       if (!error && data) {
         setProduct(data)
         const pg = parseGuide(data.size_guide)
-        if (filledGuide(pg)) setSizeGuide(pg)
-        else if (filledGuide(brandDefaultGuide)) setSizeGuide(brandDefaultGuide)
+        if (hasFilledGuide(pg)) setSizeGuide(pg)
+        else if (hasFilledGuide(brandDefaultGuide)) setSizeGuide(brandDefaultGuide)
         else setSizeGuide(null)
       }
     } catch (err) {

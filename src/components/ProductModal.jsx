@@ -1,14 +1,16 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
+import { parseGuide } from '../lib/parseGuide.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
 const PATH_LABEL = { '/': 'Home', '/catalog': 'Products', '/saved': 'Saved', '/history': 'History' }
 
-export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit, onAddToCart }) {
+export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit, onAddToCart, bodyTwin, sizeGuideMap }) {
   const location = useLocation()
   const fromLabel = PATH_LABEL[location.pathname]
     || (location.pathname.startsWith('/brand/') ? 'Brand' : 'Products')
@@ -26,6 +28,18 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   }, [product?.id, user])
 
   useScrollLock(!!product)
+
+  const fitResult = useMemo(() => {
+    if (!bodyTwin || !product) return null
+    const guide = parseGuide(product.size_guide) || parseGuide(sizeGuideMap?.[product.owner_id])
+    if (!guide) return null
+    const pSizes = product.variants?.length
+      ? [...new Set(product.variants.flatMap(v => v.sizes || []))]
+      : (product.sizes || [])
+    const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+    if (!Object.keys(fg).length) return null
+    return fitScore(bodyTwin, fg, product.category, product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+  }, [bodyTwin, product, sizeGuideMap])
 
   useEffect(() => {
     if (!product) return
@@ -161,6 +175,13 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               <div className="pmodal__price">S${product.price}</div>
             )
           })()}
+
+          {fitResult && (
+            <div className="pmodal__fit-row">
+              <span className={`pmodal__fit-score pmodal__fit-score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
+              <span className="pmodal__fit-label">Fits {fitResult.recommendedSize}</span>
+            </div>
+          )}
 
           {product.description && (
             <p className="pmodal__desc">{product.description}</p>

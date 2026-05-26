@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
+import Mark from './Mark.jsx'
 
 const CM_TO_IN = 0.393701
 const IN_TO_CM = 2.54
@@ -36,15 +37,6 @@ function fmtHeight(cm) {
   return `${fi.feet}'${fi.inches}"`
 }
 
-const Mark = () => (
-  <div className="mcard__mark">
-    <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
-      <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor" />
-    </svg>
-    <span>SureFit</span>
-  </div>
-)
 
 export default function BodyTwinModal({ open, user, plan, onClose, onSaved, initialTwinId, onTwinSwitch }) {
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'

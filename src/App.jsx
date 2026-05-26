@@ -692,7 +692,7 @@ export default function App() {
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
-            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={handleClearHistory} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} />
+            <HistoryPage historyItems={historyItems} onToggleSave={handleToggleSave} savedItems={savedItems} onClearHistory={handleClearHistory} onRemoveHistory={handleRemoveHistory} user={user} plan={plan} bodyTwin={bodyTwin} />
           </main>
         } />
         <Route path="/orders" element={
@@ -829,7 +829,7 @@ export default function App() {
                 <p className="demo-page__sub">Interact with the fit engine — switch garments, change sizes, see how the score shifts with your body twin.</p>
               </div>
               <div className="demo-page__widget">
-                <TryOn onSignUp={openSignUp} />
+                <TryOn onSignUp={openSignUp} bodyTwin={bodyTwin} />
               </div>
             </div>
           </main>

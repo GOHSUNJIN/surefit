@@ -7,6 +7,7 @@ import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
+import { hasFilledGuide } from '../lib/parseGuide.js'
 
 const SOCIAL_PLATFORMS = [
   { key: 'instagram', label: 'Instagram', icon: (
@@ -38,21 +39,10 @@ const SOCIAL_PLATFORMS = [
   )},
 ]
 
-const _parseGuide = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
-const _hasFilledGuide = (g) => {
-  const obj = _parseGuide(g)
-  return obj && Object.values(obj).some(row =>
-    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-  )
-}
-const _isLive = (p, brandGuide) =>
+const isLive = (p, brandGuide) =>
   p.published !== false &&
   (p.variants?.length > 0 || p.swatches?.length > 0) &&
-  (_hasFilledGuide(p.size_guide) || _hasFilledGuide(brandGuide))
+  (hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide))
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -286,7 +276,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
   const filtered = useMemo(() => {
     let list = (activeCategory === 'All' ? products : products.filter(p => p.category === activeCategory))
-      .filter(p => canEditProducts ? true : _isLive(p, guestBrandGuide))
+      .filter(p => canEditProducts ? true : isLive(p, guestBrandGuide))
     if (sort === 'featured')   list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
@@ -294,7 +284,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     return list
   }, [products, activeCategory, sort, canEditProducts, guestBrandGuide])
 
-  const pubCount = products.filter(p => canEditProducts ? p.published !== false : _isLive(p, guestBrandGuide)).length
+  const pubCount = products.filter(p => canEditProducts ? p.published !== false : isLive(p, guestBrandGuide)).length
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {

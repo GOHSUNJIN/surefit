@@ -9,12 +9,7 @@ import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-
-const parseGuideCatalog = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
+import { parseGuide } from '../lib/parseGuide.js'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 
@@ -40,6 +35,7 @@ const SORT_OPTIONS = [
   { value: 'price-asc',  label: 'Price: Low to High' },
   { value: 'price-desc', label: 'Price: High to Low' },
   { value: 'newest',     label: 'Newest' },
+  { value: 'fit-score',  label: 'Best fit' },
 ]
 
 const PRICE_RANGES = [
@@ -189,6 +185,21 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     const next = new Set(prev); next.has(c) ? next.delete(c) : next.add(c); return next
   })
 
+  const fitScoreMap = useMemo(() => {
+    if (!bodyTwin) return {}
+    const map = {}
+    for (const p of products) {
+      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+      if (!guide) continue
+      const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
+      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+      if (!Object.keys(fg).length) continue
+      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (result) map[p.id] = result.score
+    }
+    return map
+  }, [bodyTwin, products, sizeGuideMap])
+
   const filtered = useMemo(() => {
     let list = products
     if (activeCategory !== 'All') list = list.filter(p => p.category === activeCategory)
@@ -215,7 +226,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (saleFilter) list = list.filter(p => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()))
     if (fitFilter && bodyTwin) {
       list = list.filter(p => {
-        const guide = parseGuideCatalog(p.size_guide) || parseGuideCatalog(sizeGuideMap[p.owner_id])
+        const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
         if (!guide) return false
         const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
         const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
@@ -228,23 +239,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sort === 'price-asc')  list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+    if (sort === 'fit-score')  list = [...list].sort((a, b) => (fitScoreMap[b.id] ?? -1) - (fitScoreMap[a.id] ?? -1))
     return list
-  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, user, bodyTwin, sizeGuideMap])
-
-  const fitScoreMap = useMemo(() => {
-    if (!bodyTwin) return {}
-    const map = {}
-    for (const p of products) {
-      const guide = parseGuideCatalog(p.size_guide) || parseGuideCatalog(sizeGuideMap[p.owner_id])
-      if (!guide) continue
-      const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
-      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
-      if (!Object.keys(fg).length) continue
-      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-      if (result) map[p.id] = result.score
-    }
-    return map
-  }, [bodyTwin, products, sizeGuideMap])
+  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, user, bodyTwin, sizeGuideMap, fitScoreMap])
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
@@ -592,7 +589,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                   {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                   {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
-                  {fitScoreMap[product.id] != null && (
+                  {fitScoreMap[product.id] >= 40 && (
                     <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id])}`}>
                       {fitScoreMap[product.id]}
                     </span>
@@ -704,6 +701,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         onSignUp={onSignUp}
         onEdit={selected && canEdit(plan, selected, user) ? handleEdit : null}
         onAddToCart={onAddToCart}
+        bodyTwin={bodyTwin}
+        sizeGuideMap={sizeGuideMap}
       />
     </div>
   )

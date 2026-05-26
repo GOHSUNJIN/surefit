@@ -1,17 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase.js'
-
-const parseGuide = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
-const hasFilledGuide = (g) => {
-  const obj = parseGuide(g)
-  return obj && Object.values(obj).some(row =>
-    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-  )
-}
+import { hasFilledGuide } from './parseGuide.js'
 
 export function useProducts() {
   const [products, setProducts] = useState([])

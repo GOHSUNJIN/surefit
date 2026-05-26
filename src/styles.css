@@ -2431,6 +2431,15 @@ img, svg { max-width: 100%; }
   font-size: 19px; font-weight: 400; color: var(--ink);
   margin-bottom: 16px;
 }
+.pmodal__fit-row { display: flex; align-items: center; gap: 8px; margin: -8px 0 14px; }
+.pmodal__fit-score {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  padding: 2px 7px; border-radius: 4px; letter-spacing: 0.04em;
+}
+.pmodal__fit-score--good { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
+.pmodal__fit-score--ok   { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
+.pmodal__fit-score--poor { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
+.pmodal__fit-label { font-size: 12px; color: var(--ink-2); }
 .pmodal__desc {
   font-size: 13px; color: var(--ink-3); line-height: 1.7;
   margin: 0 0 20px; padding-bottom: 20px; border-bottom: 1px solid var(--hairline);

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import { fitScore } from '../lib/fitScore.js'
 
 const GARMENTS = [
   { id: 'g01', name: 'Wool Overcoat',  cat: 'OUTERWEAR', price: 248, type: 'coat',
@@ -35,6 +36,27 @@ const EASE = {
   g04: { XS:{c:'−0.6"',w:'—',    h:'—'    }, S:{c:'+0.4"',w:'—',    h:'—'    }, M:{c:'+1.0"',w:'—',    h:'—'    }, L:{c:'+1.8"',w:'—',    h:'—'    }, XL:{c:'+2.4"',w:'—',    h:'—'    } },
   g05: { XS:{c:'−0.4"',w:'—',    h:'—'    }, S:{c:'+0.6"',w:'—',    h:'—'    }, M:{c:'+1.2"',w:'—',    h:'—'    }, L:{c:'+1.9"',w:'—',    h:'—'    }, XL:{c:'+2.5"',w:'—',    h:'—'    } },
   g06: { XS:{c:'−0.8"',w:'−0.6"',h:'—'    }, S:{c:'+0.2"',w:'+0.4"',h:'—'    }, M:{c:'+0.8"',w:'+1.0"',h:'—'    }, L:{c:'+1.5"',w:'+1.7"',h:'—'    }, XL:{c:'+2.2"',w:'+2.4"',h:'—'    } },
+}
+
+const DEMO_SIZE_GUIDES = {
+  g01: { XS:{chest:'92-96', waist:'82-86', hip:'94-98'}, S:{chest:'96-100',waist:'86-90',hip:'98-102'}, M:{chest:'104-108',waist:'94-98',hip:'106-110'}, L:{chest:'112-116',waist:'102-106',hip:'114-118'}, XL:{chest:'120-124',waist:'110-114',hip:'122-126'} },
+  g02: { XS:{chest:'86-90', waist:'74-78', hip:'88-92'}, S:{chest:'90-94', waist:'78-82',hip:'92-96'}, M:{chest:'96-100', waist:'84-88',hip:'98-102'}, L:{chest:'104-108',waist:'92-96', hip:'106-110'}, XL:{chest:'112-116',waist:'100-104',hip:'114-118'} },
+  g03: { XS:{chest:'80-84', waist:'64-68', hip:'86-90'}, S:{chest:'84-88', waist:'68-72',hip:'90-94'}, M:{chest:'90-94',  waist:'74-78',hip:'96-100'}, L:{chest:'96-100', waist:'80-84', hip:'102-106'}, XL:{chest:'104-108',waist:'88-92', hip:'110-114'} },
+  g04: { XS:{chest:'88-92', waist:'80-84', hip:'88-92'}, S:{chest:'92-96', waist:'84-88',hip:'92-96'}, M:{chest:'98-102', waist:'90-94',hip:'98-102'}, L:{chest:'106-110',waist:'98-102',hip:'106-110'}, XL:{chest:'114-118',waist:'106-110',hip:'114-118'} },
+  g05: { XS:{chest:'90-94', waist:'84-88', hip:'92-96'}, S:{chest:'94-98', waist:'88-92',hip:'96-100'}, M:{chest:'100-104',waist:'94-98',hip:'102-106'}, L:{chest:'108-112',waist:'102-106',hip:'110-114'}, XL:{chest:'116-120',waist:'110-114',hip:'118-122'} },
+  g06: { XS:{chest:'88-92', waist:'76-80', hip:'90-94'}, S:{chest:'92-96', waist:'80-84',hip:'94-98'}, M:{chest:'98-102', waist:'86-90',hip:'100-104'}, L:{chest:'106-110',waist:'94-98', hip:'108-112'}, XL:{chest:'114-118',waist:'102-106',hip:'116-120'} },
+}
+const DEMO_CATS = { g01:'Outerwear', g02:'Knitwear', g03:'Dresses', g04:'Shirting', g05:'Outerwear', g06:'Suiting' }
+const DEMO_FABRICS = { g01:'woven', g02:'knit', g03:'woven', g04:'woven', g05:'woven', g06:'woven' }
+
+function formatTwinLabel(twin) {
+  const totalIn = Math.round((twin.height_cm || 170) / 2.54)
+  const ft = Math.floor(totalIn / 12)
+  const inches = totalIn % 12
+  const c = Math.round((twin.chest_cm || 88) / 2.54)
+  const w = Math.round((twin.waist_cm || 70) / 2.54)
+  const h = Math.round((twin.hip_cm || 94) / 2.54)
+  return `${ft}'${inches}" · ${c}C · ${w}W · ${h}H`
 }
 
 function getVerdict(score, sel, rec) {
@@ -155,25 +177,51 @@ function ScoreRing({ score }) {
 }
 
 /* ── Main component ── */
-export default function TryOn({ onSignUp }) {
+export default function TryOn({ onSignUp, bodyTwin }) {
   const [gIdx,     setGIdx]     = useState(0)
   const [colorIdx, setColorIdx] = useState(0)
   const [size,     setSize]     = useState('M')
 
-  const g       = GARMENTS[gIdx]
-  const rec     = REC_SIZE[g.id]
-  const score   = FIT_SCORES[g.id][size]
-  const ease    = EASE[g.id][size]
-  const verdict = getVerdict(score, size, rec)
-  const sc      = scoreColor(score)
+  const liveResults = useMemo(() => {
+    if (!bodyTwin) return null
+    const results = {}
+    for (const g of GARMENTS) {
+      const guide = DEMO_SIZE_GUIDES[g.id]
+      const result = fitScore(bodyTwin, guide, DEMO_CATS[g.id], DEMO_FABRICS[g.id], bodyTwin.fit_preference || 'regular')
+      if (result) results[g.id] = result
+    }
+    return results
+  }, [bodyTwin])
+
+  const g        = GARMENTS[gIdx]
+  const rec      = liveResults ? (liveResults[g.id]?.recommendedSize || 'M') : REC_SIZE[g.id]
+  const score    = liveResults ? (liveResults[g.id]?.allSizes?.[size]?.overall ?? 0) : FIT_SCORES[g.id][size]
+  const ease     = EASE[g.id][size]
+  const verdict  = getVerdict(score, size, rec)
+  const sc       = scoreColor(score)
   const fitLabel = score >= 88 ? 'GREAT FIT' : score >= 78 ? 'GOOD FIT' : 'CHECK SIZE'
+  const twinLabel = bodyTwin ? formatTwinLabel(bodyTwin) : "5'7\" · 34C · 27W · 37H"
+
+  const liveBreakdown = liveResults?.[g.id]?.allSizes?.[size]?.breakdown
+  const easeRows = liveBreakdown
+    ? [
+        liveBreakdown.chest ? { label: 'Chest', val: liveBreakdown.chest.label, tight: ['Too tight','Slightly tight'].includes(liveBreakdown.chest.label) } : null,
+        liveBreakdown.waist ? { label: 'Waist', val: liveBreakdown.waist.label, tight: ['Too tight','Slightly tight'].includes(liveBreakdown.waist.label) } : null,
+        liveBreakdown.hip   ? { label: 'Hip',   val: liveBreakdown.hip.label,   tight: ['Too tight','Slightly tight'].includes(liveBreakdown.hip.label)   } : null,
+      ].filter(Boolean)
+    : [
+        { label: 'Chest', val: ease.c, tight: ease.c?.startsWith('−') },
+        { label: 'Waist', val: ease.w, tight: ease.w?.startsWith('−') },
+        { label: 'Hip',   val: ease.h, tight: ease.h?.startsWith('−') },
+      ].filter(r => r.val !== '—')
 
   const complements = GARMENTS.filter((_, i) => i !== gIdx).slice(0, 3)
 
   const switchGarment = (i) => {
     setGIdx(i)
     setColorIdx(0)
-    setSize(REC_SIZE[GARMENTS[i].id])
+    const liveRec = liveResults?.[GARMENTS[i].id]?.recommendedSize
+    setSize(liveRec || REC_SIZE[GARMENTS[i].id])
   }
 
   return (
@@ -191,9 +239,9 @@ export default function TryOn({ onSignUp }) {
         <div className="tryon2__stage-top">
           <div className="tryon2__live">
             <span className="tryon2__dot" />
-            <span>LIVE DEMO</span>
+            <span>{bodyTwin ? `LIVE · ${bodyTwin.name || 'Your Twin'}` : 'LIVE DEMO'}</span>
           </div>
-          <div className="tryon2__twin-label">5'7" · 34C · 27W · 37H</div>
+          <div className="tryon2__twin-label">{twinLabel}</div>
         </div>
 
         {/* Score in corner */}
@@ -244,17 +292,13 @@ export default function TryOn({ onSignUp }) {
         <div className="tryon2__section">
           <div className="tryon2__section-label">Fit breakdown · size {size}</div>
           <div className="tryon2__fit-rows">
-            {[
-              { label: 'Chest', val: ease.c },
-              { label: 'Waist', val: ease.w },
-              { label: 'Hip',   val: ease.h },
-            ].filter(r => r.val !== '—').map(r => (
+            {easeRows.map(r => (
               <div key={r.label} className="tryon2__fit-row">
                 <span className="tryon2__fit-zone">{r.label}</span>
                 <span className={
                   'tryon2__fit-val' +
-                  (r.val.startsWith('−') ? ' is-tight' : '') +
-                  (r.val === 'ease' || r.val === '0.0"' ? ' is-neutral' : '')
+                  (r.tight ? ' is-tight' : '') +
+                  (r.val === 'Ideal' ? ' is-neutral' : '')
                 }>{r.val}</span>
               </div>
             ))}
@@ -282,7 +326,9 @@ export default function TryOn({ onSignUp }) {
           <div className="tryon2__section-label">Complements this piece</div>
           <div className="tryon2__comps">
             {complements.map(cg => {
-              const cs = FIT_SCORES[cg.id][REC_SIZE[cg.id]]
+              const cs = liveResults
+                ? (liveResults[cg.id]?.score ?? FIT_SCORES[cg.id][REC_SIZE[cg.id]])
+                : FIT_SCORES[cg.id][REC_SIZE[cg.id]]
               return (
                 <div key={cg.id} className="tryon2__comp">
                   <div className="tryon2__comp-color" style={{ background: cg.colors[0].hex }} />

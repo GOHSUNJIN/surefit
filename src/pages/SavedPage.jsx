@@ -6,12 +6,7 @@ import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-
-const parseGuideSaved = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
+import { parseGuide } from '../lib/parseGuide.js'
 
 function ProductSkeleton() {
   return (
@@ -32,6 +27,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
   const saved = products.filter(p => savedItems.includes(p.id))
   const [selected, setSelected] = useState(null)
   const [activeCategory, setActiveCategory] = useState('All')
+  const [fitFilter, setFitFilter] = useState(false)
   const navigate = useNavigate()
 
   const categories = useMemo(() => {
@@ -39,15 +35,17 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
     return cats.length > 1 ? ['All', ...cats] : cats
   }, [saved])
 
-  const filtered = useMemo(() =>
-    activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
-  , [saved, activeCategory])
+  const filtered = useMemo(() => {
+    let list = activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
+    if (fitFilter && bodyTwin) list = list.filter(p => (fitScoreMap[p.id] ?? 0) >= 60)
+    return list
+  }, [saved, activeCategory, fitFilter, bodyTwin, fitScoreMap])
 
   const fitScoreMap = useMemo(() => {
     if (!bodyTwin) return {}
     const map = {}
     for (const p of saved) {
-      const guide = parseGuideSaved(p.size_guide) || parseGuideSaved(sizeGuideMap[p.owner_id])
+      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
       if (!guide) continue
       const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
@@ -127,9 +125,15 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
         </div>
       ) : (
         <>
-          {categories.length > 1 && (
+          {(categories.length > 1 || bodyTwin) && (
             <div className="saved-page__toolbar">
               <div className="saved-page__filters">
+                {bodyTwin && (
+                  <button
+                    onClick={() => setFitFilter(v => !v)}
+                    className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}
+                  >✦ Fits me</button>
+                )}
                 {categories.map(cat => (
                   <button
                     key={cat}
@@ -165,7 +169,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                     {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                     {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
-                    {fitScoreMap[product.id] != null && (
+                    {fitScoreMap[product.id] >= 40 && (
                       <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id])}`}>
                         {fitScoreMap[product.id]}
                       </span>
@@ -232,6 +236,9 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
         onToggleSave={onToggleSave}
         onClose={() => setSelected(null)}
         user={user}
+        plan={plan}
+        bodyTwin={bodyTwin}
+        sizeGuideMap={sizeGuideMap}
       />
     </div>
   )

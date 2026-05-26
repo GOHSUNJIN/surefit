@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePageTitle } from '../lib/usePageTitle.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
+import { useProducts } from '../lib/useProducts.js'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
+import { parseGuide } from '../lib/parseGuide.js'
 
 function groupByDate(items) {
   const groups = {}
@@ -16,11 +19,30 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
-export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, onRemoveHistory, user, plan }) {
+export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, onRemoveHistory, user, plan, bodyTwin }) {
   usePageTitle('History')
   const groups = groupByDate(historyItems)
   const [selected, setSelected] = useState(null)
   const navigate = useNavigate()
+  const { sizeGuideMap } = useProducts()
+
+  const fitScoreMap = useMemo(() => {
+    if (!bodyTwin) return {}
+    const map = {}
+    const seen = new Set()
+    for (const item of historyItems) {
+      if (seen.has(item.id)) continue
+      seen.add(item.id)
+      const guide = parseGuide(item.size_guide) || parseGuide(sizeGuideMap[item.owner_id])
+      if (!guide) continue
+      const pSizes = item.variants?.length ? [...new Set(item.variants.flatMap(v => v.sizes || []))] : (item.sizes || [])
+      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+      if (!Object.keys(fg).length) continue
+      const result = fitScore(bodyTwin, fg, item.category, item.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (result) map[item.id] = result.score
+    }
+    return map
+  }, [bodyTwin, historyItems, sizeGuideMap])
 
   return (
     <div className="history-page">
@@ -96,6 +118,11 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         {item.featured && <span className="cproduct__featured-badge">Featured</span>}
                         {item.is_new && <span className="cproduct__badge" style={item.featured ? { top: 30 } : undefined}>New</span>}
                         {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
+                        {fitScoreMap[item.id] >= 40 && (
+                          <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[item.id])}`}>
+                            {fitScoreMap[item.id]}
+                          </span>
+                        )}
                         {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                           <button
                             className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
@@ -161,6 +188,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
         onToggleSave={onToggleSave}
         onClose={() => setSelected(null)}
         user={user}
+        plan={plan}
+        bodyTwin={bodyTwin}
+        sizeGuideMap={sizeGuideMap}
       />
     </div>
   )

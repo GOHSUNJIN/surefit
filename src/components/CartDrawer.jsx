@@ -2,12 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-
-const parseGuideCart = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
+import { parseGuide } from '../lib/parseGuide.js'
 
 const DEFAULT_DELIVERY_FEE = 4.99
 const imgSrc = (url, w = 480) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
@@ -268,7 +263,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 const atMax = avail !== null && item.qty >= avail
                 const overStock = avail !== null && item.qty > avail
                 const color = item.color ?? null
-                const cartGuide = parseGuideCart(item.product.size_guide)
+                const cartGuide = parseGuide(item.product.size_guide)
                 const cartResult = bodyTwin && cartGuide ? fitScore(bodyTwin, cartGuide, item.product.category, item.product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular') : null
                 const cartSizeScore = cartResult?.allSizes?.[item.size]
                 return (

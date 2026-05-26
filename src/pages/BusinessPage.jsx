@@ -6,6 +6,7 @@ import OrdersView from '../components/OrdersView.jsx'
 import StockGrid from '../components/business/StockGrid.jsx'
 import { IcoOverview, IcoProducts, IcoAnalytics, IcoSettings, IcoPlus, IcoProfile, IcoOrders } from '../components/Icons.jsx'
 import { isAdmin } from '../lib/planUtils.js'
+import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
 
 function getStockAlert(product) {
   const checkStock = (ss) => {
@@ -28,17 +29,6 @@ function getStockAlert(product) {
 }
 
 const hasColours = (p) => p.variants?.length > 0 || p.swatches?.length > 0
-const parseGuide = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
-const hasFilledGuide = (g) => {
-  const obj = parseGuide(g)
-  return obj && Object.values(obj).some(row =>
-    row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-  )
-}
 const hasSizeChart = (p, brandGuide) => hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide)
 const isLive = (p, brandGuide) => p.published !== false && hasColours(p) && hasSizeChart(p, brandGuide)
 

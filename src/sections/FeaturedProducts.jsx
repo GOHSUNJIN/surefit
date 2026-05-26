@@ -1,23 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { hasFilledGuide } from '../lib/parseGuide.js'
 
 export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user }) {
   const [products, setProducts] = useState([])
   const navigate = useNavigate()
 
   useEffect(() => {
-    const parseGuide = (g) => {
-      if (!g) return null
-      if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-      return typeof g === 'object' ? g : null
-    }
-    const hasFilledGuide = (g) => {
-      const obj = parseGuide(g)
-      return obj && Object.values(obj).some(row =>
-        row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-      )
-    }
     supabase.from('products').select('*').eq('featured', true).eq('published', true).limit(12)
       .then(async ({ data, error }) => {
         if (!error && data?.length) {

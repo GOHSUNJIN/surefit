@@ -3,12 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-
-const parseGuideOrders = (g) => {
-  if (!g) return null
-  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
-  return typeof g === 'object' ? g : null
-}
+import { parseGuide } from '../lib/parseGuide.js'
 
 const STEP_COLORS = {
   pending:   '#f59e0b',
@@ -240,7 +235,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
                   {(() => {
                     if (!bodyTwin || !order.size || !order.product_id) return null
                     const prod = productGuideMap[order.product_id]
-                    const guide = parseGuideOrders(prod?.size_guide)
+                    const guide = parseGuide(prod?.size_guide)
                     if (!guide || !guide[order.size]) return null
                     const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
                     const sizeScore = result?.allSizes?.[order.size]
