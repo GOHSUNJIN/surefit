@@ -9799,3 +9799,17 @@ select.aom-sort-select {
   60%  { transform: scale(1.1); }
   100% { transform: scale(1);   opacity: 1; }
 }
+
+/* ── Dashboard body twin card: twin name ── */
+.dash__twin-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}

@@ -108,7 +108,10 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
           {bodyTwin ? (
             <>
               <div className="dash__card-title-row">
-                <div className="dash__card-title" style={{ margin: 0 }}>Your<br />measurements.</div>
+                <div>
+                  <div className="dash__twin-name">{bodyTwin.name || 'My Twin'}</div>
+                  <div className="dash__card-title" style={{ margin: 0 }}>Your<br />measurements.</div>
+                </div>
                 <button
                   className="dash__twin-unit-toggle"
                   onClick={toggleUnit}

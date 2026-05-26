@@ -83,8 +83,10 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
           setView('form'); setEditingTwin(null); resetForm(null)
         } else if (targetId) {
           const target = list.find(t => t.id === targetId)
-          if (target) { setEditingTwin(target); resetForm(target); setShowPaywall(false); setView('form') }
-          else setView('list')
+          if (target) {
+            setTwins(list.map(t => ({ ...t, is_active: t.id === targetId })))
+            setEditingTwin(target); resetForm(target); setShowPaywall(false); setView('form')
+          } else setView('list')
         } else {
           setView('list')
         }
