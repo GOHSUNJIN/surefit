@@ -118,7 +118,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         {item.featured && <span className="cproduct__featured-badge">Featured</span>}
                         {item.is_new && <span className="cproduct__badge" style={item.featured ? { top: 30 } : undefined}>New</span>}
                         {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
-                        {fitScoreMap[item.id] >= 40 && (
+                        {fitScoreMap[item.id] != null && (
                           <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[item.id])}`}>
                             {fitScoreMap[item.id]}
                           </span>

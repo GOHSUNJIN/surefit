@@ -107,33 +107,27 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
           <div className="dash__card-kicker">Body twin</div>
           {bodyTwin ? (
             <>
-              <div className="dash__card-title-row">
-                <div>
-                  <div className="dash__twin-name">{bodyTwin.name || 'My Twin'}</div>
-                  {bodyTwins.length > 1 && (
-                    <div className="dash__twin-tabs">
-                      {bodyTwins.map((t, i) => (
-                        <button
-                          key={t.id}
-                          className={'dash__twin-tab' + (t.id === bodyTwin.id ? ' is-on' : '')}
-                          onClick={e => { e.stopPropagation(); if (t.id !== bodyTwin.id) onSwitchTwin?.(t) }}
-                        >
-                          {t.name || `Twin ${i + 1}`}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="dash__card-title" style={{ margin: 0 }}>Your<br />measurements.</div>
-                </div>
-                <button
-                  className="dash__twin-unit-toggle"
-                  onClick={toggleUnit}
-                >
+              <div className="dash__twin-header">
+                <div className="dash__twin-name">{bodyTwin.name || 'My Twin'}</div>
+                <button className="dash__twin-unit-toggle" onClick={toggleUnit}>
                   <span className={!useCm ? 'is-on' : ''}>in</span>
                   <span className="dash__twin-unit-sep">/</span>
                   <span className={useCm ? 'is-on' : ''}>cm</span>
                 </button>
               </div>
+              {bodyTwins.length > 1 && (
+                <div className="dash__twin-tabs">
+                  {bodyTwins.map((t, i) => (
+                    <button
+                      key={t.id}
+                      className={'dash__twin-tab' + (t.id === bodyTwin.id ? ' is-on' : '')}
+                      onClick={e => { e.stopPropagation(); if (t.id !== bodyTwin.id) onSwitchTwin?.(t) }}
+                    >
+                      {t.name || `Twin ${i + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="dash__twin-grid">
                 {[
                   { label: 'Height', value: useCm ? `${Math.round(bodyTwin.height_cm)} cm` : formatHeight(bodyTwin.height_cm) },

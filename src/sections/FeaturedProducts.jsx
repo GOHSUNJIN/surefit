@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { hasFilledGuide } from '../lib/parseGuide.js'
+import { hasFilledGuide, parseGuide } from '../lib/parseGuide.js'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
 
-export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user }) {
+export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, bodyTwin }) {
   const [products, setProducts] = useState([])
+  const [sizeGuideMap, setSizeGuideMap] = useState({})
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -21,9 +23,25 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
             .filter(p => hasFilledGuide(p.size_guide) || hasFilledGuide(guideMap[p.owner_id]))
             .slice(0, 6)
           setProducts(live)
+          setSizeGuideMap(guideMap)
         }
       })
   }, [])
+
+  const fitScoreMap = useMemo(() => {
+    if (!bodyTwin) return {}
+    const map = {}
+    for (const p of products) {
+      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+      if (!guide) continue
+      const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
+      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+      if (!Object.keys(fg).length) continue
+      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (result) map[p.id] = result.score
+    }
+    return map
+  }, [bodyTwin, products, sizeGuideMap])
 
   if (products.length === 0) return null
 
@@ -39,6 +57,7 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
       <div className="featured-grid">
         {products.map((p, i) => {
           const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date())
+          const score = fitScoreMap[p.id]
           return (
             <div
               key={p.id}
@@ -64,6 +83,11 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user })
                 </div>
                 {onSale && <span className="featured-card__pill featured-card__pill--sale">SALE</span>}
                 {p.is_new && !onSale && <span className="featured-card__pill featured-card__pill--new">NEW</span>}
+                {score != null && (
+                  <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(score)}`}>
+                    {score}
+                  </span>
+                )}
               </div>
             </div>
           )
