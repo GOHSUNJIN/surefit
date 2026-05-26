@@ -137,7 +137,7 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
   const [savedItems, setSavedItems] = useState([])
-  const [historyItems, setHistoryItems] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_history') || '[]') } catch { return [] } })
+  const [historyItems, setHistoryItems] = useState([])
   const [maintenance, setMaintenance] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
@@ -180,7 +180,11 @@ export default function App() {
       }
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') { setUser(null); setCart([]); cartSyncEnabled.current = false; return }
+      if (event === 'SIGNED_OUT') {
+        setUser(null); setCart([]); setHistoryItems([]); cartSyncEnabled.current = false
+        try { localStorage.removeItem('sf_cart') } catch {}
+        return
+      }
       if (event === 'PASSWORD_RECOVERY') {
         setUser(session?.user ?? null)
         setPasswordReset(true)
@@ -220,9 +224,12 @@ export default function App() {
     if (!authOpen && twinUser && !twinOpen) setTwinOpen(true)
   }, [authOpen, twinUser])
 
-  // Open shipping modal after twin modal closes (or directly if twin was already set)
+  // Open shipping modal after twin modal closes — 1s delay so the saved state is readable
   useEffect(() => {
-    if (!twinOpen && shippingUser && !shippingOpen) setShippingOpen(true)
+    if (!twinOpen && shippingUser && !shippingOpen) {
+      const t = setTimeout(() => setShippingOpen(true), 1000)
+      return () => clearTimeout(t)
+    }
   }, [twinOpen, shippingUser])
 
   useEffect(() => {
@@ -485,10 +492,21 @@ export default function App() {
       })
   }, [user?.id])
 
-  // Persist cart to localStorage and (debounced) to Supabase for logged-in users
+  // Load user-scoped history when user signs in or out
   useEffect(() => {
-    try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
-    if (!user || !cartSyncEnabled.current) return
+    const key = user?.id ? `sf_history_${user.id}` : null
+    if (key) {
+      try { setHistoryItems(JSON.parse(localStorage.getItem(key) || '[]')) } catch { setHistoryItems([]) }
+    }
+  }, [user?.id])
+
+  // Persist cart — only to localStorage for guests; logged-in users use Supabase
+  useEffect(() => {
+    if (!user) {
+      try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
+      return
+    }
+    if (!cartSyncEnabled.current) return
     const t = setTimeout(async () => {
       await supabase.from('cart_items').delete().eq('user_id', user.id)
       if (cart.length) {
@@ -500,9 +518,11 @@ export default function App() {
     return () => clearTimeout(t)
   }, [cart, user])
 
+  // Persist history to user-scoped key
   useEffect(() => {
-    try { localStorage.setItem('sf_history', JSON.stringify(historyItems)) } catch {}
-  }, [historyItems])
+    const key = user?.id ? `sf_history_${user.id}` : 'sf_history'
+    try { localStorage.setItem(key, JSON.stringify(historyItems)) } catch {}
+  }, [historyItems, user?.id])
 
   function showToast(message) {
     clearTimeout(toastTimer.current)
@@ -556,14 +576,18 @@ export default function App() {
   const handleRemoveHistory = (id) => {
     setHistoryItems(h => h.filter(p => p.id !== id))
     try {
-      const ids = JSON.parse(localStorage.getItem('sf_recently_viewed') || '[]')
-      localStorage.setItem('sf_recently_viewed', JSON.stringify(ids.filter(i => i !== id)))
+      const rvKey = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
+      const ids = JSON.parse(localStorage.getItem(rvKey) || '[]')
+      localStorage.setItem(rvKey, JSON.stringify(ids.filter(i => i !== id)))
     } catch {}
   }
 
   const handleClearHistory = () => {
     setHistoryItems([])
-    try { localStorage.removeItem('sf_recently_viewed') } catch {}
+    try {
+      const rvKey = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
+      localStorage.removeItem(rvKey)
+    } catch {}
   }
 
   if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {

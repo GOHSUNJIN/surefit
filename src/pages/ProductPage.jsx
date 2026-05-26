@@ -19,7 +19,7 @@ const FALLBACK_SIZE_GUIDE = {
   XL: { chest: '102–107', waist: '84–89', hip: '108–113' },
 }
 
-const RECENTLY_VIEWED_KEY = 'sf_recently_viewed'
+const rvKey = (userId) => userId ? `sf_recently_viewed_${userId}` : 'sf_recently_viewed'
 
 const parseGuide = (g) => {
   if (!g) return null
@@ -33,17 +33,18 @@ const filledGuide = (g) => {
   )
 }
 
-function pushRecentlyViewed(productId) {
+function pushRecentlyViewed(productId, userId) {
   try {
-    const stored = JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]')
+    const key = rvKey(userId)
+    const stored = JSON.parse(localStorage.getItem(key) || '[]')
     const next = [productId, ...stored.filter(x => x !== productId)].slice(0, 10)
-    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(next))
+    localStorage.setItem(key, JSON.stringify(next))
   } catch {}
 }
 
-function getRecentlyViewedIds(excludeId) {
+function getRecentlyViewedIds(excludeId, userId) {
   try {
-    return JSON.parse(localStorage.getItem(RECENTLY_VIEWED_KEY) || '[]').filter(x => x !== excludeId).slice(0, 6)
+    return JSON.parse(localStorage.getItem(rvKey(userId)) || '[]').filter(x => x !== excludeId).slice(0, 6)
   } catch { return [] }
 }
 
@@ -216,7 +217,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       setLoading(false)
       if (prod) {
         onAddToHistory?.(prod)
-        if (user) pushRecentlyViewed(prod.id)
+        if (user) pushRecentlyViewed(prod.id, user.id)
       }
       const productGuide = parseGuide(prod?.size_guide)
       if (filledGuide(productGuide)) {
@@ -327,7 +328,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(12)
       .then(async ({ data }) => setRecs((await liveFilter(data)).slice(0, 4)))
 
-    const recentIds = user ? getRecentlyViewedIds(id) : []
+    const recentIds = user ? getRecentlyViewedIds(id, user.id) : []
     if (recentIds.length) {
       supabase.from('products').select('*').in('id', recentIds).neq('published', false)
         .then(async ({ data }) => {

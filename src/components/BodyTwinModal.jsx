@@ -167,20 +167,20 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
       supabase.from('body_twins').update(payload).eq('id', editingTwin.id).then(() => {})
       const updated = { ...editingTwin, ...payload }
       setTwins(prev => prev.map(t => t.id === editingTwin.id ? updated : t))
-      if (updated.is_active) setTimeout(() => onSaved?.(updated), 1200)
+      if (updated.is_active) setTimeout(() => onSaved?.(updated), 2200)
     } else {
       supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
       supabase.from('body_twins').insert(payload).select().then(({ data }) => {
         if (data?.[0]) {
           const newTwin = data[0]
           setTwins(prev => [...prev.map(t => ({ ...t, is_active: false })), newTwin])
-          setTimeout(() => onSaved?.(newTwin), 1200)
+          setTimeout(() => onSaved?.(newTwin), 2200)
         }
       })
     }
 
     setView('saved')
-    setTimeout(() => setView('list'), 2000)
+    setTimeout(() => setView('list'), 2200)
   }
 
   /* ── Saved view ─────────────────────────── */

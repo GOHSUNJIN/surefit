@@ -1522,6 +1522,7 @@ img, svg { max-width: 100%; }
   font-size: 12px;
 }
 .field input {
+  width: 100%;
   background: var(--surface-3);
   border: 1px solid var(--line);
   padding: 13px 15px;
@@ -9314,7 +9315,9 @@ select.aom-sort-select {
 .mcard__body {
   padding: 28px 32px 32px;
   overflow-y: auto;
+  overflow-x: hidden;
   flex: 1;
+  min-width: 0;
 }
 .mcard__body--centered {
   display: flex;

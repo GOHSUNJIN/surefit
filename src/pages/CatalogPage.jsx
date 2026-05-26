@@ -107,7 +107,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   useEffect(() => {
     if (!products.length) return
     try {
-      const ids = JSON.parse(localStorage.getItem('sf_recently_viewed') || '[]')
+      const rvKey = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
+      const ids = JSON.parse(localStorage.getItem(rvKey) || '[]')
       setRecentlyViewed(ids.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 8))
     } catch {}
   }, [products])
