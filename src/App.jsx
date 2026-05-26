@@ -133,6 +133,7 @@ export default function App() {
   const [twinUser, setTwinUser] = useState(null)
   const [twinOpenId, setTwinOpenId] = useState(null)
   const [bodyTwin, setBodyTwin] = useState(null)
+  const [bodyTwins, setBodyTwins] = useState([])
   const [displayName, setDisplayName] = useState('')
   const [avatarUrl, setAvatarUrl] = useState(null)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -271,10 +272,13 @@ export default function App() {
         }
         const isRegularUser = userPlan === 'free' || userPlan === 'member'
         if (!isRegularUser) return
-        supabase.from('body_twins').select('*').eq('user_id', user.id).order('is_active', { ascending: false }).order('created_at', { ascending: true }).limit(1).maybeSingle()
-          .then(({ data: twin }) => {
-            setBodyTwin(twin || null)
-            if (!twin && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
+        supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: true })
+          .then(({ data }) => {
+            const twins = data || []
+            setBodyTwins(twins)
+            const active = twins.find(t => t.is_active) || twins[0] || null
+            setBodyTwin(active)
+            if (!active && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
             return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
           })
           .then(({ data: profile }) => {
@@ -681,7 +685,7 @@ export default function App() {
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
-            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} />
+            <SavedPage savedItems={savedItems} onToggleSave={handleToggleSave} user={user} plan={plan} onAddToHistory={handleAddToHistory} bodyTwin={bodyTwin} />
           </main>
         } />
         <Route path="/history" element={
@@ -704,7 +708,7 @@ export default function App() {
             </main>
           ) :
           <main className="page-main">
-            <OrdersPage user={user} onAddToCart={handleAddToCart} />
+            <OrdersPage user={user} onAddToCart={handleAddToCart} bodyTwin={bodyTwin} />
           </main>
         } />
         <Route path="/report" element={
@@ -835,7 +839,7 @@ export default function App() {
             plan === 'business' ? <Navigate to="/business" replace /> :
             (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
             <main className="page-main">
-              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
+              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} bodyTwins={bodyTwins} onSwitchTwin={(twin) => { setBodyTwin(twin); setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id }))); supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {}); supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {}) }} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} />
             </main>
           ) : (
             <main>
@@ -865,12 +869,21 @@ export default function App() {
         plan={plan}
         initialTwinId={twinOpenId}
         onClose={() => { setTwinOpen(false); setTwinUser(null); setTwinOpenId(null) }}
-        onTwinSwitch={(twin) => { if (twin) setBodyTwin(twin) }}
+        onTwinSwitch={(twin) => {
+          if (twin) {
+            setBodyTwin(twin)
+            setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id })))
+          }
+        }}
         onSaved={(payload) => {
           setTwinOpen(false)
           setTwinUser(null)
           setTwinOpenId(null)
-          if (payload) setBodyTwin(payload)
+          if (payload) {
+            setBodyTwin(payload)
+            supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: true })
+              .then(({ data }) => setBodyTwins(data || []))
+          }
         }}
       />
 

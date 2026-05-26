@@ -5,6 +5,13 @@ import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
+
+const parseGuideSaved = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
 
 function ProductSkeleton() {
   return (
@@ -19,9 +26,9 @@ function ProductSkeleton() {
   )
 }
 
-export default function SavedPage({ savedItems = [], onToggleSave, user, plan, onAddToHistory }) {
+export default function SavedPage({ savedItems = [], onToggleSave, user, plan, onAddToHistory, bodyTwin }) {
   usePageTitle('Saved')
-  const { products, loading } = useProducts()
+  const { products, loading, sizeGuideMap } = useProducts()
   const saved = products.filter(p => savedItems.includes(p.id))
   const [selected, setSelected] = useState(null)
   const [activeCategory, setActiveCategory] = useState('All')
@@ -35,6 +42,21 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
   const filtered = useMemo(() =>
     activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
   , [saved, activeCategory])
+
+  const fitScoreMap = useMemo(() => {
+    if (!bodyTwin) return {}
+    const map = {}
+    for (const p of saved) {
+      const guide = parseGuideSaved(p.size_guide) || parseGuideSaved(sizeGuideMap[p.owner_id])
+      if (!guide) continue
+      const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
+      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+      if (!Object.keys(fg).length) continue
+      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (result) map[p.id] = result.score
+    }
+    return map
+  }, [bodyTwin, saved, sizeGuideMap])
 
   if (loading) {
     return (
@@ -169,6 +191,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     }
                     <div className="cproduct__name">{product.name}</div>
                     <div className="cproduct__footer">
+                      <div>
                       {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) ? (
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
                           <span className="cproduct__price cproduct__price--sale">S${product.sale_price}</span>
@@ -177,6 +200,12 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                       ) : (
                         <span className="cproduct__price">S${product.price}</span>
                       )}
+                      {fitScoreMap[product.id] != null && (
+                        <span className={`cproduct__fit-chip cproduct__fit-chip--${scoreColor(fitScoreMap[product.id])}`}>
+                          {fitScoreMap[product.id]}
+                        </span>
+                      )}
+                      </div>
                       {product.swatches?.length > 0
                         ? (
                           <div className="cproduct__swatches">

@@ -2,6 +2,13 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
+
+const parseGuideOrders = (g) => {
+  if (!g) return null
+  if (typeof g === 'string') { try { return JSON.parse(g) } catch { return null } }
+  return typeof g === 'object' ? g : null
+}
 
 const STEP_COLORS = {
   pending:   '#f59e0b',
@@ -230,6 +237,16 @@ function ReceiptModal({ group, onClose }) {
                   {order.color    && <span className="receipt-card__attr" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: order.color, border: '1px solid #e8e3d8', flexShrink: 0 }} />{order.color}</span>}
                   {order.quantity > 1 && <span className="receipt-card__attr">Qty {order.quantity}</span>}
                   {order.category && <span className="receipt-card__attr">{order.category}</span>}
+                  {(() => {
+                    if (!bodyTwin || !order.size || !order.product_id) return null
+                    const prod = productGuideMap[order.product_id]
+                    const guide = parseGuideOrders(prod?.size_guide)
+                    if (!guide || !guide[order.size]) return null
+                    const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+                    const sizeScore = result?.allSizes?.[order.size]
+                    if (!sizeScore) return null
+                    return <span className={`cart-fit-badge cart-fit-badge--${scoreColor(sizeScore.overall)}`} title="Fit score for your body twin">{sizeScore.overall}</span>
+                  })()}
                 </div>
               </div>
               <div className="receipt-card__item-price">S${Number(order.total_price).toFixed(2)}</div>
@@ -319,7 +336,7 @@ function OrderTimeline({ status }) {
   )
 }
 
-export default function OrdersPage({ user, onAddToCart }) {
+export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   usePageTitle('Orders')
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
@@ -328,6 +345,7 @@ export default function OrdersPage({ user, onAddToCart }) {
   const [receipt, setReceipt] = useState(null)
   const [confirmCancel, setConfirmCancel] = useState(null)
   const [cancelling, setCancelling] = useState(false)
+  const [productGuideMap, setProductGuideMap] = useState({})
 
   useEffect(() => {
     if (!user) return
@@ -339,6 +357,14 @@ export default function OrdersPage({ user, onAddToCart }) {
       .then(({ data }) => {
         setOrders(data || [])
         setLoading(false)
+        const ids = [...new Set((data || []).map(o => o.product_id).filter(Boolean))]
+        if (!ids.length) return
+        supabase.from('products').select('id, size_guide, category, fabric_type').in('id', ids)
+          .then(({ data: prods }) => {
+            const map = {}
+            for (const p of prods || []) map[p.id] = p
+            setProductGuideMap(map)
+          })
       })
   }, [user])
 

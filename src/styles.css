@@ -9709,6 +9709,53 @@ select.aom-sort-select {
   .pp-fit-row { grid-template-columns: 46px 52px 1fr; gap: 6px; }
 }
 
+/* ── Dashboard twin switcher tabs ───────────────────────────────────────── */
+.dash__twin-tabs {
+  display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; margin-top: 2px;
+}
+.dash__twin-tab {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 8px; border: 1px solid var(--line); background: transparent;
+  color: var(--ink-3); cursor: pointer; transition: all 0.15s;
+}
+.dash__twin-tab:hover { border-color: var(--ink-3); color: var(--ink-2); }
+.dash__twin-tab.is-on { border-color: var(--ink); color: var(--ink); background: var(--ink); color: var(--bg); }
+
+/* ── Catalog / saved card fit score chip ─────────────────────────────────── */
+.cproduct__fit-chip {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 1px 5px; margin-top: 3px; display: inline-block;
+}
+.cproduct__fit-chip--good { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
+.cproduct__fit-chip--ok   { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
+.cproduct__fit-chip--poor { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
+
+/* ── Product page score legend ───────────────────────────────────────────── */
+.pp-score-legend {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.pp-score-legend__item {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 1px 5px;
+}
+.pp-score-legend__item--good { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
+.pp-score-legend__item--ok   { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
+.pp-score-legend__item--poor { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
+.pp-score-legend__sep { font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+
+/* ── Product page no-twin nudge ──────────────────────────────────────────── */
+.pp-no-twin-nudge {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3);
+  padding: 6px 10px; background: var(--surface-2, #f2ede6); border: 1px solid var(--line);
+}
+.pp-no-twin-nudge__btn {
+  margin-left: auto; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+  color: var(--ink); background: none; border: none; cursor: pointer; padding: 0;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+
 /* ── Measurement guide "?" button ── */
 .mf-guide-btn {
   width: 18px; height: 18px; border-radius: 50%;

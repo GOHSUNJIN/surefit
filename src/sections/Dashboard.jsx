@@ -21,7 +21,7 @@ function formatDate() {
   return new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
 }
 
-export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount, displayName }) {
+export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, onOpenAccount, displayName }) {
   const [useCm, setUseCm] = useState(() => {
     try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'metric' } catch { return false }
   })
@@ -110,6 +110,19 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
               <div className="dash__card-title-row">
                 <div>
                   <div className="dash__twin-name">{bodyTwin.name || 'My Twin'}</div>
+                  {bodyTwins.length > 1 && (
+                    <div className="dash__twin-tabs">
+                      {bodyTwins.map((t, i) => (
+                        <button
+                          key={t.id}
+                          className={'dash__twin-tab' + (t.id === bodyTwin.id ? ' is-on' : '')}
+                          onClick={e => { e.stopPropagation(); if (t.id !== bodyTwin.id) onSwitchTwin?.(t) }}
+                        >
+                          {t.name || `Twin ${i + 1}`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="dash__card-title" style={{ margin: 0 }}>Your<br />measurements.</div>
                 </div>
                 <button

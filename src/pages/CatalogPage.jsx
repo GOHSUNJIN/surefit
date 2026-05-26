@@ -8,7 +8,7 @@ import { PRESET_COLORS } from '../lib/colors.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
-import { fitScore } from '../lib/fitScore.js'
+import { fitScore, scoreColor } from '../lib/fitScore.js'
 
 const parseGuideCatalog = (g) => {
   if (!g) return null
@@ -230,6 +230,21 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     return list
   }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, user, bodyTwin, sizeGuideMap])
+
+  const fitScoreMap = useMemo(() => {
+    if (!bodyTwin) return {}
+    const map = {}
+    for (const p of products) {
+      const guide = parseGuideCatalog(p.size_guide) || parseGuideCatalog(sizeGuideMap[p.owner_id])
+      if (!guide) continue
+      const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
+      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+      if (!Object.keys(fg).length) continue
+      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (result) map[p.id] = result.score
+    }
+    return map
+  }, [bodyTwin, products, sizeGuideMap])
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
@@ -638,6 +653,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       )}
                       {lowestStock !== null && lowestStock <= 3 && (
                         <div className="cproduct__stock-nudge">Only {lowestStock} left</div>
+                      )}
+                      {fitScoreMap[product.id] != null && (
+                        <span className={`cproduct__fit-chip cproduct__fit-chip--${scoreColor(fitScoreMap[product.id])}`}>
+                          {fitScoreMap[product.id]}
+                        </span>
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

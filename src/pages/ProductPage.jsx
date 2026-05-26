@@ -489,6 +489,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const fitResult = fitScore(bodyTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
   const fitSize = fitResult?.recommendedSize ?? null
 
+  const bestInStockSize = (() => {
+    if (!fitResult) return null
+    if (fitSize && !isSizeOos(fitSize)) return fitSize
+    return Object.entries(fitResult.allSizes)
+      .sort((a, b) => b[1].overall - a[1].overall)
+      .map(([s]) => s)
+      .find(s => !isSizeOos(s)) || null
+  })()
+
   const showGuestPanel = !bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master'
   const guestTwin = showGuestPanel && showGuestPreview
     ? { chest_cm: guestChest, waist_cm: guestWaist, hip_cm: guestHip, fit_preference: 'regular' }
@@ -726,6 +735,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
                     {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
                   </div>
+                  {!fitResult && user && filteredSizeGuide && (
+                    <div className="pp-no-twin-nudge">
+                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
+                      No body twin set up
+                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(null)}>Set up →</button>}
+                    </div>
+                  )}
                   {fitResult && (
                     <button
                       type="button"
@@ -733,7 +749,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       onClick={() => setShowFitBreakdown(v => !v)}
                     >
                       <span className={`pp-fit-badge__score pp-fit-badge__score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
-                      <span className="pp-fit-badge__label">Fits {fitResult.recommendedSize}</span>
+                      {bestInStockSize && bestInStockSize !== fitSize ? (
+                        <span className="pp-fit-badge__label">
+                          {fitSize} OOS · best in stock: <strong>{bestInStockSize}</strong>
+                        </span>
+                      ) : (
+                        <span className="pp-fit-badge__label">Fits {fitSize ?? bestInStockSize}</span>
+                      )}
                       <svg width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true" style={{ transition: 'transform 160ms', transform: showFitBreakdown ? 'rotate(180deg)' : 'none' }}><path d="M1 1l3 3.5L7 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                     </button>
                   )}
@@ -826,6 +848,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             {showFitBreakdown && fitResult && (
                 <div className="pp-fit-details">
+                  <div className="pp-score-legend">
+                    <span className="pp-score-legend__item pp-score-legend__item--good">85+ Great</span>
+                    <span className="pp-score-legend__sep">·</span>
+                    <span className="pp-score-legend__item pp-score-legend__item--ok">68–84 Good</span>
+                    <span className="pp-score-legend__sep">·</span>
+                    <span className="pp-score-legend__item pp-score-legend__item--poor">&lt;68 Poor</span>
+                  </div>
                   {['chest', 'waist', 'hip'].map(m => {
                     const row = fitResult.breakdown[m]
                     if (!row) return null
