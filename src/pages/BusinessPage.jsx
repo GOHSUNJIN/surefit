@@ -63,6 +63,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const PAGE_SIZE = 12
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandProfileDone, setBrandProfileDone] = useState(false)
   const [editBrandGuide, setEditBrandGuide] = useState({})
   const [ownerBrandGuides, setOwnerBrandGuides] = useState({})
   const [brandSaving, setBrandSaving] = useState(false)
@@ -203,7 +204,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const fetchSizeGuide = () => {
     if (!user) return
-    supabase.from('profiles').select('social_links, delivery_fee, default_size_guide').eq('user_id', user.id).limit(1)
+    supabase.from('profiles').select('social_links, delivery_fee, default_size_guide, display_name, brand_bio, brand_cover_url, avatar_url').eq('user_id', user.id).limit(1)
       .then(({ data, error }) => {
         if (error) {
           supabase.from('profiles').select('social_links, delivery_fee').eq('user_id', user.id).limit(1)
@@ -213,9 +214,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             })
           return
         }
-        applyRawSizeGuide(data?.[0]?.default_size_guide)
-        if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
-        if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
+        const p = data?.[0]
+        applyRawSizeGuide(p?.default_size_guide)
+        if (p?.social_links) setSocialLinks(prev => ({ ...prev, ...p.social_links }))
+        if (p?.delivery_fee != null) setDeliveryFee(String(p.delivery_fee))
+        setBrandProfileDone(
+          !!(p?.display_name?.trim()) &&
+          !!(p?.brand_bio?.trim() || p?.brand_cover_url || p?.avatar_url)
+        )
       })
   }
 
@@ -901,7 +907,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         num: 1,
                         label: 'Set up your brand profile',
                         sub: 'Cover image, logo, name and bio',
-                        done: false,
+                        done: brandProfileDone,
                         action: navProfile,
                       },
                       {
