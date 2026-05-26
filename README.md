@@ -1219,6 +1219,191 @@ FASHN_API_KEY=        # from your fashn.ai dashboard
 
 ---
 
+### Product Image Pipeline
+
+For virtual try-on to work well, the garment images sellers upload need to meet quality and content standards. This section covers how images are validated, scored for try-on suitability, and moderated.
+
+There are two separate problems:
+
+- **Technical suitability** — will this image produce a good try-on composite?
+- **Content moderation** — is this image appropriate for the platform?
+
+---
+
+#### What makes a good try-on image
+
+Not all product photos work equally well with AI compositing. Fashn.ai produces its best results with specific photo types:
+
+```
+  EXCELLENT for try-on              POOR for try-on
+  ──────────────────────────────────────────────────────────
+  Flat lay on clean surface         Heavily styled editorial
+  Ghost mannequin                   Complex or busy background
+  Model on white / plain bg         Close-up detail shot only
+  Full garment visible in frame     Garment folded or packaged
+  High resolution (800px+)          Low resolution or blurry
+```
+
+Ghost mannequin (garment on an "invisible" model body) is the gold standard — it gives the AI both shape and structure to work with.
+
+---
+
+#### Layer 1 — Technical checks (instant, at upload time)
+
+These run the moment a seller submits a photo, before it touches storage. No external API needed.
+
+```
+  Check               Condition                    Action on fail
+  ──────────────────────────────────────────────────────────────
+  File type           JPEG / PNG / WebP only        Block + inline error
+  Resolution          Minimum 600 × 600 px          Block + inline error
+  File size           50 KB – 20 MB                 Block + inline error
+  Not blank           Image has sufficient detail    Block + inline error
+  Aspect ratio        Warn if landscape (w > h)      Warning only (not blocked)
+```
+
+Instant feedback — the seller sees what is wrong before the upload even completes.
+
+---
+
+#### Layer 2 — Try-on readiness scoring (async, post-upload)
+
+After the image is stored, a background check classifies it for try-on quality using a Vision API (Google Vision, AWS Rekognition, or CLIP):
+
+```
+  Image saved to storage
+          │
+          ▼
+  Vision API classification
+          │
+          ├── Is this a clothing item?         if no → flag for review
+          ├── Is the full garment visible?      if no → warn seller
+          ├── Background complexity score       high = poor try-on
+          ├── Is a model present?               model shot detected
+          └── Flat lay or ghost mannequin?      best for try-on
+          │
+          ▼
+  Try-on readiness badge set on the product
+
+  ★★★  Excellent   flat lay or ghost mannequin on clean background
+  ★★☆  Good        model on plain background
+  ★☆☆  Poor        complex background or partially visible garment
+                   (try-on still works but results may vary)
+```
+
+This does not block the listing — it informs the seller and sets shopper expectations.
+
+---
+
+#### Layer 3 — Content moderation (async, post-upload)
+
+Runs separately from the quality check. Catches inappropriate or misleading images:
+
+```
+  Image saved to storage
+          │
+          ▼
+  SafeSearch / Rekognition content check
+          │
+          ├── Adult content detected     → auto-reject
+          ├── Violence detected          → auto-reject
+          ├── Offensive symbols          → auto-reject
+          ├── Not a garment              → flag for manual review
+          └── Borderline result          → flag for manual review
+          │
+          ▼
+  Auto-rejected   image removed, seller notified by email with reason
+  Flagged         sent to admin review queue
+  Clean           no action, listing stays live
+```
+
+API cost is low — AWS Rekognition and Google Vision SafeSearch both charge approximately $0.001 per image.
+
+---
+
+#### The rejection flow
+
+```
+  Seller uploads image
+          │
+          ▼
+  Instant technical check
+          │
+     ┌────┴─────┐
+     │          │
+   FAIL       PASS
+     │          │
+  Blocked    Image stored + async checks run
+  inline           │
+  with             ├── Try-on score assigned (1–3 stars)
+  reason           │   visible in product editor
+                   │
+                   └── Content moderation result
+                              │
+                        ┌─────┼──────────┐
+                        │     │          │
+                      CLEAN FLAGGED  AUTO-REJECTED
+                        │     │          │
+                      Done  Admin     Seller email:
+                            queue     "Image removed.
+                            for       [Reason]. Please
+                            review    upload a replacement."
+```
+
+Sellers are never silently rejected — every removal includes a reason and a clear next step.
+
+---
+
+#### Admin review queue
+
+The existing admin reports inbox is extended to handle flagged images:
+
+| Item | What admin sees | Available actions |
+|------|----------------|-------------------|
+| Flagged image | Thumbnail + product + seller + flag reason | Approve / Reject |
+| Seller appeal | Appeal note + original image | Restore / Confirm rejection |
+| Low try-on score | Images rated ★☆☆ awaiting review | Override score / Leave |
+
+---
+
+#### Seller guidance at upload time
+
+The most efficient moderation is preventing bad uploads before they happen. A tips panel shown at the upload step:
+
+```
+  ┌──────────────────────────────────────────────────────┐
+  │  For best try-on results                             │
+  │                                                      │
+  │  ✓  Flat lay or ghost mannequin                      │
+  │  ✓  White or plain light background                  │
+  │  ✓  Full garment visible in frame                    │
+  │  ✓  At least 800 × 800 px                            │
+  │                                                      │
+  │  ✗  Heavily styled or editorial shots                │
+  │  ✗  Close-up details only                            │
+  │  ✗  Busy, dark, or patterned backgrounds             │
+  └──────────────────────────────────────────────────────┘
+```
+
+---
+
+#### What is already built vs what needs to be built
+
+| Piece | Status |
+|-------|--------|
+| Image upload in product editor | Built |
+| Supabase Storage for images | Built |
+| Admin review inbox | Built — extend to handle flagged images |
+| Seller rejection email (Resend) | Infrastructure exists — needs the trigger |
+| File type + basic size validation | Partial — needs expansion |
+| Resolution check | Not built |
+| Try-on readiness scoring (Vision API) | Not built |
+| Content moderation (SafeSearch / Rekognition) | Not built |
+| Try-on quality badge in product editor | Not built |
+| Seller tips panel at upload | Not built |
+
+---
+
 ## Roadmap
 
 - [x] Body twin (manual measurement entry)
@@ -1245,6 +1430,14 @@ FASHN_API_KEY=        # from your fashn.ai dashboard
 - [ ] **Later** — Outfit builder (multi-garment compositing)
 - [ ] Member plan — expanded try-on limits
 - [ ] More regions beyond Singapore
+
+**Image pipeline**
+- [ ] Resolution + file type validation at upload (Layer 1)
+- [ ] Try-on readiness scoring via Vision API — ★★★ badge in product editor (Layer 2)
+- [ ] Content moderation via SafeSearch / Rekognition — auto-reject + flag (Layer 3)
+- [ ] Seller rejection email with reason and fix guidance
+- [ ] Admin review queue extended for flagged product images
+- [ ] Seller tips panel shown at image upload step
 
 ---
 
