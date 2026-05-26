@@ -603,15 +603,33 @@ Final fit score = weighted average
 
 ```
 Phase 1 ──────────────────────────────────────── ✅ COMPLETE
-  └── [x] Body twin input validation (bounds + proportional checks)
-  └── [x] Fit scoring engine with garment-type ease tables
+  Fit scoring core
+  └── [x] src/lib/fitScore.js — scoring engine with garment-type ease tables
   └── [x] Fit preference per twin (relaxed / regular / fitted)
   └── [x] Fabric type factor per product (woven / stretch / knit)
-  └── [x] Score badge + collapsible breakdown on product page
-  └── [x] Size comparison toggle (selected size vs recommended)
-  └── [x] Multi-body-twin support (unlimited for members, 1 for free)
+  └── [x] Score badge + collapsible measurement breakdown on product page
+  └── [x] Size comparison toggle (selected size vs recommended, side-by-side)
+  └── [x] Body twin input validation (bounds + proportional checks)
+
+  Body twin management
+  └── [x] Multi-body-twin support — unlimited for members, 1 for free
   └── [x] Active twin toggle + paywall for free users
-  └── [x] Compact card modal redesign (body twin + address)
+  └── [x] Swap between twins without clicking Done — modal stays open
+  └── [x] Active badge shown persistently (not just during confirmation flash)
+  └── [x] Twins sorted by creation order (Twin 1, 2, 3) everywhere
+  └── [x] Active twin persists across refresh and product page navigation
+  └── [x] Product page defaults to whatever twin is active on the home screen
+  └── [x] Opening a specific twin's edit form from any page goes to the right twin
+  └── [x] Twin name displayed on home dashboard card
+  └── [x] cm / inch unit preference remembered across sessions per user
+
+  UX improvements
+  └── [x] "?" how-to-measure guide on every form field in the body twin modal
+  └── [x] "✦ Fits me" filter on catalog — shows only garments scoring ≥ 60
+  └── [x] Fit score badge per item in the cart drawer
+  └── [x] Guest fit preview panel on product page (for users with no twin yet)
+  └── [x] Quick measurement edit shortcut inside the product page fit breakdown
+  └── [x] Compact card modal redesign (body twin + shipping address)
   └── [x] Cart & history isolated per account (no cross-account leak)
 
 Phase 2 ──────────────────────────────────────── No API key needed
@@ -630,8 +648,8 @@ Phase 3 ────────────────────────
 
 | Phase | What ships | Status |
 |-------|-----------|--------|
-| **1** | Fit scoring engine, validation, twin management, modal redesign, cart isolation | ✅ Complete — branch `phase-1-complete` |
-| **2** | Photo-based body twin setup, size comparison, fit forecast | Not started |
+| **1** | Fit scoring engine, body twin management (multi-twin, active persistence, unit memory), catalog fit filter, cart fit badges, guest preview, product page UX improvements | ✅ Complete |
+| **2** | Photo-based body twin setup, size comparison to past purchases, fit forecast | Not started |
 | **3** | Visual garment overlay (needs Fashn.ai API key + member plan) | Not started |
 
 #### Phase 1 — DB migrations required
@@ -1437,16 +1455,36 @@ The most efficient moderation is preventing bad uploads before they happen. A ti
 - [x] Cart and history isolated per user account
 
 **Phase 1 — complete ✅**
+
+Fit scoring core
 - [x] `src/lib/fitScore.js` — scoring engine with garment-type ease tables
 - [x] Body twin input validation (bounds + proportional checks)
 - [x] Fit preference per twin (relaxed / regular / fitted)
 - [x] Fabric type factor per product (woven / stretch / knit)
 - [x] Score badge + collapsible measurement breakdown on product page
-- [x] Size comparison toggle (selected size vs recommended)
+- [x] Size comparison toggle (selected size vs recommended, side-by-side)
+
+Body twin management
 - [x] Multi-body-twin support — unlimited for members, 1 for free
 - [x] Active twin toggle, per-twin edit/delete, upgrade paywall
+- [x] Swap between twins without clicking Done — modal stays open
+- [x] Active badge shown persistently across all views
+- [x] Twins sorted by creation order (Twin 1, 2, 3) everywhere
+- [x] Active twin persists across refresh and product page navigation
+- [x] Product page defaults to the currently active home screen twin
+- [x] Opening a twin's edit form from any page targets the correct twin
+- [x] Twin name displayed on home dashboard card
+- [x] cm / inch unit preference remembered per user across sessions
+
+UX improvements
+- [x] "?" how-to-measure guide on every body twin form field
+- [x] "✦ Fits me" filter on catalog page (score ≥ 60)
+- [x] Fit score badge per item in the cart drawer
+- [x] Guest fit preview panel on product page (no twin required)
+- [x] Quick measurement edit shortcut inside the product page fit breakdown
 - [x] Compact card modal redesign (body twin + shipping address)
 - [x] Address modal success state + timing gap before next prompt
+- [x] Cart & history isolated per account (no cross-account leak)
 
 **Phase 2 — not started**
 - [ ] Photo-based body measurement extraction (MediaPipe, in-browser)
