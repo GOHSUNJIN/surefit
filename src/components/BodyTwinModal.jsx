@@ -49,12 +49,14 @@ const Mark = () => (
 export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
 
-  const [twins,       setTwins]       = useState([])
-  const [loading,     setLoading]     = useState(false)
-  const [view,        setView]        = useState('list')
-  const [editingTwin, setEditingTwin] = useState(null)
-  const [showPaywall, setShowPaywall] = useState(false)
-  const [deletingId,  setDeletingId]  = useState(null)
+  const [twins,           setTwins]           = useState([])
+  const [loading,         setLoading]         = useState(false)
+  const [view,            setView]            = useState('list')
+  const [editingTwin,     setEditingTwin]     = useState(null)
+  const [showPaywall,     setShowPaywall]     = useState(false)
+  const [deletingId,      setDeletingId]      = useState(null)
+  const [justActivatedId, setJustActivatedId] = useState(null)
+  const [listUnit,        setListUnit]        = useState('imperial')
 
   const [twinName, setTwinName] = useState('')
   const [unit,     setUnit]     = useState('imperial')
@@ -83,6 +85,35 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
 
   useEffect(() => { if (!open) return; setWarnings([]) }, [open])
 
+  useEffect(() => {
+    if (!user) return
+    const saved = localStorage.getItem(`sf_unit_${user.id}`)
+    if (saved) setListUnit(saved)
+  }, [user?.id])
+
+  const toggleListUnit = (u) => {
+    setListUnit(u)
+    try { localStorage.setItem(`sf_unit_${user?.id}`, u) } catch {}
+  }
+
+  const fmtMeasure = (cm, u = listUnit) => {
+    if (!cm) return '—'
+    return u === 'metric' ? `${cm} cm` : `${Math.round(cm * CM_TO_IN)}"`
+  }
+  const fmtHeightU = (cm, u = listUnit) => {
+    if (!cm) return '—'
+    if (u === 'metric') return `${cm} cm`
+    const fi = cmToFeetInches(cm)
+    return `${fi.feet}'${fi.inches}"`
+  }
+
+  // Pass the current active twin back when closing (so parent stays in sync)
+  const handleClose = () => {
+    const active = twins.find(t => t.is_active)
+    if (active) onSaved?.(active)
+    else onClose?.()
+  }
+
   if (!open) return null
 
   function resetForm(twin) {
@@ -109,10 +140,12 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
   }
 
   function handleSetActive(twin) {
+    if (twin.is_active) return
     setTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id })))
+    setJustActivatedId(twin.id)
     supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
     supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {})
-    onSaved?.(twin)
+    setTimeout(() => setJustActivatedId(null), 1600)
   }
 
   function handleDelete(twin) {
@@ -187,11 +220,11 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
   if (view === 'saved') {
     return (
       <div className="modal" role="dialog" aria-modal="true">
-        <div className="modal__scrim" onClick={onClose} />
+        <div className="modal__scrim" onClick={handleClose} />
         <div className="mcard">
           <div className="mcard__head">
             <Mark />
-            <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+            <button className="mcard__x" onClick={handleClose} aria-label="Close">×</button>
           </div>
           <div className="mcard__body mcard__body--centered">
             <div className="btwin-saved__icon">
@@ -214,15 +247,24 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
   if (view === 'list') {
     return (
       <div className="modal" role="dialog" aria-modal="true">
-        <div className="modal__scrim" onClick={onClose} />
+        <div className="modal__scrim" onClick={handleClose} />
         <div className="mcard">
           <div className="mcard__head">
             <Mark />
-            <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+            <button className="mcard__x" onClick={handleClose} aria-label="Close">×</button>
           </div>
           <div className="mcard__body">
-            <h3 className="mcard__title">Body twins</h3>
-            <p className="mcard__sub">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <h3 className="mcard__title" style={{ margin: 0 }}>Body twins</h3>
+              <div className="btwin-unit-toggle">
+                {['imperial', 'metric'].map(u => (
+                  <button key={u} type="button" className={'btwin-unit-btn' + (listUnit === u ? ' is-on' : '')} onClick={() => toggleListUnit(u)}>
+                    {u === 'imperial' ? 'in' : 'cm'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mcard__sub" style={{ marginTop: 6 }}>
               {isMember
                 ? 'Click a twin to make it active. Switch anytime on any product.'
                 : 'Your active twin is used for fit scoring across the catalog.'}
@@ -235,14 +277,17 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
                 {twins.map(twin => (
                   <div
                     key={twin.id}
-                    className={'btwin-card' + ((twin.is_active || (!twins.some(t => t.is_active) && twin === twins[0])) ? ' is-active' : '')}
+                    className={'btwin-card' + ((twin.is_active || (!twins.some(t => t.is_active) && twin === twins[0])) ? ' is-active' : '') + (justActivatedId === twin.id ? ' just-activated' : '')}
                   >
                     <div className="btwin-card__left" onClick={() => handleSetActive(twin)} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && handleSetActive(twin)}>
                       <div className="btwin-card__radio"><div className="btwin-card__radio-dot" /></div>
                       <div>
-                        <div className="btwin-card__name">{twin.name || 'My Twin'}</div>
+                        <div className="btwin-card__name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          {twin.name || 'My Twin'}
+                          {justActivatedId === twin.id && <span className="btwin-card__activated-badge">Active ✓</span>}
+                        </div>
                         <div className="btwin-card__stats">
-                          {fmtHeight(twin.height_cm)} &nbsp;·&nbsp; C {fmtIn(twin.chest_cm)} &nbsp;·&nbsp; W {fmtIn(twin.waist_cm)} &nbsp;·&nbsp; H {fmtIn(twin.hip_cm)}
+                          {fmtHeightU(twin.height_cm)} &nbsp;·&nbsp; C {fmtMeasure(twin.chest_cm)} &nbsp;·&nbsp; W {fmtMeasure(twin.waist_cm)} &nbsp;·&nbsp; H {fmtMeasure(twin.hip_cm)}
                         </div>
                         {twin.fit_preference && <div className="btwin-card__pref">{twin.fit_preference} fit</div>}
                       </div>
@@ -302,7 +347,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
               </div>
             )}
 
-            <button type="button" className="btn btn--ghost" onClick={onClose} style={{ marginTop: 20, fontSize: 13, color: 'var(--ink-3)' }}>
+            <button type="button" className="btn btn--ghost" onClick={handleClose} style={{ marginTop: 20, fontSize: 13, color: 'var(--ink-3)' }}>
               Done
             </button>
           </div>

@@ -9656,6 +9656,30 @@ select.aom-sort-select {
 }
 .btwin-back:hover { color: var(--ink-2); }
 
+/* ── Body twin list: unit toggle ── */
+.btwin-unit-toggle {
+  display: flex; border: 1px solid var(--hairline); border-radius: 3px; overflow: hidden; flex-shrink: 0;
+}
+.btwin-unit-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 4px 10px; background: transparent; color: var(--ink-3);
+  cursor: pointer; transition: all 140ms; border: none;
+}
+.btwin-unit-btn.is-on { background: var(--ink); color: var(--surface); }
+
+/* ── Twin activated flash ── */
+.btwin-card.just-activated { animation: btwin-flash 1.6s ease; }
+@keyframes btwin-flash {
+  0%   { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+  60%  { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  100% { box-shadow: none; }
+}
+.btwin-card__activated-badge {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #5a9c6e; background: color-mix(in srgb, #5a9c6e 12%, transparent);
+  padding: 2px 6px; border-radius: 2px;
+}
+
 @media (max-width: 600px) {
   .pp-fit-details { padding: 12px; }
   .pp-fit-row { grid-template-columns: 46px 52px 1fr; gap: 6px; }
