@@ -709,18 +709,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
-                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                       <button type="button"
-                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '')}
+                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '') + (fitResult?.allSizes?.[s] ? ' has-score' : '')}
                         onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
                         disabled={oos}
                         title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
-                      >{s}</button>
-                      {fitResult?.allSizes?.[s] && (
-                        <span className={`pp-size-fit pp-size-fit--${scoreColor(fitResult.allSizes[s].overall)}`}>
-                          {fitResult.allSizes[s].overall}
-                        </span>
-                      )}
+                      >
+                        {s}
+                        {fitResult?.allSizes?.[s] && (
+                          <span className={`pp-size-score pp-size-score--${scoreColor(fitResult.allSizes[s].overall)}`}>
+                            {fitResult.allSizes[s].overall}
+                          </span>
+                        )}
+                      </button>
                       {oos && user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                         <button
                           className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}
@@ -772,10 +774,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           <div key={m} className="pp-fit-compare__row">
                             <span className="pp-fit-compare__name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
                             <span className={`pp-fit-compare__cell pp-fit-compare__cell--${labelColor(recRow?.label)}`}>
-                              {recRow ? `${recRow.ease >= 0 ? '+' : ''}${recRow.ease} cm` : '—'}{recRow ? ` · ${recRow.label}` : ''}
+                              {recRow ? <><b>{recRow.ease >= 0 ? '+' : ''}{recRow.ease} cm</b><small>{recRow.label}</small></> : '—'}
                             </span>
                             <span className={`pp-fit-compare__cell pp-fit-compare__cell--${labelColor(selRow?.label)}`}>
-                              {selRow ? `${selRow.ease >= 0 ? '+' : ''}${selRow.ease} cm` : '—'}{selRow ? ` · ${selRow.label}` : ''}
+                              {selRow ? <><b>{selRow.ease >= 0 ? '+' : ''}{selRow.ease} cm</b><small>{selRow.label}</small></> : '—'}
                             </span>
                           </div>
                         )

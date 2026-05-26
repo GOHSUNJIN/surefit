@@ -817,11 +817,13 @@ export default function App() {
           <main className="page-main">
             <div className="demo-page">
               <div className="demo-page__head">
-                <div className="demo-page__tag">LIVE DEMO</div>
-                <h1 className="demo-page__title">Try it before we launch</h1>
+                <div className="demo-page__head-left">
+                  <span className="demo-page__tag">LIVE DEMO</span>
+                  <h1 className="demo-page__title">Try it before we launch</h1>
+                </div>
                 <p className="demo-page__sub">Interact with the fit engine — switch garments, change sizes, see how the score shifts with your body twin.</p>
               </div>
-              <div className="hero__widget" style={{ maxWidth: 860, margin: '0 auto' }}>
+              <div className="demo-page__widget">
                 <TryOn onSignUp={openSignUp} />
               </div>
             </div>
