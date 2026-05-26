@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js'
 
 const CM_TO_IN = 0.393701
 const IN_TO_CM = 2.54
+const FREE_TWIN_LIMIT = 1
 
 function cmToFeetInches(cm) {
   const totalInches = cm * CM_TO_IN
@@ -28,65 +29,116 @@ function validateMeasurements(heightCm, chestCm, waistCm, hipCm) {
   return w
 }
 
-export default function BodyTwinModal({ open, user, onClose, onSaved }) {
-  const [unit, setUnit] = useState('imperial')
-  const [existingId, setExistingId] = useState(null)
-  const [saved, setSaved] = useState(false)
+function fmtIn(cm) { return cm ? `${Math.round(cm * CM_TO_IN)}"` : '—' }
+function fmtHeight(cm) {
+  if (!cm) return '—'
+  const fi = cmToFeetInches(cm)
+  return `${fi.feet}'${fi.inches}"`
+}
+
+const Mark = () => (
+  <div className="mcard__mark">
+    <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+      <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor" />
+    </svg>
+    <span>SureFit</span>
+  </div>
+)
+
+export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
+  const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
+
+  const [twins,       setTwins]       = useState([])
+  const [loading,     setLoading]     = useState(false)
+  const [view,        setView]        = useState('list')
+  const [editingTwin, setEditingTwin] = useState(null)
+  const [showPaywall, setShowPaywall] = useState(false)
+  const [deletingId,  setDeletingId]  = useState(null)
+
+  const [twinName, setTwinName] = useState('')
+  const [unit,     setUnit]     = useState('imperial')
   const [warnings, setWarnings] = useState([])
-  const [fitPref, setFitPref] = useState('regular')
-
-  const [feet, setFeet] = useState(5)
-  const [inches, setInches] = useState(7)
+  const [fitPref,  setFitPref]  = useState('regular')
+  const [feet,     setFeet]     = useState(5)
+  const [inches,   setInches]   = useState(7)
   const [heightCm, setHeightCm] = useState(170)
-  const [chest, setChest] = useState(36)
-  const [waist, setWaist] = useState(28)
-  const [hip, setHip] = useState(38)
-
-  useEffect(() => {
-    if (!open) return
-    setSaved(false)
-    setWarnings([])
-  }, [open])
+  const [chest,    setChest]    = useState(36)
+  const [waist,    setWaist]    = useState(28)
+  const [hip,      setHip]      = useState(38)
 
   useEffect(() => {
     if (!open || !user) return
-    supabase.from('body_twins').select('*').eq('user_id', user.id).limit(1).then(({ data }) => {
-      if (!data || data.length === 0) return
-      const twin = data[0]
-      setExistingId(twin.id)
-      const fi = cmToFeetInches(twin.height_cm)
-      setFeet(fi.feet)
-      setInches(fi.inches)
-      setHeightCm(twin.height_cm)
-      setChest(Math.round(twin.chest_cm * CM_TO_IN))
-      setWaist(Math.round(twin.waist_cm * CM_TO_IN))
-      setHip(Math.round(twin.hip_cm * CM_TO_IN))
-      if (twin.fit_preference) setFitPref(twin.fit_preference)
-    })
+    setLoading(true)
+    setShowPaywall(false)
+    supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: true })
+      .then(({ data }) => {
+        setLoading(false)
+        const list = data || []
+        setTwins(list)
+        if (list.length === 0) { setView('form'); setEditingTwin(null); resetForm(null) }
+        else setView('list')
+      })
   }, [open, user])
 
+  useEffect(() => { if (!open) return; setWarnings([]) }, [open])
+
   if (!open) return null
+
+  function resetForm(twin) {
+    if (twin) {
+      setTwinName(twin.name || '')
+      const fi = cmToFeetInches(twin.height_cm || 170)
+      setFeet(fi.feet); setInches(fi.inches); setHeightCm(twin.height_cm || 170)
+      setChest(Math.round((twin.chest_cm || 91) * CM_TO_IN))
+      setWaist(Math.round((twin.waist_cm || 71) * CM_TO_IN))
+      setHip(Math.round((twin.hip_cm || 97) * CM_TO_IN))
+      setFitPref(twin.fit_preference || 'regular')
+    } else {
+      setTwinName(''); setFeet(5); setInches(7); setHeightCm(170)
+      setChest(36); setWaist(28); setHip(38); setFitPref('regular')
+    }
+    setUnit('imperial'); setWarnings([])
+  }
+
+  function openEdit(twin) { setEditingTwin(twin); resetForm(twin); setShowPaywall(false); setView('form') }
+
+  function openNew() {
+    if (!isMember && twins.length >= FREE_TWIN_LIMIT) { setShowPaywall(true); return }
+    setEditingTwin(null); resetForm(null); setShowPaywall(false); setView('form')
+  }
+
+  function handleSetActive(twin) {
+    setTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id })))
+    supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
+    supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {})
+    onSaved?.(twin)
+  }
+
+  function handleDelete(twin) {
+    setDeletingId(null)
+    const remaining = twins.filter(t => t.id !== twin.id)
+    setTwins(remaining)
+    supabase.from('body_twins').delete().eq('id', twin.id).then(() => {})
+    if (twin.is_active && remaining.length > 0) {
+      const next = remaining[0]
+      setTwins(prev => prev.map(t => ({ ...t, is_active: t.id === next.id })))
+      supabase.from('body_twins').update({ is_active: true }).eq('id', next.id).then(() => {})
+      onSaved?.(next)
+    }
+  }
 
   const switchUnit = (u) => {
     if (u === unit) return
     if (u === 'metric') {
       setHeightCm(feetInchesToCm(feet, inches))
-      setChest(Math.round(chest * IN_TO_CM))
-      setWaist(Math.round(waist * IN_TO_CM))
-      setHip(Math.round(hip * IN_TO_CM))
+      setChest(Math.round(chest * IN_TO_CM)); setWaist(Math.round(waist * IN_TO_CM)); setHip(Math.round(hip * IN_TO_CM))
     } else {
-      const fi = cmToFeetInches(heightCm)
-      setFeet(fi.feet)
-      setInches(fi.inches)
-      setChest(Math.round(chest * CM_TO_IN))
-      setWaist(Math.round(waist * CM_TO_IN))
-      setHip(Math.round(hip * CM_TO_IN))
+      const fi = cmToFeetInches(heightCm); setFeet(fi.feet); setInches(fi.inches)
+      setChest(Math.round(chest * CM_TO_IN)); setWaist(Math.round(waist * CM_TO_IN)); setHip(Math.round(hip * CM_TO_IN))
     }
     setUnit(u)
   }
-
-  const toDisplayHeight = () =>
-    unit === 'imperial' ? `${feet}'${inches}"` : `${heightCm} cm`
 
   function handleSave(force = false) {
     const heightFinal = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
@@ -99,112 +151,230 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
       if (w.length) { setWarnings(w); return }
     }
 
-    const name = user?.user_metadata?.full_name
-      ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin`
-      : 'My Twin'
+    const firstName   = user?.user_metadata?.full_name?.split(' ')[0]
+    const defaultName = firstName ? `${firstName}'s Twin` : 'My Twin'
+    const name  = twinName.trim() || defaultName
+    const isNew = !editingTwin
 
     const payload = {
-      user_id: user.id,
-      name,
-      height_cm: heightFinal,
-      chest_cm: chestFinal,
-      waist_cm: waistFinal,
-      hip_cm: hipFinal,
+      user_id: user.id, name,
+      height_cm: heightFinal, chest_cm: chestFinal, waist_cm: waistFinal, hip_cm: hipFinal,
       fit_preference: fitPref,
+      is_active: isNew ? true : (editingTwin?.is_active ?? false),
     }
 
-    setSaved(true)
-
-    if (existingId) {
-      supabase.from('body_twins').update(payload).eq('id', existingId).then(() => {})
+    if (editingTwin) {
+      supabase.from('body_twins').update(payload).eq('id', editingTwin.id).then(() => {})
+      const updated = { ...editingTwin, ...payload }
+      setTwins(prev => prev.map(t => t.id === editingTwin.id ? updated : t))
+      if (updated.is_active) setTimeout(() => onSaved?.(updated), 1200)
     } else {
-      supabase.from('body_twins').insert(payload).then(() => {})
+      supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
+      supabase.from('body_twins').insert(payload).select().then(({ data }) => {
+        if (data?.[0]) {
+          const newTwin = data[0]
+          setTwins(prev => [...prev.map(t => ({ ...t, is_active: false })), newTwin])
+          setTimeout(() => onSaved?.(newTwin), 1200)
+        }
+      })
     }
 
-    setTimeout(() => onSaved?.(payload), 1600)
+    setView('saved')
+    setTimeout(() => setView('list'), 2000)
   }
 
+  /* ── Saved view ─────────────────────────── */
+  if (view === 'saved') {
+    return (
+      <div className="modal" role="dialog" aria-modal="true">
+        <div className="modal__scrim" onClick={onClose} />
+        <div className="mcard">
+          <div className="mcard__head">
+            <Mark />
+            <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+          </div>
+          <div className="mcard__body mcard__body--centered">
+            <div className="btwin-saved__icon">
+              <svg width="52" height="52" viewBox="0 0 56 56" fill="none">
+                <circle cx="28" cy="28" r="24" stroke="var(--accent)" strokeWidth="1.4"/>
+                <path d="M18 28l8 8 14-14" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <h3 className="mcard__title" style={{ marginTop: 18 }}>Twin saved</h3>
+            <p className="mcard__sub">
+              {editingTwin ? 'Your measurements have been updated.' : 'Fit scores across the catalog now reflect your body.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  /* ── List view ──────────────────────────── */
+  if (view === 'list') {
+    return (
+      <div className="modal" role="dialog" aria-modal="true">
+        <div className="modal__scrim" onClick={onClose} />
+        <div className="mcard">
+          <div className="mcard__head">
+            <Mark />
+            <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+          </div>
+          <div className="mcard__body">
+            <h3 className="mcard__title">Body twins</h3>
+            <p className="mcard__sub">
+              {isMember
+                ? 'Click a twin to make it active. Switch anytime on any product.'
+                : 'Your active twin is used for fit scoring across the catalog.'}
+            </p>
+
+            {loading ? (
+              <div style={{ color: 'var(--ink-3)', fontSize: 12, fontFamily: 'var(--mono)', marginTop: 20 }}>Loading…</div>
+            ) : (
+              <div className="btwin-list" style={{ marginTop: 20 }}>
+                {twins.map(twin => (
+                  <div
+                    key={twin.id}
+                    className={'btwin-card' + ((twin.is_active || (!twins.some(t => t.is_active) && twin === twins[0])) ? ' is-active' : '')}
+                  >
+                    <div className="btwin-card__left" onClick={() => handleSetActive(twin)} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && handleSetActive(twin)}>
+                      <div className="btwin-card__radio"><div className="btwin-card__radio-dot" /></div>
+                      <div>
+                        <div className="btwin-card__name">{twin.name || 'My Twin'}</div>
+                        <div className="btwin-card__stats">
+                          {fmtHeight(twin.height_cm)} &nbsp;·&nbsp; C {fmtIn(twin.chest_cm)} &nbsp;·&nbsp; W {fmtIn(twin.waist_cm)} &nbsp;·&nbsp; H {fmtIn(twin.hip_cm)}
+                        </div>
+                        {twin.fit_preference && <div className="btwin-card__pref">{twin.fit_preference} fit</div>}
+                      </div>
+                    </div>
+                    <div className="btwin-card__actions">
+                      <button className="btwin-card__btn" onClick={() => openEdit(twin)} title="Edit" aria-label="Edit">
+                        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 1.5l3 3L4 13H1v-3L9.5 1.5z"/></svg>
+                      </button>
+                      {twins.length > 1 && (
+                        deletingId === twin.id ? (
+                          <div className="btwin-card__confirm">
+                            <button className="btwin-card__confirm-yes" onClick={() => handleDelete(twin)}>Delete</button>
+                            <button className="btwin-card__confirm-no" onClick={() => setDeletingId(null)}>Cancel</button>
+                          </div>
+                        ) : (
+                          <button className="btwin-card__btn btwin-card__btn--del" onClick={() => setDeletingId(twin.id)} title="Delete" aria-label="Delete">
+                            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h10M5 4V2h4v2M6 7v4M8 7v4M3 4l.8 8h6.4L11 4"/></svg>
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {showPaywall ? (
+                  <div className="btwin-paywall">
+                    <div className="btwin-paywall__icon">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+                      </svg>
+                    </div>
+                    <div className="btwin-paywall__text">
+                      <div className="btwin-paywall__title">Multiple twins is a member feature</div>
+                      <div className="btwin-paywall__desc">Upgrade to add unlimited twins — for a partner, kids, or different fits.</div>
+                    </div>
+                    <div className="btwin-paywall__btns">
+                      <a href="/plans" className="btn btn--solid" style={{ fontSize: 12, padding: '8px 18px' }}>Upgrade to Member →</a>
+                      <button type="button" className="btwin-paywall__dismiss" onClick={() => setShowPaywall(false)}>Not now</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={'btwin-add' + (!isMember && twins.length >= FREE_TWIN_LIMIT ? ' is-locked' : '')}
+                    onClick={openNew}
+                  >
+                    <span className="btwin-add__icon">
+                      {!isMember && twins.length >= FREE_TWIN_LIMIT
+                        ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        : <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M7 1v12M1 7h12"/></svg>
+                      }
+                    </span>
+                    <span>Add another twin</span>
+                    {!isMember && twins.length >= FREE_TWIN_LIMIT && <span className="btwin-add__badge">Member</span>}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button type="button" className="btn btn--ghost" onClick={onClose} style={{ marginTop: 20, fontSize: 13, color: 'var(--ink-3)' }}>
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  /* ── Form view ──────────────────────────── */
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
-      <div className="modal__panel">
-        <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
+      <div className="mcard">
+        <div className="mcard__head">
+          <Mark />
+          <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+        </div>
+        <div className="mcard__body">
+          {twins.length > 0 && (
+            <button type="button" className="btwin-back" onClick={() => { setView('list'); setShowPaywall(false) }}>
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2L3 7l6 5"/></svg>
+              All twins
+            </button>
+          )}
 
-        <aside className="modal__aside">
-          <div className="modal__aside-mark">
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-              <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor" />
-            </svg>
-            <span>SureFit</span>
-          </div>
-          <div className="modal__aside-quote" style={{ marginTop: 'auto' }}>
-            <span className="modal__aside-italic" style={{ fontSize: 22 }}>Your twin.</span>
-            <span className="modal__aside-by" style={{ marginTop: 12, display: 'block', lineHeight: 1.6 }}>
-              Four measurements. Built once. Used every time you try something on.
-            </span>
-          </div>
-          <div className="modal__aside-meta">
-            <div>
-              <div className="modal__aside-meta-num">92%</div>
-              <div className="modal__aside-meta-lbl">fit accuracy</div>
-            </div>
-            <div>
-              <div className="modal__aside-meta-num">90s</div>
-              <div className="modal__aside-meta-lbl">to set up</div>
-            </div>
-            <div>
-              <div className="modal__aside-meta-num">XS–6X</div>
-              <div className="modal__aside-meta-lbl">supported</div>
-            </div>
-          </div>
-        </aside>
-
-        <div className="modal__main">
-          {saved ? (
-            <div className="btwin-saved">
-              <div className="btwin-saved__icon">
-                <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true">
-                  <circle cx="28" cy="28" r="24" stroke="var(--accent)" strokeWidth="1.4"/>
-                  <path d="M18 28l8 8 14-14" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <h3 className="btwin-saved__title">Twin saved</h3>
-              <p className="btwin-saved__desc">Your measurements are locked in. Fit scores across the catalog now reflect your body.</p>
-            </div>
-          ) : (<>
-          <div className="modal__kicker">— Step 1 of 2</div>
-          <h3 className="modal__title">
-            Build your <span className="modal__title-italic">twin.</span>
+          <h3 className="mcard__title" style={{ marginTop: twins.length > 0 ? 14 : 0 }}>
+            {editingTwin ? 'Update your ' : 'Build your '}
+            <em>twin.</em>
           </h3>
+          <p className="mcard__sub">Four measurements. Built once. Fit scores on every product.</p>
 
-          {/* Unit toggle */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
-            {['imperial', 'metric'].map(u => (
-              <button
-                key={u}
-                type="button"
-                onClick={() => switchUnit(u)}
-                style={{
-                  padding: '6px 16px',
-                  fontSize: 12,
-                  fontFamily: 'var(--mono)',
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  border: '1px solid',
-                  borderColor: unit === u ? 'var(--ink)' : 'var(--line)',
-                  background: unit === u ? 'var(--ink)' : 'transparent',
-                  color: unit === u ? 'var(--surface)' : 'var(--ink-2)',
-                  cursor: 'pointer',
-                  transition: 'all 160ms',
-                }}
-              >
-                {u === 'imperial' ? 'in / ft' : 'cm'}
-              </button>
-            ))}
-          </div>
+          {/* Stats row — first time only */}
+          {!editingTwin && twins.length === 0 && (
+            <div className="mcard__stats">
+              <div className="mcard__stat"><span className="mcard__stat-n">92%</span><span className="mcard__stat-l">fit accuracy</span></div>
+              <div className="mcard__stat"><span className="mcard__stat-n">90s</span><span className="mcard__stat-l">to set up</span></div>
+              <div className="mcard__stat"><span className="mcard__stat-n">XS–6X</span><span className="mcard__stat-l">supported</span></div>
+            </div>
+          )}
 
-          <div className="modal__form" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+            {/* Twin name */}
+            <div className="field">
+              <span className="field__lbl">Name this twin</span>
+              <input
+                type="text"
+                placeholder={user?.user_metadata?.full_name?.split(' ')[0] ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin` : 'My Twin'}
+                value={twinName}
+                onChange={e => setTwinName(e.target.value)}
+                maxLength={40}
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            {/* Unit toggle */}
+            <div style={{ display: 'flex', gap: 8 }}>
+              {['imperial', 'metric'].map(u => (
+                <button
+                  key={u} type="button" onClick={() => switchUnit(u)}
+                  style={{
+                    padding: '6px 14px', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.1em', textTransform: 'uppercase',
+                    border: '1px solid', borderColor: unit === u ? 'var(--ink)' : 'var(--line)',
+                    background: unit === u ? 'var(--ink)' : 'transparent',
+                    color: unit === u ? 'var(--surface)' : 'var(--ink-2)',
+                    cursor: 'pointer', transition: 'all 160ms',
+                  }}
+                >
+                  {u === 'imperial' ? 'in / ft' : 'cm'}
+                </button>
+              ))}
+            </div>
 
             {/* Height */}
             <div className="field">
@@ -212,87 +382,44 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
               {unit === 'imperial' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div style={{ position: 'relative' }}>
-                    <input
-                      type="number" min={3} max={8}
-                      value={feet}
-                      onChange={e => setFeet(Number(e.target.value))}
-                      style={{ width: '100%', paddingRight: 32 }}
-                    />
-                    <span style={unitLabel}>ft</span>
+                    <input type="number" min={3} max={8} value={feet} onChange={e => setFeet(Number(e.target.value))} style={{ width: '100%', paddingRight: 32 }} />
+                    <span style={ulStyle}>ft</span>
                   </div>
                   <div style={{ position: 'relative' }}>
-                    <input
-                      type="number" min={0} max={11}
-                      value={inches}
-                      onChange={e => setInches(Number(e.target.value))}
-                      style={{ width: '100%', paddingRight: 32 }}
-                    />
-                    <span style={unitLabel}>in</span>
+                    <input type="number" min={0} max={11} value={inches} onChange={e => setInches(Number(e.target.value))} style={{ width: '100%', paddingRight: 32 }} />
+                    <span style={ulStyle}>in</span>
                   </div>
                 </div>
               ) : (
                 <div style={{ position: 'relative' }}>
-                  <input
-                    type="number" min={100} max={250}
-                    value={heightCm}
-                    onChange={e => setHeightCm(Number(e.target.value))}
-                    style={{ width: '100%', paddingRight: 40 }}
-                  />
-                  <span style={unitLabel}>cm</span>
+                  <input type="number" min={100} max={250} value={heightCm} onChange={e => setHeightCm(Number(e.target.value))} style={{ width: '100%', paddingRight: 40 }} />
+                  <span style={ulStyle}>cm</span>
                 </div>
               )}
             </div>
 
-            {/* Chest */}
-            <MeasureField
-              label="Chest" hint="Fullest part of your chest"
-              value={chest} onChange={setChest}
-              unit={unit === 'imperial' ? 'in' : 'cm'}
-              min={unit === 'imperial' ? 24 : 60}
-              max={unit === 'imperial' ? 72 : 180}
-            />
-
-            {/* Waist */}
-            <MeasureField
-              label="Waist" hint="Natural waist, not hips"
-              value={waist} onChange={setWaist}
-              unit={unit === 'imperial' ? 'in' : 'cm'}
-              min={unit === 'imperial' ? 20 : 50}
-              max={unit === 'imperial' ? 60 : 150}
-            />
-
-            {/* Hip */}
-            <MeasureField
-              label="Hip" hint="Fullest part of your hips"
-              value={hip} onChange={setHip}
-              unit={unit === 'imperial' ? 'in' : 'cm'}
-              min={unit === 'imperial' ? 28 : 70}
-              max={unit === 'imperial' ? 72 : 180}
-            />
+            <MF label="Chest" hint="Fullest part of chest"  value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60}  max={unit === 'imperial' ? 72 : 180} />
+            <MF label="Waist" hint="Natural waist, not hips" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50}  max={unit === 'imperial' ? 60 : 150} />
+            <MF label="Hip"   hint="Fullest part of hips"   value={hip}   onChange={setHip}   unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70}  max={unit === 'imperial' ? 72 : 180} />
 
             {/* Fit preference */}
             <div className="btwin-pref">
-              <span className="btwin-pref__lbl">How do you like your clothes to fit?</span>
+              <span className="btwin-pref__lbl">Preferred fit</span>
               <div className="btwin-pref__opts">
                 {['relaxed', 'regular', 'fitted'].map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={'btwin-pref__opt' + (fitPref === p ? ' is-on' : '')}
-                    onClick={() => setFitPref(p)}
-                  >
+                  <button key={p} type="button" className={'btwin-pref__opt' + (fitPref === p ? ' is-on' : '')} onClick={() => setFitPref(p)}>
                     {p.charAt(0).toUpperCase() + p.slice(1)}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Validation warnings */}
+            {/* Warnings */}
             {warnings.length > 0 && (
               <div className="btwin-warn">
                 {warnings.map((w, i) => (
                   <div key={i} className="btwin-warn__item">
-                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1l6 11H1L7 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M7 6v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><circle cx="7" cy="10.5" r="0.6" fill="currentColor"/></svg>
+                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M7 1l6 11H1L7 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M7 6v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><circle cx="7" cy="10.5" r="0.6" fill="currentColor"/></svg>
                     {w}
                   </div>
                 ))}
@@ -302,71 +429,43 @@ export default function BodyTwinModal({ open, user, onClose, onSaved }) {
               </div>
             )}
 
-            <button
-              type="button"
-              className="btn btn--solid btn--full btn--lg"
-              onClick={handleSave}
-              style={{ marginTop: 8 }}
-            >
-              Save my twin
+            <button type="button" className="btn btn--solid btn--full btn--lg" onClick={() => handleSave()} style={{ marginTop: 4 }}>
+              {editingTwin ? 'Save changes' : 'Save my twin'}
               <span className="btn__arrow">→</span>
             </button>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={onClose}
-                style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink-3)' }}
-              >
-                Skip for now
-              </button>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
-                <input
-                  type="checkbox"
-                  onChange={e => { if (e.target.checked) localStorage.setItem(`surefit_skip_twin_${user?.id}`, '1') }}
-                  style={{ width: 14, height: 14, cursor: 'pointer' }}
-                />
-                Don't remind me again
-              </label>
-            </div>
+            {twins.length === 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
+                <button type="button" className="btn btn--ghost" onClick={onClose} style={{ fontSize: 13, color: 'var(--ink-3)' }}>Skip for now</button>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
+                  <input type="checkbox" onChange={e => { if (e.target.checked) localStorage.setItem(`surefit_skip_twin_${user?.id}`, '1') }} style={{ width: 14, height: 14, cursor: 'pointer' }} />
+                  Don't remind me again
+                </label>
+              </div>
+            )}
           </div>
-          </>)}
         </div>
       </div>
     </div>
   )
 }
 
-function MeasureField({ label, hint, value, onChange, unit, min, max }) {
+function MF({ label, hint, value, onChange, unit, min, max }) {
   return (
     <div className="field">
       <span className="field__lbl">
         {label}
-        <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11 }}>
-          {hint}
-        </span>
+        <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11 }}>{hint}</span>
       </span>
       <div style={{ position: 'relative' }}>
-        <input
-          type="number" min={min} max={max}
-          value={value}
-          onChange={e => onChange(Number(e.target.value))}
-          style={{ width: '100%', paddingRight: 40 }}
-        />
-        <span style={unitLabel}>{unit}</span>
+        <input type="number" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))} style={{ width: '100%', paddingRight: 40 }} />
+        <span style={ulStyle}>{unit}</span>
       </div>
     </div>
   )
 }
 
-const unitLabel = {
-  position: 'absolute',
-  right: 12,
-  top: '50%',
-  transform: 'translateY(-50%)',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  color: 'var(--ink-3)',
-  pointerEvents: 'none',
+const ulStyle = {
+  position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+  fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', pointerEvents: 'none',
 }

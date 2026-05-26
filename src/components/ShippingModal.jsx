@@ -2,13 +2,25 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { EMPTY_ADDRESS } from '../constants/address.js'
 
+const Mark = () => (
+  <div className="mcard__mark">
+    <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+      <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5"/>
+      <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor"/>
+    </svg>
+    <span>SureFit</span>
+  </div>
+)
+
 export default function ShippingModal({ open, user, onClose, onSaved }) {
-  const [form, setForm] = useState(EMPTY_ADDRESS)
+  const [form,    setForm]    = useState(EMPTY_ADDRESS)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error,   setError]   = useState('')
+  const [saved,   setSaved]   = useState(false)
 
   useEffect(() => {
     if (!open || !user) return
+    setSaved(false)
     supabase.from('profiles')
       .select('full_name, phone, address_line1, address_line2, postal_code')
       .eq('user_id', user.id).maybeSingle()
@@ -22,69 +34,51 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
 
   async function handleSave() {
-    if (!form.address_line1 || !form.postal_code) {
-      setError('Please fill in your address and postal code.')
-      return
-    }
-    setLoading(true)
-    setError('')
-    const payload = {
-      user_id: user.id,
-      ...form,
-      city: 'Singapore',
-      country: 'Singapore',
-      updated_at: new Date().toISOString(),
-    }
-    const { error: err } = await supabase.from('profiles')
-      .upsert(payload, { onConflict: 'user_id' })
+    if (!form.address_line1 || !form.postal_code) { setError('Please fill in your address and postal code.'); return }
+    setLoading(true); setError('')
+    const payload = { user_id: user.id, ...form, city: 'Singapore', country: 'Singapore', updated_at: new Date().toISOString() }
+    const { error: err } = await supabase.from('profiles').upsert(payload, { onConflict: 'user_id' })
     setLoading(false)
     if (err) { setError(err.message); return }
-    onSaved?.({ ...form, city: 'Singapore', country: 'Singapore' })
+    setSaved(true)
+    setTimeout(() => onSaved?.({ ...form, city: 'Singapore', country: 'Singapore' }), 1600)
+  }
+
+  if (saved) {
+    return (
+      <div className="modal" role="dialog" aria-modal="true">
+        <div className="modal__scrim" onClick={onClose} />
+        <div className="mcard">
+          <div className="mcard__head">
+            <Mark />
+            <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+          </div>
+          <div className="mcard__body mcard__body--centered">
+            <svg width="52" height="52" viewBox="0 0 56 56" fill="none">
+              <circle cx="28" cy="28" r="24" stroke="var(--accent)" strokeWidth="1.4"/>
+              <path d="M18 28l8 8 14-14" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <h3 className="mcard__title" style={{ marginTop: 18 }}>Address saved</h3>
+            <p className="mcard__sub">Auto-filled at every checkout. You're all set.</p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
-      <div className="modal__panel">
-        <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
+      <div className="mcard">
+        <div className="mcard__head">
+          <Mark />
+          <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
+        </div>
+        <div className="mcard__body">
+          <h3 className="mcard__title">Where do we <em>send it?</em></h3>
+          <p className="mcard__sub">Saved once, auto-filled at every checkout.</p>
 
-        <aside className="modal__aside">
-          <div className="modal__aside-mark">
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-              <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5"/>
-              <path d="M5 11 Q 11 5 17 11 Q 11 17 5 11 Z" fill="currentColor"/>
-            </svg>
-            <span>SureFit</span>
-          </div>
-          <div className="modal__aside-quote" style={{ marginTop: 'auto' }}>
-            <span className="modal__aside-italic" style={{ fontSize: 22 }}>Your address.</span>
-            <span className="modal__aside-by" style={{ marginTop: 12, display: 'block', lineHeight: 1.6 }}>
-              Saved once, auto-filled at every checkout. Never type it again.
-            </span>
-          </div>
-          <div className="modal__aside-meta">
-            <div>
-              <div className="modal__aside-meta-num">1×</div>
-              <div className="modal__aside-meta-lbl">entry only</div>
-            </div>
-            <div>
-              <div className="modal__aside-meta-num">30s</div>
-              <div className="modal__aside-meta-lbl">to fill in</div>
-            </div>
-            <div>
-              <div className="modal__aside-meta-num">🔒</div>
-              <div className="modal__aside-meta-lbl">encrypted</div>
-            </div>
-          </div>
-        </aside>
-
-        <div className="modal__main">
-          <div className="modal__kicker">— Step 2 of 2</div>
-          <h3 className="modal__title">
-            Where do we <span className="modal__title-italic">send it?</span>
-          </h3>
-
-          <div className="modal__form" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="modal__name-phone">
               <label className="field">
                 <span className="field__lbl">Full name</span>
@@ -137,12 +131,7 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
             </button>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={onClose}
-                style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink-3)' }}
-              >
+              <button type="button" className="btn btn--ghost" onClick={onClose} style={{ fontSize: 13, color: 'var(--ink-3)' }}>
                 Skip for now
               </button>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>

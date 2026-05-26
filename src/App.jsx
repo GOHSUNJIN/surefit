@@ -841,6 +841,7 @@ export default function App() {
       <BodyTwinModal
         open={twinOpen}
         user={twinUser}
+        plan={plan}
         onClose={() => { setTwinOpen(false); setTwinUser(null) }}
         onSaved={(payload) => {
           setTwinOpen(false)
