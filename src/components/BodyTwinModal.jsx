@@ -117,19 +117,26 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
   if (!open) return null
 
   function resetForm(twin) {
+    const savedUnit = (user?.id ? localStorage.getItem(`sf_unit_${user.id}`) : null) || 'imperial'
     if (twin) {
       setTwinName(twin.name || '')
       const fi = cmToFeetInches(twin.height_cm || 170)
       setFeet(fi.feet); setInches(fi.inches); setHeightCm(twin.height_cm || 170)
-      setChest(Math.round((twin.chest_cm || 91) * CM_TO_IN))
-      setWaist(Math.round((twin.waist_cm || 71) * CM_TO_IN))
-      setHip(Math.round((twin.hip_cm || 97) * CM_TO_IN))
+      if (savedUnit === 'metric') {
+        setChest(twin.chest_cm || 91); setWaist(twin.waist_cm || 71); setHip(twin.hip_cm || 97)
+      } else {
+        setChest(Math.round((twin.chest_cm || 91) * CM_TO_IN))
+        setWaist(Math.round((twin.waist_cm || 71) * CM_TO_IN))
+        setHip(Math.round((twin.hip_cm || 97) * CM_TO_IN))
+      }
       setFitPref(twin.fit_preference || 'regular')
     } else {
       setTwinName(''); setFeet(5); setInches(7); setHeightCm(170)
-      setChest(36); setWaist(28); setHip(38); setFitPref('regular')
+      if (savedUnit === 'metric') { setChest(91); setWaist(71); setHip(97) }
+      else { setChest(36); setWaist(28); setHip(38) }
+      setFitPref('regular')
     }
-    setUnit(listUnit); setWarnings([])
+    setUnit(savedUnit); setWarnings([])
   }
 
   function openEdit(twin) { setEditingTwin(twin); resetForm(twin); setShowPaywall(false); setView('form') }
@@ -145,6 +152,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
     setJustActivatedId(twin.id)
     supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
     supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {})
+    onSaved?.(twin)
     setTimeout(() => setJustActivatedId(null), 1600)
   }
 

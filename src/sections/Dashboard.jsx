@@ -22,7 +22,18 @@ function formatDate() {
 }
 
 export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenAccount, displayName }) {
-  const [useCm, setUseCm] = useState(false)
+  const [useCm, setUseCm] = useState(() => {
+    try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'metric' } catch { return false }
+  })
+
+  const toggleUnit = (e) => {
+    e.stopPropagation()
+    setUseCm(v => {
+      const next = !v
+      try { localStorage.setItem(`sf_unit_${user?.id}`, next ? 'metric' : 'imperial') } catch {}
+      return next
+    })
+  }
 
   return (
     <div className="dash">
@@ -100,7 +111,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, onOpenA
                 <div className="dash__card-title" style={{ margin: 0 }}>Your<br />measurements.</div>
                 <button
                   className="dash__twin-unit-toggle"
-                  onClick={e => { e.stopPropagation(); setUseCm(v => !v) }}
+                  onClick={toggleUnit}
                 >
                   <span className={!useCm ? 'is-on' : ''}>in</span>
                   <span className="dash__twin-unit-sep">/</span>
