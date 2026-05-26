@@ -301,7 +301,9 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                       <div>
                         <div className="btwin-card__name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           {twin.name || 'My Twin'}
-                          {justActivatedId === twin.id && <span className="btwin-card__activated-badge">Active ✓</span>}
+                          {(twin.is_active || (!twins.some(t => t.is_active) && twin === twins[0])) && (
+                            <span className={'btwin-card__activated-badge' + (justActivatedId === twin.id ? ' is-new' : '')}>Active ✓</span>
+                          )}
                         </div>
                         <div className="btwin-card__stats">
                           {fmtHeightU(twin.height_cm)} &nbsp;·&nbsp; C {fmtMeasure(twin.chest_cm)} &nbsp;·&nbsp; W {fmtMeasure(twin.waist_cm)} &nbsp;·&nbsp; H {fmtMeasure(twin.hip_cm)}

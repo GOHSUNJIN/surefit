@@ -9789,3 +9789,13 @@ select.aom-sort-select {
   text-decoration: underline;
 }
 .pp-quick-edit__btn:hover { color: var(--ink); }
+
+/* ── Active badge: persistent + new-flash variant ── */
+.btwin-card__activated-badge.is-new {
+  animation: badge-pop 0.4s ease;
+}
+@keyframes badge-pop {
+  0%   { transform: scale(0.7); opacity: 0; }
+  60%  { transform: scale(1.1); }
+  100% { transform: scale(1);   opacity: 1; }
+}
