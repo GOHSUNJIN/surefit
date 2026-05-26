@@ -256,7 +256,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       .then(({ data }) => {
         const twins = data || []
         setBodyTwins(twins)
-        const active = twins.find(t => t.is_active) || twins[0] || null
+        const active = twins.find(t => t.id === initialBodyTwin?.id) || twins.find(t => t.is_active) || twins[0] || null
         setBodyTwin(active)
         setActiveTwinId(active?.id || null)
       })
