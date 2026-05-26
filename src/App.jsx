@@ -131,6 +131,7 @@ export default function App() {
   const isBusinessGate = location.pathname === '/business' && (!user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master'))
   const [twinOpen, setTwinOpen] = useState(false)
   const [twinUser, setTwinUser] = useState(null)
+  const [twinOpenId, setTwinOpenId] = useState(null)
   const [bodyTwin, setBodyTwin] = useState(null)
   const [displayName, setDisplayName] = useState('')
   const [avatarUrl, setAvatarUrl] = useState(null)
@@ -659,7 +660,7 @@ export default function App() {
       )}
       <Toast message={toast.message} visible={toast.visible} />
       <MobileNav user={user} plan={plan} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
@@ -673,7 +674,7 @@ export default function App() {
         } />
         <Route path="/product/:id" element={
           <main className="page-main">
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={() => { setTwinUser(user); setTwinOpen(true) }} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} />
           </main>
         } />
         <Route path="/saved" element={
@@ -862,10 +863,12 @@ export default function App() {
         open={twinOpen}
         user={twinUser}
         plan={plan}
-        onClose={() => { setTwinOpen(false); setTwinUser(null) }}
+        initialTwinId={twinOpenId}
+        onClose={() => { setTwinOpen(false); setTwinUser(null); setTwinOpenId(null) }}
         onSaved={(payload) => {
           setTwinOpen(false)
           setTwinUser(null)
+          setTwinOpenId(null)
           if (payload) setBodyTwin(payload)
         }}
       />

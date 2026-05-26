@@ -839,7 +839,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                         C {bodyTwin.chest_cm}cm · W {bodyTwin.waist_cm}cm · H {bodyTwin.hip_cm}cm
                       </span>
                       {onEditTwin && (
-                        <button type="button" className="pp-quick-edit__btn" onClick={onEditTwin}>Edit →</button>
+                        <button type="button" className="pp-quick-edit__btn" onClick={() => onEditTwin(activeTwinId)}>Edit →</button>
                       )}
                     </div>
                   )}

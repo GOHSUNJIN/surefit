@@ -46,7 +46,7 @@ const Mark = () => (
   </div>
 )
 
-export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
+export default function BodyTwinModal({ open, user, plan, onClose, onSaved, initialTwinId }) {
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
 
   const [twins,           setTwins]           = useState([])
@@ -73,13 +73,21 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved }) {
     if (!open || !user) return
     setLoading(true)
     setShowPaywall(false)
+    const targetId = initialTwinId
     supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: true })
       .then(({ data }) => {
         setLoading(false)
         const list = data || []
         setTwins(list)
-        if (list.length === 0) { setView('form'); setEditingTwin(null); resetForm(null) }
-        else setView('list')
+        if (list.length === 0) {
+          setView('form'); setEditingTwin(null); resetForm(null)
+        } else if (targetId) {
+          const target = list.find(t => t.id === targetId)
+          if (target) { setEditingTwin(target); resetForm(target); setShowPaywall(false); setView('form') }
+          else setView('list')
+        } else {
+          setView('list')
+        }
       })
   }, [open, user])
 
