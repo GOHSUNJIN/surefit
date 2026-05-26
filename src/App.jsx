@@ -464,10 +464,13 @@ export default function App() {
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
 
-  // Load Supabase cart when user logs in, merge with any local guest items
+  // Load Supabase cart when user signs in — always replaces local state to prevent cross-account contamination
   useEffect(() => {
     if (!user) { cartSyncEnabled.current = false; return }
     cartSyncEnabled.current = false
+    // Clear any stale guest/other-user cart data so it never merges into this account
+    try { localStorage.removeItem('sf_cart') } catch {}
+    setCart([])
     supabase.from('cart_items').select('product_id, size, color, qty').eq('user_id', user.id)
       .then(async ({ data: rows }) => {
         if (rows?.length) {
@@ -477,16 +480,7 @@ export default function App() {
           const supabaseCart = rows
             .filter(r => productMap[r.product_id])
             .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty }))
-          setCart(prev => {
-            const merged = [...supabaseCart]
-            for (const local of prev) {
-              const exists = merged.find(i =>
-                i.product.id === local.product.id && i.size === local.size && (i.color ?? null) === (local.color ?? null)
-              )
-              if (!exists) merged.push(local)
-            }
-            return merged
-          })
+          setCart(supabaseCart)
         }
         cartSyncEnabled.current = true
       })
