@@ -16,6 +16,54 @@ No more guessing. No more returns because a size chart lied.
 
 ---
 
+## Getting started (for shoppers)
+
+1. **Browse the catalog** — no account needed. You can see everything, read reviews, and get a feel for the platform before signing up.
+2. **Create a free account** — takes about 30 seconds. Email or Google sign-in.
+3. **Set up your body twin** — enter your height, chest, waist, and hip measurements. Takes about 90 seconds. You can switch between cm and inches.
+4. **Fit scores appear everywhere** — every product card now shows a score out of 100 and your recommended size. The "Fits me" filter in the catalog shows only items that score well for your body.
+5. **Save, cart, and buy** — heart items you love, add them to your cart, apply a discount code if you have one, and check out. Your order tracking page updates automatically as the seller processes and ships your order.
+
+---
+
+## How the fit score works
+
+Every brand on SureFit enters the actual measurements of their garments per size — what the chest, waist, and hip of a Medium actually measures in centimetres, not just a generic S/M/L label.
+
+SureFit compares those measurements to your body twin and calculates how much room (called "ease") you'd have in each area. The key insight is that different types of clothes are *supposed* to have different amounts of ease — a fitted dress and an oversized hoodie have completely different ideas of what a good fit looks like.
+
+**Score breakdown:**
+- **85 and above** — great fit. The garment is sized right for your body.
+- **68–84** — decent fit. Might be slightly off in one area but still wearable.
+- **Below 68** — may not fit. Usually means it'll be too tight or too baggy in a meaningful way.
+
+The score also accounts for fabric. Stretch fabrics (jersey, spandex) forgive more than woven ones (cotton, denim, linen), so the ease ranges shift automatically based on what the garment is made of.
+
+Your **fit preference** (relaxed / regular / fitted) shifts the entire scoring range to match how you personally like your clothes to feel — loose and airy, true to size, or close to the body.
+
+The result: one number that tells you whether to buy it in your usual size, size up, size down, or skip it entirely.
+
+---
+
+## Your body data
+
+Your measurements are stored privately in your account and are never shared with brands, other shoppers, or third parties. Brands only see that a product has been viewed, saved, or purchased — not the measurements of who viewed it.
+
+You can edit or delete your body twin at any time from your account settings. Deleting your account removes all your data permanently.
+
+---
+
+## Install on your phone
+
+SureFit is a Progressive Web App (PWA) — you can install it on your phone directly from the browser without going through an app store.
+
+- **iPhone:** open the site in Safari → tap the Share button → "Add to Home Screen"
+- **Android:** open the site in Chrome → tap the menu → "Add to Home Screen" or "Install app"
+
+Once installed it behaves like a native app — full screen, no browser bar, and loads quickly.
+
+---
+
 ## Account types
 
 SureFit has five account types. Each one unlocks a different part of the platform.
@@ -72,6 +120,19 @@ The standard account. Free to create, no credit card needed.
 - Reorder any past purchase in one click
 - Printable receipt with full itemised breakdown
 - Search past orders by reference number, product name, or brand
+
+**Reviews**
+- Leave a star rating (1–5) and a written review on any product you've purchased
+- Attach photos to your review
+- Filter reviews by star rating — see only 5-star or only 1-star reviews
+- Sort reviews by newest, oldest, highest, or lowest rated
+- Verified purchase badge shown on reviews from confirmed buyers
+- Sellers can reply publicly to any review
+
+**Stock notifications**
+- Tap "Alert me when back in stock" on any sold-out size
+- Get an email automatically when that size is restocked
+- Cancel your alert from the product page at any time
 
 **Account**
 - Sign in with email/password or Google
