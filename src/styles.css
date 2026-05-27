@@ -8991,6 +8991,13 @@ select.aom-sort-select {
   gap: 16px;
 }
 .btwin-saved__icon { flex-shrink: 0; }
+.btwin-saving__spinner {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-top-color: var(--accent);
+  animation: btwin-spin 0.7s linear infinite;
+}
+@keyframes btwin-spin { to { transform: rotate(360deg); } }
 .btwin-saved__title {
   font-family: var(--display);
   font-size: 26px;

@@ -228,8 +228,27 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
       })
     }
 
-    setView('saved')
-    setTimeout(() => setView('list'), 2200)
+    setView('saving')
+    setTimeout(() => setView('saved'), 700)
+    setTimeout(() => setView('list'), 2900)
+  }
+
+  /* ── Saving view ───────────────────────── */
+  if (view === 'saving') {
+    return (
+      <div className="modal" role="dialog" aria-modal="true">
+        <div className="modal__scrim" />
+        <div className="mcard">
+          <div className="mcard__head">
+            <Mark />
+          </div>
+          <div className="mcard__body mcard__body--centered">
+            <div className="btwin-saving__spinner" aria-label="Saving…" />
+            <p className="mcard__sub" style={{ marginTop: 18 }}>Saving twin…</p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   /* ── Saved view ─────────────────────────── */

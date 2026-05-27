@@ -38,15 +38,6 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
     return cats.length > 1 ? ['All', ...cats] : cats
   }, [saved])
 
-  const filtered = useMemo(() => {
-    let list = activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
-    if (fitFilter && bodyTwin) list = list.filter(p => (fitScoreMap[p.id]?.score ?? 0) >= 60)
-    if (sort === 'fit-score') list = [...list].sort((a, b) => (fitScoreMap[b.id]?.score ?? -1) - (fitScoreMap[a.id]?.score ?? -1))
-    if (sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price)
-    if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
-    return list
-  }, [saved, activeCategory, fitFilter, bodyTwin, fitScoreMap, sort])
-
   const fitScoreMap = useMemo(() => {
     if (!bodyTwin) return {}
     const map = {}
@@ -61,6 +52,15 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
     }
     return map
   }, [bodyTwin, saved, sizeGuideMap])
+
+  const filtered = useMemo(() => {
+    let list = activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
+    if (fitFilter && bodyTwin) list = list.filter(p => (fitScoreMap[p.id]?.score ?? 0) >= 60)
+    if (sort === 'fit-score') list = [...list].sort((a, b) => (fitScoreMap[b.id]?.score ?? -1) - (fitScoreMap[a.id]?.score ?? -1))
+    if (sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price)
+    if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
+    return list
+  }, [saved, activeCategory, fitFilter, bodyTwin, fitScoreMap, sort])
 
   const savedFitCount = useMemo(() => {
     if (!bodyTwin) return null
