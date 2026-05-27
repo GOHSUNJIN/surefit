@@ -102,12 +102,12 @@ The second natural upgrade moment is hitting the 10-save cap. Users who browse f
 ## Features
 
 ### Shopping & Discovery
-- **Full catalog** with search, category filters, size filters, colour filters, price range filters, and sort options (featured, newest, price)
+- **Full catalog** with search, category filters, size filters, colour filters, price range filters, and sort options (featured, newest, price, fit score)
 - **Search autocomplete** with brand avatars in the dropdown
 - **Product pages** with multi-photo gallery, colour variant selector, detailed size chart, fit score, and brand info
 - **Sale pricing** — sale price displayed with the original crossed out; "SALE" and "NEW" badges on cards
-- **Quick view modal** — preview a product without leaving the catalog page
-- **Recently viewed** — a carousel strip at the top of the catalog showing the last 8 products you visited (clears with history)
+- **Quick view modal** — preview a product without leaving the catalog page; fit breakdown toggle does not resize the modal
+- **Recently viewed** — a carousel strip at the top of the catalog showing the last 8 products you visited; dismissable per session (re-shows after 10 minutes or on next login)
 - **"You may also like"** — 4 related products by category on every product page
 - **"More from this brand"** — other live products from the same seller on every product page
 - **Brand pages** — dedicated public page per seller with their full catalog, stats, bio, cover image, and social links
@@ -118,8 +118,9 @@ The second natural upgrade moment is hitting the 10-save cap. Users who browse f
 - **Fit score (0–100)** — calculated per garment per size, showing how well it matches your body
 - **Recommended size** — highlighted on every product with reasoning (e.g. "Running small · size up to M for the ideal fit")
 - **Ease breakdown** — chest, waist, hip ease values shown so you know exactly how a garment will feel
-- **Save confirmation** — checkmark flash when your twin is saved so you know it worked
-- **Dashboard card** — view and edit your measurements from the logged-in home screen
+- **Fit preference** — relaxed / regular / fitted toggle shifts ease ranges so scores reflect how loose or close you want your clothes
+- **Save spinner + confirmation** — loading wheel while saving, then checkmark flash so you always know it worked
+- **Dashboard card** — view and edit your measurements from the logged-in home screen; cm/inch toggle remembered per user
 
 ### Cart & Checkout
 - **Cart drawer** — slides in from the right, stays open while you browse
@@ -145,8 +146,10 @@ The second natural upgrade moment is hitting the 10-save cap. Users who browse f
 ### Saving & Wishlist
 - **Heart / save products** — save items you love from any product card or product page
 - **Save count** — see how many other shoppers have saved each item
-- **Saved page** — view all saved items with category filtering
+- **Saved page** — view all saved items with category filtering, sort by fit score, and "Fits me" filter
 - **Category tabs** — filter your saved items by garment type
+- **"X fit you" count** — hero shows how many of your saved items score ≥ 60 against your twin
+- **Sort by fit score** — surface the best-fitting saved items first
 
 ### Reviews
 - **Star ratings** — 1–5 stars per product per user
@@ -605,14 +608,15 @@ Final fit score = weighted average
 Phase 1 ──────────────────────────────────────── ✅ COMPLETE
   Fit scoring core
   └── [x] src/lib/fitScore.js — scoring engine with garment-type ease tables
-  └── [x] Fit preference per twin (slim / regular / relaxed) — inline toggle on dashboard
+  └── [x] Fit preference per twin (relaxed / regular / fitted) — inline toggle on dashboard and in twin modal
+  └── [x] Fit preference shift ±8 cm — meaningfully changes scores and recommended sizes between preferences
   └── [x] Fabric type factor per product (woven / stretch / knit)
   └── [x] Score badge + collapsible chest/waist/hip breakdown on product page
   └── [x] Size comparison toggle (selected size vs recommended, side-by-side)
   └── [x] Body twin input validation (bounds + proportional checks)
   └── [x] Fit score overlays on all card surfaces (catalog, saved, history) — "78 · M" pill
   └── [x] Auto-select recommended size in quick-view modal on open
-  └── [x] Collapsible fit breakdown inside quick-view modal
+  └── [x] Collapsible fit breakdown inside quick-view modal — no modal resize on toggle
   └── [x] Fit score legend (85+ Great · 68+ Good · <68 Poor) in catalog toolbar
 
   Body twin management
@@ -623,10 +627,13 @@ Phase 1 ────────────────────────
   └── [x] Twins sorted by creation order (Twin 1, 2, 3) everywhere
   └── [x] Active twin persists across refresh and product page navigation
   └── [x] Product page defaults to the active twin; switching on product page syncs globally
+  └── [x] Switching twin from product page correctly passes height_cm back to dashboard
   └── [x] Opening a twin's edit form from any page targets the correct twin
   └── [x] Twin name displayed on home dashboard card
   └── [x] cm / inch unit preference remembered across sessions per user
   └── [x] Twin completeness nudge on dashboard when any measurement is missing
+  └── [x] Save spinner (700 ms) before "Twin saved" checkmark so users know it worked
+  └── [x] Fit preference and all measurements stay in sync when switching between twins
   └── [x] Portal plans (business / admin / master) have no body twin or fit scores
 
   UX improvements
@@ -644,6 +651,8 @@ Phase 1 ────────────────────────
   └── [x] Dashboard: recently viewed product shelf replaces empty activity panel
   └── [x] Dashboard: Catalog strip shows live fit count ("N fit you") from body twin
   └── [x] Dashboard fit score card shows live count of fitting products in catalog
+  └── [x] Recently viewed shelf on catalog — dismissable per session, re-shows after 10 min or new login
+  └── [x] History × remove button always visible on touch devices (not hover-only)
 
 Phase 2 ──────────────────────────────────────── No API key needed
   └── Photo measurement extraction (MediaPipe, runs in browser)
@@ -661,7 +670,7 @@ Phase 3 ────────────────────────
 
 | Phase | What ships | Status |
 |-------|-----------|--------|
-| **1** | Fit scoring engine, body twin management (multi-twin, active persistence, unit memory), catalog fit filter, cart fit badges, guest preview, product page UX improvements | ✅ Complete |
+| **1** | Fit scoring engine (ease tables, fit preference ±8 cm shift, fabric multipliers), body twin management (multi-twin, active persistence, unit memory, save spinner), catalog fit filter + score legend, recently viewed shelf, cart fit badges, guest preview, quick-view non-resizing breakdown, all card fit overlays, Saved/History fit filters | ✅ Complete |
 | **2** | Photo-based body twin setup, size comparison to past purchases, fit forecast | Not started |
 | **3** | Visual garment overlay (needs Fashn.ai API key + member plan) | Not started |
 
@@ -1472,7 +1481,7 @@ The most efficient moderation is preventing bad uploads before they happen. A ti
 Fit scoring core
 - [x] `src/lib/fitScore.js` — scoring engine with garment-type ease tables
 - [x] Body twin input validation (bounds + proportional checks)
-- [x] Fit preference per twin (slim / regular / relaxed) — inline toggle on dashboard card
+- [x] Fit preference per twin (relaxed / regular / fitted) — inline toggle on dashboard card
 - [x] Fabric type factor per product (woven / stretch / knit)
 - [x] Score badge + collapsible chest/waist/hip breakdown on product page
 - [x] Size comparison toggle (selected size vs recommended, side-by-side)
