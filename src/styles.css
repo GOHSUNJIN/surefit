@@ -2293,7 +2293,7 @@ img, svg { max-width: 100%; }
 .history-group { margin-bottom: 64px; }
 
 .history-item__remove {
-  position: absolute; top: 8px; right: 8px; z-index: 10;
+  position: absolute; top: 8px; left: 8px; z-index: 10;
   width: 24px; height: 24px; font-size: 15px; line-height: 1;
   display: flex; align-items: center; justify-content: center;
   background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.8);
