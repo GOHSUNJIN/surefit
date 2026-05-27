@@ -87,6 +87,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [revenueGoal, setRevenueGoal] = useState(() => {
     try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
   })
+  const [goalEditing, setGoalEditing] = useState(false)
+  const [goalDraft, setGoalDraft] = useState('')
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try { return !localStorage.getItem(`sf_biz_onboarded_${user?.id}`) } catch { return false }
   })
@@ -968,14 +970,48 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
 
               {/* ── Revenue goal ── */}
-              {revenueGoal && (() => {
+              {revenueGoal ? (() => {
                 const goal = parseFloat(revenueGoal)
                 const pct = Math.min(100, Math.round((totalProjectedRevenue / goal) * 100))
                 return (
                   <div className="portal__goal">
                     <div className="portal__goal__head">
                       <span className="portal__goal__label">Monthly goal</span>
-                      <span className="portal__goal__pct">{pct}%</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {goalEditing ? (
+                          <form
+                            onSubmit={e => {
+                              e.preventDefault()
+                              handleSaveRevenueGoal(goalDraft)
+                              setGoalEditing(false)
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                          >
+                            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>S$</span>
+                            <input
+                              autoFocus
+                              type="number" min="0" step="100"
+                              value={goalDraft}
+                              onChange={e => setGoalDraft(e.target.value)}
+                              onBlur={() => { handleSaveRevenueGoal(goalDraft); setGoalEditing(false) }}
+                              style={{ width: 80, fontFamily: 'var(--mono)', fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', borderRadius: 4, background: 'var(--surface)', color: 'var(--ink)' }}
+                            />
+                          </form>
+                        ) : (
+                          <>
+                            <span className="portal__goal__pct">{pct}%</span>
+                            <button
+                              onClick={() => { setGoalDraft(revenueGoal); setGoalEditing(true) }}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', color: 'var(--ink-3)', display: 'flex', alignItems: 'center' }}
+                              title="Edit goal"
+                            >
+                              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M11.5 2.5a1.5 1.5 0 012.12 2.12L5 13.25l-3 .75.75-3L11.5 2.5z" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                     <div className="portal__goal__bar-bg">
                       <div className="portal__goal__bar" style={{ width: `${pct}%` }} />
@@ -986,7 +1022,40 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     </div>
                   </div>
                 )
-              })()}
+              })() : (
+                goalEditing ? (
+                  <div className="portal__goal">
+                    <div className="portal__goal__head">
+                      <span className="portal__goal__label">Monthly goal</span>
+                    </div>
+                    <form
+                      onSubmit={e => { e.preventDefault(); handleSaveRevenueGoal(goalDraft); setGoalEditing(false) }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}
+                    >
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>S$</span>
+                      <input
+                        autoFocus
+                        type="number" min="0" step="100"
+                        value={goalDraft}
+                        onChange={e => setGoalDraft(e.target.value)}
+                        onBlur={() => { handleSaveRevenueGoal(goalDraft); setGoalEditing(false) }}
+                        placeholder="e.g. 5000"
+                        style={{ width: 100, fontFamily: 'var(--mono)', fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', borderRadius: 4, background: 'var(--surface)', color: 'var(--ink)' }}
+                      />
+                      <button type="submit" className="btn btn--solid" style={{ fontSize: 11, padding: '4px 14px' }}>Save</button>
+                      <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 14px' }} onClick={() => setGoalEditing(false)}>Cancel</button>
+                    </form>
+                  </div>
+                ) : (
+                  <button
+                    className="portal__goal"
+                    onClick={() => { setGoalDraft(''); setGoalEditing(true) }}
+                    style={{ width: '100%', textAlign: 'left', cursor: 'pointer', border: '1px dashed var(--hairline)', background: 'none' }}
+                  >
+                    <span className="portal__goal__label">+ Set monthly goal</span>
+                  </button>
+                )
+              )}
 
               {/* ── Engagement strip ── */}
               <div className="portal__meta-strip">
