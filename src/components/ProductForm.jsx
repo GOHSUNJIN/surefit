@@ -402,7 +402,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
             return (
               <tr key={size}>
                 <td className="pf-guide-table__size">{size}</td>
-                {['chest', 'waist', 'hip'].map(field => (
+                {[['chest', '92'], ['waist', '72'], ['hip', '96']].map(([field, eg]) => (
                   <td key={field}>
                     {readOnly
                       ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[field] || <span style={{ opacity: 0.3 }}>—</span>}</span>
@@ -411,7 +411,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                           value={row[field] ?? ''}
                           onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
                           style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
-                          placeholder="e.g. 88"
+                          placeholder={eg}
                         />
                     }
                   </td>
