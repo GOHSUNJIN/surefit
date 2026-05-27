@@ -836,6 +836,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     if (isProductsRoute || isSettingsRoute) bizNavigate('/settings')
     else { setView('settings'); setMode(null) }
   }
+  const navSizeGuide = () => {
+    if (isProductsRoute || isSettingsRoute) bizNavigate('/settings')
+    else { setView('settings'); setMode(null) }
+    setTimeout(() => {
+      document.getElementById('size-guide')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 120)
+  }
   const navProfile = () => bizNavigate(`/brand/${user.id}`)
   const navOrders = () => {
     if (isProductsRoute || isSettingsRoute || isAnalyticsRoute) bizNavigate('/orders')
@@ -922,7 +929,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         label: 'Add your size guide',
                         sub: 'Buyers need this to see fit scores on your products',
                         done: hasFilledGuide(brandSizeGuide),
-                        action: navSettings,
+                        action: navSizeGuide,
                       },
                       {
                         num: 3,
