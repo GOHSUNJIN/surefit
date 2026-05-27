@@ -16,94 +16,167 @@ No more guessing. No more returns because a size chart lied.
 
 ---
 
-## Who it's for
+## Account types
 
-**Shoppers** — browse a curated catalog, get a fit score on every product, save pieces you love, add to cart, and track your order through to delivery. Works as a guest, better with an account.
-
-**Brands and sellers** — apply for a business account and get a full seller portal: list products, set your size guide, manage orders, run discount codes, and see analytics on your catalog.
-
-**Platform admins** — a separate control panel to manage users, handle reports, send broadcast emails, and oversee everything on the platform.
+SureFit has five account types. Each one unlocks a different part of the platform.
 
 ---
 
-## Free vs Member
+### Guest *(no account needed)*
 
-SureFit is free to use. The member plan adds the visual layer.
+Anyone can browse SureFit without signing up.
 
-**Free**
-- Full catalog, cart, and checkout
-- Fit score (0–100) on every product
-- Size recommendation with a reason
-- See exactly how it fits across chest, waist, and hips
-- 1 body twin profile
-- Save up to 10 items
-- Full order tracking
-
-**Member** *(everything in free, plus)*
-- See the garment on your actual photo
-- Live AR camera overlay — point your phone at yourself
-- Before / after split view
-- Try multiple pieces together as an outfit
-- See how much room you have before it stops fitting
-- What shoppers with similar measurements actually bought
-- Multiple body twin profiles
-- Unlimited saved items
-
-The fit score and size recommendation are free because they're the core reason to use SureFit at all. The member plan is for people who want to go further — from *knowing* their size to *seeing* themselves in the item.
+- Browse the full catalog and view every product page
+- See product photos, prices, brand info, reviews, and size charts
+- Use the interactive fit demo on the landing page (hardcoded example to show how scoring works)
+- Add items to a temporary cart (cleared when you close the tab)
+- Cannot check out, save items, or get a real fit score
 
 ---
 
-## What you get as a shopper
+### Free Shopper
 
-**Finding things**
-- Full catalog with search, filters (category, size, colour, price), and sort options
-- Quick view — peek at a product without leaving the catalog
-- Recently viewed strip at the top of the catalog
-- Brand pages with each seller's full range
-- Related products and "more from this brand" on every product page
-
-**Fit and sizing**
-- A fit score on every product, calculated against your measurements
-- Your recommended size, highlighted and explained
-- A breakdown of how it fits across chest, waist, and hips
-- Fit preference toggle — relaxed, regular, or fitted — so the scores match how *you* like your clothes
-- Fit score visible on every product card in the catalog, saved list, and browsing history
-- "Fits me" filter to instantly surface only the products that score well against your twin
-- Cart shows your fit score for each item before you buy
+The standard account. Free to create, no credit card needed.
 
 **Shopping**
-- Cart drawer that slides in from the side
+- Full catalog with search, filters (category, size, colour, price range), and sort options
+- Quick view any product without leaving the catalog
+- Recently viewed strip at the top of the catalog
+- Brand pages with each seller's full range
+- "You may also like" and "More from this brand" sections on every product page
+- Cart drawer that slides in from the side — stays open while you browse
 - Discount and promo code support
-- Per-brand delivery fees calculated automatically
-- Real-time stock check before you complete your order
+- Per-brand delivery fees shown before checkout
+- Real-time stock check before your order goes through
 
-**After you buy**
-- Order tracking: Pending → Confirmed → Shipped → Delivered
-- Tracking link appears when your seller marks it shipped
-- Cancel before the seller confirms
+**Fit and sizing**
+- 1 body twin profile — enter your height, chest, waist, and hips once
+- Fit score (0–100) on every product, calculated against your measurements
+- Your recommended size, highlighted with a plain-English reason
+- Per-measurement ease breakdown (chest, waist, hip) so you know exactly how it'll feel
+- Fit preference toggle — relaxed, regular, or fitted
+- "Fits me" filter in the catalog to show only products that score well for your body
+- Fit score overlay on every product card, in your saved list, and in your browsing history
+- Fit score per item in your cart before you check out
+
+**Saves and history**
+- Save up to 10 items — heart any product from the catalog or product page
+- Saved page with category filter, sort by fit score, and a "Fits me" filter
+- Full browsing history grouped by date with quick view and remove options
+- "Fits me" filter on the history page too
+
+**Orders and tracking**
+- Order tracking with status timeline: Pending → Confirmed → Shipped → Delivered
+- Tracking link shown automatically once the seller marks your order as shipped
+- Cancel an order before the seller confirms it
 - Reorder any past purchase in one click
-- Printable receipt
-- Search your order history
+- Printable receipt with full itemised breakdown
+- Search past orders by reference number, product name, or brand
 
-**Your account**
-- Sign in with email or Google
-- Profile photo, phone number, saved shipping address
-- Account deletion if you ever want out
+**Account**
+- Sign in with email/password or Google
+- Set a display name and upload a profile photo
+- Save a phone number with international dial code
+- Save a default shipping address — auto-fills at every checkout
+- Manage or cancel your plan from settings
+- Delete your account and all data at any time
 
 ---
 
-## What brands get
+### Member
 
-- Product listings with multiple colours, sizes, and photos per colour
-- Size guide editor — enter measurements per size, or load Singapore standard sizing as a starting point
-- Draft enforcement — products only go live once they have a size guide and at least one colour
-- Sale pricing with optional end dates
-- Inventory grid showing stock per size and colour
-- Low stock alerts when any size drops below 4 units
-- Order management — update status, add tracking links, download reports
-- Analytics — revenue, units sold, views, saves, per-product breakdown, CSV export
-- Discount codes — percentage or fixed amount, usage limits, expiry dates
+Everything a free shopper gets, plus the visual try-on layer *(Phase 3 — coming soon)*.
+
+- **Multiple body twin profiles** — switch between them anytime (great for tracking changes or managing profiles for different people)
+- **Unlimited saved items** — no 10-item cap
+- **Visual try-on** — see the garment overlaid on your actual photo
+- **AR live camera overlay** — point your phone at yourself and see it in real-time
+- **Before / after split view** — swipe between the product photo and your try-on
+- **Outfit builder** — try a top and bottom together on your photo
+- **Fit forecast** — how much room you have before the garment stops fitting
+- **"Shoppers like you"** — what people with similar measurements actually bought and kept
+
+The upgrade moment happens naturally: free users see a "Try on" button on every product that shows a blurred teaser and an upgrade prompt. The second moment is hitting the 10-save cap — members get unlimited saves instead of deleting something to make room.
+
+---
+
+### Business (Seller)
+
+Brands apply for a business account. Once approved, they get a full seller portal separate from the shopper experience. Business accounts have no body twin or fit scores — the portal is entirely seller-facing.
+
+**Brand setup**
+- Brand name, bio (280 characters), cover image, and logo
+- Social links — Instagram, TikTok, X/Twitter, Facebook, personal website
 - A public brand page that shoppers can browse directly
+- Share your brand page with a copy-to-clipboard link
+- First-run onboarding checklist — 3 steps (brand profile → size guide → first product) that check themselves off as you complete them
+
+**Products**
+- Add, edit, and delete products
+- Multiple colour variants per product — each with its own photos and stock levels
+- Multiple photos per colour
+- Draft enforcement — products only go live once they have at least one colour variant and a filled size guide
+- Sale pricing with an optional end date
+- Product tags for better discoverability in search
+- "Featured" flag to request placement in the platform's curated section
+- Bulk publish / unpublish — select multiple products and toggle them at once
+
+**Size guides**
+- Size guide editor — enter chest, waist, and hip measurements per size (XS through XL)
+- One-click "Load SG standard sizing" to pre-fill with Singapore standard measurements as a starting point
+- Brand default size guide — set a fallback that automatically applies to any product without its own guide
+- Shoppers get fit scores on your products as soon as your size guide is set up
+
+**Inventory**
+- Stock grid — manage units per size and colour in a visual table
+- Low stock alerts — badge shown when any size drops to 3 units or fewer
+- Out of stock shown visually per size on the product card
+- Email alert to you when any size hits low stock
+
+**Orders**
+- All orders for your products in one view
+- Update order status — Confirmed, Shipped (with tracking URL), or Delivered
+- Tracking URL field — buyers see it automatically when you enter it
+- Order stats — projected revenue, confirmed revenue, units sold, order count
+- Download order report as a file
+
+**Analytics**
+- Monthly revenue goal with a progress bar
+- KPI overview — projected revenue, units sold, total orders, live vs draft product count
+- Per-product breakdown — views, saves, orders, and revenue per item
+- Time filter — 7 days, 30 days, or all time
+- Top-N selector — view top 5, 10, 20, or 50 products
+- CSV export of the full analytics table
+
+**Discount codes**
+- Create percentage-off or fixed-amount-off codes
+- Set usage limits — cap how many times a code can be used
+- Set expiry dates — codes stop working automatically
+- Codes are scoped to your products only
+- See how much revenue each code has driven
+
+---
+
+### Admin
+
+Full platform control. Admin accounts have no shopper or seller features — it's purely a management portal.
+
+- **User management** — view all users, edit their plan, create accounts manually
+- **Magic link login** — log in as any user on the platform for support purposes
+- **Platform settings** — toggle maintenance mode, set an announcement banner, control signup availability, set the "New" badge threshold for products
+- **Broadcast emails** — send an email to all users or a specific segment (all members, all business accounts, all free users) with a subject, body, and optional image
+- **Discount codes** — create and manage global codes that work across all brands on the platform
+- **Reports inbox** — view and resolve user-submitted feedback, flags, and support requests
+- **Analytics dashboard** — platform-wide stats: total products, total views, saves, plan distribution, category breakdown, top products
+- **Orders overview** — all orders across the entire platform with filtering by business account
+
+---
+
+### Master
+
+Everything admin has, plus the ability to manage admin accounts themselves. The master role is the highest level of access on the platform — used by the platform owner to create and oversee the admin team.
+
+---
 
 ---
 
