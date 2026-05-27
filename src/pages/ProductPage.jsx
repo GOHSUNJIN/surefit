@@ -12,6 +12,14 @@ import ReviewForm from '../components/ReviewForm.jsx'
 import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
 
+function fmtGuide(val) {
+  if (val === null || val === undefined || val === '') return '—'
+  const s = String(val).trim()
+  if (/[–\-]/.test(s) && /\d/.test(s)) return `fits ${s.replace('-', '–')} cm`
+  const n = parseFloat(s)
+  return isNaN(n) ? s : `${n} cm`
+}
+
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
   S:  { chest: '84–89', waist: '66–71', hip: '90–95' },
@@ -726,7 +734,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
                     {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
                   </div>
-                  {!fitResult && user && filteredSizeGuide && (
+                  {!fitResult && user && filteredSizeGuide && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     <div className="pp-no-twin-nudge">
                       <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                       No body twin set up
@@ -934,9 +942,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                               return (
                                 <tr key={s} className={s === size ? 'is-active' : ''}>
                                   <td><strong>{s}</strong></td>
-                                  <td>{sizeGuide[s].chest}</td>
-                                  <td>{sizeGuide[s].waist}</td>
-                                  <td>{sizeGuide[s].hip}</td>
+                                  <td>{fmtGuide(sizeGuide[s].chest)}</td>
+                                  <td>{fmtGuide(sizeGuide[s].waist)}</td>
+                                  <td>{fmtGuide(sizeGuide[s].hip)}</td>
                                   {fitResult && (
                                     <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
                                       {sizeScore ? sizeScore.overall : '—'}

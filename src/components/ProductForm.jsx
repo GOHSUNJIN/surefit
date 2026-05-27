@@ -411,7 +411,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                           value={row[field] ?? ''}
                           onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
                           style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
-                          placeholder="e.g. 84–89"
+                          placeholder="e.g. 88"
                         />
                     }
                   </td>
