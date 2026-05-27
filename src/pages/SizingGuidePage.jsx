@@ -2,11 +2,11 @@ import { Link } from 'react-router-dom'
 import { usePageTitle } from '../lib/usePageTitle.js'
 
 const SIZES = [
-  { size: 'XS', chest: '80–84', waist: '60–64', hip: '86–90' },
-  { size: 'S',  chest: '84–88', waist: '64–68', hip: '90–94' },
-  { size: 'M',  chest: '88–92', waist: '68–72', hip: '94–98' },
-  { size: 'L',  chest: '92–96', waist: '72–76', hip: '98–102' },
-  { size: 'XL', chest: '96–102', waist: '76–82', hip: '102–108' },
+  { size: 'XS', chest: 'fits 80–84 cm', waist: 'fits 60–64 cm', hip: 'fits 86–90 cm' },
+  { size: 'S',  chest: 'fits 84–88 cm', waist: 'fits 64–68 cm', hip: 'fits 90–94 cm' },
+  { size: 'M',  chest: 'fits 88–92 cm', waist: 'fits 68–72 cm', hip: 'fits 94–98 cm' },
+  { size: 'L',  chest: 'fits 92–96 cm', waist: 'fits 72–76 cm', hip: 'fits 98–102 cm' },
+  { size: 'XL', chest: 'fits 96–102 cm', waist: 'fits 76–82 cm', hip: 'fits 102–108 cm' },
 ]
 
 export default function SizingGuidePage() {
@@ -55,7 +55,7 @@ export default function SizingGuidePage() {
         </div>
 
         <div className="info-page__section">
-          <h2>Standard size chart (cm)</h2>
+          <h2>Standard size chart</h2>
           <div className="sizing-guide__table-wrap">
             <table className="sizing-guide__table">
               <thead>
@@ -64,6 +64,7 @@ export default function SizingGuidePage() {
                   <th>Chest</th>
                   <th>Waist</th>
                   <th>Hip</th>
+
                 </tr>
               </thead>
               <tbody>

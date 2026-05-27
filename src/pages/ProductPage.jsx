@@ -912,7 +912,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       <table className="product-page__size-table">
                         <thead>
                           <tr>
-                            <th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th>
+                            <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
                             {fitResult && <th>Fit</th>}
                           </tr>
                         </thead>
