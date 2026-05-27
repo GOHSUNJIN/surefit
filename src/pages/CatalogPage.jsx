@@ -392,7 +392,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </button>
             {bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
               <button
-                onClick={() => setFitFilter(v => !v)}
+                onClick={() => {
+                  const next = !fitFilter
+                  setFitFilter(next)
+                  if (next && sort !== 'fit-score') setSort('fit-score')
+                }}
                 className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}
               >
                 ✦ Fits me
@@ -484,6 +488,15 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {sizeFilter.size > 0 && <span> · {[...sizeFilter].join(', ')}</span>}
               {colorFilter.size > 0 && <span> · {[...colorFilter].map(c => PRESET_COLORS.find(p => p.value === c)?.label || c).join(', ')}</span>}
               {featuredFilter && <span> · Featured only</span>}
+            </div>
+          )}
+          {bodyTwin && !loading && (
+            <div className="catalog-score-legend">
+              <span className="catalog-score-legend__item catalog-score-legend__item--good">85+ Great</span>
+              <span className="catalog-score-legend__sep">·</span>
+              <span className="catalog-score-legend__item catalog-score-legend__item--ok">68+ Good</span>
+              <span className="catalog-score-legend__sep">·</span>
+              <span className="catalog-score-legend__item catalog-score-legend__item--poor">&lt;68 Poor</span>
             </div>
           )}
         </div>

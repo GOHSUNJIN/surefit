@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useProducts } from '../lib/useProducts.js'
@@ -8,6 +8,7 @@ import { parseGuide } from '../lib/parseGuide.js'
 const CM_TO_IN = 0.393701
 
 function formatHeight(cm) {
+  if (!cm) return '—'
   const totalInches = cm * CM_TO_IN
   const ft = Math.floor(totalInches / 12)
   const inches = Math.round(totalInches % 12)
@@ -44,6 +45,18 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
     }
     return count
   }, [bodyTwin, products, sizeGuideMap])
+
+  const [recentlyViewed, setRecentlyViewed] = useState([])
+  useEffect(() => {
+    if (!products.length) return
+    try {
+      const key = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
+      const ids = JSON.parse(localStorage.getItem(key) || '[]')
+      setRecentlyViewed(ids.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 8))
+    } catch {}
+  }, [products, user?.id])
+
+  const isTwinIncomplete = bodyTwin && (!bodyTwin.chest_cm || !bodyTwin.waist_cm || !bodyTwin.hip_cm || !bodyTwin.height_cm)
 
   const handlePrefChange = (pref) => {
     if (!bodyTwin || pref === bodyTwin.fit_preference) return
@@ -86,7 +99,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
       {/* Quick nav strip */}
       <nav className="dash__strip">
         {[
-          { label: 'Catalog', sub: 'Browse pieces', to: '/catalog', icon: (
+          { label: 'Catalog', sub: fitCount ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog', icon: (
             <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/><rect x="12" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/><rect x="3" y="12" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/><rect x="12" y="12" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/></svg>
           )},
           { label: 'Saved', sub: 'Your wishlist', to: '/saved', icon: (
@@ -155,7 +168,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
               )}
               <div className="dash__twin-grid">
                 {[
-                  { label: 'Height', value: useCm ? `${Math.round(bodyTwin.height_cm)} cm` : formatHeight(bodyTwin.height_cm) },
+                  { label: 'Height', value: !bodyTwin.height_cm ? '—' : useCm ? `${Math.round(bodyTwin.height_cm)} cm` : formatHeight(bodyTwin.height_cm) },
                   { label: 'Chest',  value: useCm ? `${Math.round(bodyTwin.chest_cm)} cm`  : `${Math.round(bodyTwin.chest_cm  * CM_TO_IN)}"` },
                   { label: 'Waist',  value: useCm ? `${Math.round(bodyTwin.waist_cm)} cm`  : `${Math.round(bodyTwin.waist_cm  * CM_TO_IN)}"` },
                   { label: 'Hip',    value: useCm ? `${Math.round(bodyTwin.hip_cm)} cm`    : `${Math.round(bodyTwin.hip_cm    * CM_TO_IN)}"` },
@@ -177,6 +190,12 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   </button>
                 ))}
               </div>
+              {isTwinIncomplete && (
+                <div className="dash__twin-incomplete" onClick={e => { e.stopPropagation(); onEditTwin() }}>
+                  <svg width="10" height="10" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1l6 11H1L7 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M7 6v2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><circle cx="7" cy="10.5" r="0.6" fill="currentColor"/></svg>
+                  Measurements incomplete — tap to complete
+                </div>
+              )}
               <div className="dash__card-foot dash__card-foot--accent">Edit twin →</div>
             </>
           ) : (
@@ -211,17 +230,32 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
         </div>
       </div>
 
-      {/* Quick links row */}
+      {/* Recently viewed shelf */}
       <div className="dash__shelf">
         <div className="dash__shelf-head">
-          <span className="dash__shelf-title">Recent activity</span>
-          <Link to="/history" className="dash__shelf-more">View all →</Link>
+          <span className="dash__shelf-title">Recently viewed</span>
+          <Link to="/catalog" className="dash__shelf-more">Browse all →</Link>
         </div>
-        <div className="dash__shelf-empty">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="1.2"/><path d="M16 10v6l4 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-          <span>No try-ons yet — browse the catalog to get started.</span>
-          <Link to="/catalog" className="btn btn--ghost" style={{ fontSize: 13 }}>Browse catalog →</Link>
-        </div>
+        {recentlyViewed.length > 0 ? (
+          <div className="dash__rv-scroll">
+            {recentlyViewed.map(p => (
+              <Link key={p.id} to={`/product/${p.id}`} className="dash__rv-item">
+                {p.garment_image_url
+                  ? <img src={p.garment_image_url} alt={p.name} className="dash__rv-img" />
+                  : <div className="dash__rv-img dash__rv-img--empty" />
+                }
+                <div className="dash__rv-name">{p.name}</div>
+                <div className="dash__rv-price">S${p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price}</div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="dash__shelf-empty">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="1.2"/><path d="M16 10v6l4 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
+            <span>Nothing viewed yet — browse the catalog to get started.</span>
+            <Link to="/catalog" className="btn btn--ghost" style={{ fontSize: 13 }}>Browse catalog →</Link>
+          </div>
+        )}
       </div>
 
     </div>
