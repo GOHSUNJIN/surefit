@@ -61,7 +61,7 @@ const FABRIC_MULT = {
 }
 
 // Shifts ideal and acceptable ease ranges up (relaxed) or down (fitted)
-const PREF_SHIFT = { relaxed: 4, regular: 0, fitted: -4 }
+const PREF_SHIFT = { relaxed: 8, regular: 0, fitted: -8 }
 
 
 // ─── Internal helpers ────────────────────────────────────────────────────────

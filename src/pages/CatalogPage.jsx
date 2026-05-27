@@ -101,7 +101,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [brandAvatars, setBrandAvatars] = useState({})
   const [recentlyViewed, setRecentlyViewed] = useState([])
-  const [rvClosed, setRvClosed] = useState(false)
+  const [rvClosed, setRvClosed] = useState(() => {
+    try {
+      const ts = localStorage.getItem(`sf_rv_closed_${user?.id || 'guest'}`)
+      if (!ts) return false
+      return Date.now() - Number(ts) < 10 * 60 * 1000
+    } catch { return false }
+  })
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [nudgeDismissed, setNudgeDismissed] = useState(() => {
     try { return localStorage.getItem(`sf_nudge_twin_${user?.id || 'guest'}`) === '1' } catch { return false }
@@ -516,7 +522,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         <div className="catalog-recently-viewed">
           <div className="catalog-recently-viewed__header">
             <div className="catalog-recently-viewed__title">Recently viewed</div>
-            <button className="catalog-recently-viewed__close" onClick={() => setRvClosed(true)} aria-label="Hide recently viewed">×</button>
+            <button className="catalog-recently-viewed__close" onClick={() => {
+              setRvClosed(true)
+              try { localStorage.setItem(`sf_rv_closed_${user?.id || 'guest'}`, String(Date.now())) } catch {}
+            }} aria-label="Hide recently viewed">×</button>
           </div>
           <div className="catalog-recently-viewed__scroll">
             {recentlyViewed.map(p => (

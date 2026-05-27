@@ -252,7 +252,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!user || !product) return
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
-    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
+    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,height_cm,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
       .then(({ data }) => {
         const twins = data || []
         setBodyTwins(twins)
