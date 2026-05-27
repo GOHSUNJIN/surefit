@@ -840,7 +840,10 @@ export default function App() {
             plan === 'business' ? <Navigate to="/business" replace /> :
             (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
             <main className="page-main">
-              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} bodyTwins={bodyTwins} onSwitchTwin={(twin) => { setBodyTwin(twin); setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id }))); supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {}); supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {}) }} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} onUpdateTwin={(updates) => setBodyTwin(prev => ({ ...prev, ...updates }))} />
+              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} bodyTwins={bodyTwins} onSwitchTwin={(twin) => { setBodyTwin(twin); setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id }))); supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {}); supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {}) }} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} onUpdateTwin={(updates) => {
+                setBodyTwin(prev => ({ ...prev, ...updates }))
+                setBodyTwins(prev => prev.map(t => t.id === bodyTwin?.id ? { ...t, ...updates } : t))
+              }} />
             </main>
           ) : (
             <main>

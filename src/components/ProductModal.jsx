@@ -188,21 +188,19 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                   </button>
                 )}
               </div>
-              {showBreakdown && fitResult.breakdown && (
-                <div className="pmodal__fit-breakdown">
-                  {['chest', 'waist', 'hip'].map(m => {
-                    const row = fitResult.breakdown[m]
-                    if (!row) return null
-                    return (
-                      <div key={m} className="pmodal__fit-breakdown-row">
-                        <span className="pmodal__fit-breakdown-lbl">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
-                        <span className="pmodal__fit-breakdown-ease">{row.ease >= 0 ? '+' : ''}{row.ease} cm</span>
-                        <span className={`pmodal__fit-breakdown-tag pmodal__fit-breakdown-tag--${labelColor(row.label)}`}>{row.label}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+              <div className={`pmodal__fit-breakdown${showBreakdown && fitResult.breakdown ? ' is-open' : ''}`}>
+                {['chest', 'waist', 'hip'].map(m => {
+                  const row = fitResult.breakdown?.[m]
+                  if (!row) return null
+                  return (
+                    <div key={m} className="pmodal__fit-breakdown-row">
+                      <span className="pmodal__fit-breakdown-lbl">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                      <span className="pmodal__fit-breakdown-ease">{row.ease >= 0 ? '+' : ''}{row.ease} cm</span>
+                      <span className={`pmodal__fit-breakdown-tag pmodal__fit-breakdown-tag--${labelColor(row.label)}`}>{row.label}</span>
+                    </div>
+                  )
+                })}
+              </div>
             </>
           )}
 

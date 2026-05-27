@@ -9935,9 +9935,15 @@ select.aom-sort-select {
 }
 .pmodal__fit-breakdown-toggle:hover { color: var(--ink-2); }
 .pmodal__fit-breakdown {
-  display: flex; flex-direction: column; gap: 5px;
-  padding: 10px 12px; margin-bottom: 10px;
+  flex-direction: column; gap: 5px;
   background: var(--surface-2); border-radius: 4px;
+  max-height: 0; overflow: hidden; opacity: 0;
+  transition: max-height 220ms ease, opacity 150ms ease, padding 220ms ease, margin 220ms ease;
+  padding: 0 12px; margin-bottom: 0;
+}
+.pmodal__fit-breakdown.is-open {
+  display: flex; max-height: 120px; opacity: 1;
+  padding: 10px 12px; margin-bottom: 10px;
 }
 .pmodal__fit-breakdown-row {
   display: flex; align-items: center; gap: 8px; font-size: 12px;

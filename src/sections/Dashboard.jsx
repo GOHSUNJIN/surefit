@@ -180,7 +180,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                 ))}
               </div>
               <div className="dash__twin-pref-row">
-                {['slim', 'regular', 'relaxed'].map(pref => (
+                {['relaxed', 'regular', 'fitted'].map(pref => (
                   <button
                     key={pref}
                     className={'dash__twin-pref-btn' + (bodyTwin.fit_preference === pref ? ' is-on' : '')}
