@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
-import { fitScore, scoreColor } from '../lib/fitScore.js'
+import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide } from '../lib/parseGuide.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
@@ -18,6 +18,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const [activeIdx, setActiveIdx] = useState(0)
   const [sizeError, setSizeError] = useState(false)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
+  const [showBreakdown, setShowBreakdown] = useState(false)
 
   const fitResult = useMemo(() => {
     if (!bodyTwin || !product) return null
@@ -31,7 +32,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     return fitScore(bodyTwin, fg, product.category, product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
   }, [bodyTwin, product, sizeGuideMap])
 
-  useEffect(() => { setActiveIdx(0); setSize(fitResult?.recommendedSize ?? null); setSizeError(false) }, [product?.id])
+  useEffect(() => { setActiveIdx(0); setSize(fitResult?.recommendedSize ?? null); setSizeError(false); setShowBreakdown(false) }, [product?.id])
 
   useEffect(() => {
     if (!product || !user) { setNotifiedSizes(new Set()); return }
@@ -177,10 +178,32 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           })()}
 
           {fitResult && (
-            <div className="pmodal__fit-row">
-              <span className={`pmodal__fit-score pmodal__fit-score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
-              <span className="pmodal__fit-label">Fits {fitResult.recommendedSize}</span>
-            </div>
+            <>
+              <div className="pmodal__fit-row">
+                <span className={`pmodal__fit-score pmodal__fit-score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
+                <span className="pmodal__fit-label">Fits {fitResult.recommendedSize}</span>
+                {fitResult.breakdown && (
+                  <button className="pmodal__fit-breakdown-toggle" onClick={() => setShowBreakdown(v => !v)}>
+                    {showBreakdown ? 'Hide ↑' : 'Details ↓'}
+                  </button>
+                )}
+              </div>
+              {showBreakdown && fitResult.breakdown && (
+                <div className="pmodal__fit-breakdown">
+                  {['chest', 'waist', 'hip'].map(m => {
+                    const row = fitResult.breakdown[m]
+                    if (!row) return null
+                    return (
+                      <div key={m} className="pmodal__fit-breakdown-row">
+                        <span className="pmodal__fit-breakdown-lbl">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                        <span className="pmodal__fit-breakdown-ease">{row.ease >= 0 ? '+' : ''}{row.ease} cm</span>
+                        <span className={`pmodal__fit-breakdown-tag pmodal__fit-breakdown-tag--${labelColor(row.label)}`}>{row.label}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </>
           )}
 
           {product.description && (

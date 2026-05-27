@@ -62,6 +62,11 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
     return map
   }, [bodyTwin, saved, sizeGuideMap])
 
+  const savedFitCount = useMemo(() => {
+    if (!bodyTwin) return null
+    return Object.values(fitScoreMap).filter(v => v.score >= 60).length
+  }, [bodyTwin, fitScoreMap])
+
   if (loading) {
     return (
       <div className="saved-page">
@@ -111,6 +116,9 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
             <div className="saved-page__hero-right">
               <div className="saved-page__big-num">{saved.length}</div>
               <div className="saved-page__num-label">{saved.length === 1 ? 'piece' : 'pieces'} saved</div>
+              {savedFitCount !== null && (
+                <div className="saved-page__fit-count">{savedFitCount} fit you</div>
+              )}
               <Link to="/catalog" className="saved-page__browse-link">Browse catalog →</Link>
             </div>
           )}
@@ -162,6 +170,14 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                 <option value="price-asc">Price: Low–High</option>
                 <option value="price-desc">Price: High–Low</option>
               </select>
+            </div>
+          )}
+
+          {filtered.length === 0 && fitFilter && (
+            <div className="saved-page__fit-empty">
+              <div className="saved-page__fit-empty-title">Nothing fits your twin</div>
+              <div className="saved-page__fit-empty-sub">Your saved pieces don't match your current body twin measurements.</div>
+              <button className="btn btn--ghost" onClick={() => setFitFilter(false)}>Show all saved</button>
             </div>
           )}
 

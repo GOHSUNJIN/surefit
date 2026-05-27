@@ -69,7 +69,7 @@ function getLowestStock(product) {
 }
 
 
-export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory, bodyTwin }) {
+export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory, bodyTwin, onSetupTwin }) {
   const { products, loading, sizeGuideMap } = useProducts()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -104,6 +104,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [rvClosed, setRvClosed] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [nudgeDismissed, setNudgeDismissed] = useState(() => {
+    try { return localStorage.getItem(`sf_nudge_twin_${user?.id || 'guest'}`) === '1' } catch { return false }
+  })
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
@@ -305,7 +308,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             value={sort}
             onChange={e => setSort(e.target.value)}
           >
-            {SORT_OPTIONS.map(o => (
+            {SORT_OPTIONS.filter(o => o.value !== 'fit-score' || bodyTwin).map(o => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
@@ -421,7 +424,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               value={sort}
               onChange={e => setSort(e.target.value)}
             >
-              {SORT_OPTIONS.map(o => (
+              {SORT_OPTIONS.filter(o => o.value !== 'fit-score' || bodyTwin).map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
@@ -485,6 +488,17 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           )}
         </div>
       </div>
+
+      {user && !bodyTwin && !nudgeDismissed && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+        <div className="catalog-twin-nudge">
+          <span>Set up your body twin to see fit scores on every piece.</span>
+          {onSetupTwin && <button className="catalog-twin-nudge__cta" onClick={onSetupTwin}>Set up twin →</button>}
+          <button className="catalog-twin-nudge__dismiss" onClick={() => {
+            setNudgeDismissed(true)
+            try { localStorage.setItem(`sf_nudge_twin_${user?.id || 'guest'}`, '1') } catch {}
+          }} aria-label="Dismiss">×</button>
+        </div>
+      )}
 
       {!loading && recentlyViewed.length > 0 && !rvClosed && (plan === 'free' || plan === 'member') && (
         <div className="catalog-recently-viewed">

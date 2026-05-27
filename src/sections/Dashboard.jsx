@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase.js'
 import { useProducts } from '../lib/useProducts.js'
 import { fitScore } from '../lib/fitScore.js'
 import { parseGuide } from '../lib/parseGuide.js'
@@ -24,7 +25,7 @@ function formatDate() {
   return new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
 }
 
-export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, onOpenAccount, displayName }) {
+export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, onOpenAccount, displayName, onUpdateTwin }) {
   const [useCm, setUseCm] = useState(() => {
     try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'metric' } catch { return false }
   })
@@ -43,6 +44,12 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
     }
     return count
   }, [bodyTwin, products, sizeGuideMap])
+
+  const handlePrefChange = (pref) => {
+    if (!bodyTwin || pref === bodyTwin.fit_preference) return
+    onUpdateTwin?.({ fit_preference: pref })
+    supabase.from('body_twins').update({ fit_preference: pref }).eq('id', bodyTwin.id).then(() => {})
+  }
 
   const toggleUnit = (e) => {
     e.stopPropagation()
@@ -159,9 +166,17 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   </div>
                 ))}
               </div>
-              {bodyTwin.fit_preference && (
-                <div className="dash__twin-pref">{bodyTwin.fit_preference} fit preference</div>
-              )}
+              <div className="dash__twin-pref-row">
+                {['slim', 'regular', 'relaxed'].map(pref => (
+                  <button
+                    key={pref}
+                    className={'dash__twin-pref-btn' + (bodyTwin.fit_preference === pref ? ' is-on' : '')}
+                    onClick={e => { e.stopPropagation(); handlePrefChange(pref) }}
+                  >
+                    {pref}
+                  </button>
+                ))}
+              </div>
               <div className="dash__card-foot dash__card-foot--accent">Edit twin →</div>
             </>
           ) : (

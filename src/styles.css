@@ -9892,6 +9892,89 @@ select.aom-sort-select {
   margin-top: -12px; margin-bottom: 16px;
 }
 
+/* ── Dashboard body twin card: fit preference toggle ── */
+.dash__twin-pref-row {
+  display: flex; gap: 4px; margin-top: -8px; margin-bottom: 16px;
+}
+.dash__twin-pref-btn {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3);
+  padding: 3px 8px; border-radius: 3px;
+  border: 1px solid var(--hairline); background: none;
+  cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.dash__twin-pref-btn.is-on {
+  background: var(--ink); color: var(--surface); border-color: var(--ink);
+}
+.dash__twin-pref-btn:hover:not(.is-on) {
+  border-color: var(--ink-3); color: var(--ink-2);
+}
+
+/* ── Catalog no-twin nudge banner ── */
+.catalog-twin-nudge {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; margin-bottom: 20px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 6px; font-size: 13px; color: var(--ink-2);
+}
+.catalog-twin-nudge__cta {
+  font-size: 12px; font-family: var(--mono); letter-spacing: 0.04em;
+  color: var(--accent); white-space: nowrap;
+  background: none; border: none; cursor: pointer; padding: 0;
+}
+.catalog-twin-nudge__dismiss {
+  margin-left: auto; color: var(--ink-3); font-size: 16px; line-height: 1;
+  background: none; border: none; cursor: pointer; padding: 0 2px; flex-shrink: 0;
+}
+
+/* ── ProductModal fit score breakdown ── */
+.pmodal__fit-breakdown-toggle {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em;
+  color: var(--ink-3); background: none; border: none; cursor: pointer;
+  padding: 0; margin-left: auto; white-space: nowrap;
+}
+.pmodal__fit-breakdown-toggle:hover { color: var(--ink-2); }
+.pmodal__fit-breakdown {
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 10px 12px; margin-bottom: 10px;
+  background: var(--surface-2); border-radius: 4px;
+}
+.pmodal__fit-breakdown-row {
+  display: flex; align-items: center; gap: 8px; font-size: 12px;
+}
+.pmodal__fit-breakdown-lbl {
+  width: 38px; color: var(--ink-2); font-family: var(--mono);
+  font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.pmodal__fit-breakdown-ease {
+  flex: 1; color: var(--ink-3); font-family: var(--mono); font-size: 10px;
+}
+.pmodal__fit-breakdown-tag {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em;
+  padding: 2px 6px; border-radius: 3px; font-weight: 500;
+}
+.pmodal__fit-breakdown-tag--good { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
+.pmodal__fit-breakdown-tag--ok   { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
+.pmodal__fit-breakdown-tag--poor { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
+
+/* ── Saved page: fit count in hero ── */
+.saved-page__fit-count {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--accent); margin-top: 2px;
+}
+
+/* ── Saved page: fits me empty state ── */
+.saved-page__fit-empty {
+  text-align: center; padding: 48px 24px; color: var(--ink-3);
+}
+.saved-page__fit-empty-title {
+  font-size: 15px; color: var(--ink); margin-bottom: 8px;
+}
+.saved-page__fit-empty-sub {
+  font-size: 13px; margin-bottom: 20px;
+}
+
 /* ── Dashboard body twin card: twin name ── */
 .dash__twin-name {
   font-family: var(--display);
