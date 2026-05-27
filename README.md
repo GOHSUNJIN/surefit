@@ -19,7 +19,7 @@ No more guessing. No more returns because a size chart lied.
 ## Getting Started (For Shoppers)
 
 1. **Browse the catalog** — no account needed. You can see everything, read reviews, and get a feel for the platform before signing up.
-2. **Create a free account** — takes about 30 seconds. Email or Google sign-in.
+2. **Create a free account** — takes about 30 seconds. Sign up with your email.
 3. **Set up your body twin** — enter your height, chest, waist, and hip measurements. Takes about 90 seconds. You can switch between cm and inches.
 4. **Fit scores appear everywhere** — every product card now shows a score out of 100 and your recommended size. The "Fits Me" filter in the catalog shows only items that score well for your body.
 5. **Save, cart, and buy** — heart items you love, add them to your cart, apply a discount code if you have one, and check out. Your order tracking page updates automatically as the seller processes and ships your order.
@@ -135,7 +135,7 @@ The standard account. Free to create, no credit card needed.
 - Cancel your alert from the product page at any time
 
 **Account**
-- Sign in with email/password or Google
+- Sign in with email and password
 - Set a display name and upload a profile photo
 - Save a phone number with international dial code
 - Save a default shipping address — auto-fills at every checkout
@@ -223,7 +223,6 @@ Brands apply for a business account. Once approved, they get a full seller porta
 Full platform control. Admin accounts have no shopper or seller features — it's purely a management portal.
 
 - **User Management** — view all users, edit their plan, create accounts manually
-- **Magic Link Login** — log in as any user on the platform for support purposes
 - **Platform Settings** — toggle maintenance mode, set an announcement banner, control signup availability, set the "New" badge threshold for products
 - **Broadcast Emails** — send an email to all users or a specific segment (all members, all business accounts, all free users) with a subject, body, and optional image
 - **Discount Codes** — create and manage global codes that work across all brands on the platform
@@ -338,7 +337,7 @@ See the garment on your actual photo. This is the feature that makes SureFit fee
 |-------|------------|--------------|
 | Frontend | React 18 + Vite | Everything the user sees and interacts with |
 | Styling | Plain CSS | Custom design system — warm minimalist aesthetic, Pretendard + Geist Mono fonts |
-| Auth | Supabase Auth | Email/password and Google sign-in |
+| Auth | Supabase Auth | Email/password sign-in |
 | Database | Supabase (PostgreSQL) | All app data — users, products, orders, reviews, body twins |
 | File Storage | Supabase Storage | Product photos and user avatars |
 | Payments | Stripe | Subscription billing for the member plan |
