@@ -15,9 +15,9 @@ import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
 function fmtGuide(val) {
   if (val === null || val === undefined || val === '') return '—'
   const s = String(val).trim()
-  if (/[–\-]/.test(s) && /\d/.test(s)) return `fits ${s.replace('-', '–')} cm`
+  if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
   const n = parseFloat(s)
-  return isNaN(n) ? s : `${n} cm`
+  return isNaN(n) ? s : String(n)
 }
 
 const FALLBACK_SIZE_GUIDE = {
