@@ -399,10 +399,18 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         <tbody>
           {displaySizes.map(size => {
             const row = { chest: '', waist: '', hip: '', ...(guide?.[size] || {}) }
+            const hints = {
+              XS: { chest: '84', waist: '64', hip: '88' },
+              S:  { chest: '88', waist: '68', hip: '92' },
+              M:  { chest: '92', waist: '72', hip: '96' },
+              L:  { chest: '96', waist: '76', hip: '100' },
+              XL: { chest: '102', waist: '82', hip: '106' },
+            }
+            const ph = hints[size] || { chest: '92', waist: '72', hip: '96' }
             return (
               <tr key={size}>
                 <td className="pf-guide-table__size">{size}</td>
-                {[['chest', '92'], ['waist', '72'], ['hip', '96']].map(([field, eg]) => (
+                {[['chest', ph.chest], ['waist', ph.waist], ['hip', ph.hip]].map(([field, eg]) => (
                   <td key={field}>
                     {readOnly
                       ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[field] || <span style={{ opacity: 0.3 }}>—</span>}</span>
