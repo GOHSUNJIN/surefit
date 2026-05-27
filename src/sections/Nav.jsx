@@ -233,7 +233,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           </button>
           {user && plan === 'business' && (
             <div className="nav__inline-links">
-              <Link to="/business" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Portal</Link>
+              <Link to="/business" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Dashboard</Link>
               <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
               <Link to="/products" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Products</Link>
             </div>
