@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useProducts } from '../lib/useProducts.js'
+import { fitScore } from '../lib/fitScore.js'
+import { parseGuide } from '../lib/parseGuide.js'
 
 const CM_TO_IN = 0.393701
 
@@ -25,6 +28,21 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
   const [useCm, setUseCm] = useState(() => {
     try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'metric' } catch { return false }
   })
+  const { products, sizeGuideMap } = useProducts()
+  const fitCount = useMemo(() => {
+    if (!bodyTwin || !products.length) return null
+    let count = 0
+    for (const p of products) {
+      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+      if (!guide) continue
+      const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
+      const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
+      if (!Object.keys(fg).length) continue
+      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (result && result.score >= 68) count++
+    }
+    return count
+  }, [bodyTwin, products, sizeGuideMap])
 
   const toggleUnit = (e) => {
     e.stopPropagation()
@@ -141,6 +159,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   </div>
                 ))}
               </div>
+              {bodyTwin.fit_preference && (
+                <div className="dash__twin-pref">{bodyTwin.fit_preference} fit preference</div>
+              )}
               <div className="dash__card-foot dash__card-foot--accent">Edit twin →</div>
             </>
           ) : (
@@ -158,8 +179,17 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
           <div className="dash__card-title">Know before<br />you buy.</div>
           <div className="dash__card-body">
             <div className="dash__card-stat">
-              <span className="dash__card-stat-num">92<span style={{ fontSize: '0.5em', fontWeight: 400 }}>%</span></span>
-              <span className="dash__card-stat-lbl">prediction accuracy</span>
+              {fitCount !== null ? (
+                <>
+                  <span className="dash__card-stat-num">{fitCount}</span>
+                  <span className="dash__card-stat-lbl">pieces fit you</span>
+                </>
+              ) : (
+                <>
+                  <span className="dash__card-stat-num">92<span style={{ fontSize: '0.5em', fontWeight: 400 }}>%</span></span>
+                  <span className="dash__card-stat-lbl">prediction accuracy</span>
+                </>
+              )}
             </div>
           </div>
           <div className="dash__card-foot dash__card-foot--muted">Powered by your body twin</div>

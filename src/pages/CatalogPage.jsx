@@ -12,6 +12,7 @@ import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide } from '../lib/parseGuide.js'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
+const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
 
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One Size', 'Free Size']
@@ -94,7 +95,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [myListings, setMyListings] = useState(false)
   const [featuredFilter, setFeaturedFilter] = useState(false)
   const [saleFilter, setSaleFilter] = useState(false)
-  const [fitFilter, setFitFilter] = useState(false)
+  const [fitFilter, setFitFilter] = useState(() => searchParams.get('fit') === '1')
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
   const [saveCounts, setSaveCounts] = useState({})
@@ -151,8 +152,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (activeCategory !== 'All') params.category = activeCategory
     if (sort !== 'featured') params.sort = sort
     if (priceFilter !== 'all') params.price = priceFilter
+    if (fitFilter) params.fit = '1'
     setSearchParams(params, { replace: true })
-  }, [search, activeCategory, sort, priceFilter])
+  }, [search, activeCategory, sort, priceFilter, fitFilter])
 
   // Close suggestions on outside click
   useEffect(() => {
@@ -519,12 +521,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </svg>
           </div>
           <div className="catalog-page__empty-title">
-            {search ? <>Nothing for <em>"{search}"</em></> : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
+            {fitFilter && !search ? 'Nothing fits your twin' : search ? <>Nothing for <em>"{search}"</em></> : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
           </div>
           <div className="catalog-page__empty-sub">
-            {search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
+            {fitFilter && !search ? 'Try a different category, or turn off the fit filter.' : search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
           </div>
-          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter.size > 0 || colorFilter.size > 0 || featuredFilter) && (
+          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter.size > 0 || colorFilter.size > 0 || featuredFilter || fitFilter) && (
             <div className="catalog-page__empty-chips">
               {search && (
                 <button className="catalog-page__empty-chip" onClick={() => setSearch('')}>
@@ -559,6 +561,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   Featured only ×
                 </button>
               )}
+              {fitFilter && (
+                <button className="catalog-page__empty-chip" onClick={() => setFitFilter(false)}>
+                  Fits me ×
+                </button>
+              )}
             </div>
           )}
           <button className="btn btn--ghost catalog-page__empty-cta" onClick={clearAll}>
@@ -590,7 +597,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                   {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
                   {fitScoreMap[product.id] != null && (
-                    <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}>
+                    <span
+                      className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
+                      title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]} · Size ${fitScoreMap[product.id].size}`}
+                    >
                       {fitScoreMap[product.id].score} · {fitScoreMap[product.id].size}
                     </span>
                   )}

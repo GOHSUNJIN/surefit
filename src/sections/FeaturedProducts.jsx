@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase.js'
 import { hasFilledGuide, parseGuide } from '../lib/parseGuide.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 
+const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
+
 export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, bodyTwin }) {
   const [products, setProducts] = useState([])
   const [sizeGuideMap, setSizeGuideMap] = useState({})
@@ -84,7 +86,10 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, b
                 {onSale && <span className="featured-card__pill featured-card__pill--sale">SALE</span>}
                 {p.is_new && !onSale && <span className="featured-card__pill featured-card__pill--new">NEW</span>}
                 {score != null && (
-                  <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(score.score)}`}>
+                  <span
+                    className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(score.score)}`}
+                    title={`${SCORE_LABEL[scoreColor(score.score)]} · Size ${score.size}`}
+                  >
                     {score.score} · {score.size}
                   </span>
                 )}

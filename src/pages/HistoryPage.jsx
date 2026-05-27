@@ -19,10 +19,12 @@ function groupByDate(items) {
   return Object.entries(groups)
 }
 
+const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
+
 export default function HistoryPage({ historyItems = [], onToggleSave, savedItems = [], onClearHistory, onRemoveHistory, user, plan, bodyTwin }) {
   usePageTitle('History')
-  const groups = groupByDate(historyItems)
   const [selected, setSelected] = useState(null)
+  const [fitFilter, setFitFilter] = useState(false)
   const navigate = useNavigate()
   const { sizeGuideMap } = useProducts()
 
@@ -43,6 +45,13 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
     }
     return map
   }, [bodyTwin, historyItems, sizeGuideMap])
+
+  const filteredItems = useMemo(() => {
+    if (!fitFilter || !bodyTwin) return historyItems
+    return historyItems.filter(item => (fitScoreMap[item.id]?.score ?? 0) >= 60)
+  }, [historyItems, fitFilter, bodyTwin, fitScoreMap])
+
+  const groups = groupByDate(filteredItems)
 
   return (
     <div className="history-page">
@@ -86,8 +95,29 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
           </Link>
         </div>
       ) : (
-        <div className="history-page__groups">
-          {groups.map(([date, items]) => (
+        <>
+          {bodyTwin && (
+            <div className="saved-page__toolbar">
+              <div className="saved-page__filters">
+                <button
+                  onClick={() => setFitFilter(v => !v)}
+                  className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}
+                >✦ Fits me</button>
+              </div>
+              <div className="saved-page__filter-count">
+                {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
+              </div>
+            </div>
+          )}
+          {groups.length === 0 ? (
+            <div className="saved-page__empty" style={{ paddingTop: 40 }}>
+              <div className="saved-page__empty-title">Nothing fits your twin</div>
+              <div className="saved-page__empty-sub">Try adjusting your fit preference or browse more.</div>
+              <button className="btn btn--ghost" onClick={() => setFitFilter(false)} style={{ fontSize: 13 }}>Show all history</button>
+            </div>
+          ) : (
+          <div className="history-page__groups">
+            {groups.map(([date, items]) => (
             <div key={date} className="history-group">
               <div className="history-group__date">
                 <span className="history-group__date-label">{date}</span>
@@ -119,7 +149,10 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         {item.is_new && <span className="cproduct__badge" style={item.featured ? { top: 30 } : undefined}>New</span>}
                         {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                         {fitScoreMap[item.id] != null && (
-                          <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[item.id].score)}`}>
+                          <span
+                            className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[item.id].score)}`}
+                            title={`${SCORE_LABEL[scoreColor(fitScoreMap[item.id].score)]} · Size ${fitScoreMap[item.id].size}`}
+                          >
                             {fitScoreMap[item.id].score} · {fitScoreMap[item.id].size}
                           </span>
                         )}
@@ -179,7 +212,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
               </div>
             </div>
           ))}
-        </div>
+          </div>
+          )}
+        </>
       )}
 
       <ProductModal

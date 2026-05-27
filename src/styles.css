@@ -9885,6 +9885,13 @@ select.aom-sort-select {
   100% { transform: scale(1);   opacity: 1; }
 }
 
+/* ── Dashboard body twin card: fit preference label ── */
+.dash__twin-pref {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+  margin-top: -12px; margin-bottom: 16px;
+}
+
 /* ── Dashboard body twin card: twin name ── */
 .dash__twin-name {
   font-family: var(--display);

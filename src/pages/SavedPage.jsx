@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+
+const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
 import { Link, useNavigate } from 'react-router-dom'
 import { usePageTitle } from '../lib/usePageTitle.js'
 import { TONE_MAP } from '../lib/products.js'
@@ -28,6 +30,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
   const [selected, setSelected] = useState(null)
   const [activeCategory, setActiveCategory] = useState('All')
   const [fitFilter, setFitFilter] = useState(false)
+  const [sort, setSort] = useState('default')
   const navigate = useNavigate()
 
   const categories = useMemo(() => {
@@ -38,8 +41,11 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
   const filtered = useMemo(() => {
     let list = activeCategory === 'All' ? saved : saved.filter(p => p.category === activeCategory)
     if (fitFilter && bodyTwin) list = list.filter(p => (fitScoreMap[p.id]?.score ?? 0) >= 60)
+    if (sort === 'fit-score') list = [...list].sort((a, b) => (fitScoreMap[b.id]?.score ?? -1) - (fitScoreMap[a.id]?.score ?? -1))
+    if (sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price)
+    if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     return list
-  }, [saved, activeCategory, fitFilter, bodyTwin, fitScoreMap])
+  }, [saved, activeCategory, fitFilter, bodyTwin, fitScoreMap, sort])
 
   const fitScoreMap = useMemo(() => {
     if (!bodyTwin) return {}
@@ -146,6 +152,16 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                 {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
                 {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               </div>
+              <select
+                className="catalog-page__sort"
+                value={sort}
+                onChange={e => setSort(e.target.value)}
+              >
+                <option value="default">Default</option>
+                {bodyTwin && <option value="fit-score">Best fit</option>}
+                <option value="price-asc">Price: Low–High</option>
+                <option value="price-desc">Price: High–Low</option>
+              </select>
             </div>
           )}
 
@@ -170,7 +186,10 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
                     {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                     {fitScoreMap[product.id] != null && (
-                      <span className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}>
+                      <span
+                        className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
+                        title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]} · Size ${fitScoreMap[product.id].size}`}
+                      >
                         {fitScoreMap[product.id].score} · {fitScoreMap[product.id].size}
                       </span>
                     )}

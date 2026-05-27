@@ -125,7 +125,7 @@ function RecCard({ product, onClick }) {
   )
 }
 
-export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory, onEditTwin, initialBodyTwin }) {
+export default function ProductPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onAddToHistory, onEditTwin, onSwitchTwin, initialBodyTwin }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -711,6 +711,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       className={'pp-twin-tab' + (t.id === activeTwinId ? ' is-on' : '')}
                       onClick={() => {
                         setBodyTwin(t); setActiveTwinId(t.id); setShowFitBreakdown(false)
+                        onSwitchTwin?.(t)
                         supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
                         supabase.from('body_twins').update({ is_active: true }).eq('id', t.id).then(() => {})
                       }}

@@ -679,7 +679,7 @@ export default function App() {
         } />
         <Route path="/product/:id" element={
           <main className="page-main">
-            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} initialBodyTwin={isPortalPlan ? null : bodyTwin} />
+            <ProductPage user={user} plan={plan} savedItems={savedItems} onToggleSave={handleToggleSave} onSignUp={openSignUp} onAddToCart={handleAddToCart} onAddToHistory={handleAddToHistory} onEditTwin={(twinId) => { setTwinUser(user); setTwinOpenId(twinId || null); setTwinOpen(true) }} onSwitchTwin={(twin) => { setBodyTwin(twin); setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id }))) }} initialBodyTwin={isPortalPlan ? null : bodyTwin} />
           </main>
         } />
         <Route path="/saved" element={
