@@ -605,11 +605,15 @@ Final fit score = weighted average
 Phase 1 ──────────────────────────────────────── ✅ COMPLETE
   Fit scoring core
   └── [x] src/lib/fitScore.js — scoring engine with garment-type ease tables
-  └── [x] Fit preference per twin (relaxed / regular / fitted)
+  └── [x] Fit preference per twin (slim / regular / relaxed) — inline toggle on dashboard
   └── [x] Fabric type factor per product (woven / stretch / knit)
-  └── [x] Score badge + collapsible measurement breakdown on product page
+  └── [x] Score badge + collapsible chest/waist/hip breakdown on product page
   └── [x] Size comparison toggle (selected size vs recommended, side-by-side)
   └── [x] Body twin input validation (bounds + proportional checks)
+  └── [x] Fit score overlays on all card surfaces (catalog, saved, history) — "78 · M" pill
+  └── [x] Auto-select recommended size in quick-view modal on open
+  └── [x] Collapsible fit breakdown inside quick-view modal
+  └── [x] Fit score legend (85+ Great · 68+ Good · <68 Poor) in catalog toolbar
 
   Body twin management
   └── [x] Multi-body-twin support — unlimited for members, 1 for free
@@ -618,19 +622,28 @@ Phase 1 ────────────────────────
   └── [x] Active badge shown persistently (not just during confirmation flash)
   └── [x] Twins sorted by creation order (Twin 1, 2, 3) everywhere
   └── [x] Active twin persists across refresh and product page navigation
-  └── [x] Product page defaults to whatever twin is active on the home screen
-  └── [x] Opening a specific twin's edit form from any page goes to the right twin
+  └── [x] Product page defaults to the active twin; switching on product page syncs globally
+  └── [x] Opening a twin's edit form from any page targets the correct twin
   └── [x] Twin name displayed on home dashboard card
   └── [x] cm / inch unit preference remembered across sessions per user
+  └── [x] Twin completeness nudge on dashboard when any measurement is missing
+  └── [x] Portal plans (business / admin / master) have no body twin or fit scores
 
   UX improvements
   └── [x] "?" how-to-measure guide on every form field in the body twin modal
-  └── [x] "✦ Fits me" filter on catalog — shows only garments scoring ≥ 60
+  └── [x] "✦ Fits me" filter on catalog — persisted in URL, auto-sorts to Best fit on toggle
+  └── [x] "Best fit" sort hidden in dropdown when no body twin is set up
+  └── [x] Catalog nudge banner for users without a twin — dismissible, opens setup directly
   └── [x] Fit score badge per item in the cart drawer
   └── [x] Guest fit preview panel on product page (for users with no twin yet)
   └── [x] Quick measurement edit shortcut inside the product page fit breakdown
   └── [x] Compact card modal redesign (body twin + shipping address)
   └── [x] Cart & history isolated per account (no cross-account leak)
+  └── [x] Saved page: "✦ Fits me" filter, "X fit you" count in hero, sort by fit score
+  └── [x] History page: "✦ Fits me" filter
+  └── [x] Dashboard: recently viewed product shelf replaces empty activity panel
+  └── [x] Dashboard: Catalog strip shows live fit count ("N fit you") from body twin
+  └── [x] Dashboard fit score card shows live count of fitting products in catalog
 
 Phase 2 ──────────────────────────────────────── No API key needed
   └── Photo measurement extraction (MediaPipe, runs in browser)
@@ -1459,32 +1472,43 @@ The most efficient moderation is preventing bad uploads before they happen. A ti
 Fit scoring core
 - [x] `src/lib/fitScore.js` — scoring engine with garment-type ease tables
 - [x] Body twin input validation (bounds + proportional checks)
-- [x] Fit preference per twin (relaxed / regular / fitted)
+- [x] Fit preference per twin (slim / regular / relaxed) — inline toggle on dashboard card
 - [x] Fabric type factor per product (woven / stretch / knit)
-- [x] Score badge + collapsible measurement breakdown on product page
+- [x] Score badge + collapsible chest/waist/hip breakdown on product page
 - [x] Size comparison toggle (selected size vs recommended, side-by-side)
+- [x] Fit score overlays on all card surfaces — "78 · M" pill (catalog, saved, history)
+- [x] Auto-select recommended size in quick-view modal on open
+- [x] Collapsible fit breakdown (chest/waist/hip ease) inside quick-view modal
+- [x] Fit score legend in catalog toolbar (85+ Great · 68+ Good · <68 Poor)
 
 Body twin management
 - [x] Multi-body-twin support — unlimited for members, 1 for free
 - [x] Active twin toggle, per-twin edit/delete, upgrade paywall
 - [x] Swap between twins without clicking Done — modal stays open
 - [x] Active badge shown persistently across all views
-- [x] Twins sorted by creation order (Twin 1, 2, 3) everywhere
-- [x] Active twin persists across refresh and product page navigation
-- [x] Product page defaults to the currently active home screen twin
+- [x] Twins sorted by creation order everywhere
+- [x] Active twin persists across refresh; switching on product page syncs globally
+- [x] Product page defaults to the active twin; fixing wrong-twin bug on navigation
 - [x] Opening a twin's edit form from any page targets the correct twin
 - [x] Twin name displayed on home dashboard card
 - [x] cm / inch unit preference remembered per user across sessions
+- [x] Twin completeness nudge on dashboard when any measurement is missing
+- [x] Portal plans (business / admin / master) — body twin and fit scores disabled
 
 UX improvements
 - [x] "?" how-to-measure guide on every body twin form field
-- [x] "✦ Fits me" filter on catalog page (score ≥ 60)
+- [x] "✦ Fits me" filter on catalog page (score ≥ 60) — URL-persisted, auto-sorts to Best fit
+- [x] "Best fit" sort hidden from dropdown when no body twin is active
+- [x] Catalog nudge banner for users without a twin (dismissible, opens setup directly)
 - [x] Fit score badge per item in the cart drawer
 - [x] Guest fit preview panel on product page (no twin required)
 - [x] Quick measurement edit shortcut inside the product page fit breakdown
 - [x] Compact card modal redesign (body twin + shipping address)
 - [x] Address modal success state + timing gap before next prompt
 - [x] Cart & history isolated per account (no cross-account leak)
+- [x] Saved page — "✦ Fits me" filter, "X fit you" count in hero, sort by fit score, empty state
+- [x] History page — "✦ Fits me" filter with empty state
+- [x] Dashboard — recently viewed shelf, live fit count in strip nav, completeness nudge
 
 **Phase 2 — not started**
 - [ ] Photo-based body measurement extraction (MediaPipe, in-browser)
