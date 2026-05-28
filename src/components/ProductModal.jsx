@@ -317,7 +317,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                         .map(s => {
                           const sizeScore = fitResult?.allSizes?.[s]
                           return (
-                            <tr key={s}>
+                            <tr key={s} className={s === size ? 'is-active' : ''}>
                               <td><strong>{s}</strong></td>
                               <td>{fmtGuide(sizeGuide[s].chest)}</td>
                               <td>{fmtGuide(sizeGuide[s].waist)}</td>

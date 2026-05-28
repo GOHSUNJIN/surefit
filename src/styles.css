@@ -2506,7 +2506,7 @@ img, svg { max-width: 100%; }
   padding: 8px 10px 8px 0; border-bottom: 1px solid var(--hairline-2);
   font-size: 12px; white-space: nowrap;
 }
-.pmodal__guide-table tr.is-active td { color: var(--accent); font-weight: 500; }
+.pmodal__guide-table tr.is-active td:not(.pp-size-fit) { color: var(--accent); font-weight: 500; }
 
 .pmodal__actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 8px; }
 .pmodal__action-row { display: flex; gap: 8px; align-items: center; }
