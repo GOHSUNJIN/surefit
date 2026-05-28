@@ -40,7 +40,14 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     return fitScore(bodyTwin, fg, product.category, product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
   }, [bodyTwin, product, sizeGuideMap])
 
+  const fitSize = fitResult?.recommendedSize ?? null
+
   useEffect(() => { setActiveIdx(0); setSize(fitResult?.recommendedSize ?? null); setSizeError(false); setShowSizeGuide(false) }, [product?.id])
+
+  // Pre-select recommended size if body twin loads after modal opens
+  useEffect(() => {
+    if (fitSize) setSize(prev => prev === null ? fitSize : prev)
+  }, [fitSize])
 
   useEffect(() => {
     if (!product || !user) { setNotifiedSizes(new Set()); return }
@@ -238,7 +245,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                 return (
                   <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                     <button
-                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '')}
+                      className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !oos ? ' size-shake' : '') + (oos ? ' is-oos' : '') + (s === fitSize && !oos ? ' is-fit' : '')}
                       onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
                       disabled={oos}
                       title={oos ? 'Out of stock' : undefined}
@@ -310,7 +317,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                         .map(s => {
                           const sizeScore = fitResult?.allSizes?.[s]
                           return (
-                            <tr key={s} className={s === size ? 'is-active' : ''}>
+                            <tr key={s}>
                               <td><strong>{s}</strong></td>
                               <td>{fmtGuide(sizeGuide[s].chest)}</td>
                               <td>{fmtGuide(sizeGuide[s].waist)}</td>
