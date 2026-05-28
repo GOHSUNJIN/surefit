@@ -292,8 +292,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                   <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>
               </button>
-              {showSizeGuide && (
-                <div className="pmodal__guide-table-wrap">
+              <div className={`pmodal__guide-table-wrap${showSizeGuide ? ' is-open' : ''}`}>
                   <table className="pmodal__guide-table">
                     <thead>
                       <tr>
@@ -336,7 +335,6 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                     Measurements in cm. When between sizes, size up.
                   </div>
                 </div>
-              )}
             </div>
           )}
 

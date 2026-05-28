@@ -2492,7 +2492,14 @@ img, svg { max-width: 100%; }
   color: var(--ink-2); cursor: pointer; transition: color 150ms;
 }
 .pmodal__guide-toggle:hover { color: var(--ink); }
-.pmodal__guide-table-wrap { margin-top: 10px; overflow-x: auto; }
+.pmodal__guide-table-wrap {
+  max-height: 0; overflow: hidden; opacity: 0;
+  transition: max-height 260ms cubic-bezier(0.4,0,0.2,1), opacity 200ms ease;
+}
+.pmodal__guide-table-wrap.is-open {
+  max-height: 420px; opacity: 1; overflow-x: auto; margin-top: 10px;
+  transition: max-height 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease 40ms;
+}
 .pmodal__guide-table {
   width: 100%; border-collapse: collapse;
   font-size: 12px; color: var(--ink);
