@@ -328,7 +328,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       {!loading && (
         isOwner ? (
           <div
-            className={'brand-page__cover brand-page__cover--editable' + (!editCoverUrl ? ' brand-page__cover--empty' : '')}
+            className={'brand-page__cover brand-page__cover--editable' + (!editCoverUrl ? ' brand-page__cover--no-image' : '')}
             onClick={() => !coverUploading && coverInputRef.current?.click()}
           >
             {editCoverUrl && <img src={editCoverUrl} alt="" className="brand-page__cover-img" />}
