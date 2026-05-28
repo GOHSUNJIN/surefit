@@ -375,20 +375,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                   {noColours || (size && isSizeOos(size)) ? 'Out of stock' : 'Add to cart'}
                 </button>
               )}
-              {onEdit && (
-                <button className="pmodal__tryon-btn pmodal__tryon-btn--inline" disabled>
-                  <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                    <path d="M9 3C6.5 3 4.5 5 4.5 7.5c0 3.5 4.5 8 4.5 8s4.5-4.5 4.5-8C13.5 5 11.5 3 9 3z" stroke="currentColor" strokeWidth="1.2"/>
-                    <circle cx="9" cy="7.5" r="1.5" fill="currentColor"/>
-                  </svg>
-                  Try on
-                  <span className="pmodal__soon">· soon</span>
-                </button>
-              )}
-            </div>
-
-            {!onEdit && (
-              <button className="pmodal__tryon-btn" disabled>
+              <button className="pmodal__tryon-btn pmodal__tryon-btn--inline" disabled>
                 <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                   <path d="M9 3C6.5 3 4.5 5 4.5 7.5c0 3.5 4.5 8 4.5 8s4.5-4.5 4.5-8C13.5 5 11.5 3 9 3z" stroke="currentColor" strokeWidth="1.2"/>
                   <circle cx="9" cy="7.5" r="1.5" fill="currentColor"/>
@@ -396,7 +383,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                 Try on
                 <span className="pmodal__soon">· soon</span>
               </button>
-            )}
+            </div>
           </div>
         </div>
 
