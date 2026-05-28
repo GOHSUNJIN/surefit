@@ -305,7 +305,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                       {Object.keys(sizeGuide)
                         .filter(s => {
                           const row = sizeGuide[s]
-                          return row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+                          return sizes.includes(s) && row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
                         })
                         .sort((a, b) => {
                           const ai = FALLBACK_SIZES.indexOf(a), bi = FALLBACK_SIZES.indexOf(b)
