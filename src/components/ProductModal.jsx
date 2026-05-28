@@ -10,6 +10,14 @@ const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
 const PATH_LABEL = { '/': 'Home', '/catalog': 'Products', '/saved': 'Saved', '/history': 'History' }
 
+function fmtGuide(val) {
+  if (val === null || val === undefined || val === '') return '—'
+  const s = String(val).trim()
+  if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
+  const n = parseFloat(s)
+  return isNaN(n) ? s : String(n)
+}
+
 export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit, onAddToCart, bodyTwin, sizeGuideMap }) {
   const location = useLocation()
   const fromLabel = PATH_LABEL[location.pathname]
@@ -19,6 +27,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const [sizeError, setSizeError] = useState(false)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
   const [showBreakdown, setShowBreakdown] = useState(false)
+  const [showSizeGuide, setShowSizeGuide] = useState(false)
 
   const fitResult = useMemo(() => {
     if (!bodyTwin || !product) return null
@@ -32,7 +41,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
     return fitScore(bodyTwin, fg, product.category, product.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
   }, [bodyTwin, product, sizeGuideMap])
 
-  useEffect(() => { setActiveIdx(0); setSize(fitResult?.recommendedSize ?? null); setSizeError(false); setShowBreakdown(false) }, [product?.id])
+  useEffect(() => { setActiveIdx(0); setSize(fitResult?.recommendedSize ?? null); setSizeError(false); setShowBreakdown(false); setShowSizeGuide(false) }, [product?.id])
 
   useEffect(() => {
     if (!product || !user) { setNotifiedSizes(new Set()); return }
@@ -108,6 +117,16 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const stockQty = size ? getSizeStock(size) : null
   const showStockNudge = isShopPlan && size && stockQty !== null && stockQty >= 0 && stockQty <= 5
+
+  const sizeGuide = (() => {
+    const g = parseGuide(product.size_guide) || parseGuide(sizeGuideMap?.[product.owner_id])
+    if (!g) return null
+    const keys = Object.keys(g).filter(s => {
+      const row = g[s]
+      return row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+    })
+    return keys.length ? g : null
+  })()
 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
@@ -274,6 +293,64 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               {stockQty === 0
                 ? `Size ${size} is out of stock`
                 : `Only ${stockQty} left in size ${size} — order soon`}
+            </div>
+          )}
+
+          {/* Size guide */}
+          {sizeGuide && (
+            <div className="pmodal__guide-wrap">
+              <button className="pmodal__guide-toggle" onClick={() => setShowSizeGuide(v => !v)}>
+                Size guide
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"
+                  style={{ transform: showSizeGuide ? 'rotate(180deg)' : 'none', transition: 'transform 180ms' }}>
+                  <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </button>
+              {showSizeGuide && (
+                <div className="pmodal__guide-table-wrap">
+                  <table className="pmodal__guide-table">
+                    <thead>
+                      <tr>
+                        <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
+                        {fitResult && <th>Fit</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.keys(sizeGuide)
+                        .filter(s => {
+                          const row = sizeGuide[s]
+                          return row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+                        })
+                        .sort((a, b) => {
+                          const ai = FALLBACK_SIZES.indexOf(a), bi = FALLBACK_SIZES.indexOf(b)
+                          if (ai >= 0 && bi >= 0) return ai - bi
+                          if (ai >= 0) return -1
+                          if (bi >= 0) return 1
+                          return a.localeCompare(b)
+                        })
+                        .map(s => {
+                          const sizeScore = fitResult?.allSizes?.[s]
+                          return (
+                            <tr key={s} className={s === size ? 'is-active' : ''}>
+                              <td><strong>{s}</strong></td>
+                              <td>{fmtGuide(sizeGuide[s].chest)}</td>
+                              <td>{fmtGuide(sizeGuide[s].waist)}</td>
+                              <td>{fmtGuide(sizeGuide[s].hip)}</td>
+                              {fitResult && (
+                                <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
+                                  {sizeScore ? sizeScore.overall : '—'}
+                                </td>
+                              )}
+                            </tr>
+                          )
+                        })}
+                    </tbody>
+                  </table>
+                  <div style={{ marginTop: 8, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                    Measurements in cm. When between sizes, size up.
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

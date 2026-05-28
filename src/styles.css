@@ -2484,6 +2484,30 @@ img, svg { max-width: 100%; }
 .pmodal__swatch.is-on { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Actions */
+.pmodal__guide-wrap { margin-bottom: 12px; }
+.pmodal__guide-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: none; padding: 0;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-2); cursor: pointer; transition: color 150ms;
+}
+.pmodal__guide-toggle:hover { color: var(--ink); }
+.pmodal__guide-table-wrap { margin-top: 10px; overflow-x: auto; }
+.pmodal__guide-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12px; color: var(--ink);
+}
+.pmodal__guide-table th {
+  padding: 5px 10px 5px 0; text-align: left;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3); border-bottom: 1px solid var(--hairline); white-space: nowrap;
+}
+.pmodal__guide-table td {
+  padding: 8px 10px 8px 0; border-bottom: 1px solid var(--hairline-2);
+  font-size: 12px; white-space: nowrap;
+}
+.pmodal__guide-table tr.is-active td { color: var(--accent); font-weight: 500; }
+
 .pmodal__actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 8px; }
 .pmodal__action-row { display: flex; gap: 8px; align-items: center; }
 
