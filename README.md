@@ -186,6 +186,8 @@ Brands apply for a business account. Once approved, they get a full seller porta
 - Size guide editor — enter chest, waist, and hip measurements per size (XS through XL)
 - One-click "Load SG Standard Sizing" to pre-fill with Singapore standard measurements as a starting point
 - Brand default size guide — set a fallback that automatically applies to any product without its own guide
+- Custom product size guides — required rows are automatically determined by the sizes you make available in your colour variants; you can't save the product until those rows are filled
+- Field-specific measurement hints per size row so you know the expected range for each size
 - Shoppers get fit scores on your products as soon as your size guide is set up
 
 **Inventory**
@@ -202,7 +204,7 @@ Brands apply for a business account. Once approved, they get a full seller porta
 - Download order report as a file
 
 **Analytics**
-- Monthly revenue goal with a progress bar
+- Monthly revenue goal with a progress bar — edit the target inline from the dashboard without going to settings
 - KPI overview — projected revenue, units sold, total orders, live vs draft product count
 - Per-product breakdown — views, saves, orders, and revenue per item
 - Time filter — 7 days, 30 days, or all time
@@ -267,8 +269,7 @@ The full fit scoring system is live.
 - [x] Size comparison toggle — see two sizes side by side on the product page
 - [x] Body twin input validation — bounds and proportional checks catch measurement mistakes
 - [x] Fit score overlays on all card surfaces (catalog, saved, history) — "78 · M" pill
-- [x] Auto-select recommended size when opening quick view
-- [x] Collapsible fit breakdown inside quick view — modal doesn't resize when you open it
+- [x] Auto-select recommended size when opening quick view, with accent-ring indicator on the best-fit size button
 - [x] Fit score legend in catalog toolbar (85+ Great · 68+ Good · Under 68 Poor)
 
 **Body Twin Management**
@@ -301,6 +302,18 @@ The full fit scoring system is live.
 - [x] History page — "Fits Me" filter with empty state
 - [x] Dashboard — recently viewed shelf, live fit count, completeness nudge
 - [x] Recently viewed shelf on catalog — dismissible, re-shows after 10 minutes or on next login
+- [x] Business / Admin / Master accounts never shown the body twin setup nudge on product pages
+
+**Quick View**
+- [x] Size guide toggle in quick view — animated expand/collapse with chest/waist/hip table per size
+- [x] Size guide in quick view only shows sizes the product actually offers (OOS sizes still included)
+- [x] Pre-selects the best-fit size automatically; catches late-loading body twin data
+- [x] Selected size highlights its row in the size guide table
+- [x] Save / like button and Try On button always on the same row across all pages (Catalog, Saved, History)
+
+**Business Dashboard**
+- [x] Inline monthly goal editing — click the pencil icon on the revenue bar to edit without leaving the dashboard
+- [x] "Add your size guide" onboarding button scrolls directly to the size guide section in Settings, not the top of the page
 
 ---
 
