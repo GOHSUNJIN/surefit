@@ -2398,6 +2398,7 @@ img, svg { max-width: 100%; }
 .pmodal__body {
   padding: 36px 36px 32px;
   overflow-y: auto; display: flex; flex-direction: column;
+  min-height: 0; max-height: 88vh;
 }
 .pmodal__top-row {
   display: flex; align-items: center; justify-content: space-between;
