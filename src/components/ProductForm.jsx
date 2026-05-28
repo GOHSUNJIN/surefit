@@ -351,15 +351,15 @@ const GUIDE_TEMPLATE = {
   XL: { chest: '96', waist: '78', hip: '102' },
 }
 
-export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false }) {
+export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false, requiredSizes = [] }) {
 
   const [shownSizes, setShownSizes] = useState(() => {
     const ne = getSizeGuideNonEmpty(guide)
-    return ne.length > 0 ? ne : [...ALL_SIZES]
+    const base = ne.length > 0 ? ne : (requiredSizes.length > 0 ? requiredSizes : [...ALL_SIZES])
+    return ALL_SIZES.filter(s => base.includes(s) || requiredSizes.includes(s))
   })
 
   // Only sync shown sizes from guide when syncOnLoad=true (settings async load case).
-  // In custom product editing we never want to auto-collapse rows mid-edit.
   const syncedRef = useRef(getSizeGuideNonEmpty(guide).length > 0)
   useEffect(() => {
     if (!syncOnLoad) return
@@ -371,6 +371,16 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
     }
   }, [guide, syncOnLoad])
 
+  // Ensure required sizes are always shown when they change (e.g. user adds a colour variant)
+  useEffect(() => {
+    if (requiredSizes.length === 0) return
+    setShownSizes(prev => {
+      const next = ALL_SIZES.filter(s => prev.includes(s) || requiredSizes.includes(s))
+      if (next.length === prev.length && next.every((s, i) => s === prev[i])) return prev
+      return next
+    })
+  }, [requiredSizes.join(',')])
+
   const hiddenSizes = ALL_SIZES.filter(s => !shownSizes.includes(s))
 
   const addSize = (s) => {
@@ -378,6 +388,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
   }
 
   const removeSize = (s) => {
+    if (requiredSizes.includes(s)) return
     setShownSizes(prev => prev.filter(x => x !== s))
     const updated = { ...guide }
     delete updated[s]
@@ -386,6 +397,14 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
 
   // For readOnly, only show sizes that actually have data
   const displaySizes = readOnly ? getSizeGuideNonEmpty(guide) : shownSizes
+
+  const hints = {
+    XS: { chest: '84', waist: '64', hip: '88' },
+    S:  { chest: '88', waist: '68', hip: '92' },
+    M:  { chest: '92', waist: '72', hip: '96' },
+    L:  { chest: '96', waist: '76', hip: '100' },
+    XL: { chest: '102', waist: '82', hip: '106' },
+  }
 
   return (
     <div style={{ overflowX: 'auto' }}>
@@ -399,23 +418,22 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         <tbody>
           {displaySizes.map(size => {
             const row = { chest: '', waist: '', hip: '', ...(guide?.[size] || {}) }
-            const hints = {
-              XS: { chest: '84', waist: '64', hip: '88' },
-              S:  { chest: '88', waist: '68', hip: '92' },
-              M:  { chest: '92', waist: '72', hip: '96' },
-              L:  { chest: '96', waist: '76', hip: '100' },
-              XL: { chest: '102', waist: '82', hip: '106' },
-            }
             const ph = hints[size] || { chest: '92', waist: '72', hip: '96' }
+            const isRequired = requiredSizes.includes(size)
+            const isComplete = [row.chest, row.waist, row.hip].every(v => String(v ?? '').trim())
+            const rowError = !readOnly && isRequired && !isComplete
             return (
-              <tr key={size}>
-                <td className="pf-guide-table__size">{size}</td>
+              <tr key={size} className={rowError ? 'pf-guide-table__row--error' : ''}>
+                <td className="pf-guide-table__size">
+                  {size}
+                  {isRequired && <span className="pf-guide-req-star" title="Required">*</span>}
+                </td>
                 {[['chest', ph.chest], ['waist', ph.waist], ['hip', ph.hip]].map(([field, eg]) => (
                   <td key={field}>
                     {readOnly
                       ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[field] || <span style={{ opacity: 0.3 }}>—</span>}</span>
                       : <input
-                          className="pf__input"
+                          className={'pf__input' + (rowError && !String(row[field] ?? '').trim() ? ' pf__input--error' : '')}
                           value={row[field] ?? ''}
                           onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
                           style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
@@ -426,9 +444,14 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                 ))}
                 {!readOnly && (
                   <td style={{ padding: '0 6px', textAlign: 'center' }}>
-                    <button type="button" className="pf-guide-remove-btn" onClick={() => removeSize(size)} aria-label={`Remove ${size}`}>
-                      ×
-                    </button>
+                    <button
+                      type="button"
+                      className="pf-guide-remove-btn"
+                      onClick={() => removeSize(size)}
+                      disabled={isRequired}
+                      title={isRequired ? 'Required — set in Colours tab' : `Remove ${size}`}
+                      aria-label={`Remove ${size}`}
+                    >×</button>
                   </td>
                 )}
               </tr>
@@ -448,7 +471,13 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
       )}
       {!readOnly && (
         <div className="pf-guide-footer">
-          <p className="pf-guide-hint">Measurements in centimetres. Leave blank to hide a row.</p>
+          <p className="pf-guide-hint">
+            Measurements in centimetres.
+            {requiredSizes.length > 0
+              ? <> Sizes marked <span className="pf-guide-req-star">*</span> are required — they match the sizes available in your Colours tab.</>
+              : <> Leave blank to hide a row.</>
+            }
+          </p>
           <button
             type="button"
             className="pf-guide-template-btn"
@@ -492,19 +521,35 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
   const hasSizeChart = getSizeGuideNonEmpty(sizeGuideMode === 'custom' ? form.size_guide : brandSizeGuide).length > 0
 
+  const availableSizes = form.variants.length > 0
+    ? ALL_SIZES.filter(s => form.variants.some(v => (v.sizes || ALL_SIZES).includes(s)))
+    : []
+
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!form.id.trim() || !form.name.trim() || !form.brand.trim() || !form.price) return
     if (sizeGuideMode === 'custom') {
-      const incomplete = ALL_SIZES.filter(s => {
+      // Required sizes (from colour variants) must all have complete rows
+      const missingRequired = availableSizes.filter(s => {
+        const row = form.size_guide?.[s]
+        if (!row) return true
+        return [row.chest, row.waist, row.hip].map(v => String(v ?? '').trim()).filter(Boolean).length < 3
+      })
+      if (missingRequired.length > 0) {
+        setSizeGuideError(`Fill in all measurements for: ${missingRequired.join(', ')}`)
+        setTab('guide')
+        return
+      }
+      // Non-required rows can't be partially filled
+      const partialOther = ALL_SIZES.filter(s => {
+        if (availableSizes.includes(s)) return false
         const row = form.size_guide?.[s]
         if (!row) return false
-        const vals = [row.chest, row.waist, row.hip].map(v => String(v ?? '').trim())
-        const filled = vals.filter(Boolean)
+        const filled = [row.chest, row.waist, row.hip].map(v => String(v ?? '').trim()).filter(Boolean)
         return filled.length > 0 && filled.length < 3
       })
-      if (incomplete.length > 0) {
-        setSizeGuideError(`Fill in all three measurements for: ${incomplete.join(', ')}`)
+      if (partialOther.length > 0) {
+        setSizeGuideError(`Fill in all three measurements for: ${partialOther.join(', ')}`)
         setTab('guide')
         return
       }
@@ -680,7 +725,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           </div>
           {sizeGuideMode === 'custom'
             ? <>
-                <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => { setSizeGuideError(null); set('size_guide', v) }} />
+                <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => { setSizeGuideError(null); set('size_guide', v) }} requiredSizes={availableSizes} />
                 {sizeGuideError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {sizeGuideError}
