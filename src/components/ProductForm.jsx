@@ -727,7 +727,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             ? <>
                 <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => { setSizeGuideError(null); set('size_guide', v) }} requiredSizes={availableSizes} />
                 {sizeGuideError && (
-                  <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5, animation: 'slideUp 180ms ease' }}>
                     {sizeGuideError}
                   </p>
                 )}
