@@ -319,13 +319,43 @@ The full fit scoring system is live.
 
 ### Phase 2 — Not Started
 
-Measure yourself from a photo instead of a tape measure. You upload a front-facing photo, enter your height for scale, and the app estimates your measurements — everything processed on your device, nothing uploaded. Also planned: size comparison against your past purchases, and a fit forecast showing how much room a garment has before it stops fitting.
+Phase 2 deepens the fit experience and adds smarter discovery, brand intelligence, and seller tools on top of the Phase 1 foundation.
 
-- [ ] Photo-based body measurement extraction (runs in your browser, nothing uploaded)
-- [ ] Two-photo body scan — front + side for better accuracy
-- [ ] Size comparison to past purchases
-- [ ] Fit forecast — how much room before it stops fitting
-- [ ] Similar fit products discovery strip
+**Smarter Measurements**
+- [ ] Photo-based body measurement extraction — upload a front-facing photo, enter your height for scale, app estimates measurements on-device (nothing uploaded)
+- [ ] Two-photo body scan — front + side view for better accuracy
+- [ ] Measurement history — track how your body measurements change over time with a simple timeline
+- [ ] Fit feedback loop — after receiving an order, rate how it actually fit (too tight, perfect, too loose); scores for that brand recalibrate over time
+
+**Fit Intelligence**
+- [ ] Fit forecast — how much room you'd have before a garment stops fitting, shown as a simple slider
+- [ ] Size comparison to past purchases — "You ordered a M in this brand before and it fit well"
+- [ ] Brand calibration — system learns that a specific brand runs small or large and adjusts their scores automatically for your account
+- [ ] Cross-brand size mapping — "You're a M at Brand X, here's your likely size at Brand Y"
+- [ ] Return risk score — a per-product indicator showing how likely this item is to not fit based on aggregated feedback from buyers with similar measurements
+
+**Discovery & Personalisation**
+- [ ] Similar fit products strip — "People your size also loved these" on every product page
+- [ ] Style quiz for new users — 5 questions about fit preference, occasions, and style to seed the recommendation engine
+- [ ] Personalised feed — products ranked by fit score and browsing behaviour, not just recency
+- [ ] Occasion tagging — filter by Work, Casual, Formal, Going Out, Active
+- [ ] Trending fits — show what's getting the highest fit scores this week across all body types
+- [ ] Price drop alerts — email when a saved item goes on sale or drops in price
+- [ ] Gift finder — enter someone's measurements, get product suggestions that'll actually fit them
+
+**Seller Intelligence**
+- [ ] Return analytics — which products are returned most and the stated reason (size, quality, other)
+- [ ] Size heat map — visualise which sizes are selling fastest vs sitting in stock, per product
+- [ ] Fit calibration tool — compare stated size guide measurements to what buyers with known body twins actually ordered and kept
+- [ ] Automated size guide suggestions — when a seller adds a new product, suggest measurements based on similar products already on the platform
+- [ ] New drop notifications — sellers can push a "New drop" alert to all shoppers who have saved their brand
+
+**Platform & PWA**
+- [ ] Web push notifications — opt-in alerts for order updates and back-in-stock without email
+- [ ] Offline browsing — cache the catalog and saved items so the app works with no connection
+- [ ] In-store barcode scanner — scan a tag in a physical store to get your fit score for that product before buying
+- [ ] Public fit profile — optional shareable link showing your body twin's preferred sizes across brands (useful for receiving gifts)
+- [ ] Outfit builder — combine a top and bottom to get a combined fit score for the full look
 
 ---
 
