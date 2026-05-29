@@ -747,7 +747,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {tab === 'colours' && (
         <div className="pf__panel">
           <p className="pf__section-hint">
-            The first colour's first photo is the catalog thumbnail. Each colour can have up to 4 photos (front, back, detail…).
+            The first colour's first photo is the catalog thumbnail. Each colour can have up to 4 photos (front, back, detail).
           </p>
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
         </div>
