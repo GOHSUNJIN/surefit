@@ -101,6 +101,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   // Product editing
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
+  const [saveResult, setSaveResult] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [guestBrandGuide, setGuestBrandGuide] = useState(null)
   const [brandOwnerPlan, setBrandOwnerPlan] = useState(null)
@@ -245,7 +246,12 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     if (!error) {
       const { data } = await supabase.from('products').select('*').eq('owner_id', brandId).order('id')
       if (data) setProducts(data)
-      setEditProduct(null)
+
+      const reasons = []
+      if (!(form.variants?.length > 0)) reasons.push('Add at least one colour with product photos')
+      else if (!form.variants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
+      if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(brandSizeGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
+      setSaveResult({ name: form.name, published: form.published !== false, reasons })
     }
     setProductSaving(false)
   }
@@ -702,25 +708,60 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
       {/* Product edit modal */}
       {canEditProducts && editProduct !== null && (
-        <div className="brand-product-modal-overlay" onClick={e => { if (e.target === e.currentTarget) setEditProduct(null) }}>
+        <div className="brand-product-modal-overlay" onClick={e => { if (e.target === e.currentTarget) { setEditProduct(null); setSaveResult(null) } }}>
           <div className="brand-product-modal">
             <div className="brand-product-modal__header">
               <div className="brand-product-modal__title">
-                {editProduct.id ? `Editing: ${editProduct.name}` : 'Add new product'}
+                {saveResult ? (saveResult.published ? 'Product published' : 'Product saved') : (editProduct.id ? `Editing: ${editProduct.name}` : 'Add new product')}
               </div>
-              <button className="brand-product-modal__close" onClick={() => setEditProduct(null)}>×</button>
+              <button className="brand-product-modal__close" onClick={() => { setEditProduct(null); setSaveResult(null) }}>×</button>
             </div>
             <div className="brand-product-modal__body">
-              <ProductForm
-                initial={editProduct.id ? editProduct : undefined}
-                onSave={handleProductSave}
-                onCancel={() => setEditProduct(null)}
-                onDelete={editProduct.id ? () => handleProductDelete(editProduct.id) : undefined}
-                saving={productSaving}
-                brandName={editName || brand?.display_name}
-                isBusiness={true}
-                brandSizeGuide={brandSizeGuide}
-              />
+              {saveResult ? (
+                <div className="bp-save-result">
+                  <div className={`bp-save-result__icon bp-save-result__icon--${saveResult.published ? 'live' : 'draft'}`}>
+                    {saveResult.published ? (
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    ) : (
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 8v4m0 4v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
+                      </svg>
+                    )}
+                  </div>
+                  <p className="bp-save-result__status">
+                    {saveResult.published ? 'Your product is live' : 'Saved as draft'}
+                  </p>
+                  <p className="bp-save-result__sub">
+                    {saveResult.published
+                      ? <>&ldquo;{saveResult.name}&rdquo; is now visible in the catalog.</>
+                      : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
+                    }
+                  </p>
+                  {!saveResult.published && saveResult.reasons.length > 0 && (
+                    <ul className="bp-save-result__reasons">
+                      {saveResult.reasons.map((r, i) => <li key={i}>{r}</li>)}
+                    </ul>
+                  )}
+                  <div className="bp-save-result__actions">
+                    <button type="button" className="pf__actions-cancel" onClick={() => setSaveResult(null)}>Keep editing</button>
+                    <button type="button" className="pf__actions-save" onClick={() => { setEditProduct(null); setSaveResult(null) }}>Done</button>
+                  </div>
+                </div>
+              ) : (
+                <ProductForm
+                  initial={editProduct.id ? editProduct : undefined}
+                  onSave={handleProductSave}
+                  onCancel={() => { setEditProduct(null); setSaveResult(null) }}
+                  onDelete={editProduct.id ? () => handleProductDelete(editProduct.id) : undefined}
+                  saving={productSaving}
+                  brandName={editName || brand?.display_name}
+                  isBusiness={true}
+                  brandSizeGuide={brandSizeGuide}
+                />
+              )}
             </div>
           </div>
         </div>
