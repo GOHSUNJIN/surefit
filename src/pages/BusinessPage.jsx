@@ -1465,7 +1465,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="settings-card__head">
                 <div className="settings-card__kicker">Default measurements</div>
                 <div className="settings-card__hint">
-                  Applied to all products set to "Brand default". Updating this won't affect products that have their own custom size guide.
+                  Applied to tops, dresses, outerwear, and knitwear set to "Brand default". Trousers, shorts, denim, and shoes require a per-product size guide — set one in the product's Size Guide tab.
                 </div>
               </div>
               <div className="settings-card__body--padded">
