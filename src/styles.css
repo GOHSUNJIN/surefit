@@ -2462,16 +2462,15 @@ img, svg { max-width: 100%; }
 }
 .pmodal__size:hover { border-color: var(--ink-3); color: var(--ink); }
 .pmodal__size.is-on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-/* Score inside size button */
+/* Fit score badge below size button */
 .pp-size-score {
-  font-family: var(--mono); font-size: 9px; font-weight: 700;
-  letter-spacing: 0.02em; line-height: 1;
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.04em; line-height: 1;
+  padding: 2px 5px; border-radius: 3px; display: block;
 }
-.pp-size-score--good { color: #5a9c6e; }
-.pp-size-score--ok   { color: #c4a05a; }
-.pp-size-score--poor { color: var(--accent); }
-.pmodal__size.is-on .pp-size-score { color: rgba(255,255,255,0.60); }
-.pmodal__size.is-oos .pp-size-score { color: #aaa; }
+.pp-size-score--good { background: #e6f4ec; color: #2a7a48; }
+.pp-size-score--ok   { background: #fef7e8; color: #8a6420; }
+.pp-size-score--poor { background: #fde8e8; color: #b83232; }
 
 .pmodal__swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .pmodal__swatch {
@@ -6281,8 +6280,8 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf__steps-track {
   position: absolute;
   top: 31px;
-  left: calc(100% / 6);
-  right: calc(100% / 6);
+  left: calc(100% / 8);
+  right: calc(100% / 8);
   height: 1px;
   background: var(--hairline);
   pointer-events: none;
@@ -6338,6 +6337,18 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf__step--upcoming .pf__step-label { color: var(--ink-3); }
 .pf__step-hint { font-size: 11px; color: var(--ink-3); line-height: 1.35; display: block; }
 @media (max-width: 480px) { .pf__step-hint { display: none; } }
+
+/* Continue button */
+.pf__continue-row { display: flex; justify-content: flex-end; padding-top: 20px; margin-top: 8px; border-top: 1px solid var(--hairline); }
+.pf__continue-btn {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 9px 20px; background: var(--ink); color: var(--surface); border: none;
+  cursor: pointer; transition: opacity 150ms;
+}
+.pf__continue-btn:hover { opacity: 0.8; }
+
+/* Extra inventory tab */
+.pf__tab--extra { color: var(--ink-3); border-left: 1px solid var(--hairline); margin-left: auto; }
 
 /* Publishing blockers callout */
 .pf__blockers {

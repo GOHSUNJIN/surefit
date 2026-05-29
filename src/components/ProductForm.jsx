@@ -16,18 +16,11 @@ export const EMPTY_FORM = {
   sale_price: '', sale_ends_at: '',
 }
 
-const TABS = [
-  { key: 'details',    label: 'Details' },
-  { key: 'colours',    label: 'Colours' },
-  { key: 'inventory',  label: 'Inventory' },
-  { key: 'guide',      label: 'Size guide' },
-  { key: 'publishing', label: 'Publishing' },
-]
-
 const STEPS = [
-  { num: 1, label: 'Details',          hint: 'Name, price & description',      tab: 'details' },
-  { num: 2, label: 'Colours & Images', hint: 'Add colours and product photos',  tab: 'colours' },
-  { num: 3, label: 'Size Guide',       hint: 'Help shoppers find their fit',    tab: 'guide'   },
+  { num: 1, label: 'Details',    hint: 'Name, price & description',     tab: 'details'    },
+  { num: 2, label: 'Colours',    hint: 'Add colours and product photos', tab: 'colours'    },
+  { num: 3, label: 'Size Guide', hint: 'Help shoppers find their fit',   tab: 'guide'      },
+  { num: 4, label: 'Publishing', hint: 'Go live when ready',            tab: 'publishing' },
 ]
 
 /* ─── Inventory: cross-reference table (multi-colour) ─── */
@@ -602,19 +595,21 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const step1Done = !detailsIncomplete
   const step2Done = form.variants.length > 0 && hasImages
   const step3Done = hasSizeChart
-  const stepDone = [step1Done, step2Done, step3Done]
-  const firstIncomplete = stepDone.findIndex(d => !d)
-  const stepProgress = Math.min(100, stepDone.filter(Boolean).length / (STEPS.length - 1) * 100)
 
   const blockers = []
   if (!form.name.trim()) blockers.push({ msg: 'Add a product name', tab: 'details' })
   if (!form.price) blockers.push({ msg: 'Set a price', tab: 'details' })
   if (form.variants.length === 0) {
-    blockers.push({ msg: 'Add at least one colour and product photo', tab: 'colours' })
+    blockers.push({ msg: 'Add at least one colour', tab: 'colours' })
   } else if (!hasImages) {
-    blockers.push({ msg: 'Add photos to at least one colour variant', tab: 'colours' })
+    blockers.push({ msg: 'Add photos to at least one colour', tab: 'colours' })
   }
   if (!hasSizeChart) blockers.push({ msg: 'Add a size guide', tab: 'guide' })
+
+  const step4Done = blockers.length === 0
+  const stepDone = [step1Done, step2Done, step3Done, step4Done]
+  const firstIncomplete = stepDone.findIndex(d => !d)
+  const stepProgress = Math.min(100, stepDone.filter(Boolean).length / STEPS.length * 100)
 
   return (
     <form onSubmit={handleSubmit} className="pf">
@@ -659,17 +654,23 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
       {/* ── Tab nav ── */}
       <div className="pf__tabs">
-        {TABS.map(t => (
-          <button key={t.key} type="button"
-            className={'pf__tab' + (tab === t.key ? ' is-on' : '') + (t.key === 'details' && detailsIncomplete ? ' has-error' : '') + (t.key === 'guide' && guideIncomplete ? ' has-error' : '')}
-            onClick={() => setTab(t.key)}
+        {STEPS.map(s => (
+          <button key={s.tab} type="button"
+            className={'pf__tab' + (tab === s.tab ? ' is-on' : '') + (s.tab === 'details' && detailsIncomplete ? ' has-error' : '') + (s.tab === 'guide' && guideIncomplete ? ' has-error' : '')}
+            onClick={() => setTab(s.tab)}
           >
-            {t.label}
-            {t.key === 'colours' && form.variants.length > 0 && (
+            {s.label}
+            {s.tab === 'colours' && form.variants.length > 0 && (
               <span className="pf__tab-count">{form.variants.length}</span>
             )}
           </button>
         ))}
+        <button type="button"
+          className={'pf__tab pf__tab--extra' + (tab === 'inventory' ? ' is-on' : '')}
+          onClick={() => setTab('inventory')}
+        >
+          Inventory
+        </button>
       </div>
 
       {/* ── Details ── */}
@@ -778,6 +779,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 placeholder="Product description" rows={4} />
             </div>
           </div>
+          <div className="pf__continue-row">
+            <button type="button" className="pf__continue-btn" onClick={() => setTab('colours')}>
+              Continue to Colours →
+            </button>
+          </div>
         </div>
       )}
 
@@ -788,6 +794,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             The first colour's first photo is the catalog thumbnail. Each colour can have up to 4 photos (front, back, detail).
           </p>
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} category={form.category} />
+          <div className="pf__continue-row">
+            <button type="button" className="pf__continue-btn" onClick={() => setTab('guide')}>
+              Continue to Size Guide →
+            </button>
+          </div>
         </div>
       )}
 
@@ -804,6 +815,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               Add at least one colourway to manage inventory — stock is tracked per colour and size.
             </div>
           )}
+          <div className="pf__continue-row">
+            <button type="button" className="pf__continue-btn" onClick={() => setTab('publishing')}>
+              Continue to Publishing →
+            </button>
+          </div>
         </div>
       )}
 
@@ -836,6 +852,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                   )}
                 </p>
           }
+          <div className="pf__continue-row">
+            <button type="button" className="pf__continue-btn" onClick={() => setTab('publishing')}>
+              Continue to Publishing →
+            </button>
+          </div>
         </div>
       )}
 

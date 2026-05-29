@@ -4,7 +4,7 @@ import { useMetaTags } from '../lib/useMetaTags.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { supabase } from '../lib/supabase.js'
-import { PRESET_COLORS } from '../lib/colors.js'
+import { COLOR_FAMILIES, hexToColorFamily } from '../lib/colors.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
@@ -228,7 +228,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sizeFilter.size > 0) list = list.filter(p => [...sizeFilter].some(s => productHasSize(p, s)))
     if (colorFilter.size > 0) list = list.filter(p => {
       const pColors = [...(p.swatches || []), p.swatch].filter(Boolean)
-      return [...colorFilter].some(c => pColors.includes(c))
+      return pColors.some(c => colorFilter.has(hexToColorFamily(c)))
     })
 
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
@@ -469,11 +469,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           )}
           <div className="catalog-page__filters catalog-page__filters--colors">
             <span className="catalog-page__filter-label">Colour</span>
-            {PRESET_COLORS.map(({ label, value }) => (
+            {COLOR_FAMILIES.map(({ key, label, value }) => (
               <button
-                key={value}
-                onClick={() => toggleColor(value)}
-                className={'catalog-page__color-swatch' + (colorFilter.has(value) ? ' is-on' : '')}
+                key={key}
+                onClick={() => toggleColor(key)}
+                className={'catalog-page__color-swatch' + (colorFilter.has(key) ? ' is-on' : '')}
                 style={{ background: value }}
                 aria-label={label}
                 title={label}
@@ -491,7 +491,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               {search && <span> · "{search}"</span>}
               {sizeFilter.size > 0 && <span> · {[...sizeFilter].join(', ')}</span>}
-              {colorFilter.size > 0 && <span> · {[...colorFilter].map(c => PRESET_COLORS.find(p => p.value === c)?.label || c).join(', ')}</span>}
+              {colorFilter.size > 0 && <span> · {[...colorFilter].map(k => COLOR_FAMILIES.find(f => f.key === k)?.label || k).join(', ')}</span>}
               {featuredFilter && <span> · Featured only</span>}
             </div>
           )}
@@ -583,11 +583,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   Size {s} ×
                 </button>
               ))}
-              {[...colorFilter].map(c => {
-                const preset = PRESET_COLORS.find(p => p.value === c)
+              {[...colorFilter].map(k => {
+                const fam = COLOR_FAMILIES.find(f => f.key === k)
                 return (
-                  <button key={c} className="catalog-page__empty-chip" onClick={() => toggleColor(c)}>
-                    {preset?.label || c} ×
+                  <button key={k} className="catalog-page__empty-chip" onClick={() => toggleColor(k)}>
+                    {fam?.label || k} ×
                   </button>
                 )
               })}

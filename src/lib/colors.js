@@ -1,3 +1,69 @@
+// 12 hue-family buckets for catalog filtering
+export const COLOR_FAMILIES = [
+  { key: 'black',  label: 'Black',  value: '#1a1a1a' },
+  { key: 'white',  label: 'White',  value: '#f5f5f0' },
+  { key: 'gray',   label: 'Grey',   value: '#9ca3af' },
+  { key: 'beige',  label: 'Beige',  value: '#d4c5a9' },
+  { key: 'brown',  label: 'Brown',  value: '#6b4c35' },
+  { key: 'red',    label: 'Red',    value: '#b91c1c' },
+  { key: 'pink',   label: 'Pink',   value: '#e8a090' },
+  { key: 'orange', label: 'Orange', value: '#c4622d' },
+  { key: 'yellow', label: 'Yellow', value: '#c9a227' },
+  { key: 'green',  label: 'Green',  value: '#2d4a2d' },
+  { key: 'blue',   label: 'Blue',   value: '#2563eb' },
+  { key: 'purple', label: 'Purple', value: '#7c3aed' },
+]
+
+function hexToHSL(hex) {
+  const full = hex.startsWith('#') ? hex : '#' + hex
+  const r = parseInt(full.slice(1, 3), 16) / 255
+  const g = parseInt(full.slice(3, 5), 16) / 255
+  const b = parseInt(full.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+  const L = (max + min) / 2
+  const S = d === 0 ? 0 : d / (L < 0.5 ? (max + min) : (2 - max - min))
+  let h = 0
+  if (d !== 0) {
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h /= 6
+  }
+  return { H: h * 360, S: S * 100, L: L * 100 }
+}
+
+export function hexToColorFamily(hex) {
+  if (!hex || hex.length < 4) return 'black'
+  const { H, S, L } = hexToHSL(hex)
+  if (L < 12) return 'black'
+  if (L > 87 && S < 22) return 'white'
+  if (S < 10) return L < 35 ? 'black' : L > 75 ? 'white' : 'gray'
+  if (S < 20) {
+    if (H >= 15 && H < 70) return L < 50 ? 'brown' : 'beige'
+    return L < 35 ? 'black' : L > 75 ? 'white' : 'gray'
+  }
+  if (H < 18 || H >= 345) {
+    if (L > 60) return 'pink'
+    if (L < 18) return 'black'
+    return 'red'
+  }
+  if (H < 45) {
+    if (L > 62 && S < 55) return 'beige'
+    if (L > 62) return 'pink'
+    if (L < 35) return 'brown'
+    return S > 48 ? 'orange' : 'brown'
+  }
+  if (H < 68) {
+    if (L < 30) return 'brown'
+    return S < 40 ? 'beige' : 'yellow'
+  }
+  if (H < 155) return 'green'
+  if (H < 198) return L < 42 ? 'blue' : 'green'
+  if (H < 250) return 'blue'
+  if (H < 320) return 'purple'
+  return L > 45 ? 'pink' : 'purple'
+}
+
 // Spectrum order: neutrals → earth/warm → red/pink → purple/blue → green/yellow
 export const PRESET_COLORS = [
   { label: 'Black',       value: '#1a1a1a' },

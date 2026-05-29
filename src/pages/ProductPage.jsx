@@ -172,6 +172,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recSelected, setRecSelected] = useState(null)
   const [verifiedBuyerIds, setVerifiedBuyerIds] = useState(new Set())
   const [hasDeliveredOrder, setHasDeliveredOrder] = useState(false)
+  const [hasPurchased, setHasPurchased] = useState(false)
   const [editingMyReview, setEditingMyReview] = useState(false)
   const [bodyTwin, setBodyTwin] = useState(initialBodyTwin ?? null)
   const [bodyTwins, setBodyTwins] = useState([])
@@ -283,6 +284,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     setVerifiedBuyerIds(new Set())
     setHasDeliveredOrder(false)
+    setHasPurchased(false)
     if (!product) return
     supabase.from('orders')
       .select('user_id')
@@ -293,6 +295,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setVerifiedBuyerIds(ids)
         if (user) setHasDeliveredOrder(ids.has(user.id))
       })
+    if (user) {
+      supabase.from('orders')
+        .select('id')
+        .eq('product_id', product.id)
+        .eq('user_id', user.id)
+        .neq('status', 'cancelled')
+        .limit(1)
+        .then(({ data }) => setHasPurchased((data || []).length > 0))
+    }
   }, [product, user])
 
   const fetchReviews = () => {
@@ -787,20 +798,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 {sizes.map(s => {
                   const oos = isSizeOos(s)
                   return (
-                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                    <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                       <button type="button"
-                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '') + (fitResult?.allSizes?.[s] ? ' has-score' : '')}
+                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '')}
                         onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
                         disabled={oos}
                         title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
                       >
                         {s}
-                        {fitResult?.allSizes?.[s] && (
-                          <span className={`pp-size-score pp-size-score--${scoreColor(fitResult.allSizes[s].overall)}`}>
-                            {fitResult.allSizes[s].overall}
-                          </span>
-                        )}
                       </button>
+                      {fitResult?.allSizes?.[s] && (
+                        <span className={`pp-size-score pp-size-score--${scoreColor(fitResult.allSizes[s].overall)}`}>
+                          {fitResult.allSizes[s].overall}
+                        </span>
+                      )}
                       {oos && user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                         <button
                           className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}
@@ -1060,7 +1071,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <span className="pmodal__soon">· soon</span>
               </button>
 
-              {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && (
+              {user && hasPurchased && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && (
                 <div style={{ marginTop: 12 }}>
                   {flagDone ? (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a' }}>Report submitted ✓</span>
