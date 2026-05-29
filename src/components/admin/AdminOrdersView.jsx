@@ -38,7 +38,7 @@ function BizStatsModal({ ownerId, name, orders, onClose }) {
   }, [ownerId])
 
   const bizOrders = orders.filter(o => o.owner_id === ownerId)
-  const revenue = bizOrders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+  const revenue = bizOrders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price) || 0, 0)
   const statusCounts = {}
   bizOrders.forEach(o => { statusCounts[o.status] = (statusCounts[o.status] || 0) + 1 })
   const totalProducts = products.length
@@ -362,7 +362,7 @@ export default function AdminOrdersView({ plan }) {
       if (sortBy === 'health') return HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health]
       if (sortBy === 'orders') return b.orders.length - a.orders.length
       if (sortBy === 'revenue') {
-        const rev = g => g.orders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+        const rev = g => g.orders.reduce((s, o) => s + parseFloat(o.total_price) || 0, 0)
         return rev(b) - rev(a)
       }
       if (sortBy === 'recent') {
@@ -374,7 +374,7 @@ export default function AdminOrdersView({ plan }) {
 
   const pendingCount = orders.filter(o => o.status === 'pending').length
   const stuckCount  = orders.filter(isStuck).length
-  const totalRev    = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+  const totalRev    = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price) || 0, 0)
 
   const chip = (active) => ({
     fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase',

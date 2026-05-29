@@ -118,7 +118,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
         if (!data) return
         setLiveStockMap(Object.fromEntries(data.map(p => [p.id, p])))
       })
-  }, [open])
+  }, [open, items])
 
   const getFee = (ownerId) => ownerId !== '__unknown__'
     ? (sellerFees[ownerId] ?? DEFAULT_DELIVERY_FEE)

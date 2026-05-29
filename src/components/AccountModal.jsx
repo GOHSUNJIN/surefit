@@ -185,10 +185,11 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     if (uploadError) { setError(uploadError.message); setAvatarUploading(false); return }
     const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
     const urlWithBuster = `${publicUrl}?t=${Date.now()}`
-    await supabase.from('profiles').upsert(
+    const { error: upsertErr } = await supabase.from('profiles').upsert(
       { user_id: user.id, avatar_url: urlWithBuster, updated_at: new Date().toISOString() },
       { onConflict: 'user_id' }
     )
+    if (upsertErr) { setError(upsertErr.message); setAvatarUploading(false); return }
     setAvatarPreview(urlWithBuster)
     onAvatarUpdate?.(urlWithBuster)
     setAvatarUploading(false)

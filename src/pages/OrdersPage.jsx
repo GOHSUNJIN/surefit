@@ -55,16 +55,17 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
   const itemCount = orders.reduce((s, o) => s + Number(o.quantity || 1), 0)
 
   const handlePrint = () => {
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
     const itemRowsHtml = orders.map(o => `
       <div class="item">
-        <div class="item-img">${o.product_image_url ? `<img src="${o.product_image_url}" alt="">` : ''}</div>
+        <div class="item-img">${o.product_image_url ? `<img src="${esc(o.product_image_url)}" alt="">` : ''}</div>
         <div class="item-info">
-          ${o.product_brand ? `<div class="item-brand">${o.product_brand}</div>` : ''}
-          <div class="item-name">${o.product_name}</div>
+          ${o.product_brand ? `<div class="item-brand">${esc(o.product_brand)}</div>` : ''}
+          <div class="item-name">${esc(o.product_name)}</div>
           <div class="item-attrs">
-            ${o.size ? `<span class="attr">Size ${o.size}</span>` : ''}
-            ${o.quantity > 1 ? `<span class="attr">Qty ${o.quantity}</span>` : ''}
-            ${o.category ? `<span class="attr">${o.category}</span>` : ''}
+            ${o.size ? `<span class="attr">Size ${esc(o.size)}</span>` : ''}
+            ${o.quantity > 1 ? `<span class="attr">Qty ${esc(String(o.quantity))}</span>` : ''}
+            ${o.category ? `<span class="attr">${esc(o.category)}</span>` : ''}
           </div>
         </div>
         <div class="item-price">S$${Number(o.total_price).toFixed(2)}</div>

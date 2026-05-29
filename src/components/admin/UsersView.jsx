@@ -40,13 +40,18 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
     const target = users.find(u => u.id === userId)
     const { data: { session } } = await supabase.auth.getSession()
     const token = session?.access_token
-    await fetch('/api/admin-users', {
+    const res = await fetch('/api/admin-users', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ userId, plan }),
     })
-    setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
     setSaving(null)
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}))
+      setError(json.error || 'Failed to update plan.')
+      return
+    }
+    setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
     onLog?.('Plan changed', `${target?.email || userId}: ${target?.plan || '?'} → ${plan}`)
   }
 
@@ -63,6 +68,10 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
       setUsers(u => u.filter(x => x.id !== userId))
       setConfirmDelete(null)
       onLog?.('User deleted', target?.email || userId)
+    } else {
+      const json = await res.json().catch(() => ({}))
+      setError(json.error || 'Failed to delete user.')
+      setConfirmDelete(null)
     }
   }
 

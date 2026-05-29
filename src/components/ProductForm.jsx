@@ -174,6 +174,7 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
 /* ─── Colours: compact horizontal variant row ─── */
 function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
   const fileRef = useRef(null)
+  const [fileError, setFileError] = useState('')
   const sizes = variant.sizes || allSizes
   const imageUrls = variant.image_urls?.length ? variant.image_urls : (variant.image_url ? [variant.image_url] : [])
   const pendingFiles = variant._pendingFiles || []
@@ -181,8 +182,15 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
   const canAddMore = totalImages < 4
 
   const handleFiles = (files) => {
-    const valid = Array.from(files).filter(f => f.type.startsWith('image/')).slice(0, 4 - totalImages)
-    if (!valid.length) return
+    const typed = Array.from(files).filter(f => f.type.startsWith('image/'))
+    const valid = typed.slice(0, 4 - totalImages)
+    if (!valid.length) {
+      const msg = !typed.length ? 'Only image files are accepted.' : 'Maximum 4 images per variant.'
+      setFileError(msg)
+      setTimeout(() => setFileError(''), 3000)
+      return
+    }
+    setFileError('')
     const newPending = valid.map(f => ({ file: f, preview: URL.createObjectURL(f) }))
     onUpdate({ ...variant, _pendingFiles: [...pendingFiles, ...newPending] })
   }
@@ -238,6 +246,11 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
         )}
         <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }}
           onChange={e => handleFiles(e.target.files)} />
+        {fileError && (
+          <div style={{ fontSize: 11, color: '#c0392b', fontFamily: 'var(--mono)', letterSpacing: '0.04em', marginTop: 4 }}>
+            {fileError}
+          </div>
+        )}
       </div>
 
       <div className="pf-vrow__sizes">
