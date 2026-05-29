@@ -159,7 +159,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [sizeGuide, setSizeGuide] = useState(null)
-  const [brandDefaultGuide, setBrandDefaultGuide] = useState({})
+  const [brandDefaultGuide, setBrandDefaultGuide] = useState(null)
   const [copied, setCopied] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
   const [editProduct, setEditProduct] = useState(null)
@@ -239,7 +239,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
         localBrandRaw = profile?.default_size_guide || null
         localBrandGuide = extractDefaultGuide(localBrandRaw, prod?.category)
-        if (localBrandGuide) setBrandDefaultGuide(localBrandGuide)
+        setBrandDefaultGuide(localBrandGuide || null)
         if (!hasFilledGuide(productGuide) && hasFilledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
       }
       if (prod) {

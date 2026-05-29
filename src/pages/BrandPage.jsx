@@ -102,7 +102,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
   const [saveResult, setSaveResult] = useState(null)
-  const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandSizeGuide, setBrandSizeGuide] = useState(null)
   const [guestBrandGuide, setGuestBrandGuide] = useState(null)
   const [brandOwnerPlan, setBrandOwnerPlan] = useState(null)
 
@@ -125,6 +125,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setEditAvatarUrl(null)
     setBrandOwnerPlan(null)
     setGuestBrandGuide(null)
+    setBrandSizeGuide(null)
     Promise.all([
       supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url, social_links, default_size_guide').eq('user_id', brandId).limit(1),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
@@ -173,7 +174,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     supabase.from('products').select('*').eq('owner_id', brandId).order('id')
       .then(({ data }) => { if (data) setProducts(data) })
     supabase.from('profiles').select('default_size_guide').eq('user_id', brandId).limit(1)
-      .then(({ data }) => { if (data?.[0]?.default_size_guide) setBrandSizeGuide(data[0].default_size_guide) })
+      .then(({ data }) => { setBrandSizeGuide(data?.[0]?.default_size_guide || null) })
   }, [isOwner, plan, brandId])
 
   const persistProfile = (patch = {}) =>

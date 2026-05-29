@@ -256,7 +256,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   useEffect(() => {
     if (!mode?.edit) { setEditBrandGuide({}); return }
     const ownerId = mode.edit.owner_id
-    if (!ownerId) { setEditBrandGuide(brandRawGuide || {}); return }
+    if (!ownerId) return  // own products use brandRawGuide directly from props
     supabase.from('profiles').select('default_size_guide').eq('user_id', ownerId).limit(1)
       .then(({ data }) => setEditBrandGuide(data?.[0]?.default_size_guide || {}))
   }, [mode?.edit?.id])
@@ -750,7 +750,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         const reasons = []
         if (!(uploadedVariants.length > 0)) reasons.push('Add at least one colour with product photos')
         else if (!uploadedVariants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
-        if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(extractDefaultGuide(isEdit ? editBrandGuide : brandRawGuide, form.category))) reasons.push('Add a size guide (or set a brand default in Settings)')
+        const brandGuideForCheck = isEdit && mode.edit?.owner_id ? editBrandGuide : brandRawGuide
+        if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(extractDefaultGuide(brandGuideForCheck, form.category))) reasons.push('Add a size guide (or set a brand default in Settings)')
         const readyButUnpublished = reasons.length === 0 && form.published === false
         setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons, freshProduct: payload })
         if (isEdit) {
@@ -1784,7 +1785,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={editBrandGuide} businesses={businesses} />
+                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} />
                   </>
                 )}
               </div>

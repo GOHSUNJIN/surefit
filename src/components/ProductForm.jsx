@@ -218,7 +218,7 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
 
       <div className="pf-vrow__imgs">
         {imageUrls.map((url, i) => (
-          <div key={url + i} className="pf-vrow__img-slot">
+          <div key={i + ':' + url} className="pf-vrow__img-slot">
             <img src={url} alt="" />
             <button type="button" className="pf-vrow__img-remove" onClick={() => removeExisting(i)} aria-label="Remove photo">×</button>
           </div>
