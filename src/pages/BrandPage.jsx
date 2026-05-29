@@ -134,7 +134,9 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       const list = prods || []
       setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
       setGuestBrandGuide(profile?.default_size_guide || null)
-      setProducts(list)
+      // If viewer is owner/admin, Effect 2 fetches the full list (incl. drafts) — skip here to avoid a race.
+      const viewerCanEdit = plan === 'admin' || plan === 'master' || (user?.id === brandId && plan === 'business')
+      if (!viewerCanEdit) setProducts(list)
       if (list.length > 0) {
         const ids = list.map(p => p.id)
         const { data: reviews } = await supabase.from('reviews').select('rating').in('product_id', ids)
@@ -231,6 +233,8 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       description: form.description,
       size_guide: form.size_guide || null,
       published: form.published !== false,
+      sale_price: form.sale_price || null,
+      sale_ends_at: form.sale_ends_at || null,
       ...(!isEdit ? { owner_id: user.id } : {}),
     }
 
