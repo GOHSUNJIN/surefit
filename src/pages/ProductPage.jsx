@@ -269,8 +269,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     if (!user || !product) return
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
+    let cancelled = false
     supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,height_cm,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
       .then(({ data }) => {
+        if (cancelled) return
         const twins = data || []
         setBodyTwins(twins)
         const active = twins.find(t => t.id === initialBodyTwin?.id) || twins.find(t => t.is_active) || twins[0] || null
@@ -278,7 +280,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setActiveTwinId(active?.id || null)
       })
     supabase.from('stock_notifications').select('size').eq('user_id', user.id).eq('product_id', product.id)
-      .then(({ data }) => setNotifiedSizes(new Set((data || []).map(r => r.size))))
+      .then(({ data }) => { if (!cancelled) setNotifiedSizes(new Set((data || []).map(r => r.size))) })
+    return () => { cancelled = true }
   }, [user, product, plan])
 
   useEffect(() => {
@@ -286,11 +289,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setHasDeliveredOrder(false)
     setHasPurchased(false)
     if (!product) return
+    let cancelled = false
     supabase.from('orders')
       .select('user_id')
       .eq('product_id', product.id)
       .eq('status', 'delivered')
       .then(({ data }) => {
+        if (cancelled) return
         const ids = new Set((data || []).map(o => o.user_id))
         setVerifiedBuyerIds(ids)
         if (user) setHasDeliveredOrder(ids.has(user.id))
@@ -302,8 +307,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         .eq('user_id', user.id)
         .neq('status', 'cancelled')
         .limit(1)
-        .then(({ data }) => setHasPurchased((data || []).length > 0))
+        .then(({ data }) => { if (!cancelled) setHasPurchased((data || []).length > 0) })
     }
+    return () => { cancelled = true }
   }, [product, user])
 
   const fetchReviews = () => {

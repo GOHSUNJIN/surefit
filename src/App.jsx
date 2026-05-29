@@ -261,8 +261,10 @@ export default function App() {
 
   useEffect(() => {
     if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); return }
+    let cancelled = false
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => {
+        if (cancelled) return
         const userPlan = data?.plan || 'free'
         setPlan(userPlan)
         if (justSignedInRef.current) {
@@ -275,6 +277,7 @@ export default function App() {
         if (!isRegularUser) return
         supabase.from('body_twins').select('*').eq('user_id', user.id).order('created_at', { ascending: true })
           .then(({ data }) => {
+            if (cancelled) return
             const twins = data || []
             setBodyTwins(twins)
             const active = twins.find(t => t.is_active) || twins[0] || null
@@ -283,11 +286,13 @@ export default function App() {
             return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
           })
           .then(({ data: profile }) => {
+            if (cancelled) return
             if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
           })
       })
     supabase.from('profiles').select('display_name, full_name, avatar_url').eq('user_id', user.id).maybeSingle()
       .then(({ data }) => {
+        if (cancelled) return
         const name = data?.display_name
           || data?.full_name
           || user.user_metadata?.full_name
@@ -299,8 +304,10 @@ export default function App() {
       })
     supabase.from('saved_items').select('product_id').eq('user_id', user.id)
       .then(({ data }) => {
+        if (cancelled) return
         if (data) setSavedItems(data.map(r => r.product_id))
       })
+    return () => { cancelled = true }
   }, [user?.id])
 
   useEffect(() => {
@@ -773,7 +780,7 @@ export default function App() {
         } />
         <Route path="/profile" element={
           !user ? <Navigate to="/" replace /> :
-          user ? <Navigate to={`/brand/${user.id}`} replace /> : null
+          <Navigate to={`/brand/${user.id}`} replace />
         } />
         <Route path="/admin" element={
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
