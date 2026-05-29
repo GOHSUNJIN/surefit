@@ -1357,7 +1357,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '—'}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '—'}</td>
                         <td>
-                          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: isProductLive(p) ? 'var(--accent)' : 'var(--ink-3)' }}>
+                          <span className={`biz-status-chip${isProductLive(p) ? ' is-live' : ''}`}>
                             {isProductLive(p) ? 'Live' : 'Draft'}
                           </span>
                         </td>

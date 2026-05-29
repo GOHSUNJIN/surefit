@@ -3148,14 +3148,14 @@ img, svg { max-width: 100%; }
 }
 .prod-card__live-chip {
   position: absolute; top: 10px; right: 10px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 3px 9px; cursor: pointer;
-  border: 1px solid rgba(0,0,0,0.12); background: rgba(255,255,255,0.92);
-  color: var(--ink-3); transition: all 120ms; backdrop-filter: blur(8px);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 3px 7px; font-weight: 600; cursor: pointer; border: none;
+  background: rgba(0,0,0,0.62); color: #fef3c7;
+  transition: background 120ms;
 }
-.prod-card__live-chip.is-live {
-  background: rgba(240,253,244,0.95); color: #15803d; border-color: #86efac;
-}
+.prod-card__live-chip:hover { background: rgba(0,0,0,0.80); }
+.prod-card__live-chip.is-live { color: #86efac; }
+.prod-card__live-chip.is-live:hover { background: rgba(0,0,0,0.80); }
 .prod-card__feature-chip {
   position: absolute; bottom: 10px; right: 10px;
   font-size: 16px; line-height: 1; cursor: pointer;
@@ -3275,6 +3275,12 @@ img, svg { max-width: 100%; }
   background: var(--surface-2, #f0ede8);
   padding: 3px 8px; border-radius: 2px;
 }
+.biz-status-chip {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  font-weight: 600; padding: 3px 7px;
+  background: rgba(0,0,0,0.62); color: #fef3c7; display: inline-block;
+}
+.biz-status-chip.is-live { color: #86efac; }
 
 .biz-btn-edit, .biz-btn-delete, .biz-btn-cancel {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
