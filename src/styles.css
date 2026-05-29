@@ -6643,7 +6643,19 @@ main { animation: pageFadeIn 0.24s ease; }
 .catalog-page__suggestion-name { flex: 1; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .catalog-page__suggestion-brand { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; flex-shrink: 0; }
 
-/* ── Catalog: colour swatch filter ── */
+/* ── Catalog: colour picker ── */
+.catalog-color-pick {
+  width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--hairline);
+  cursor: pointer; padding: 0; flex-shrink: 0;
+  background: conic-gradient(hsl(0,70%,55%), hsl(40,75%,55%), hsl(80,65%,45%), hsl(140,60%,40%), hsl(195,65%,45%), hsl(230,70%,55%), hsl(280,65%,55%), hsl(320,70%,55%), hsl(360,70%,55%));
+  transition: border-color 150ms;
+}
+.catalog-color-pick:hover { border-color: var(--ink-3); }
+.catalog-color-pick.is-on {
+  border-color: var(--ink); border-width: 2px;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink);
+}
+/* legacy swatch (kept for any other usage) */
 .catalog-page__color-swatch {
   width: 14px; height: 14px; border-radius: 50%; border: none;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,0.14);

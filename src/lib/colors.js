@@ -64,6 +64,18 @@ export function hexToColorFamily(hex) {
   return L > 45 ? 'pink' : 'purple'
 }
 
+export function isSimilarColor(productHex, filterHex) {
+  if (!productHex || !filterHex) return false
+  const c1 = hexToHSL(productHex)
+  const c2 = hexToHSL(filterHex)
+  const achro1 = c1.S < 15 || c1.L < 15 || c1.L > 88
+  const achro2 = c2.S < 15 || c2.L < 15 || c2.L > 88
+  if (achro1 && achro2) return Math.abs(c1.L - c2.L) < 22
+  if (achro1 !== achro2) return false
+  const hueDist = Math.min(Math.abs(c1.H - c2.H), 360 - Math.abs(c1.H - c2.H))
+  return hueDist < 28 && Math.abs(c1.L - c2.L) < 35 && Math.abs(c1.S - c2.S) < 55
+}
+
 // Spectrum order: neutrals → earth/warm → red/pink → purple/blue → green/yellow
 export const PRESET_COLORS = [
   { label: 'Black',       value: '#1a1a1a' },

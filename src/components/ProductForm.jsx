@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { PRESET_COLORS } from '../lib/colors.js'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
 import { extractDefaultGuide } from '../lib/parseGuide.js'
 
@@ -321,9 +320,9 @@ function VariantManager({ variants, onChange, category }) {
           <button
             type="button"
             className="pf-palette__swatch pf-palette__swatch--custom"
-            title="Custom colour"
+            title="Pick a colour"
             onClick={handleCustomPick}
-            aria-label="Custom colour"
+            aria-label="Pick a colour"
           >
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
               <line x1="6" y1="1" x2="6" y2="11" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
@@ -336,20 +335,6 @@ function VariantManager({ variants, onChange, category }) {
             tabIndex={-1}
             style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
           />
-        </div>
-        <div className="pf-palette__swatches">
-          {PRESET_COLORS.map(({ label, value }) => (
-            <button
-              key={value}
-              type="button"
-              className={'pf-palette__swatch' + (addedValues.has(value) ? ' is-added' : '')}
-              style={{ background: value }}
-              title={label}
-              onClick={() => add(value)}
-              disabled={addedValues.has(value)}
-              aria-label={label}
-            />
-          ))}
         </div>
       </div>
     </div>

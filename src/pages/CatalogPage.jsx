@@ -4,7 +4,7 @@ import { useMetaTags } from '../lib/useMetaTags.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { supabase } from '../lib/supabase.js'
-import { COLOR_FAMILIES, hexToColorFamily } from '../lib/colors.js'
+import { isSimilarColor } from '../lib/colors.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
@@ -74,6 +74,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [searchParams, setSearchParams] = useSearchParams()
   const searchRef = useRef(null)
   const suggestRef = useRef(null)
+  const colorPickRef = useRef(null)
 
   useMetaTags({ title: 'Catalog', description: 'Browse hundreds of curated garments from independent labels and major houses. Filter by category, price, and more.' })
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
@@ -90,7 +91,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     return PRICE_RANGES.find(r => r.key === p) ? p : 'all'
   })
   const [sizeFilter, setSizeFilter] = useState(new Set())
-  const [colorFilter, setColorFilter] = useState(new Set())
+  const [colorFilter, setColorFilter] = useState(null)
   const [myListings, setMyListings] = useState(false)
   const [featuredFilter, setFeaturedFilter] = useState(false)
   const [saleFilter, setSaleFilter] = useState(false)
@@ -191,9 +192,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const toggleSize = (s) => setSizeFilter(prev => {
     const next = new Set(prev); next.has(s) ? next.delete(s) : next.add(s); return next
   })
-  const toggleColor = (c) => setColorFilter(prev => {
-    const next = new Set(prev); next.has(c) ? next.delete(c) : next.add(c); return next
-  })
 
   const fitScoreMap = useMemo(() => {
     if (!bodyTwin) return {}
@@ -226,9 +224,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       if (range) list = list.filter(p => p.price >= range.min && p.price <= range.max)
     }
     if (sizeFilter.size > 0) list = list.filter(p => [...sizeFilter].some(s => productHasSize(p, s)))
-    if (colorFilter.size > 0) list = list.filter(p => {
+    if (colorFilter) list = list.filter(p => {
       const pColors = [...(p.swatches || []), p.swatch].filter(Boolean)
-      return pColors.some(c => colorFilter.has(hexToColorFamily(c)))
+      return pColors.some(c => isSimilarColor(c, colorFilter))
     })
 
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
@@ -255,13 +253,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
-    setSizeFilter(new Set()); setColorFilter(new Set()); setFeaturedFilter(false); setFitFilter(false)
+    setSizeFilter(new Set()); setColorFilter(null); setFeaturedFilter(false); setFitFilter(false)
   }
 
   const activeFilterCount =
     (activeCategory !== 'All' ? 1 : 0) +
     (priceFilter !== 'all' ? 1 : 0) +
-    sizeFilter.size + colorFilter.size +
+    sizeFilter.size + (colorFilter ? 1 : 0) +
     (featuredFilter ? 1 : 0) + (saleFilter ? 1 : 0) + (fitFilter ? 1 : 0)
 
   return (
@@ -469,18 +467,23 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           )}
           <div className="catalog-page__filters catalog-page__filters--colors">
             <span className="catalog-page__filter-label">Colour</span>
-            {COLOR_FAMILIES.map(({ key, label, value }) => (
-              <button
-                key={key}
-                onClick={() => toggleColor(key)}
-                className={'catalog-page__color-swatch' + (colorFilter.has(key) ? ' is-on' : '')}
-                style={{ background: value }}
-                aria-label={label}
-                title={label}
-              />
-            ))}
-            {colorFilter.size > 0 && (
-              <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(new Set())}>
+            <button
+              className={'catalog-color-pick' + (colorFilter ? ' is-on' : '')}
+              style={colorFilter ? { background: colorFilter } : {}}
+              onClick={() => colorPickRef.current?.click()}
+              title={colorFilter ? `Colour: ${colorFilter}` : 'Filter by colour'}
+              aria-label="Filter by colour"
+            />
+            <input
+              ref={colorPickRef}
+              type="color"
+              value={colorFilter || '#888888'}
+              onChange={e => setColorFilter(e.target.value)}
+              tabIndex={-1}
+              style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
+            />
+            {colorFilter && (
+              <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(null)}>
                 Clear
               </button>
             )}
@@ -491,7 +494,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               {search && <span> · "{search}"</span>}
               {sizeFilter.size > 0 && <span> · {[...sizeFilter].join(', ')}</span>}
-              {colorFilter.size > 0 && <span> · {[...colorFilter].map(k => COLOR_FAMILIES.find(f => f.key === k)?.label || k).join(', ')}</span>}
+              {colorFilter && <span> · <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: colorFilter, verticalAlign: 'middle', marginRight: 2 }} />Colour</span>}
               {featuredFilter && <span> · Featured only</span>}
             </div>
           )}
@@ -561,7 +564,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <div className="catalog-page__empty-sub">
             {fitFilter && !search ? 'Try a different category, or turn off the fit filter.' : search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
           </div>
-          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter.size > 0 || colorFilter.size > 0 || featuredFilter || fitFilter) && (
+          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter.size > 0 || colorFilter || featuredFilter || fitFilter) && (
             <div className="catalog-page__empty-chips">
               {search && (
                 <button className="catalog-page__empty-chip" onClick={() => setSearch('')}>
@@ -583,14 +586,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   Size {s} ×
                 </button>
               ))}
-              {[...colorFilter].map(k => {
-                const fam = COLOR_FAMILIES.find(f => f.key === k)
-                return (
-                  <button key={k} className="catalog-page__empty-chip" onClick={() => toggleColor(k)}>
-                    {fam?.label || k} ×
+              {colorFilter && (
+                  <button className="catalog-page__empty-chip" onClick={() => setColorFilter(null)}>
+                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: colorFilter, verticalAlign: 'middle', marginRight: 4 }} />
+                    Colour ×
                   </button>
-                )
-              })}
+              )}
               {featuredFilter && (
                 <button className="catalog-page__empty-chip" onClick={() => setFeaturedFilter(false)}>
                   Featured only ×
