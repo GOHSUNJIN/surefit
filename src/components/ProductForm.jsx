@@ -22,6 +22,12 @@ const TABS = [
   { key: 'publishing', label: 'Publishing' },
 ]
 
+const STEPS = [
+  { num: 1, label: 'Details',          hint: 'Name, price & description',      tab: 'details' },
+  { num: 2, label: 'Colours & Images', hint: 'Add colours and product photos',  tab: 'colours' },
+  { num: 3, label: 'Size Guide',       hint: 'Help shoppers find their fit',    tab: 'guide'   },
+]
+
 /* ─── Inventory: cross-reference table (multi-colour) ─── */
 function InventoryTable({ variants, onChange }) {
   const activeSizes = ALL_SIZES.filter(s => variants.some(v => (v.sizes || ALL_SIZES).includes(s)))
@@ -572,6 +578,26 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const detailsIncomplete = !form.name.trim() || !form.price
   const guideIncomplete = !!sizeGuideError
 
+  const hasImages = form.variants.some(v =>
+    (v.image_urls?.length > 0) || !!v.image_url || (v._pendingFiles?.length > 0)
+  )
+  const step1Done = !detailsIncomplete
+  const step2Done = form.variants.length > 0 && hasImages
+  const step3Done = hasSizeChart
+  const stepDone = [step1Done, step2Done, step3Done]
+  const firstIncomplete = stepDone.findIndex(d => !d)
+  const stepProgress = Math.min(100, stepDone.filter(Boolean).length / (STEPS.length - 1) * 100)
+
+  const blockers = []
+  if (!form.name.trim()) blockers.push({ msg: 'Add a product name', tab: 'details' })
+  if (!form.price) blockers.push({ msg: 'Set a price', tab: 'details' })
+  if (form.variants.length === 0) {
+    blockers.push({ msg: 'Add at least one colour and product photo', tab: 'colours' })
+  } else if (!hasImages) {
+    blockers.push({ msg: 'Add photos to at least one colour variant', tab: 'colours' })
+  }
+  if (!hasSizeChart) blockers.push({ msg: 'Add a size guide', tab: 'guide' })
+
   return (
     <form onSubmit={handleSubmit} className="pf">
 
@@ -579,6 +605,38 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       <div className="pf__mobile-head">
         <span className="pf__mobile-head-title">{form.name || 'New product'}</span>
         <button type="button" className="pf__mobile-close" onClick={onCancel} aria-label="Close">×</button>
+      </div>
+
+      {/* ── Step progress bar ── */}
+      <div className="pf__steps" aria-label="Setup progress">
+        <div className="pf__steps-track" aria-hidden="true">
+          <div className="pf__steps-track-fill" style={{ width: `${stepProgress}%` }} />
+        </div>
+        {STEPS.map((step, i) => {
+          const done = stepDone[i]
+          const current = !done && firstIncomplete === i
+          const state = done ? 'done' : current ? 'current' : 'upcoming'
+          return (
+            <button
+              key={step.num}
+              type="button"
+              className={`pf__step pf__step--${state}`}
+              onClick={() => setTab(step.tab)}
+              aria-current={current ? 'step' : undefined}
+            >
+              <div className="pf__step-num">
+                {done
+                  ? <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                      <path d="M2 5l2.5 2.5L8 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  : step.num
+                }
+              </div>
+              <span className="pf__step-label">{step.label}</span>
+              <span className="pf__step-hint">{step.hint}</span>
+            </button>
+          )
+        })}
       </div>
 
       {/* ── Tab nav ── */}
@@ -746,14 +804,19 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {/* ── Publishing ── */}
       {tab === 'publishing' && (
         <div className="pf__panel">
-          {form.variants.length === 0 && (
-            <div className="pf__no-colours-warning">
-              Add at least one colourway before publishing — products without colours are saved as drafts.
-            </div>
-          )}
-          {!hasSizeChart && (
-            <div className="pf__no-colours-warning">
-              Add a size chart before publishing — set a custom guide on this product or add a brand default in Settings.
+          {blockers.length > 0 && (
+            <div className="pf__blockers">
+              <p className="pf__blockers-title">Why isn't my product live?</p>
+              <ul className="pf__blockers-list">
+                {blockers.map((b, i) => (
+                  <li key={i} className="pf__blocker-item">
+                    <span className="pf__blocker-msg">{b.msg}</span>
+                    <button type="button" className="pf__blocker-fix" onClick={() => setTab(b.tab)}>
+                      Fix it →
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           <div className="pf__publishing-list">

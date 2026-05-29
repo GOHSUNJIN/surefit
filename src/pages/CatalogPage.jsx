@@ -535,7 +535,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   : <div className="catalog-recently-viewed__img catalog-recently-viewed__img--empty" />
                 }
                 <div className="catalog-recently-viewed__name">{p.name}</div>
-                <div className="catalog-recently-viewed__price">S${(p.sale_price && p.sale_ends_at && new Date(p.sale_ends_at) > new Date() ? p.sale_price : p.price).toFixed(2)}</div>
+                <div className="catalog-recently-viewed__price">S${(p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price).toFixed(2)}</div>
               </Link>
             ))}
           </div>
