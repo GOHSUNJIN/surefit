@@ -800,18 +800,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   return (
                     <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                       <button type="button"
-                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '')}
+                        className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '') + (fitResult?.allSizes?.[s] ? ' has-score' : '')}
                         onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
                         disabled={oos}
                         title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
                       >
-                        {s}
+                        <span className="pmodal__size-label">{s}</span>
+                        {fitResult?.allSizes?.[s] && (
+                          <span className={`pp-size-score pp-size-score--${scoreColor(fitResult.allSizes[s].overall)}`}>
+                            {fitResult.allSizes[s].overall}
+                          </span>
+                        )}
                       </button>
-                      {fitResult?.allSizes?.[s] && (
-                        <span className={`pp-size-score pp-size-score--${scoreColor(fitResult.allSizes[s].overall)}`}>
-                          {fitResult.allSizes[s].overall}
-                        </span>
-                      )}
                       {oos && user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                         <button
                           className={'pp-notify-btn' + (notifiedSizes.has(s) ? ' is-notified' : '')}

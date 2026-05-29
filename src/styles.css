@@ -2453,24 +2453,32 @@ img, svg { max-width: 100%; }
 }
 .pmodal__sizes { display: flex; gap: 6px; flex-wrap: wrap; }
 .pmodal__size {
-  width: 42px; min-height: 42px; height: auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 5px 4px;
+  width: 46px; min-height: 42px; height: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  padding: 7px 4px 6px;
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
   border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2);
   cursor: pointer; transition: all 150ms; flex-shrink: 0;
 }
+.pmodal__size-label { display: block; line-height: 1; }
 .pmodal__size:hover { border-color: var(--ink-3); color: var(--ink); }
 .pmodal__size.is-on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-/* Fit score badge below size button */
+/* Fit score inside button, separated by a hairline */
 .pp-size-score {
   font-family: var(--mono); font-size: 10px; font-weight: 700;
   letter-spacing: 0.04em; line-height: 1;
-  padding: 2px 5px; border-radius: 3px; display: block;
+  display: block; width: 100%; text-align: center;
+  padding: 3px 0 1px; margin-top: 5px;
+  border-top: 1px solid rgba(0,0,0,0.09);
+  border-radius: 0;
 }
-.pp-size-score--good { background: #e6f4ec; color: #2a7a48; }
-.pp-size-score--ok   { background: #fef7e8; color: #8a6420; }
-.pp-size-score--poor { background: #fde8e8; color: #b83232; }
+.pp-size-score--good { color: #2a7a48; }
+.pp-size-score--ok   { color: #8a6420; }
+.pp-size-score--poor { color: #b83232; }
+.pmodal__size.is-on .pp-size-score {
+  border-top-color: rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.65);
+}
 
 .pmodal__swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .pmodal__swatch {

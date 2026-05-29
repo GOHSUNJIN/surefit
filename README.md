@@ -87,7 +87,8 @@ Anyone can browse SureFit without signing up.
 The standard account. Free to create, no credit card needed.
 
 **Shopping**
-- Full catalog with search, filters (category, size, colour, price range), and sort options
+- Full catalog with search, filters (category, size, price range), and sort options
+- Colour filter — a single hex colour picker; products are matched by colour proximity in HSL space, so picking burgundy surfaces all similar dark reds, not just exact matches
 - Quick view any product without leaving the catalog
 - Recently viewed strip at the top of the catalog
 - Brand pages with each seller's full range
@@ -96,11 +97,13 @@ The standard account. Free to create, no credit card needed.
 - Discount and promo code support
 - Per-brand delivery fees shown before checkout
 - Real-time stock check before your order goes through
+- Report a product — only shown to users who have a confirmed (non-cancelled) order for that product; submits a reason that goes to the admin reports inbox
 
 **Fit and Sizing**
 - 1 body twin profile — enter your height, chest, waist, and hips once
 - Fit score (0–100) on every product, calculated against your measurements
 - Your recommended size, highlighted with a plain-English reason
+- Per-size score badges directly on the size selector — each size button shows its score in a colour-coded label (green ≥ 85, amber 68–84, red < 68) so you can see at a glance which size fits best
 - Per-measurement ease breakdown (chest, waist, hip) so you know exactly how it'll feel
 - Fit preference toggle — Relaxed, Regular, or Fitted
 - "Fits Me" filter in the catalog to show only products that score well for your body
@@ -269,6 +272,7 @@ The full fit scoring system is live.
 - [x] Size comparison toggle — see two sizes side by side on the product page
 - [x] Body twin input validation — bounds and proportional checks catch measurement mistakes
 - [x] Fit score overlays on all card surfaces (catalog, saved, history) — "78 · M" pill
+- [x] Per-size score badges inside each size button — colour-coded label (green/amber/red) shows the score for that size, separated from the size label by a hairline; selected dark-background state shows score in white
 - [x] Auto-select recommended size when opening quick view, with accent-ring indicator on the best-fit size button
 - [x] Fit score legend in catalog toolbar (85+ Great · 68+ Good · Under 68 Poor)
 
@@ -303,6 +307,8 @@ The full fit scoring system is live.
 - [x] Dashboard — recently viewed shelf, live fit count, completeness nudge
 - [x] Recently viewed shelf on catalog — dismissible, re-shows after 10 minutes or on next login
 - [x] Business / Admin / Master accounts never shown the body twin setup nudge on product pages
+- [x] Report Product — purchase-gated flag button on product pages (non-cancelled order required); expands inline with a textarea; writes to admin reports inbox with status "open"
+- [x] Catalog colour filter — single hex colour picker button (rainbow wheel icon); products matched by HSL proximity so similar shades are included; active state shows selected colour as the button fill; Clear button and filter chip appear when active
 
 **Quick View**
 - [x] Size guide toggle in quick view — animated expand/collapse with chest/waist/hip table per size
@@ -316,7 +322,8 @@ The full fit scoring system is live.
 - [x] "Add your size guide" onboarding button scrolls directly to the size guide section in Settings, not the top of the page
 
 **Seller Product Form**
-- [x] 3-step progress bar above the tab nav (Details → Colours & Images → Size Guide) — steps fill in as each section is completed, clicking a step navigates directly to that tab
+- [x] 4-step progress bar above the tab nav (Details → Colours & Images → Size Guide → Publishing) — steps fill in as each section is completed, clicking a step navigates directly to that tab; Continue button at the bottom of each panel advances to the next step
+- [x] Colour picker for variants uses a single hex picker button — no preset swatch grid; click the `+` button to open the native colour picker and add any colour you want
 - [x] "Why isn't my product live?" blockers callout on the Publishing tab — lists exactly what's missing with a link to the relevant tab for each item
 - [x] "Looks like you're ready to publish!" nudge when all requirements are met but the product is intentionally left unpublished (instead of showing blockers)
 - [x] Save confirmation screen after every save — shows "Your product is live" (green), "Looks like you're ready to publish!" (amber), or "Saved as draft" with a reasons list
