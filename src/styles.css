@@ -6382,6 +6382,7 @@ main { animation: pageFadeIn 0.24s ease; }
 }
 .pf__input:focus { border-color: var(--ink-2); }
 .pf__input--error { border-color: #ef4444 !important; }
+.pf__input-prefix-wrap--error { border-color: #ef4444 !important; }
 .pf__field-error { margin: 4px 0 0; font-size: 11px; color: #ef4444; }
 .pf__textarea { resize: none; min-height: 80px; }
 .pf__input-prefix-wrap {

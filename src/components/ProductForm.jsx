@@ -506,6 +506,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const [confirmDraft, setConfirmDraft] = useState(false)
   const [sizeGuideError, setSizeGuideError] = useState(null)
   const [nameError, setNameError] = useState(false)
+  const [priceError, setPriceError] = useState(false)
   const [sizeGuideMode, setSizeGuideMode] = useState(
     initial.size_guide && Object.keys(initial.size_guide).length > 0 ? 'custom' : 'default'
   )
@@ -537,6 +538,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!form.name.trim()) { setNameError(true); setTab('details'); return }
+    if (!form.price) { setPriceError(true); setTab('details'); return }
     if (!form.id.trim() || !form.brand.trim()) return
     if (sizeGuideMode === 'custom') {
       // Required sizes (from colour variants) must all have complete rows
@@ -701,11 +703,12 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             <div className="pf__field">
               <label className="pf__label">Price (S$) *</label>
-              <div className="pf__input-prefix-wrap">
+              <div className={`pf__input-prefix-wrap${priceError ? ' pf__input-prefix-wrap--error' : ''}`}>
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.price}
-                  onChange={e => set('price', e.target.value)} placeholder="0" />
+                  onChange={e => { set('price', e.target.value); if (e.target.value) setPriceError(false) }} placeholder="0" />
               </div>
+              {priceError && <p className="pf__field-error">Price is required</p>}
             </div>
             <div className="pf__field">
               <label className="pf__label">Sale price <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
