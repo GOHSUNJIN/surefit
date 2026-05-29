@@ -535,7 +535,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!form.id.trim() || !form.name.trim() || !form.brand.trim() || !form.price) return
+    if (!form.id.trim() || !form.name.trim() || !form.brand.trim()) return
     if (sizeGuideMode === 'custom') {
       // Required sizes (from colour variants) must all have complete rows
       const missingRequired = availableSizes.filter(s => {
@@ -564,16 +564,17 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     }
     setSizeGuideError(null)
     const hasColours = form.variants.length > 0
+    const canPublish = hasColours && hasSizeChart && !!form.price
     onSave({
       ...form,
-      price: parseInt(form.price, 10),
+      price: form.price ? parseInt(form.price, 10) : 0,
       sale_price: form.sale_price ? parseInt(form.sale_price, 10) : null,
       sale_ends_at: form.sale_ends_at || null,
       size_stock: form.size_stock || {},
       swatch: form.variants[0]?.color || form.swatch || '#2a2622',
       size_guide: sizeGuideMode === 'custom' ? form.size_guide : null,
-      published: hasColours && hasSizeChart ? form.published !== false : false,
-      featured: (hasColours && hasSizeChart && form.published !== false) ? (form.featured || false) : false,
+      published: canPublish ? form.published !== false : false,
+      featured: (canPublish && form.published !== false) ? (form.featured || false) : false,
     })
   }
 
@@ -699,7 +700,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               <div className="pf__input-prefix-wrap">
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.price}
-                  onChange={e => set('price', e.target.value)} placeholder="0" required />
+                  onChange={e => set('price', e.target.value)} placeholder="0" />
               </div>
             </div>
             <div className="pf__field">
@@ -822,9 +823,9 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
           )}
           <div className="pf__publishing-list">
-            <label className={'pf__toggle-row' + (form.variants.length === 0 || !hasSizeChart ? ' pf__toggle-row--disabled' : '')}>
+            <label className={'pf__toggle-row' + (!form.price || form.variants.length === 0 || !hasSizeChart ? ' pf__toggle-row--disabled' : '')}>
               <div className="pf__toggle-wrap">
-                <input type="checkbox" checked={form.variants.length > 0 && hasSizeChart && form.published !== false}
+                <input type="checkbox" checked={!!form.price && form.variants.length > 0 && hasSizeChart && form.published !== false}
                   onChange={e => {
                     if (!e.target.checked && form.featured) {
                       setConfirmDraft(true)
@@ -833,7 +834,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                     }
                   }}
                   className="pf__toggle-cb"
-                  disabled={form.variants.length === 0 || !hasSizeChart} />
+                  disabled={!form.price || form.variants.length === 0 || !hasSizeChart} />
                 <span className="pf__toggle-dot" />
               </div>
               <div className="pf__toggle-text">
