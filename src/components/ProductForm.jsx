@@ -505,6 +505,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmDraft, setConfirmDraft] = useState(false)
   const [sizeGuideError, setSizeGuideError] = useState(null)
+  const [nameError, setNameError] = useState(false)
   const [sizeGuideMode, setSizeGuideMode] = useState(
     initial.size_guide && Object.keys(initial.size_guide).length > 0 ? 'custom' : 'default'
   )
@@ -535,7 +536,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!form.id.trim() || !form.name.trim() || !form.brand.trim()) return
+    if (!form.name.trim()) { setNameError(true); setTab('details'); return }
+    if (!form.id.trim() || !form.brand.trim()) return
     if (sizeGuideMode === 'custom') {
       // Required sizes (from colour variants) must all have complete rows
       const missingRequired = availableSizes.filter(s => {
@@ -670,8 +672,10 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             )}
             <div className="pf__field">
               <label className="pf__label">Product name *</label>
-              <input className="pf__input" value={form.name} onChange={e => set('name', e.target.value)}
-                placeholder="Product name" required autoFocus={!form.name} />
+              <input className={`pf__input${nameError ? ' pf__input--error' : ''}`} value={form.name}
+                onChange={e => { set('name', e.target.value); if (e.target.value.trim()) setNameError(false) }}
+                placeholder="Product name" autoFocus={!form.name} />
+              {nameError && <p className="pf__field-error">Product name is required</p>}
             </div>
             <div className="pf__field">
               <label className="pf__label">Brand *</label>
