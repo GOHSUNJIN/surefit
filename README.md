@@ -315,6 +315,17 @@ The full fit scoring system is live.
 - [x] Inline monthly goal editing — click the pencil icon on the revenue bar to edit without leaving the dashboard
 - [x] "Add your size guide" onboarding button scrolls directly to the size guide section in Settings, not the top of the page
 
+**Seller Product Form**
+- [x] 3-step progress bar above the tab nav (Details → Colours & Images → Size Guide) — steps fill in as each section is completed, clicking a step navigates directly to that tab
+- [x] "Why isn't my product live?" blockers callout on the Publishing tab — lists exactly what's missing with a link to the relevant tab for each item
+- [x] "Looks like you're ready to publish!" nudge when all requirements are met but the product is intentionally left unpublished (instead of showing blockers)
+- [x] Save confirmation screen after every save — shows "Your product is live" (green), "Looks like you're ready to publish!" (amber), or "Saved as draft" with a reasons list
+- [x] "Keep editing" after save re-opens the form with fresh data — form no longer resets to stale values
+- [x] Draft badge on product cards in the business storefront — visible to owners and admins only, so they can spot unpublished items at a glance
+- [x] Price is optional when saving as a draft — products without a price are always saved as draft regardless of the toggle
+- [x] Published toggle disabled when price, colours, or size guide are missing — can't accidentally publish an incomplete product
+- [x] Inline validation errors on the name and price fields — red border + error message shown immediately, form jumps to the Details tab if either is empty on submit
+
 ---
 
 ### Phase 2 — Not Started
