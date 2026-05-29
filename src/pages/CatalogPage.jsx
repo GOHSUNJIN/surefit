@@ -9,7 +9,7 @@ import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-import { parseGuide } from '../lib/parseGuide.js'
+import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
@@ -199,7 +199,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (!bodyTwin) return {}
     const map = {}
     for (const p of products) {
-      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+      const guide = parseGuide(p.size_guide) || extractDefaultGuide(sizeGuideMap[p.owner_id], p.category)
       if (!guide) continue
       const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
@@ -236,7 +236,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (saleFilter) list = list.filter(p => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()))
     if (fitFilter && bodyTwin) {
       list = list.filter(p => {
-        const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+        const guide = parseGuide(p.size_guide) || extractDefaultGuide(sizeGuideMap[p.owner_id], p.category)
         if (!guide) return false
         const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
         const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))

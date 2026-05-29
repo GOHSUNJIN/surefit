@@ -4,7 +4,7 @@ import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-import { parseGuide } from '../lib/parseGuide.js'
+import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSchema } from '../lib/guideSchema.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
@@ -31,7 +31,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const fitResult = useMemo(() => {
     if (!bodyTwin || !product) return null
-    const guide = parseGuide(product.size_guide) || parseGuide(sizeGuideMap?.[product.owner_id])
+    const guide = parseGuide(product.size_guide) || extractDefaultGuide(sizeGuideMap?.[product.owner_id], product.category)
     if (!guide) return null
     const pSizes = product.variants?.length
       ? [...new Set(product.variants.flatMap(v => v.sizes || []))]
@@ -126,7 +126,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const showStockNudge = isShopPlan && size && stockQty !== null && stockQty >= 0 && stockQty <= 5
 
   const sizeGuide = (() => {
-    const g = parseGuide(product.size_guide) || parseGuide(sizeGuideMap?.[product.owner_id])
+    const g = parseGuide(product.size_guide) || extractDefaultGuide(sizeGuideMap?.[product.owner_id], product.category)
     if (!g) return null
     const schema = getSchema(product.category)
     const keys = Object.keys(g).filter(s => {

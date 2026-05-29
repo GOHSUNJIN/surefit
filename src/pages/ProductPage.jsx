@@ -10,7 +10,7 @@ import { useMetaTags } from '../lib/useMetaTags.js'
 import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
 import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
-import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
+import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
 
 function fmtGuide(val) {
@@ -234,9 +234,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setSizeGuide(productGuide)
       }
       let localBrandGuide = null
+      let localBrandRaw = null
       if (prod?.owner_id) {
         const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
-        localBrandGuide = parseGuide(profile?.default_size_guide)
+        localBrandRaw = profile?.default_size_guide || null
+        localBrandGuide = extractDefaultGuide(localBrandRaw, prod?.category)
         if (localBrandGuide) setBrandDefaultGuide(localBrandGuide)
         if (!hasFilledGuide(productGuide) && hasFilledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
       }
@@ -253,7 +255,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             .then(({ data }) => {
               const live = (data || []).filter(p =>
                 (p.variants?.length > 0 || p.swatches?.length > 0) &&
-                (hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(localBrandGuide))
+                (hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(extractDefaultGuide(localBrandRaw, p.category)))
               )
               setMoreBrand(live.slice(0, 6))
             })
@@ -340,7 +342,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       const ownerIds = [...new Set(withColour.map(p => p.owner_id).filter(Boolean))]
       const { data: profiles } = await supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
       const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
-      return withColour.filter(p => hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(parseGuide(guideMap[p.owner_id])))
+      return withColour.filter(p => hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(extractDefaultGuide(guideMap[p.owner_id], p.category)))
     }
 
     supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(12)

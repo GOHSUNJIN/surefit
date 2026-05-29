@@ -8,7 +8,7 @@ import { useProducts } from '../lib/useProducts.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-import { parseGuide } from '../lib/parseGuide.js'
+import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 
 function ProductSkeleton() {
   return (
@@ -42,7 +42,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
     if (!bodyTwin) return {}
     const map = {}
     for (const p of saved) {
-      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+      const guide = parseGuide(p.size_guide) || extractDefaultGuide(sizeGuideMap[p.owner_id], p.category)
       if (!guide) continue
       const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))

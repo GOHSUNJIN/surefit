@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { PRESET_COLORS } from '../lib/colors.js'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
+import { extractDefaultGuide } from '../lib/parseGuide.js'
 
 export const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting', 'Trousers', 'Shorts', 'Shoes']
 export const GENDERS = ['unisex', 'women', 'men']
@@ -487,7 +488,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
 }
 
 /* ─── Main form ─── */
-export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandSizeGuide, businesses = [] }) {
+export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandRawGuide, businesses = [] }) {
   const [tab, setTab] = useState('details')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmDraft, setConfirmDraft] = useState(false)
@@ -517,7 +518,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
   const allSizesForCategory = getSizes(form.category)
-  const hasSizeChart = getSizeGuideNonEmpty(sizeGuideMode === 'custom' ? form.size_guide : brandSizeGuide, form.category).length > 0
+  const effectiveBrandGuide = extractDefaultGuide(brandRawGuide, form.category)
+  const hasSizeChart = getSizeGuideNonEmpty(sizeGuideMode === 'custom' ? form.size_guide : effectiveBrandGuide, form.category).length > 0
 
   const availableSizes = form.variants.length > 0
     ? allSizesForCategory.filter(s => form.variants.some(v => (v.sizes || allSizesForCategory).includes(s)))
@@ -802,8 +804,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                   </p>
                 )}
               </>
-            : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
-              ? <SizeGuideEditor key="default" guide={brandSizeGuide} readOnly category={form.category} />
+            : effectiveBrandGuide && Object.keys(effectiveBrandGuide).length > 0
+              ? <SizeGuideEditor key="default" guide={effectiveBrandGuide} readOnly category={form.category} />
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
                   No brand default set.{isBusiness && (
                     <> <Link to="/settings#size-guide" style={{ color: 'var(--ink-2)', textDecoration: 'underline' }}>Go to Settings → Size guide</Link> to add one.</>

@@ -6,7 +6,7 @@ import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import { useProducts } from '../lib/useProducts.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
-import { parseGuide } from '../lib/parseGuide.js'
+import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 
 function groupByDate(items) {
   const groups = {}
@@ -35,7 +35,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
     for (const item of historyItems) {
       if (seen.has(item.id)) continue
       seen.add(item.id)
-      const guide = parseGuide(item.size_guide) || parseGuide(sizeGuideMap[item.owner_id])
+      const guide = parseGuide(item.size_guide) || extractDefaultGuide(sizeGuideMap[item.owner_id], item.category)
       if (!guide) continue
       const pSizes = item.variants?.length ? [...new Set(item.variants.flatMap(v => v.sizes || []))] : (item.sizes || [])
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))

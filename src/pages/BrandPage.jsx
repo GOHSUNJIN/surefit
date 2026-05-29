@@ -7,7 +7,7 @@ import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
-import { hasFilledGuide } from '../lib/parseGuide.js'
+import { hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 
 const SOCIAL_PLATFORMS = [
   { key: 'instagram', label: 'Instagram', icon: (
@@ -42,7 +42,7 @@ const SOCIAL_PLATFORMS = [
 const isLive = (p, brandGuide) =>
   p.published !== false &&
   (p.variants?.length > 0 || p.swatches?.length > 0) &&
-  (hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide))
+  (hasFilledGuide(p.size_guide) || hasFilledGuide(extractDefaultGuide(brandGuide, p.category)))
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -254,7 +254,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       const reasons = []
       if (!(form.variants?.length > 0)) reasons.push('Add at least one colour with product photos')
       else if (!form.variants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
-      if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(brandSizeGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
+      if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(extractDefaultGuide(brandSizeGuide || guestBrandGuide, form.category))) reasons.push('Add a size guide (or set a brand default in Settings)')
       const readyButUnpublished = reasons.length === 0 && form.published === false
       setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons })
     }
@@ -769,7 +769,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   saving={productSaving}
                   brandName={editName || brand?.display_name}
                   isBusiness={true}
-                  brandSizeGuide={brandSizeGuide}
+                  brandRawGuide={brandSizeGuide}
                 />
               )}
             </div>

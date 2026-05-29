@@ -2,11 +2,12 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
+import { SHOE_SIZES } from '../lib/guideSchema.js'
 import OrdersView from '../components/OrdersView.jsx'
 import StockGrid from '../components/business/StockGrid.jsx'
 import { IcoOverview, IcoProducts, IcoAnalytics, IcoSettings, IcoPlus, IcoProfile, IcoOrders } from '../components/Icons.jsx'
 import { isAdmin } from '../lib/planUtils.js'
-import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
+import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 
 function getStockAlert(product) {
   const checkStock = (ss) => {
@@ -29,7 +30,7 @@ function getStockAlert(product) {
 }
 
 const hasColours = (p) => p.variants?.length > 0 || p.swatches?.length > 0
-const hasSizeChart = (p, brandGuide) => hasFilledGuide(p.size_guide) || hasFilledGuide(brandGuide)
+const hasSizeChart = (p, brandGuide) => hasFilledGuide(p.size_guide) || hasFilledGuide(extractDefaultGuide(brandGuide, p.category))
 const isLive = (p, brandGuide) => p.published !== false && hasColours(p) && hasSizeChart(p, brandGuide)
 
 /* ── BusinessPage ───────────────────────────────────────── */
@@ -54,6 +55,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const PAGE_SIZE = 12
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandShoeGuide, setBrandShoeGuide] = useState({})
+  const [brandRawGuide, setBrandRawGuide] = useState(null)
   const [brandProfileDone, setBrandProfileDone] = useState(false)
   const [profileLoaded, setProfileLoaded] = useState(false)
   const [editBrandGuide, setEditBrandGuide] = useState({})
@@ -133,7 +136,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const isProductLive = (p) => isAdmin(plan)
     ? isLive(p, ownerBrandGuides[p.owner_id])
-    : isLive(p, brandSizeGuide)
+    : isLive(p, brandRawGuide)
 
   const fetchProducts = async () => {
     if (plan === null) return
@@ -192,8 +195,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     const parsed = typeof raw === 'string'
       ? (() => { try { return JSON.parse(raw) } catch { return null } })()
       : raw
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+    setBrandRawGuide(parsed)
+    if (parsed._v === 2) {
+      setBrandSizeGuide(parsed.apparel || {})
+      setBrandShoeGuide(parsed.shoes || {})
+    } else {
       setBrandSizeGuide(parsed)
+      setBrandShoeGuide({})
+    }
   }
 
   const fetchSizeGuide = () => {
@@ -232,7 +242,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   useEffect(() => {
     if (loading || !profileLoaded) return
-    const allDone = brandProfileDone && hasFilledGuide(brandSizeGuide) && products.length > 0
+    const allDone = brandProfileDone && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide)) && products.length > 0
     const key = `sf_biz_onboarded_${user?.id}`
     if (allDone) {
       setShowOnboarding(false)
@@ -241,14 +251,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       try { localStorage.removeItem(key) } catch {}
       setShowOnboarding(true)
     }
-  }, [loading, profileLoaded, brandProfileDone, brandSizeGuide, products])
+  }, [loading, profileLoaded, brandProfileDone, brandSizeGuide, brandShoeGuide, products])
 
   useEffect(() => {
     if (!mode?.edit) { setEditBrandGuide({}); return }
     const ownerId = mode.edit.owner_id
-    if (!ownerId) { setEditBrandGuide(brandSizeGuide); return }
+    if (!ownerId) { setEditBrandGuide(brandRawGuide || {}); return }
     supabase.from('profiles').select('default_size_guide').eq('user_id', ownerId).limit(1)
-      .then(({ data }) => setEditBrandGuide(parseGuide(data?.[0]?.default_size_guide) || {}))
+      .then(({ data }) => setEditBrandGuide(data?.[0]?.default_size_guide || {}))
   }, [mode?.edit?.id])
 
   const fetchDiscountCodes = async () => {
@@ -317,26 +327,49 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleSaveBrandSettings = async () => {
     setBrandSizeError(null)
-    const brandFields = ['chest', 'waist', 'hip']
-    const incomplete = ALL_SIZES.filter(size => {
+    const apparelFields = ['chest', 'waist', 'hip']
+    const shoeFields = ['uk', 'us', 'eu', 'foot_length']
+
+    const incompleteApparel = ALL_SIZES.filter(size => {
       const row = brandSizeGuide?.[size]
       if (!row) return false
-      const filled = brandFields.filter(f => String(row[f] ?? '').trim())
-      return filled.length > 0 && filled.length < brandFields.length
+      const filled = apparelFields.filter(f => String(row[f] ?? '').trim())
+      return filled.length > 0 && filled.length < apparelFields.length
     })
-    if (incomplete.length > 0) {
-      setBrandSizeError(`Please fill in all measurements (chest, waist, hip) for: ${incomplete.join(', ')}`)
+    const incompleteShoes = SHOE_SIZES.filter(size => {
+      const row = brandShoeGuide?.[size]
+      if (!row) return false
+      const filled = shoeFields.filter(f => String(row[f] ?? '').trim())
+      return filled.length > 0 && filled.length < shoeFields.length
+    })
+    if (incompleteApparel.length > 0) {
+      setBrandSizeError(`Please fill in all apparel measurements (chest, waist, hip) for: ${incompleteApparel.join(', ')}`)
       return
     }
-    const cleanGuide = Object.fromEntries(
+    if (incompleteShoes.length > 0) {
+      setBrandSizeError(`Please fill in all shoe measurements (UK, US, EU, length) for: ${incompleteShoes.join(', ')}`)
+      return
+    }
+
+    const cleanApparel = Object.fromEntries(
       ALL_SIZES
         .filter(s => {
           const row = brandSizeGuide?.[s]
-          return row && typeof row === 'object' &&
-            brandFields.some(f => String(row[f] ?? '').trim())
+          return row && typeof row === 'object' && apparelFields.some(f => String(row[f] ?? '').trim())
         })
-        .map(s => [s, Object.fromEntries(brandFields.map(f => [f, String(brandSizeGuide[s][f] ?? '')]))])
+        .map(s => [s, Object.fromEntries(apparelFields.map(f => [f, String(brandSizeGuide[s][f] ?? '')]))])
     )
+    const cleanShoes = Object.fromEntries(
+      SHOE_SIZES
+        .filter(s => {
+          const row = brandShoeGuide?.[s]
+          return row && typeof row === 'object' && shoeFields.some(f => String(row[f] ?? '').trim())
+        })
+        .map(s => [s, Object.fromEntries(shoeFields.map(f => [f, String(brandShoeGuide[s][f] ?? '')]))])
+    )
+
+    const cleanGuide = { _v: 2, apparel: cleanApparel, shoes: cleanShoes }
+
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
       .update({ default_size_guide: cleanGuide, updated_at: new Date().toISOString() })
@@ -349,10 +382,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       setTimeout(() => setBrandSaveMsg(null), 6000)
       return
     }
-    setBrandSizeGuide(cleanGuide)
-    const msg = Object.keys(cleanGuide).length === 0
-      ? 'Cleared. Add measurements to set a brand default.'
-      : 'Saved.'
+    setBrandRawGuide(cleanGuide)
+    setBrandSizeGuide(cleanApparel)
+    setBrandShoeGuide(cleanShoes)
+    const hasAny = Object.keys(cleanApparel).length > 0 || Object.keys(cleanShoes).length > 0
+    const msg = hasAny ? 'Saved.' : 'Cleared. Add measurements to set a brand default.'
     setBrandSaveMsg(msg)
     setTimeout(() => setBrandSaveMsg(null), 3000)
   }
@@ -400,7 +434,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         onShowToast?.('Add at least one colour variation before publishing.', 'error')
         return
       }
-      const guideForProduct = isAdmin(plan) ? ownerBrandGuides[product.owner_id] : brandSizeGuide
+      const guideForProduct = isAdmin(plan) ? ownerBrandGuides[product.owner_id] : brandRawGuide
       if (!hasSizeChart(product, guideForProduct)) {
         onShowToast?.('Add a size chart before publishing — set one on the product or the brand needs a default in Settings.', 'error')
         return
@@ -537,7 +571,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         const p = products.find(q => q.id === id)
         const reasons = []
         if (!hasColours(p)) reasons.push('no colour variants added')
-        const guideForProduct = isAdmin(plan) ? ownerBrandGuides[p.owner_id] : brandSizeGuide
+        const guideForProduct = isAdmin(plan) ? ownerBrandGuides[p.owner_id] : brandRawGuide
         if (!hasSizeChart(p, guideForProduct)) reasons.push('no size chart set')
         if (reasons.length) skipped.push({ name: p?.name || id, reasons })
         else eligible.push(id)
@@ -716,7 +750,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         const reasons = []
         if (!(uploadedVariants.length > 0)) reasons.push('Add at least one colour with product photos')
         else if (!uploadedVariants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
-        if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(isEdit ? editBrandGuide : brandSizeGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
+        if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(extractDefaultGuide(isEdit ? editBrandGuide : brandRawGuide, form.category))) reasons.push('Add a size guide (or set a brand default in Settings)')
         const readyButUnpublished = reasons.length === 0 && form.published === false
         setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons, freshProduct: payload })
         if (isEdit) {
@@ -936,7 +970,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         num: 2,
                         label: 'Add your size guide',
                         sub: 'Buyers need this to see fit scores on your products',
-                        done: hasFilledGuide(brandSizeGuide),
+                        done: hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide),
                         action: navSizeGuide,
                       },
                       {
@@ -1465,11 +1499,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="settings-card__head">
                 <div className="settings-card__kicker">Default measurements</div>
                 <div className="settings-card__hint">
-                  Applied to tops, dresses, outerwear, and knitwear set to "Brand default". Trousers, shorts, denim, and shoes require a per-product size guide — set one in the product's Size Guide tab.
+                  Applied to products set to "Brand default". Apparel defaults apply to tops, dresses, outerwear, and knitwear; shoe defaults apply to all shoe products. Trousers, shorts, and denim require a per-product size guide.
                 </div>
               </div>
               <div className="settings-card__body--padded">
+                <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
                 <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad category="Outerwear" />
+                <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
+                <SizeGuideEditor guide={brandShoeGuide} onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v) }} syncOnLoad category="Shoes" />
                 {brandSizeError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {brandSizeError}
@@ -1703,7 +1740,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Add new product</div>
-                    <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={brandSizeGuide} businesses={businesses} />
+                    <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={brandRawGuide} businesses={businesses} />
                   </>
                 )}
               </div>
@@ -1747,7 +1784,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandSizeGuide={editBrandGuide} businesses={businesses} />
+                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={editBrandGuide} businesses={businesses} />
                   </>
                 )}
               </div>
@@ -1870,7 +1907,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <button
                             className={'prod-card__live-chip' + (prodIsLive ? ' is-live' : '')}
                             onClick={e => { e.stopPropagation(); handleTogglePublished(p) }}
-                            title={prodIsLive ? 'Click to unpublish' : !hasColours(p) ? 'Add colour variations before publishing' : !hasSizeChart(p, brandSizeGuide) ? 'Add a size chart before publishing' : 'Click to publish'}
+                            title={prodIsLive ? 'Click to unpublish' : !hasColours(p) ? 'Add colour variations before publishing' : !hasSizeChart(p, brandRawGuide) ? 'Add a size chart before publishing' : 'Click to publish'}
                           >
                             {prodIsLive ? 'Live' : 'Draft'}
                           </button>

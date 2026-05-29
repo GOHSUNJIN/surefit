@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
-import { hasFilledGuide, parseGuide } from '../lib/parseGuide.js'
+import { hasFilledGuide, parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
@@ -22,7 +22,7 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, b
             .in('user_id', ownerIds)
           const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
           const live = withColour
-            .filter(p => hasFilledGuide(p.size_guide) || hasFilledGuide(guideMap[p.owner_id]))
+            .filter(p => hasFilledGuide(p.size_guide) || hasFilledGuide(extractDefaultGuide(guideMap[p.owner_id], p.category)))
             .slice(0, 6)
           setProducts(live)
           setSizeGuideMap(guideMap)
@@ -34,7 +34,7 @@ export function FeaturedProducts({ onAddToCart, savedItems = [], onSave, user, b
     if (!bodyTwin) return {}
     const map = {}
     for (const p of products) {
-      const guide = parseGuide(p.size_guide) || parseGuide(sizeGuideMap[p.owner_id])
+      const guide = parseGuide(p.size_guide) || extractDefaultGuide(sizeGuideMap[p.owner_id], p.category)
       if (!guide) continue
       const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
