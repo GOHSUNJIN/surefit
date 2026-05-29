@@ -174,7 +174,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             </span>
             <div className="pmodal__top-actions">
               <Link to={`/product/${product.id}`} state={{ from: fromLabel, backTo: location.pathname }} onClick={onClose} className="pmodal__fullpage-btn">
-                Full page ↗
+                ↗
               </Link>
               <button className="pmodal__close" onClick={onClose} aria-label="Close">×</button>
             </div>
