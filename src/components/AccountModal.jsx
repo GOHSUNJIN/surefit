@@ -27,6 +27,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const [notifPrefs, setNotifPrefs] = useState({ email_order_updates: true, email_marketing: true })
   const [notifSaving, setNotifSaving] = useState(false)
   const [notifMsg, setNotifMsg] = useState('')
+  const [notifMsgErr, setNotifMsgErr] = useState(false)
 
   useScrollLock(open)
 
@@ -61,12 +62,18 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   async function handleSaveNotifPrefs() {
     setNotifSaving(true)
     setNotifMsg('')
-    await supabase.from('profiles').upsert(
+    setNotifMsgErr(false)
+    const { error } = await supabase.from('profiles').upsert(
       { user_id: user.id, ...notifPrefs, updated_at: new Date().toISOString() },
       { onConflict: 'user_id' }
     )
     setNotifSaving(false)
-    setNotifMsg('Preferences saved.')
+    if (error) {
+      setNotifMsgErr(true)
+      setNotifMsg('Failed to save preferences.')
+    } else {
+      setNotifMsg('Preferences saved.')
+    }
     setTimeout(() => setNotifMsg(''), 2500)
   }
 
@@ -618,7 +625,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                     style={{ fontSize: 12, padding: '9px 22px' }}>
                     {notifSaving ? 'Saving…' : 'Save preferences'}
                   </button>
-                  {notifMsg && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>{notifMsg}</span>}
+                  {notifMsg && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: notifMsgErr ? '#c0392b' : 'var(--accent)' }}>{notifMsg}</span>}
                 </div>
               </div>
             )}

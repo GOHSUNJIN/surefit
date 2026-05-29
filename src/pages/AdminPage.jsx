@@ -99,6 +99,11 @@ export default function AdminPage({ user, plan, displayName }) {
     maintenanceMode: false, businessSignupsOpen: true,
   })
   const [loading, setLoading] = useState(true)
+  const [activityLog, setActivityLog] = useState([])
+
+  const addLog = (action, detail = '') => {
+    setActivityLog(prev => [{ action, detail, time: new Date() }, ...prev].slice(0, 50))
+  }
 
   useEffect(() => {
     if (location.pathname === '/users') { setView('users'); return }
@@ -333,6 +338,27 @@ export default function AdminPage({ user, plan, displayName }) {
                   </div>
                 </button>
               </div>
+
+            {activityLog.length > 0 && (
+              <div style={{ paddingTop: 40 }}>
+                <div className="portal__section-title">Session activity</div>
+                <div style={{ marginTop: 12 }}>
+                  {activityLog.map((entry, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 16, padding: '9px 0', borderBottom: '1px solid var(--hairline)' }}>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', flexShrink: 0, minWidth: 38 }}>
+                        {entry.time.toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <span style={{ fontSize: 13, color: 'var(--ink)', fontWeight: 500 }}>{entry.action}</span>
+                      {entry.detail && (
+                        <span style={{ fontSize: 12, color: 'var(--ink-3)', marginLeft: 'auto', textAlign: 'right', flexShrink: 0, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {entry.detail}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             </div>
           </>
         )}
@@ -346,7 +372,7 @@ export default function AdminPage({ user, plan, displayName }) {
                 <div className="portal__content-sub">Manage plans and account access</div>
               </div>
             </div>
-            <UsersView adminUser={user} adminPlan={plan} />
+            <UsersView adminUser={user} adminPlan={plan} onLog={addLog} />
           </div>
         )}
 
@@ -425,7 +451,7 @@ export default function AdminPage({ user, plan, displayName }) {
                 <div className="portal__content-sub">Send a mass email to a segment of your users</div>
               </div>
             </div>
-            <BroadcastView />
+            <BroadcastView onLog={addLog} />
           </div>
         )}
 

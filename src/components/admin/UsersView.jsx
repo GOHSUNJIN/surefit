@@ -7,7 +7,7 @@ import PlanBadge from './PlanBadge.jsx'
 import CreateUserModal from './CreateUserModal.jsx'
 import { IcoPlus } from '../Icons.jsx'
 
-export default function UsersView({ adminUser, adminPlan }) {
+export default function UsersView({ adminUser, adminPlan, onLog }) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -37,6 +37,7 @@ export default function UsersView({ adminUser, adminPlan }) {
 
   const handlePlanChange = async (userId, plan) => {
     setSaving(userId)
+    const target = users.find(u => u.id === userId)
     const { data: { session } } = await supabase.auth.getSession()
     const token = session?.access_token
     await fetch('/api/admin-users', {
@@ -46,9 +47,11 @@ export default function UsersView({ adminUser, adminPlan }) {
     })
     setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
     setSaving(null)
+    onLog?.('Plan changed', `${target?.email || userId}: ${target?.plan || '?'} → ${plan}`)
   }
 
   const handleDelete = async (userId) => {
+    const target = users.find(u => u.id === userId)
     const { data: { session } } = await supabase.auth.getSession()
     const token = session?.access_token
     const res = await fetch('/api/admin-users', {
@@ -56,7 +59,11 @@ export default function UsersView({ adminUser, adminPlan }) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ userId }),
     })
-    if (res.ok) { setUsers(u => u.filter(x => x.id !== userId)); setConfirmDelete(null) }
+    if (res.ok) {
+      setUsers(u => u.filter(x => x.id !== userId))
+      setConfirmDelete(null)
+      onLog?.('User deleted', target?.email || userId)
+    }
   }
 
   function timeAgo(dateStr) {
@@ -103,7 +110,7 @@ export default function UsersView({ adminUser, adminPlan }) {
       {showCreate && (
         <CreateUserModal
           onClose={() => setShowCreate(false)}
-          onCreated={u => setUsers(prev => [u, ...prev])}
+          onCreated={u => { setUsers(prev => [u, ...prev]); onLog?.('User created', `${u.email || u.id} (${u.plan || 'free'})`) }}
           adminPlan={adminPlan}
         />
       )}

@@ -147,7 +147,7 @@ export default function App() {
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
   const [cartOpen, setCartOpen] = useState(false)
-  const [toast, setToast] = useState({ message: '', visible: false })
+  const [toast, setToast] = useState({ message: '', visible: false, type: 'default' })
   const toastTimer = useRef(null)
   const [pendingOrders, setPendingOrders] = useState(0)
   const [pendingOrdersList, setPendingOrdersList] = useState([])
@@ -528,9 +528,9 @@ export default function App() {
     try { localStorage.setItem(key, JSON.stringify(historyItems)) } catch {}
   }, [historyItems, user?.id])
 
-  function showToast(message) {
+  function showToast(message, type = 'default') {
     clearTimeout(toastTimer.current)
-    setToast({ message, visible: true })
+    setToast({ message, visible: true, type })
     toastTimer.current = setTimeout(() => setToast(t => ({ ...t, visible: false })), 2500)
   }
 
@@ -667,7 +667,7 @@ export default function App() {
           </button>
         </div>
       )}
-      <Toast message={toast.message} visible={toast.visible} />
+      <Toast message={toast.message} visible={toast.visible} type={toast.type} />
       <MobileNav user={user} plan={plan} />
       {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} />}
       <Routes>

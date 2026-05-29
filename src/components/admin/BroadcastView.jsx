@@ -63,7 +63,7 @@ function BroadcastHistory() {
   )
 }
 
-export default function BroadcastView() {
+export default function BroadcastView({ onLog }) {
   const [tab, setTab] = useState('compose')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -109,6 +109,7 @@ export default function BroadcastView() {
       const json = await res.json()
       if (!res.ok || json.error) { setError(json.error || 'Failed to send'); return }
       setResult(json)
+      onLog?.('Broadcast sent', `"${subject}" → ${SEGMENTS.find(s => s.value === segment)?.label}, ${json.sent} sent`)
       setSubject('')
       setBody('')
       setImageUrl('')

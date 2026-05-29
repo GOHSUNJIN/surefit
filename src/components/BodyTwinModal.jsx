@@ -49,6 +49,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   const [deletingId,      setDeletingId]      = useState(null)
   const [justActivatedId, setJustActivatedId] = useState(null)
   const [listUnit,        setListUnit]        = useState('imperial')
+  const [saveError,       setSaveError]       = useState('')
 
   const [twinName, setTwinName] = useState('')
   const [unit,     setUnit]     = useState('imperial')
@@ -189,7 +190,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     setUnit(u)
   }
 
-  function handleSave(force = false) {
+  async function handleSave(force = false) {
     const heightFinal = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
     const chestFinal  = unit === 'imperial' ? Math.round(chest * IN_TO_CM) : chest
     const waistFinal  = unit === 'imperial' ? Math.round(waist * IN_TO_CM) : waist
@@ -203,34 +204,43 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     const firstName   = user?.user_metadata?.full_name?.split(' ')[0]
     const defaultName = firstName ? `${firstName}'s Twin` : 'My Twin'
     const name  = twinName.trim() || defaultName
-    const isNew = !editingTwin
 
     const payload = {
       user_id: user.id, name,
       height_cm: heightFinal, chest_cm: chestFinal, waist_cm: waistFinal, hip_cm: hipFinal,
       fit_preference: fitPref,
-      is_active: isNew ? true : (editingTwin?.is_active ?? false),
+      is_active: !editingTwin ? true : (editingTwin?.is_active ?? false),
     }
 
+    setSaveError('')
+    setView('saving')
+
     if (editingTwin) {
-      supabase.from('body_twins').update(payload).eq('id', editingTwin.id).then(() => {})
+      const { error } = await supabase.from('body_twins').update(payload).eq('id', editingTwin.id)
+      if (error) {
+        setView('form')
+        setSaveError('Failed to save — please try again.')
+        return
+      }
       const updated = { ...editingTwin, ...payload }
       setTwins(prev => prev.map(t => t.id === editingTwin.id ? updated : t))
+      setView('saved')
+      setTimeout(() => setView('list'), 2200)
       if (updated.is_active) setTimeout(() => onSaved?.(updated), 2200)
     } else {
       supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {})
-      supabase.from('body_twins').insert(payload).select().then(({ data }) => {
-        if (data?.[0]) {
-          const newTwin = data[0]
-          setTwins(prev => [...prev.map(t => ({ ...t, is_active: false })), newTwin])
-          setTimeout(() => onSaved?.(newTwin), 2200)
-        }
-      })
+      const { data, error } = await supabase.from('body_twins').insert(payload).select()
+      if (error || !data?.[0]) {
+        setView('form')
+        setSaveError('Failed to save — please try again.')
+        return
+      }
+      const newTwin = data[0]
+      setTwins(prev => [...prev.map(t => ({ ...t, is_active: false })), newTwin])
+      setView('saved')
+      setTimeout(() => setView('list'), 2200)
+      setTimeout(() => onSaved?.(newTwin), 2200)
     }
-
-    setView('saving')
-    setTimeout(() => setView('saved'), 700)
-    setTimeout(() => setView('list'), 2900)
   }
 
   /* ── Saving view ───────────────────────── */
@@ -508,6 +518,12 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                 <button type="button" className="btwin-warn__override" onClick={() => { setWarnings([]); handleSave(true) }}>
                   Looks right — save anyway
                 </button>
+              </div>
+            )}
+
+            {saveError && (
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#c0392b', letterSpacing: '0.06em', textAlign: 'center', marginTop: 4 }}>
+                {saveError}
               </div>
             )}
 
