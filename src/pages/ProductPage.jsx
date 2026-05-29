@@ -435,6 +435,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
       if (!error && data) {
         setProduct(data)
+        setEditProduct(data)
         const pg = parseGuide(data.size_guide)
         if (hasFilledGuide(pg)) setSizeGuide(pg)
         else if (hasFilledGuide(brandDefaultGuide)) setSizeGuide(brandDefaultGuide)
@@ -444,7 +445,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         if (!(form.variants?.length > 0)) reasons.push('Add at least one colour with product photos')
         else if (!form.variants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
         if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(brandDefaultGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
-        setSaveResult({ name: form.name, published: form.published !== false, reasons })
+        const readyButUnpublished = reasons.length === 0 && form.published === false
+        setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons })
       }
     } catch (err) {
       console.error('Product save error:', err)
@@ -1399,10 +1401,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <p className="bp-save-result__sub">
                     {saveResult.published
                       ? <>&ldquo;{saveResult.name}&rdquo; is now visible in the catalog.</>
-                      : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
+                      : saveResult.readyButUnpublished
+                        ? <>Looks like you&apos;re ready to publish! Enable the <strong>Published</strong> toggle on the Publishing tab to go live.</>
+                        : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
                     }
                   </p>
-                  {!saveResult.published && saveResult.reasons.length > 0 && (
+                  {!saveResult.published && !saveResult.readyButUnpublished && saveResult.reasons.length > 0 && (
                     <ul className="bp-save-result__reasons">
                       {saveResult.reasons.map((r, i) => <li key={i}>{r}</li>)}
                     </ul>

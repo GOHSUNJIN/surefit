@@ -716,7 +716,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         if (!(uploadedVariants.length > 0)) reasons.push('Add at least one colour with product photos')
         else if (!uploadedVariants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
         if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(isEdit ? editBrandGuide : brandSizeGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
-        setSaveResult({ name: form.name, published: form.published !== false, reasons })
+        const readyButUnpublished = reasons.length === 0 && form.published === false
+        setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons, freshProduct: payload })
         if (isEdit) {
           supabase.auth.getSession().then(({ data: { session } }) => {
             if (!session) return
@@ -1683,16 +1684,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <p className="bp-save-result__sub">
                       {saveResult.published
                         ? <>&ldquo;{saveResult.name}&rdquo; is now visible in the catalog.</>
-                        : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
+                        : saveResult.readyButUnpublished
+                          ? <>Looks like you&apos;re ready to publish! Enable the <strong>Published</strong> toggle on the Publishing tab to go live.</>
+                          : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
                       }
                     </p>
-                    {!saveResult.published && saveResult.reasons.length > 0 && (
+                    {!saveResult.published && !saveResult.readyButUnpublished && saveResult.reasons.length > 0 && (
                       <ul className="bp-save-result__reasons">
                         {saveResult.reasons.map((r, i) => <li key={i}>{r}</li>)}
                       </ul>
                     )}
                     <div className="bp-save-result__actions">
-                      <button type="button" className="pf__actions-cancel" onClick={() => setSaveResult(null)}>Keep editing</button>
+                      <button type="button" className="pf__actions-cancel" onClick={() => setMode({ edit: saveResult.freshProduct })}>Keep editing</button>
                       <button type="button" className="pf__actions-save" onClick={() => { setMode(null); setSaveResult(null) }}>Done</button>
                     </div>
                   </div>
@@ -1725,16 +1728,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <p className="bp-save-result__sub">
                       {saveResult.published
                         ? <>&ldquo;{saveResult.name}&rdquo; is now visible in the catalog.</>
-                        : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
+                        : saveResult.readyButUnpublished
+                          ? <>Looks like you&apos;re ready to publish! Enable the <strong>Published</strong> toggle on the Publishing tab to go live.</>
+                          : <>&ldquo;{saveResult.name}&rdquo; won&apos;t appear in the catalog until the following are fixed:</>
                       }
                     </p>
-                    {!saveResult.published && saveResult.reasons.length > 0 && (
+                    {!saveResult.published && !saveResult.readyButUnpublished && saveResult.reasons.length > 0 && (
                       <ul className="bp-save-result__reasons">
                         {saveResult.reasons.map((r, i) => <li key={i}>{r}</li>)}
                       </ul>
                     )}
                     <div className="bp-save-result__actions">
-                      <button type="button" className="pf__actions-cancel" onClick={() => setSaveResult(null)}>Keep editing</button>
+                      <button type="button" className="pf__actions-cancel" onClick={() => setMode({ edit: saveResult.freshProduct })}>Keep editing</button>
                       <button type="button" className="pf__actions-save" onClick={() => { setMode(null); setSaveResult(null) }}>Done</button>
                     </div>
                   </div>
