@@ -285,12 +285,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           {/* Size guide */}
           {sizeGuide && (
             <div className="pmodal__guide-wrap">
-              <button className="pmodal__guide-toggle" onClick={() => setShowSizeGuide(v => !v)}>
-                Size guide
-                <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"
-                  style={{ transform: showSizeGuide ? 'rotate(180deg)' : 'none', transition: 'transform 180ms' }}>
-                  <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
+              <button className="pp-link-btn" onClick={() => setShowSizeGuide(v => !v)}>
+                {showSizeGuide ? 'Hide guide' : 'Size guide'}
               </button>
               <div className={`pmodal__guide-table-wrap${showSizeGuide ? ' is-open' : ''}`}>
                   <table className="pmodal__guide-table">

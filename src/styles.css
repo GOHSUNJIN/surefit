@@ -2485,35 +2485,34 @@ img, svg { max-width: 100%; }
 
 /* Actions */
 .pmodal__guide-wrap { margin-bottom: 12px; }
-.pmodal__guide-toggle {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: none; border: none; padding: 0;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--ink-2); cursor: pointer; transition: color 150ms;
-}
-.pmodal__guide-toggle:hover { color: var(--ink); }
 .pmodal__guide-table-wrap {
   max-height: 0; overflow: hidden; opacity: 0;
   transition: max-height 260ms cubic-bezier(0.4,0,0.2,1), opacity 200ms ease;
 }
 .pmodal__guide-table-wrap.is-open {
-  max-height: 420px; opacity: 1; overflow-x: auto; margin-top: 10px;
+  max-height: 480px; opacity: 1; overflow-x: auto; margin-top: 10px;
+  padding: 14px 16px; border: 1px solid var(--hairline);
+  background: var(--surface-2, #f5f3ef); border-radius: 6px;
   transition: max-height 300ms cubic-bezier(0.4,0,0.2,1), opacity 220ms ease 40ms;
 }
 .pmodal__guide-table {
-  width: 100%; border-collapse: collapse;
-  font-size: 12px; color: var(--ink);
+  width: 100%; border-collapse: collapse; font-size: 13px;
 }
 .pmodal__guide-table th {
-  padding: 5px 10px 5px 0; text-align: left;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 8px 18px 8px 0; text-align: left;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--ink-3); border-bottom: 1px solid var(--hairline); white-space: nowrap;
 }
+.pmodal__guide-table th:first-child { min-width: 52px; }
 .pmodal__guide-table td {
-  padding: 8px 10px 8px 0; border-bottom: 1px solid var(--hairline-2);
-  font-size: 12px; white-space: nowrap;
+  padding: 11px 18px 11px 0; border-bottom: 1px solid var(--hairline);
+  font-size: 13px; white-space: nowrap; color: var(--ink-2);
 }
-.pmodal__guide-table tr.is-active td:not(.pp-size-fit) { color: var(--accent); font-weight: 500; }
+.pmodal__guide-table tr:last-child td { border-bottom: none; }
+.pmodal__guide-table tr.is-active td:not(.pp-size-fit) {
+  background: color-mix(in srgb, var(--accent, #c8a96e) 10%, transparent);
+  color: var(--ink);
+}
 
 .pmodal__actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 8px; }
 .pmodal__action-row { display: flex; gap: 8px; align-items: center; }
