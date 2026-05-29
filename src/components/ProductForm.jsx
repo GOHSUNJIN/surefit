@@ -465,25 +465,18 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
           })}
         </tbody>
       </table>
-      {!readOnly && hiddenSizes.length > 0 && (
-        <div className="pf-guide-add-sizes">
-          <span className="pf-guide-add-sizes__label">Add size:</span>
-          {hiddenSizes.map(s => (
-            <button key={s} type="button" className="pf-guide-add-sizes__btn" onClick={() => addSize(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
       {!readOnly && (
         <div className="pf-guide-footer">
-          <p className="pf-guide-hint">
-            Measurements in centimetres.
-            {requiredSizes.length > 0
-              ? <> Sizes marked <span className="pf-guide-req-star">*</span> are required — they match the sizes available in your Colours tab.</>
-              : <> Leave blank to hide a row.</>
-            }
-          </p>
+          <div className="pf-guide-add-sizes">
+            {hiddenSizes.length > 0 && (
+              <span className="pf-guide-add-sizes__label">Add size:</span>
+            )}
+            {hiddenSizes.map(s => (
+              <button key={s} type="button" className="pf-guide-add-sizes__btn" onClick={() => addSize(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="pf-guide-template-btn"
@@ -492,6 +485,15 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
             Load SG standard sizing
           </button>
         </div>
+      )}
+      {!readOnly && (
+        <p className="pf-guide-hint">
+          Measurements in centimetres.
+          {requiredSizes.length > 0
+            ? <> Sizes marked <span className="pf-guide-req-star">*</span> are required — they match the sizes available in your Colours tab.</>
+            : <> Leave blank to hide a row.</>
+          }
+        </p>
       )}
     </div>
   )
