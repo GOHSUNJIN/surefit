@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { PRESET_COLORS } from '../lib/colors.js'
+import { getSchema, getSizes } from '../lib/guideSchema.js'
 
-export const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
+export const CATEGORIES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting', 'Trousers', 'Shorts', 'Shoes']
 export const GENDERS = ['unisex', 'women', 'men']
 export const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 export const BUCKET = 'product-images'
@@ -29,8 +30,8 @@ const STEPS = [
 ]
 
 /* ─── Inventory: cross-reference table (multi-colour) ─── */
-function InventoryTable({ variants, onChange }) {
-  const activeSizes = ALL_SIZES.filter(s => variants.some(v => (v.sizes || ALL_SIZES).includes(s)))
+function InventoryTable({ variants, onChange, allSizes = ALL_SIZES }) {
+  const activeSizes = allSizes.filter(s => variants.some(v => (v.sizes || allSizes).includes(s)))
 
   const getQty = (vi, s) => {
     const v = variants[vi].size_stock?.[s]
@@ -80,7 +81,7 @@ function InventoryTable({ variants, onChange }) {
               <tr key={s}>
                 <td className="pf-inv-table__size">{s}</td>
                 {variants.map((v, vi) => {
-                  const inVariant = (v.sizes || ALL_SIZES).includes(s)
+                  const inVariant = (v.sizes || allSizes).includes(s)
                   const st = inVariant ? getStatus(vi, s) : null
                   return (
                     <td key={vi} className={'pf-inv-table__cell' + (st ? ` pf-inv-table__cell--${st}` : ' pf-inv-table__cell--na')}>
@@ -170,9 +171,9 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
 }
 
 /* ─── Colours: compact horizontal variant row ─── */
-function VariantRow({ variant, onUpdate, onRemove }) {
+function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
   const fileRef = useRef(null)
-  const sizes = variant.sizes || ALL_SIZES
+  const sizes = variant.sizes || allSizes
   const imageUrls = variant.image_urls?.length ? variant.image_urls : (variant.image_url ? [variant.image_url] : [])
   const pendingFiles = variant._pendingFiles || []
   const totalImages = imageUrls.length + pendingFiles.length
@@ -237,7 +238,7 @@ function VariantRow({ variant, onUpdate, onRemove }) {
       </div>
 
       <div className="pf-vrow__sizes">
-        {ALL_SIZES.map(s => (
+        {allSizes.map(s => (
           <button key={s} type="button"
             className={'pf-size-toggle' + (sizes.includes(s) ? ' is-on' : '')}
             onClick={() => toggleSize(s)}
@@ -254,12 +255,13 @@ function VariantRow({ variant, onUpdate, onRemove }) {
   )
 }
 
-function VariantManager({ variants, onChange }) {
+function VariantManager({ variants, onChange, category }) {
   const customInputRef = useRef(null)
+  const allSizes = getSizes(category)
 
   const add = (c) => {
     if (!c || variants.find(v => v.color === c)) return
-    onChange([...variants, { color: c, image_url: '', image_urls: [], sizes: [...ALL_SIZES], _pendingFiles: [] }])
+    onChange([...variants, { color: c, image_url: '', image_urls: [], sizes: [...allSizes], _pendingFiles: [] }])
   }
 
   const handleCustomPick = () => {
@@ -296,7 +298,7 @@ function VariantManager({ variants, onChange }) {
 
       <div className="pf-vrow-list">
         {variants.map((v, i) => (
-          <VariantRow key={i} variant={v} onUpdate={u => update(i, u)} onRemove={() => remove(i)} />
+          <VariantRow key={i} variant={v} onUpdate={u => update(i, u)} onRemove={() => remove(i)} allSizes={allSizes} />
         ))}
       </div>
 
@@ -342,56 +344,50 @@ function VariantManager({ variants, onChange }) {
 }
 
 /* ─── Size guide editor ─── */
-const getSizeGuideNonEmpty = (g) =>
-  ALL_SIZES.filter(s => {
+const getSizeGuideNonEmpty = (g, category) => {
+  const schema = getSchema(category)
+  return schema.sizes.filter(s => {
     const row = g?.[s]
     return row && typeof row === 'object' &&
-      [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+      schema.fields.some(f => String(row[f] ?? '').trim())
   })
-
-const GUIDE_TEMPLATE = {
-  XS: { chest: '80', waist: '62', hip: '86' },
-  S:  { chest: '84', waist: '66', hip: '90' },
-  M:  { chest: '88', waist: '70', hip: '94' },
-  L:  { chest: '92', waist: '74', hip: '98' },
-  XL: { chest: '96', waist: '78', hip: '102' },
 }
 
-export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false, requiredSizes = [] }) {
+export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false, requiredSizes = [], category }) {
+  const schema = getSchema(category)
+  const { fields, labels, hints: schemaHints, template, sizes: allCategorySizes, templateLabel } = schema
 
-  const [shownSizes, setShownSizes] = useState(() => {
-    const ne = getSizeGuideNonEmpty(guide)
-    const base = ne.length > 0 ? ne : (requiredSizes.length > 0 ? requiredSizes : [...ALL_SIZES])
-    return ALL_SIZES.filter(s => base.includes(s) || requiredSizes.includes(s))
+  const nonEmpty = (g) => allCategorySizes.filter(s => {
+    const row = g?.[s]
+    return row && typeof row === 'object' && fields.some(f => String(row[f] ?? '').trim())
   })
 
-  // Only sync shown sizes from guide when syncOnLoad=true (settings async load case).
-  const syncedRef = useRef(getSizeGuideNonEmpty(guide).length > 0)
+  const [shownSizes, setShownSizes] = useState(() => {
+    const ne = nonEmpty(guide)
+    const base = ne.length > 0 ? ne : (requiredSizes.length > 0 ? requiredSizes : [...allCategorySizes])
+    return allCategorySizes.filter(s => base.includes(s) || requiredSizes.includes(s))
+  })
+
+  const syncedRef = useRef(nonEmpty(guide).length > 0)
   useEffect(() => {
     if (!syncOnLoad) return
     if (syncedRef.current) return
-    const ne = getSizeGuideNonEmpty(guide)
-    if (ne.length > 0) {
-      syncedRef.current = true
-      setShownSizes(ne)
-    }
+    const ne = nonEmpty(guide)
+    if (ne.length > 0) { syncedRef.current = true; setShownSizes(ne) }
   }, [guide, syncOnLoad])
 
-  // Ensure required sizes are always shown when they change (e.g. user adds a colour variant)
   useEffect(() => {
     if (requiredSizes.length === 0) return
     setShownSizes(prev => {
-      const next = ALL_SIZES.filter(s => prev.includes(s) || requiredSizes.includes(s))
+      const next = allCategorySizes.filter(s => prev.includes(s) || requiredSizes.includes(s))
       if (next.length === prev.length && next.every((s, i) => s === prev[i])) return prev
       return next
     })
   }, [requiredSizes.join(',')])
 
-  const hiddenSizes = ALL_SIZES.filter(s => !shownSizes.includes(s))
+  const hiddenSizes = allCategorySizes.filter(s => !shownSizes.includes(s))
 
-  const addSize = (s) => {
-    setShownSizes(prev => ALL_SIZES.filter(x => prev.includes(x) || x === s))
-  }
+  const addSize = (s) => setShownSizes(prev => allCategorySizes.filter(x => prev.includes(x) || x === s))
 
   const removeSize = (s) => {
     if (requiredSizes.includes(s)) return
@@ -401,32 +397,25 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
     onChange?.(updated)
   }
 
-  // For readOnly, only show sizes that actually have data
-  const displaySizes = readOnly ? getSizeGuideNonEmpty(guide) : shownSizes
-
-  const hints = {
-    XS: { chest: '84', waist: '64', hip: '88' },
-    S:  { chest: '88', waist: '68', hip: '92' },
-    M:  { chest: '92', waist: '72', hip: '96' },
-    L:  { chest: '96', waist: '76', hip: '100' },
-    XL: { chest: '102', waist: '82', hip: '106' },
-  }
+  const displaySizes = readOnly ? nonEmpty(guide) : shownSizes
 
   return (
     <div style={{ overflowX: 'auto' }}>
       <table className="pf-guide-table">
         <thead>
           <tr>
-            <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
+            <th>Size</th>
+            {fields.map(f => <th key={f}>{labels[f]}</th>)}
             {!readOnly && <th style={{ width: 28 }}></th>}
           </tr>
         </thead>
         <tbody>
           {displaySizes.map(size => {
-            const row = { chest: '', waist: '', hip: '', ...(guide?.[size] || {}) }
-            const ph = hints[size] || { chest: '92', waist: '72', hip: '96' }
+            const savedRow = guide?.[size] || {}
+            const row = Object.fromEntries(fields.map(f => [f, savedRow[f] ?? '']))
+            const ph = schemaHints[size] || {}
             const isRequired = requiredSizes.includes(size)
-            const isComplete = [row.chest, row.waist, row.hip].every(v => String(v ?? '').trim())
+            const isComplete = fields.every(f => String(row[f] ?? '').trim())
             const rowError = !readOnly && isRequired && !isComplete
             return (
               <tr key={size} className={rowError ? 'pf-guide-table__row--error' : ''}>
@@ -434,16 +423,16 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                   {size}
                   {isRequired && <span className="pf-guide-req-star" title="Required">*</span>}
                 </td>
-                {[['chest', ph.chest], ['waist', ph.waist], ['hip', ph.hip]].map(([field, eg]) => (
-                  <td key={field}>
+                {fields.map(f => (
+                  <td key={f}>
                     {readOnly
-                      ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[field] || <span style={{ opacity: 0.3 }}>—</span>}</span>
+                      ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[f] || <span style={{ opacity: 0.3 }}>—</span>}</span>
                       : <input
-                          className={'pf__input' + (rowError && !String(row[field] ?? '').trim() ? ' pf__input--error' : '')}
-                          value={row[field] ?? ''}
-                          onChange={e => onChange?.({ ...guide, [size]: { ...row, [field]: e.target.value } })}
+                          className={'pf__input' + (rowError && !String(row[f] ?? '').trim() ? ' pf__input--error' : '')}
+                          value={row[f] ?? ''}
+                          onChange={e => onChange?.({ ...guide, [size]: { ...savedRow, [f]: e.target.value } })}
                           style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
-                          placeholder={eg}
+                          placeholder={ph[f] || ''}
                         />
                     }
                   </td>
@@ -472,23 +461,21 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
               <span className="pf-guide-add-sizes__label">Add size:</span>
             )}
             {hiddenSizes.map(s => (
-              <button key={s} type="button" className="pf-guide-add-sizes__btn" onClick={() => addSize(s)}>
-                {s}
-              </button>
+              <button key={s} type="button" className="pf-guide-add-sizes__btn" onClick={() => addSize(s)}>{s}</button>
             ))}
           </div>
           <button
             type="button"
             className="pf-guide-template-btn"
-            onClick={() => { setShownSizes([...ALL_SIZES]); onChange?.(GUIDE_TEMPLATE) }}
+            onClick={() => { setShownSizes([...allCategorySizes]); onChange?.(template) }}
           >
-            Load SG standard sizing
+            {templateLabel}
           </button>
         </div>
       )}
       {!readOnly && (
         <p className="pf-guide-hint">
-          Measurements in centimetres.
+          {schema.noFitScore ? 'Enter size conversion values for each EU size.' : 'Measurements in centimetres.'}
           {requiredSizes.length > 0
             ? <> Sizes marked <span className="pf-guide-req-star">*</span> are required — they match the sizes available in your Colours tab.</>
             : <> Leave blank to hide a row.</>
@@ -512,7 +499,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   )
   const initVariants = initial.variants?.length
     ? initial.variants.map(v => ({
-        sizes: ALL_SIZES, ...v,
+        sizes: getSizes(initial.category), ...v,
         image_urls: v.image_urls?.length ? v.image_urls : (v.image_url ? [v.image_url] : []),
         _pendingFiles: [],
       }))
@@ -529,10 +516,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   })
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const hasSizeChart = getSizeGuideNonEmpty(sizeGuideMode === 'custom' ? form.size_guide : brandSizeGuide).length > 0
+  const allSizesForCategory = getSizes(form.category)
+  const hasSizeChart = getSizeGuideNonEmpty(sizeGuideMode === 'custom' ? form.size_guide : brandSizeGuide, form.category).length > 0
 
   const availableSizes = form.variants.length > 0
-    ? ALL_SIZES.filter(s => form.variants.some(v => (v.sizes || ALL_SIZES).includes(s)))
+    ? allSizesForCategory.filter(s => form.variants.some(v => (v.sizes || allSizesForCategory).includes(s)))
     : []
 
   const handleSubmit = (e) => {
@@ -542,10 +530,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     if (!form.id.trim() || !form.brand.trim()) return
     if (sizeGuideMode === 'custom') {
       // Required sizes (from colour variants) must all have complete rows
+      const schemaFields = getSchema(form.category).fields
       const missingRequired = availableSizes.filter(s => {
         const row = form.size_guide?.[s]
         if (!row) return true
-        return [row.chest, row.waist, row.hip].map(v => String(v ?? '').trim()).filter(Boolean).length < 3
+        return schemaFields.some(f => !String(row[f] ?? '').trim())
       })
       if (missingRequired.length > 0) {
         setSizeGuideError(`Fill in all measurements for: ${missingRequired.join(', ')}`)
@@ -553,15 +542,15 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
         return
       }
       // Non-required rows can't be partially filled
-      const partialOther = ALL_SIZES.filter(s => {
+      const partialOther = allSizesForCategory.filter(s => {
         if (availableSizes.includes(s)) return false
         const row = form.size_guide?.[s]
         if (!row) return false
-        const filled = [row.chest, row.waist, row.hip].map(v => String(v ?? '').trim()).filter(Boolean)
-        return filled.length > 0 && filled.length < 3
+        const filled = schemaFields.filter(f => String(row[f] ?? '').trim())
+        return filled.length > 0 && filled.length < schemaFields.length
       })
       if (partialOther.length > 0) {
-        setSizeGuideError(`Fill in all three measurements for: ${partialOther.join(', ')}`)
+        setSizeGuideError(`Fill in all measurements for: ${partialOther.join(', ')}`)
         setTab('guide')
         return
       }
@@ -725,7 +714,20 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             <div className="pf__field">
               <label className="pf__label">Category</label>
-              <select className="pf__input" value={form.category} onChange={e => set('category', e.target.value)}>
+              <select className="pf__input" value={form.category} onChange={e => {
+                const newCat = e.target.value
+                const oldSizes = getSizes(form.category)
+                const newSizes = getSizes(newCat)
+                if (oldSizes[0] !== newSizes[0]) {
+                  setForm(f => ({
+                    ...f, category: newCat,
+                    variants: f.variants.map(v => ({ ...v, sizes: [...newSizes] })),
+                    size_guide: {},
+                  }))
+                } else {
+                  set('category', newCat)
+                }
+              }}>
                 {CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
             </div>
@@ -759,7 +761,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           <p className="pf__section-hint">
             The first colour's first photo is the catalog thumbnail. Each colour can have up to 4 photos (front, back, detail).
           </p>
-          <VariantManager variants={form.variants} onChange={v => set('variants', v)} />
+          <VariantManager variants={form.variants} onChange={v => set('variants', v)} category={form.category} />
         </div>
       )}
 
@@ -769,7 +771,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           {form.variants.length > 0 ? (
             <>
               <p className="pf__section-hint">Set stock per colour and size. Sizes marked — are not offered in that colour.</p>
-              <InventoryTable variants={form.variants} onChange={v => set('variants', v)} />
+              <InventoryTable variants={form.variants} onChange={v => set('variants', v)} allSizes={allSizesForCategory} />
             </>
           ) : (
             <div className="pf__no-colours-warning">
@@ -793,7 +795,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           </div>
           {sizeGuideMode === 'custom'
             ? <>
-                <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => { setSizeGuideError(null); set('size_guide', v) }} requiredSizes={availableSizes} />
+                <SizeGuideEditor key="custom" guide={form.size_guide || {}} onChange={v => { setSizeGuideError(null); set('size_guide', v) }} requiredSizes={availableSizes} category={form.category} />
                 {sizeGuideError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5, animation: 'slideUp 180ms ease' }}>
                     {sizeGuideError}
@@ -801,7 +803,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 )}
               </>
             : brandSizeGuide && Object.keys(brandSizeGuide).length > 0
-              ? <SizeGuideEditor key="default" guide={brandSizeGuide} readOnly />
+              ? <SizeGuideEditor key="default" guide={brandSizeGuide} readOnly category={form.category} />
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
                   No brand default set.{isBusiness && (
                     <> <Link to="/settings#size-guide" style={{ color: 'var(--ink-2)', textDecoration: 'underline' }}>Go to Settings → Size guide</Link> to add one.</>

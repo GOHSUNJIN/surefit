@@ -317,14 +317,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const handleSaveBrandSettings = async () => {
     setBrandSizeError(null)
+    const brandFields = ['chest', 'waist', 'hip']
     const incomplete = ALL_SIZES.filter(size => {
       const row = brandSizeGuide?.[size]
       if (!row) return false
-      const filled = [row.chest, row.waist, row.hip].filter(v => String(v ?? '').trim())
-      return filled.length > 0 && filled.length < 3
+      const filled = brandFields.filter(f => String(row[f] ?? '').trim())
+      return filled.length > 0 && filled.length < brandFields.length
     })
     if (incomplete.length > 0) {
-      setBrandSizeError(`Please fill in all three measurements (chest, waist, hip) for: ${incomplete.join(', ')}`)
+      setBrandSizeError(`Please fill in all measurements (chest, waist, hip) for: ${incomplete.join(', ')}`)
       return
     }
     const cleanGuide = Object.fromEntries(
@@ -332,9 +333,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         .filter(s => {
           const row = brandSizeGuide?.[s]
           return row && typeof row === 'object' &&
-            [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+            brandFields.some(f => String(row[f] ?? '').trim())
         })
-        .map(s => [s, { chest: String(brandSizeGuide[s].chest ?? ''), waist: String(brandSizeGuide[s].waist ?? ''), hip: String(brandSizeGuide[s].hip ?? '') }])
+        .map(s => [s, Object.fromEntries(brandFields.map(f => [f, String(brandSizeGuide[s][f] ?? '')]))])
     )
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
@@ -1468,7 +1469,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
               <div className="settings-card__body--padded">
-                <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad />
+                <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad category="Outerwear" />
                 {brandSizeError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {brandSizeError}

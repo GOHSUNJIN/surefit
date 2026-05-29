@@ -11,6 +11,7 @@ import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
 import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide, hasFilledGuide } from '../lib/parseGuide.js'
+import { getSchema, getSizes } from '../lib/guideSchema.js'
 
 function fmtGuide(val) {
   if (val === null || val === undefined || val === '') return '—'
@@ -74,27 +75,31 @@ function parseSizeRange(range) {
   return m ? { min: parseInt(m[1]), max: parseInt(m[2]) } : null
 }
 
-function computeFitSize(bodyTwin, sizeGuide, sizes) {
+function computeFitSize(bodyTwin, sizeGuide, sizes, category) {
   if (!bodyTwin || !sizeGuide) return null
-  const { chest, waist } = bodyTwin
-  if (!chest && !waist) return null
+  const schema = getSchema(category)
+  if (schema.noFitScore) return null
+  const scoreFields = schema.scoreFields.filter(f => bodyTwin[`${f}_cm`])
+  if (!scoreFields.length) return null
   for (const size of sizes) {
     const guide = sizeGuide[size]
     if (!guide) continue
-    const cRange = parseSizeRange(guide.chest)
-    const wRange = parseSizeRange(guide.waist)
-    const cOk = !cRange || !chest || (chest >= cRange.min && chest <= cRange.max)
-    const wOk = !wRange || !waist || (waist >= wRange.min && waist <= wRange.max)
-    if (cOk && wOk) return size
+    const allOk = scoreFields.every(f => {
+      const val = bodyTwin[`${f}_cm`]
+      const r = parseSizeRange(guide[f])
+      return !r || !val || (val >= r.min && val <= r.max)
+    })
+    if (allOk) return size
   }
-  // Closest match by chest
+  const primary = scoreFields[0]
   let best = null, bestDiff = Infinity
   for (const size of sizes) {
     const guide = sizeGuide[size]
-    if (!guide || !chest) continue
-    const r = parseSizeRange(guide.chest)
-    if (!r) continue
-    const diff = Math.abs(chest - (r.min + r.max) / 2)
+    if (!guide) continue
+    const val = bodyTwin[`${primary}_cm`]
+    const r = parseSizeRange(guide[primary])
+    if (!r || !val) continue
+    const diff = Math.abs(val - (r.min + r.max) / 2)
     if (diff < bestDiff) { bestDiff = diff; best = size }
   }
   return best
@@ -485,8 +490,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     ? (activeVariant.image_urls?.length ? activeVariant.image_urls : (activeVariant.image_url ? [activeVariant.image_url] : []))
     : (product.garment_image_url ? [product.garment_image_url] : [])
   const activeImage = activeImages[activeImgIdx] || activeImages[0] || null
-  const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : ALL_SIZES)
-  const sizes = [...rawSizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_SIZES.indexOf(b))
+  const rawSizes = activeVariant?.sizes?.length ? activeVariant.sizes : (product.sizes?.length ? product.sizes : getSizes(product?.category))
+  const categorySizes = getSizes(product?.category)
+  const sizes = [...rawSizes].sort((a, b) => {
+    const ai = categorySizes.indexOf(a), bi = categorySizes.indexOf(b)
+    if (ai >= 0 && bi >= 0) return ai - bi
+    return a.localeCompare(b)
+  })
   const isSaved = savedItems.includes(product.id)
 
   const filteredSizeGuide = sizeGuide
@@ -505,7 +515,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   })()
 
   const showGuestPanel = !bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master'
-  const guestTwin = showGuestPanel && showGuestPreview
+  const guestTwin = showGuestPanel && showGuestPreview && !getSchema(product?.category).noFitScore
     ? { chest_cm: guestChest, waist_cm: guestWaist, hip_cm: guestHip, fit_preference: 'regular' }
     : null
   const guestResult = guestTwin ? fitScore(guestTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular') : null
@@ -822,18 +832,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   Try fit with your measurements
                   <svg width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true" style={{ marginLeft: 'auto', transition: 'transform 160ms', transform: showGuestPreview ? 'rotate(180deg)' : 'none' }}><path d="M1 1l3 3.5L7 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                 </button>
-                {showGuestPreview && (
+                {showGuestPreview && !getSchema(product?.category).noFitScore && (
                   <div className="pp-guest-preview__body">
                     <div className="pp-guest-preview__inputs">
-                      {[['Chest', guestChest, setGuestChest], ['Waist', guestWaist, setGuestWaist], ['Hip', guestHip, setGuestHip]].map(([lbl, val, set]) => (
-                        <label key={lbl} className="pp-guest-preview__field">
-                          <span>{lbl}</span>
-                          <div style={{ position: 'relative' }}>
-                            <input type="number" min={50} max={180} value={val} onChange={e => set(Number(e.target.value))} />
-                            <span className="pp-guest-preview__unit">cm</span>
-                          </div>
-                        </label>
-                      ))}
+                      {[['chest', 'Chest', guestChest, setGuestChest], ['waist', 'Waist', guestWaist, setGuestWaist], ['hip', 'Hip', guestHip, setGuestHip]]
+                        .filter(([f]) => getSchema(product?.category).scoreFields.includes(f))
+                        .map(([, lbl, val, setVal]) => (
+                          <label key={lbl} className="pp-guest-preview__field">
+                            <span>{lbl}</span>
+                            <div style={{ position: 'relative' }}>
+                              <input type="number" min={50} max={180} value={val} onChange={e => setVal(Number(e.target.value))} />
+                              <span className="pp-guest-preview__unit">cm</span>
+                            </div>
+                          </label>
+                        ))}
                     </div>
                     {guestResult && (
                       <div className="pp-guest-preview__result">
@@ -862,7 +874,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <span className="pp-score-legend__sep">·</span>
                     <span className="pp-score-legend__item pp-score-legend__item--poor">&lt;68 Poor</span>
                   </div>
-                  {['chest', 'waist', 'hip'].map(m => {
+                  {getSchema(product?.category).scoreFields.map(m => {
                     const row = fitResult.breakdown[m]
                     if (!row) return null
                     return (
@@ -877,7 +889,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   {bodyTwin && (
                     <div className="pp-quick-edit">
                       <span className="pp-quick-edit__meas">
-                        C {bodyTwin.chest_cm}cm · W {bodyTwin.waist_cm}cm · H {bodyTwin.hip_cm}cm
+                        {getSchema(product?.category).scoreFields
+                          .filter(f => bodyTwin[`${f}_cm`])
+                          .map(f => `${f[0].toUpperCase()} ${bodyTwin[`${f}_cm`]}cm`)
+                          .join(' · ')}
                       </span>
                       {onEditTwin && (
                         <button type="button" className="pp-quick-edit__btn" onClick={() => onEditTwin(activeTwinId)}>Edit →</button>
@@ -925,10 +940,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     </div>
                   ) : (
                     <>
-                      <table className="product-page__size-table">
+                      {(() => {
+                        const guideSchema = getSchema(product?.category)
+                        return (
+                        <table className="product-page__size-table">
                         <thead>
                           <tr>
-                            <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
+                            <th>Size</th>
+                            {guideSchema.fields.map(f => <th key={f}>{guideSchema.labels[f]}</th>)}
                             {fitResult && <th>Fit</th>}
                           </tr>
                         </thead>
@@ -936,7 +955,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           {Object.keys(sizeGuide)
                             .filter(s => {
                               const row = sizeGuide[s]
-                              return sizes.includes(s) && row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+                              return sizes.includes(s) && row && typeof row === 'object' && guideSchema.fields.some(f => String(row[f] ?? '').trim())
                             })
                             .sort((a, b) => {
                               const ai = ALL_SIZES.indexOf(a), bi = ALL_SIZES.indexOf(b)
@@ -950,9 +969,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                               return (
                                 <tr key={s} className={s === size ? 'is-active' : ''}>
                                   <td><strong>{s}</strong></td>
-                                  <td>{fmtGuide(sizeGuide[s].chest)}</td>
-                                  <td>{fmtGuide(sizeGuide[s].waist)}</td>
-                                  <td>{fmtGuide(sizeGuide[s].hip)}</td>
+                                  {guideSchema.fields.map(f => <td key={f}>{fmtGuide(sizeGuide[s][f])}</td>)}
                                   {fitResult && (
                                     <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
                                       {sizeScore ? sizeScore.overall : '—'}
@@ -964,8 +981,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           }
                         </tbody>
                       </table>
+                        )
+                      })()}
                       <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-                        Measurements in cm. When between sizes, size up.
+                        {getSchema(product?.category).noFitScore ? 'Size conversion chart.' : 'Measurements in cm. When between sizes, size up.'}
                       </div>
                     </>
                   )}

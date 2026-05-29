@@ -29,6 +29,11 @@ const EASE_TABLES = {
     hip:    { ideal: [4, 10],  accept: [ 0, 18] },
     weights: { chest: 0.10, waist: 0.45, hip: 0.45 },
   },
+  pants: {
+    waist: { ideal: [2,  6],  accept: [-2, 12] },
+    hip:   { ideal: [4, 10],  accept: [ 0, 18] },
+    weights: { waist: 0.50, hip: 0.50 },
+  },
   outerwear: {
     chest:  { ideal: [12, 20], accept: [4, 30] },
     waist:  { ideal: [ 8, 18], accept: [2, 26] },
@@ -43,14 +48,17 @@ const EASE_TABLES = {
   },
 }
 
-// Maps existing product categories to ease table keys
+// Maps product categories to ease table keys (null = no fit scoring)
 const CATEGORY_TO_TYPE = {
   Outerwear: 'outerwear',
   Knitwear:  'knit',
   Dresses:   'fitted_dress',
   Shirting:  'casual_top',
-  Denim:     'trousers',
+  Denim:     'pants',
   Suiting:   'outerwear',
+  Trousers:  'pants',
+  Shorts:    'pants',
+  Shoes:     null,
 }
 
 // Knitwear and stretch fabrics need less ease — the fabric compensates
@@ -111,7 +119,7 @@ function runSizeScore(bodyTwin, guide, table, shift, fabricMult) {
   let weightedScore = 0
   let totalWeight   = 0
 
-  for (const m of ['chest', 'waist', 'hip']) {
+  for (const m of Object.keys(table).filter(k => k !== 'weights')) {
     const bodyVal  = bodyTwin[`${m}_cm`]
     const guideVal = parseGuideVal(guide?.[m])
     const entry    = table[m]
@@ -164,8 +172,10 @@ function buildVerdict(score, breakdown) {
  */
 export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fitPreference = 'regular') {
   if (!bodyTwin || !sizeGuide) return null
+  const type = CATEGORY_TO_TYPE[category]
+  if (type === null) return null
 
-  const table      = EASE_TABLES[CATEGORY_TO_TYPE[category] || 'casual_top']
+  const table      = EASE_TABLES[type || 'casual_top']
   const shift      = PREF_SHIFT[fitPreference] ?? 0
   const fabricMult = FABRIC_MULT[fabricType]   ?? 1.0
   const sizes      = Object.keys(sizeGuide).filter(s => sizeGuide[s])
@@ -199,7 +209,9 @@ export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fi
 /** Score a single specific size — used when showing a comparison panel. */
 export function scoreOneSize(bodyTwin, sizeGuide, size, category, fabricType = 'woven', fitPreference = 'regular') {
   if (!bodyTwin || !sizeGuide || !size || !sizeGuide[size]) return null
-  const table      = EASE_TABLES[CATEGORY_TO_TYPE[category] || 'casual_top']
+  const type = CATEGORY_TO_TYPE[category]
+  if (type === null) return null
+  const table      = EASE_TABLES[type || 'casual_top']
   const shift      = PREF_SHIFT[fitPreference] ?? 0
   const fabricMult = FABRIC_MULT[fabricType]   ?? 1.0
   return runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult)

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide } from '../lib/parseGuide.js'
+import { getSchema } from '../lib/guideSchema.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
@@ -127,9 +128,10 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const sizeGuide = (() => {
     const g = parseGuide(product.size_guide) || parseGuide(sizeGuideMap?.[product.owner_id])
     if (!g) return null
+    const schema = getSchema(product.category)
     const keys = Object.keys(g).filter(s => {
       const row = g[s]
-      return row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
+      return row && typeof row === 'object' && schema.fields.some(f => String(row[f] ?? '').trim())
     })
     return keys.length ? g : null
   })()
@@ -290,45 +292,49 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               </button>
               <div className={`pmodal__guide-table-wrap${showSizeGuide ? ' is-open' : ''}`}>
                   <table className="pmodal__guide-table">
-                    <thead>
-                      <tr>
-                        <th>Size</th><th>Chest (cm)</th><th>Waist (cm)</th><th>Hip (cm)</th>
-                        {fitResult && <th>Fit</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.keys(sizeGuide)
-                        .filter(s => {
-                          const row = sizeGuide[s]
-                          return sizes.includes(s) && row && typeof row === 'object' && [row.chest, row.waist, row.hip].some(v => String(v ?? '').trim())
-                        })
-                        .sort((a, b) => {
-                          const ai = FALLBACK_SIZES.indexOf(a), bi = FALLBACK_SIZES.indexOf(b)
-                          if (ai >= 0 && bi >= 0) return ai - bi
-                          if (ai >= 0) return -1
-                          if (bi >= 0) return 1
-                          return a.localeCompare(b)
-                        })
-                        .map(s => {
-                          const sizeScore = fitResult?.allSizes?.[s]
-                          return (
-                            <tr key={s} className={s === size ? 'is-active' : ''}>
-                              <td><strong>{s}</strong></td>
-                              <td>{fmtGuide(sizeGuide[s].chest)}</td>
-                              <td>{fmtGuide(sizeGuide[s].waist)}</td>
-                              <td>{fmtGuide(sizeGuide[s].hip)}</td>
-                              {fitResult && (
-                                <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
-                                  {sizeScore ? sizeScore.overall : '—'}
-                                </td>
-                              )}
-                            </tr>
-                          )
-                        })}
-                    </tbody>
+                    {(() => {
+                      const guideSchema = getSchema(product.category)
+                      return <>
+                        <thead>
+                          <tr>
+                            <th>Size</th>
+                            {guideSchema.fields.map(f => <th key={f}>{guideSchema.labels[f]}</th>)}
+                            {fitResult && <th>Fit</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.keys(sizeGuide)
+                            .filter(s => {
+                              const row = sizeGuide[s]
+                              return sizes.includes(s) && row && typeof row === 'object' && guideSchema.fields.some(f => String(row[f] ?? '').trim())
+                            })
+                            .sort((a, b) => {
+                              const ai = FALLBACK_SIZES.indexOf(a), bi = FALLBACK_SIZES.indexOf(b)
+                              if (ai >= 0 && bi >= 0) return ai - bi
+                              if (ai >= 0) return -1
+                              if (bi >= 0) return 1
+                              return a.localeCompare(b)
+                            })
+                            .map(s => {
+                              const sizeScore = fitResult?.allSizes?.[s]
+                              return (
+                                <tr key={s} className={s === size ? 'is-active' : ''}>
+                                  <td><strong>{s}</strong></td>
+                                  {guideSchema.fields.map(f => <td key={f}>{fmtGuide(sizeGuide[s][f])}</td>)}
+                                  {fitResult && (
+                                    <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
+                                      {sizeScore ? sizeScore.overall : '—'}
+                                    </td>
+                                  )}
+                                </tr>
+                              )
+                            })}
+                        </tbody>
+                      </>
+                    })()}
                   </table>
                   <div style={{ marginTop: 8, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-                    Measurements in cm. When between sizes, size up.
+                    {getSchema(product.category).noFitScore ? 'Size conversion chart.' : 'Measurements in cm. When between sizes, size up.'}
                   </div>
                 </div>
             </div>
