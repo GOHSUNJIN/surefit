@@ -193,6 +193,8 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
   }
 
   const removePending = (idx) => {
+    const removed = pendingFiles[idx]
+    if (removed?.preview) URL.revokeObjectURL(removed.preview)
     onUpdate({ ...variant, _pendingFiles: pendingFiles.filter((_, i) => i !== idx) })
   }
 
@@ -277,7 +279,11 @@ function VariantManager({ variants, onChange, category }) {
   }
 
   const update = (i, updated) => onChange(variants.map((v, idx) => idx === i ? updated : v))
-  const remove  = (i) => onChange(variants.filter((_, idx) => idx !== i))
+  const remove = (i) => {
+    const v = variants[i]
+    v?._pendingFiles?.forEach(p => { if (p.preview) URL.revokeObjectURL(p.preview) })
+    onChange(variants.filter((_, idx) => idx !== i))
+  }
 
   const addedValues = new Set(variants.map(v => v.color))
 
@@ -529,6 +535,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     e.preventDefault()
     if (!form.name.trim()) { setNameError(true); setTab('details'); return }
     if (!form.price) { setPriceError(true); setTab('details'); return }
+    if (form.sale_price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10)) { setPriceError(true); setTab('details'); return }
     if (!form.id.trim() || !form.brand.trim()) return
     if (sizeGuideMode === 'custom') {
       // Required sizes (from colour variants) must all have complete rows
@@ -703,11 +710,14 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             <div className="pf__field">
               <label className="pf__label">Sale price <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
-              <div className="pf__input-prefix-wrap">
+              <div className={`pf__input-prefix-wrap${form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) ? ' pf__input-prefix-wrap--error' : ''}`}>
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.sale_price || ''}
-                  onChange={e => set('sale_price', e.target.value)} placeholder="Leave blank for no sale" />
+                  onChange={e => { set('sale_price', e.target.value); setPriceError(false) }} placeholder="Leave blank for no sale" />
               </div>
+              {form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) && (
+                <p className="pf__field-error">Sale price must be lower than the regular price</p>
+              )}
             </div>
             <div className="pf__field">
               <label className="pf__label">Sale ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
@@ -721,6 +731,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 const oldSizes = getSizes(form.category)
                 const newSizes = getSizes(newCat)
                 if (oldSizes[0] !== newSizes[0]) {
+                  setSizeGuideMode('default')
                   setForm(f => ({
                     ...f, category: newCat,
                     variants: f.variants.map(v => ({ ...v, sizes: [...newSizes] })),

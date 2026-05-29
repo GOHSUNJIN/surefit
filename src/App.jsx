@@ -473,15 +473,18 @@ export default function App() {
   // Load Supabase cart when user signs in — always replaces local state to prevent cross-account contamination
   useEffect(() => {
     if (!user) { cartSyncEnabled.current = false; return }
+    let cancelled = false
     cartSyncEnabled.current = false
     // Clear any stale guest/other-user cart data so it never merges into this account
     try { localStorage.removeItem('sf_cart') } catch {}
     setCart([])
     supabase.from('cart_items').select('product_id, size, color, qty').eq('user_id', user.id)
       .then(async ({ data: rows }) => {
+        if (cancelled) return
         if (rows?.length) {
           const ids = [...new Set(rows.map(r => r.product_id))]
           const { data: products } = await supabase.from('products').select('*').in('id', ids)
+          if (cancelled) return
           const productMap = Object.fromEntries((products || []).map(p => [p.id, p]))
           const supabaseCart = rows
             .filter(r => productMap[r.product_id])
@@ -490,6 +493,7 @@ export default function App() {
         }
         cartSyncEnabled.current = true
       })
+    return () => { cancelled = true }
   }, [user?.id])
 
   // Load user-scoped history when user signs in or out

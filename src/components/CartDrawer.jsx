@@ -155,7 +155,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
         setDiscountScope(json.scope || 'global')
         setDiscountOwner(json.applicableOwnerId || null)
         const dc = json.code
-        setDiscountMsg(dc.discount_type === 'percent' ? `${dc.discount_value}% off` : `S$${dc.discount_value} off`)
+        setDiscountMsg(dc?.discount_type === 'percent' ? `${dc.discount_value}% off` : dc ? `S$${dc.discount_value} off` : 'Discount applied')
       }
     } catch {
       setDiscountError('Could not apply code')
