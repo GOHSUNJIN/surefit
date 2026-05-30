@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 
 const COUNTRY_CODES = [
   { dial: '+1',   code: 'US', name: 'United States' },
@@ -47,6 +48,7 @@ const COUNTRY_CODES = [
 ]
 
 export default function AuthModal({ open, mode, onClose, onSwitch }) {
+  const trapRef = useFocusTrap(open)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -138,7 +140,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
   return (
     <div className="modal modal--auth" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
-      <div className="modal__panel">
+      <div className="modal__panel" ref={trapRef}>
         <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
 
         <aside className="modal__aside">
@@ -214,6 +216,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
                       placeholder="you@yours.com"
                       autoComplete="email"
                       required
+                      style={{ fontFamily: 'var(--mono)' }}
                     />
                   </label>
                   {error && <div className="modal__error">{error}</div>}
@@ -317,6 +320,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
                     placeholder="you@yours.com"
                     autoComplete="email"
                     required
+                    style={{ fontFamily: 'var(--mono)' }}
                   />
                 </label>
                 <label className="field">

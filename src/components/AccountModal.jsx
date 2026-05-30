@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 import { PLAN_COLORS } from '../constants/plans.js'
 import { isPrivileged } from '../lib/planUtils.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
 import { EMPTY_ADDRESS } from '../constants/address.js'
 
 export default function AccountModal({ open, user, displayName, avatarUrl, plan, passwordReset, onClose, onUpdate, onAvatarUpdate, onDeleted, onPlanChange, onUpgrade }) {
+  const trapRef = useFocusTrap(open)
   const [tab, setTab] = useState('profile')
   const [name, setName] = useState(displayName || '')
   const [currentPassword, setCurrentPassword] = useState('')
@@ -214,7 +216,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   return (
     <div className="modal modal--acct" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
-      <div className="acct-modal">
+      <div className="acct-modal" ref={trapRef}>
         <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
 
         {/* ── Left: identity panel ── */}
@@ -345,6 +347,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <label className="field">
                     <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
                     <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" maxLength={40} />
+                    <span className="field__char-count">{name.length} / 40</span>
                   </label>
                   {plan === 'business' && (
                     <div className="acct-modal__field-note">
@@ -353,7 +356,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   )}
                   <label className="field">
                     <span className="field__lbl">Email</span>
-                    <input type="email" value={user?.email} disabled style={{ opacity: 0.5 }} />
+                    <input type="email" value={user?.email} disabled style={{ opacity: 0.5, fontFamily: 'var(--mono)' }} />
                   </label>
                   {message && <div className="acct-modal__msg-ok">{message}</div>}
                   {error && !confirmDelete && <div className="acct-modal__msg-err">{error}</div>}

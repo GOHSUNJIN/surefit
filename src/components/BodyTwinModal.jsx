@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 import Mark from './Mark.jsx'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 
 const CM_TO_IN = 0.393701
 const IN_TO_CM = 2.54
@@ -39,6 +40,7 @@ function fmtHeight(cm) {
 
 
 export default function BodyTwinModal({ open, user, plan, onClose, onSaved, initialTwinId, onTwinSwitch }) {
+  const trapRef = useFocusTrap(open, view)
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
 
   const [twins,           setTwins]           = useState([])
@@ -266,7 +268,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     return (
       <div className="modal" role="dialog" aria-modal="true">
         <div className="modal__scrim" onClick={handleClose} />
-        <div className="mcard">
+        <div className="mcard" ref={trapRef}>
           <div className="mcard__head">
             <Mark />
             <button className="mcard__x" onClick={handleClose} aria-label="Close">×</button>
@@ -293,7 +295,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     return (
       <div className="modal" role="dialog" aria-modal="true">
         <div className="modal__scrim" onClick={handleClose} />
-        <div className="mcard">
+        <div className="mcard" ref={trapRef}>
           <div className="mcard__head">
             <Mark />
             <button className="mcard__x" onClick={handleClose} aria-label="Close">×</button>
@@ -407,7 +409,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   return (
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
-      <div className="mcard">
+      <div className="mcard" ref={trapRef}>
         <div className="mcard__head">
           <Mark />
           <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
@@ -448,6 +450,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                 maxLength={40}
                 style={{ width: '100%' }}
               />
+              <span className="field__char-count">{twinName.length} / 40</span>
             </div>
 
             {/* Unit toggle */}

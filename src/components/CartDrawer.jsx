@@ -314,6 +314,13 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       {!overStock && avail !== null && avail <= 3 && avail > 0 && (
                         <div className="cart-item__stock-low">Only {avail} left</div>
                       )}
+                      {cartSizeScore && cartSizeScore.overall < 68 && (
+                        <div className="cart-fit-warn">
+                          {cartResult?.recommendedSize && cartResult.recommendedSize !== item.size
+                            ? `Poor fit — ${cartResult.recommendedSize} fits better`
+                            : 'Poor fit in this size'}
+                        </div>
+                      )}
                     </div>
                   </div>
                   </SwipeItem>

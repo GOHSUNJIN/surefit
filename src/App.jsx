@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 
 function LandscapeBlock() {
   const [blocked, setBlocked] = useState(false)
@@ -27,7 +27,8 @@ function LandscapeBlock() {
 
 function ScrollToTop() {
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const navType = useNavigationType()
+  useEffect(() => { if (navType !== 'POP') window.scrollTo(0, 0) }, [pathname, navType])
   return null
 }
 
@@ -285,8 +286,9 @@ export default function App() {
             if (!active && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
             return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
           })
-          .then(({ data: profile }) => {
-            if (cancelled) return
+          .then((result) => {
+            if (cancelled || !result) return
+            const { data: profile } = result
             if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
           })
       })

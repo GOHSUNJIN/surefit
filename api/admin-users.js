@@ -86,7 +86,7 @@ export default async function handler(req, res) {
     const { userId, redirectTo } = req.body
     if (!userId) return res.status(400).json({ error: 'Missing userId' })
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
-    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot impersonate a master account' })
+    if ((targetSub?.plan === 'master' || targetSub?.plan === 'admin') && !isMaster) return res.status(403).json({ error: 'Cannot impersonate an admin or master account' })
     const { data: { user: target }, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId)
     if (userErr || !target) return res.status(404).json({ error: 'User not found' })
     const { data, error } = await supabaseAdmin.auth.admin.generateLink({

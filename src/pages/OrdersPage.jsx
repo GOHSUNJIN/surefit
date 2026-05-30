@@ -307,7 +307,8 @@ const TIMELINE_STEPS = ['pending', 'confirmed', 'shipped', 'delivered']
 
 function OrderTimeline({ status }) {
   if (status === 'cancelled') return null
-  const currentIdx = TIMELINE_STEPS.indexOf(status)
+  const displayStatus = status === 'returned' ? 'delivered' : status
+  const currentIdx = TIMELINE_STEPS.indexOf(displayStatus)
   return (
     <div className="order-timeline">
       {TIMELINE_STEPS.map((s, i) => {
@@ -586,7 +587,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                           onClick={() => handleCancelOrder(group.groupId)}
                           disabled={cancelling}
                         >{cancelling ? '…' : 'Confirm?'}</button>
-                        <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(null)}>×</button>
+                        <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(null)} aria-label="Dismiss">×</button>
                       </div>
                     ) : (
                       <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(group.groupId)}>

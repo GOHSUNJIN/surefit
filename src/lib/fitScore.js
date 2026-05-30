@@ -77,8 +77,9 @@ const PREF_SHIFT = { relaxed: 8, regular: 0, fitted: -8 }
 function parseGuideVal(val) {
   if (val === null || val === undefined || val === '') return null
   const s = String(val).trim()
-  const range = s.match(/(\d+(?:\.\d+)?)[–\-](\d+(?:\.\d+)?)/)
+  const range = s.match(/(\d+(?:\.\d+)?)\s*[–\-]\s*(\d+(?:\.\d+)?)/)
   if (range) return (parseFloat(range[1]) + parseFloat(range[2])) / 2
+  if (/[a-zA-Z]/.test(s)) return null
   const n = parseFloat(s)
   return isNaN(n) ? null : n
 }

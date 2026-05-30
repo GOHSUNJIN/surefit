@@ -114,7 +114,7 @@ export default async function handler(req, res) {
       .limit(1)
       .single()
     if (dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)) {
-      discountScope = dc.scope || 'business'
+      discountScope = dc.scope || 'global'
       discountOwnerId = dc.owner_id
       const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === dc.owner_id)
       const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
@@ -173,7 +173,7 @@ export default async function handler(req, res) {
       group_id: groupId,
       quantity: item.qty,
       size: item.size || null,
-      color: item.color || item.product.swatch || null,
+      color: item.color || null,
       unit_price: item.product.price,
       line_discount: lineDiscount,
       total_price: parseFloat(Math.max(0, lineTotal - lineDiscount).toFixed(2)),
@@ -186,7 +186,7 @@ export default async function handler(req, res) {
   const { data, error } = await supabaseAdmin.from('orders').insert(records).select()
   if (error) {
     for (const r of reserved) {
-      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null }).catch(() => {})
+      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size || null, p_color: r.color || null }).catch(() => {})
     }
     return res.status(500).json({ error: error.message })
   }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useFocusTrap } from '../lib/useFocusTrap.js'
 import { Link, useLocation } from 'react-router-dom'
 import { GarmentSilhouette } from './GarmentSilhouette.jsx'
 import { supabase } from '../lib/supabase.js'
@@ -20,6 +21,7 @@ function fmtGuide(val) {
 }
 
 export default function ProductModal({ product, isSaved, onToggleSave, onClose, user, plan, onSignUp, onEdit, onAddToCart, bodyTwin, sizeGuideMap }) {
+  const trapRef = useFocusTrap(!!product)
   const location = useLocation()
   const fromLabel = PATH_LABEL[location.pathname]
     || (location.pathname.startsWith('/brand/') ? 'Brand' : 'Products')
@@ -139,7 +141,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   return (
     <div className="pmodal" role="dialog" aria-modal="true">
       <div className="pmodal__scrim" onClick={onClose} />
-      <div className="pmodal__panel">
+      <div className="pmodal__panel" ref={trapRef}>
 
         {/* Visual column */}
         <div className="pmodal__visual" style={{ '--cat-tone': activeTone }}>
