@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { deleteUserData } from './_deleteUser.js'
 
 const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -104,6 +105,7 @@ export default async function handler(req, res) {
     if (!userId) return res.status(400).json({ error: 'Missing userId' })
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
     if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot delete a master account' })
+    await deleteUserData(userId, supabaseAdmin)
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId)
     if (error) return res.status(500).json({ error: error.message })
     return res.status(200).json({ success: true })
