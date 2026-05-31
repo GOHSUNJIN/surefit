@@ -40,12 +40,12 @@ function fmtHeight(cm) {
 
 
 export default function BodyTwinModal({ open, user, plan, onClose, onSaved, initialTwinId, onTwinSwitch }) {
-  const trapRef = useFocusTrap(open, view)
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
 
   const [twins,           setTwins]           = useState([])
   const [loading,         setLoading]         = useState(false)
   const [view,            setView]            = useState('list')
+  const trapRef = useFocusTrap(open, view)
   const [editingTwin,     setEditingTwin]     = useState(null)
   const [showPaywall,     setShowPaywall]     = useState(false)
   const [deletingId,      setDeletingId]      = useState(null)
