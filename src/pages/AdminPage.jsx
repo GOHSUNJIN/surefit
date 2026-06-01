@@ -346,6 +346,15 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Announcements, access controls</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('logs')}>
+                  <div className="portal__action__icon">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
+                  </div>
+                  <div>
+                    <div className="portal__action__title">Activity logs</div>
+                    <div className="portal__action__sub">Track actions by businesses and admins</div>
+                  </div>
+                </button>
               </div>
 
             {activityLog.length > 0 && (
