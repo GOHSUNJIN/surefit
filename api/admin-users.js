@@ -6,13 +6,13 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-async function logActivity(admin, action, target_type, target_id, target_name, metadata = null) {
-  await supabaseAdmin.from('activity_logs').insert({
+function logActivity(admin, action, target_type, target_id, target_name, metadata = null) {
+  supabaseAdmin.from('activity_logs').insert({
     actor_id: admin.user.id,
     actor_email: admin.user.email,
     actor_plan: admin.plan,
     action, target_type, target_id: target_id ? String(target_id) : null, target_name, metadata,
-  }).catch(() => {})
+  }).then(() => {}).catch(() => {})
 }
 
 async function verifyAdmin(token) {
