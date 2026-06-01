@@ -12,7 +12,7 @@ function tag(prop, name, value) {
 
 const DEFAULT_DESC = 'Browse a curated catalog, save pieces you love, and try them on with your body twin — before you buy.'
 const SITE = 'SureFit'
-const DEFAULT_TITLE = `${SITE} — Virtual Try-On for the Way You Actually Shop`
+const DEFAULT_TITLE = `${SITE}`
 
 export function useMetaTags({ title, description, image, type = 'website', price, currency = 'SGD' } = {}) {
   useEffect(() => {
