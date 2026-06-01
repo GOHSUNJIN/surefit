@@ -105,6 +105,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [brandSizeGuide, setBrandSizeGuide] = useState(null)
   const [guestBrandGuide, setGuestBrandGuide] = useState(null)
   const [brandOwnerPlan, setBrandOwnerPlan] = useState(null)
+  const [fitProfile, setFitProfile] = useState(null)
 
   const isOwner = user?.id === brandId && (plan === 'business' || plan === 'admin' || plan === 'master')
   const canEditProducts = isOwner
@@ -117,6 +118,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setProducts([])
     setAvgRating(null)
     setReviewCount(0)
+    setFitProfile(null)
     setActiveCategory('All')
     setSort('featured')
     setEditName('')
@@ -141,10 +143,18 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       if (!viewerCanEdit) setProducts(list)
       if (list.length > 0) {
         const ids = list.map(p => p.id)
-        const { data: reviews } = await supabase.from('reviews').select('rating').in('product_id', ids)
+        const [{ data: reviews }, { data: feedbacks }] = await Promise.all([
+          supabase.from('reviews').select('rating').in('product_id', ids),
+          supabase.from('orders').select('fit_feedback').in('product_id', ids).not('fit_feedback', 'is', null),
+        ])
         if (reviews?.length) {
           setReviewCount(reviews.length)
           setAvgRating((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1))
+        }
+        if (feedbacks?.length >= 5) {
+          const upCount = feedbacks.filter(f => f.fit_feedback === 'up').length
+          const pct = Math.round((upCount / feedbacks.length) * 100)
+          setFitProfile({ total: feedbacks.length, upPct: pct })
         }
       }
       setLoading(false)
@@ -489,6 +499,17 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       <span className="brand-page__stat-label">({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
                     </div>
                   )}
+                  {fitProfile && (
+                    <div className="brand-page__stat-item brand-page__stat-item--fit">
+                      <span className="brand-page__stat-num" style={{ color: fitProfile.upPct >= 70 ? '#16a34a' : fitProfile.upPct >= 45 ? '#d97706' : '#dc2626' }}>
+                        {fitProfile.upPct}%
+                      </span>
+                      <span className="brand-page__stat-label">
+                        {fitProfile.upPct >= 70 ? 'say it fits well' : fitProfile.upPct >= 45 ? 'mixed fit reviews' : 'say sizing is off'}
+                        <span style={{ color: 'var(--ink-3)', marginLeft: 4 }}>({fitProfile.total})</span>
+                      </span>
+                    </div>
+                  )}
                   {categories.filter(c => c !== 'All').map(c => (
                     <div key={c} className="brand-page__stat-item brand-page__stat-item--cat">
                       <span className="brand-page__stat-cat">{c}</span>
@@ -621,8 +642,6 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     }
                     <span className="cproduct__han">{product.han}</span>
                     {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
-                    {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
-                    {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                     {canEditProducts && !isLive(product, brandSizeGuide || guestBrandGuide) && (
                       <span className="cproduct__draft-badge">Draft</span>
                     )}
@@ -659,6 +678,12 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     </button>
                   </div>
                   <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: brand?.display_name || 'Brand', backTo: `/brand/${brandId}` } })}>
+                    {(product.is_new || (product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()))) && (
+                      <div className="cproduct__tags">
+                        {product.is_new && <span className="cproduct__tag cproduct__tag--new">New</span>}
+                        {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__tag cproduct__tag--sale">Sale</span>}
+                      </div>
+                    )}
                     <div className="cproduct__brand">{product.brand}</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                       <div className="cproduct__name">{product.name}</div>

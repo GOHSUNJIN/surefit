@@ -112,6 +112,7 @@ import CareersPage from './pages/CareersPage.jsx'
 import PressPage from './pages/PressPage.jsx'
 import BlogPage from './pages/BlogPage.jsx'
 import BlogPostPage from './pages/BlogPostPage.jsx'
+import FitHistoryPage from './pages/FitHistoryPage.jsx'
 import Toast from './components/Toast.jsx'
 
 const TWEAK_DEFAULTS = {
@@ -800,6 +801,19 @@ export default function App() {
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
+          </main>
+        } />
+        <Route path="/logs" element={
+          !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
+          <main className="page-main">
+            <AdminPage user={user} plan={plan} displayName={displayName} />
+          </main>
+        } />
+        <Route path="/fit-history" element={
+          !user ? <Navigate to="/" replace /> :
+          (plan === 'business' || plan === 'admin' || plan === 'master') ? <Navigate to="/" replace /> :
+          <main className="page-main">
+            <FitHistoryPage user={user} bodyTwin={bodyTwin} />
           </main>
         } />
         <Route path="/blog/:slug" element={

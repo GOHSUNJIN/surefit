@@ -630,8 +630,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of stock</span></div>}
                   <span className="cproduct__han">{product.han}</span>
                   {product.featured && <span className="cproduct__featured-badge">Featured</span>}
-                  {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
-                  {isOnSale && <span className="cproduct__sale-badge">Sale</span>}
                   {fitScoreMap[product.id] != null && (
                     <span
                       className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
@@ -673,6 +671,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                   </button>
                 </div>
                 <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Products', backTo: '/catalog' } })}>
+                  {(product.is_new || isOnSale) && (
+                    <div className="cproduct__tags">
+                      {product.is_new && <span className="cproduct__tag cproduct__tag--new">New</span>}
+                      {isOnSale && <span className="cproduct__tag cproduct__tag--sale">Sale</span>}
+                    </div>
+                  )}
                   {product.owner_id
                     ? <Link to={`/brand/${product.owner_id}`} state={{ from: 'catalog' }} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
                     : <div className="cproduct__brand">{product.brand}</div>

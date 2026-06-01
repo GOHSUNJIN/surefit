@@ -450,6 +450,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     if (error || !updated?.length) {
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: !next } : p))
       onShowToast?.(error?.message || 'Update blocked — this product may not have an owner set. Try re-saving it from the edit form.', 'error')
+    } else {
+      logActivity(next ? 'business.product.published' : 'business.product.unpublished', 'product', product.id, product.name)
     }
   }
 
@@ -754,6 +756,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(extractDefaultGuide(brandGuideForCheck, form.category))) reasons.push('Add a size guide (or set a brand default in Settings)')
         const readyButUnpublished = reasons.length === 0 && form.published === false
         setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons, freshProduct: payload })
+        logActivity(isEdit ? 'business.product.updated' : 'business.product.created', 'product', payload.id, form.name, { category: form.category, published: form.published !== false })
         if (isEdit) {
           supabase.auth.getSession().then(({ data: { session } }) => {
             if (!session) return
@@ -782,6 +785,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
   }
 
+  const logActivity = async (action, targetType, targetId, targetName, metadata = null) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return
+    fetch('/api/activity-logs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action, target_type: targetType, target_id: String(targetId), target_name: targetName, metadata }),
+    }).catch(() => {})
+  }
+
   const handleDelete = async (id) => {
     if (deleting !== id) {
       setDeleting(id)
@@ -791,12 +804,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       }
       return
     }
+    const product = products.find(p => p.id === id)
     await supabase.storage.from(BUCKET).remove([`${id}.jpg`, `${id}.jpeg`, `${id}.png`, `${id}.webp`])
     const { error } = await supabase.from('products').delete().eq('id', id)
     if (error) { setError(error.message); setDeleting(null); return }
     setProducts(p => p.filter(x => x.id !== id))
     setDeleting(null)
     flash('Product deleted.')
+    logActivity('business.product.deleted', 'product', id, product?.name)
   }
 
   const prodCategories = ['all', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
@@ -1159,6 +1174,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <div>
                       <div className="portal__action__title">Brand profile</div>
                       <div className="portal__action__sub">Cover, logo, name and bio</div>
+                    </div>
+                  </button>
+                  <button className="portal__action" onClick={() => bizNavigate(`/brand/${user.id}`)}>
+                    <div className="portal__action__icon">
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M10 2h4v4M14 2l-7 7M6 3H3a1 1 0 00-1 1v9a1 1 0 001 1h9a1 1 0 001-1v-3"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="portal__action__title">Buyer view</div>
+                      <div className="portal__action__sub">Preview your storefront as a buyer</div>
                     </div>
                   </button>
                   <button className="portal__action" onClick={navSettings}>

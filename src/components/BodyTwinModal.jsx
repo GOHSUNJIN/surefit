@@ -63,6 +63,8 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   const [chest,    setChest]    = useState(36)
   const [waist,    setWaist]    = useState(28)
   const [hip,      setHip]      = useState(38)
+  const [inseam,   setInseam]   = useState(0)
+  const [shoulder, setShoulder] = useState(0)
 
   useEffect(() => {
     if (!open || !user) return
@@ -129,16 +131,20 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
       setFeet(fi.feet); setInches(fi.inches); setHeightCm(twin.height_cm || 170)
       if (savedUnit === 'metric') {
         setChest(twin.chest_cm || 91); setWaist(twin.waist_cm || 71); setHip(twin.hip_cm || 97)
+        setInseam(twin.inseam_cm || 0); setShoulder(twin.shoulder_cm || 0)
       } else {
         setChest(Math.round((twin.chest_cm || 91) * CM_TO_IN))
         setWaist(Math.round((twin.waist_cm || 71) * CM_TO_IN))
         setHip(Math.round((twin.hip_cm || 97) * CM_TO_IN))
+        setInseam(twin.inseam_cm ? Math.round(twin.inseam_cm * CM_TO_IN) : 0)
+        setShoulder(twin.shoulder_cm ? Math.round(twin.shoulder_cm * CM_TO_IN) : 0)
       }
       setFitPref(twin.fit_preference || 'regular')
     } else {
       setTwinName(''); setFeet(5); setInches(7); setHeightCm(170)
       if (savedUnit === 'metric') { setChest(91); setWaist(71); setHip(97) }
       else { setChest(36); setWaist(28); setHip(38) }
+      setInseam(0); setShoulder(0)
       setFitPref('regular')
     }
     setUnit(savedUnit); setWarnings([])
@@ -185,18 +191,24 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     if (u === 'metric') {
       setHeightCm(feetInchesToCm(feet, inches))
       setChest(Math.round(chest * IN_TO_CM)); setWaist(Math.round(waist * IN_TO_CM)); setHip(Math.round(hip * IN_TO_CM))
+      if (inseam) setInseam(Math.round(inseam * IN_TO_CM))
+      if (shoulder) setShoulder(Math.round(shoulder * IN_TO_CM))
     } else {
       const fi = cmToFeetInches(heightCm); setFeet(fi.feet); setInches(fi.inches)
       setChest(Math.round(chest * CM_TO_IN)); setWaist(Math.round(waist * CM_TO_IN)); setHip(Math.round(hip * CM_TO_IN))
+      if (inseam) setInseam(Math.round(inseam * CM_TO_IN))
+      if (shoulder) setShoulder(Math.round(shoulder * CM_TO_IN))
     }
     setUnit(u)
   }
 
   async function handleSave(force = false) {
-    const heightFinal = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
-    const chestFinal  = unit === 'imperial' ? Math.round(chest * IN_TO_CM) : chest
-    const waistFinal  = unit === 'imperial' ? Math.round(waist * IN_TO_CM) : waist
-    const hipFinal    = unit === 'imperial' ? Math.round(hip   * IN_TO_CM) : hip
+    const heightFinal  = unit === 'imperial' ? feetInchesToCm(feet, inches) : heightCm
+    const chestFinal   = unit === 'imperial' ? Math.round(chest   * IN_TO_CM) : chest
+    const waistFinal   = unit === 'imperial' ? Math.round(waist   * IN_TO_CM) : waist
+    const hipFinal     = unit === 'imperial' ? Math.round(hip     * IN_TO_CM) : hip
+    const inseamFinal  = inseam  ? (unit === 'imperial' ? Math.round(inseam  * IN_TO_CM) : inseam)  : null
+    const shoulderFinal = shoulder ? (unit === 'imperial' ? Math.round(shoulder * IN_TO_CM) : shoulder) : null
 
     if (!force) {
       const w = validateMeasurements(heightFinal, chestFinal, waistFinal, hipFinal)
@@ -210,6 +222,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     const payload = {
       user_id: user.id, name,
       height_cm: heightFinal, chest_cm: chestFinal, waist_cm: waistFinal, hip_cm: hipFinal,
+      inseam_cm: inseamFinal, shoulder_cm: shoulderFinal,
       fit_preference: fitPref,
       is_active: !editingTwin ? true : (editingTwin?.is_active ?? false),
     }
@@ -496,6 +509,8 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
             <MF label="Chest" hint="Fullest part of chest"  value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60}  max={unit === 'imperial' ? 72 : 180} guide="Wrap the tape around the fullest part of your chest, arms relaxed at your sides." />
             <MF label="Waist" hint="Natural waist, not hips" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50}  max={unit === 'imperial' ? 60 : 150} guide="Measure your natural waist — the narrowest part of your torso, just above the belly button." />
             <MF label="Hip"   hint="Fullest part of hips"   value={hip}   onChange={setHip}   unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70}  max={unit === 'imperial' ? 72 : 180} guide="Stand with feet together, wrap tape around the fullest part of your hips and seat." />
+            <MF label="Inseam" hint="Inside leg — optional, improves trouser fit" value={inseam} onChange={setInseam} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 40 : 100} guide="Measure from the crotch seam straight down to your ankle bone. Leave as 0 to skip." optional />
+            <MF label="Shoulder width" hint="Shoulder-to-shoulder — optional, improves outerwear fit" value={shoulder} onChange={setShoulder} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 28 : 70} guide="Measure across the back from the edge of one shoulder to the other. Leave as 0 to skip." optional />
 
             {/* Fit preference */}
             <div className="btwin-pref">
@@ -551,13 +566,14 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   )
 }
 
-function MF({ label, hint, value, onChange, unit, min, max, guide }) {
+function MF({ label, hint, value, onChange, unit, min, max, guide, optional }) {
   const [showGuide, setShowGuide] = useState(false)
   return (
     <div className="field">
       <span className="field__lbl" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span>
           {label}
+          {optional && <span style={{ fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--ink-3)', fontSize: 9, marginLeft: 6 }}>optional</span>}
           <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11, marginLeft: 4 }}>{hint}</span>
         </span>
         {guide && (

@@ -10,8 +10,9 @@ import BlogView        from '../components/admin/BlogView.jsx'
 import AnalyticsView  from '../components/admin/AnalyticsView.jsx'
 import ReportsView    from '../components/admin/ReportsView.jsx'
 import ProductFlagsView from '../components/admin/ProductFlagsView.jsx'
+import ActivityLogsView from '../components/admin/ActivityLogsView.jsx'
 
-const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast', 'blog', 'flags']
+const VIEWS = ['home', 'users', 'analytics', 'settings', 'orders', 'reports', 'broadcast', 'blog', 'flags', 'logs']
 
 /* ── Icons ─────────────────────────────────────────────── */
 const IcoOverview = () => (
@@ -79,6 +80,7 @@ export default function AdminPage({ user, plan, displayName }) {
   const isBroadcastRoute = location.pathname === '/broadcast'
   const isAnalyticsRoute = location.pathname === '/analytics'
   const isBlogRoute = location.pathname === '/blog'
+  const isLogsRoute = location.pathname === '/logs'
 
   const [view, setView] = useState(() => {
     if (location.pathname === '/users') return 'users'
@@ -89,6 +91,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (location.pathname === '/broadcast') return 'broadcast'
     if (location.pathname === '/analytics') return 'analytics'
     if (location.pathname === '/blog') return 'blog'
+    if (location.pathname === '/logs') return 'logs'
     const v = searchParams.get('view')
     return VIEWS.includes(v) ? v : 'home'
   })
@@ -114,6 +117,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (location.pathname === '/broadcast') { setView('broadcast'); return }
     if (location.pathname === '/analytics') { setView('analytics'); return }
     if (location.pathname === '/blog') { setView('blog'); return }
+    if (location.pathname === '/logs') { setView('logs'); return }
     const v = searchParams.get('view')
     setView(VIEWS.includes(v) ? v : 'home')
   }, [searchParams, location.pathname])
@@ -173,6 +177,7 @@ export default function AdminPage({ user, plan, displayName }) {
     if (v === 'blog')      { adminNavigate('/blog'); return }
     if (v === 'reports')   { adminNavigate('/reports'); return }
     if (v === 'flags')     { adminNavigate('/flags'); return }
+    if (v === 'logs')      { adminNavigate('/logs'); return }
     if (isUsersRoute || isSettingsRoute || isProductsRoute || isReportsRoute || isOrdersRoute || isBroadcastRoute || isAnalyticsRoute) { adminNavigate('/admin'); return }
     setSearchParams(v === 'home' ? {} : { view: v })
   }
@@ -203,6 +208,10 @@ export default function AdminPage({ user, plan, displayName }) {
         </button>
         <button className={`portal__mobile-nav-item${view === 'settings' ? ' is-active' : ''}`} onClick={() => nav('settings')}>
           <IcoSettings /><span>Settings</span>
+        </button>
+        <button className={`portal__mobile-nav-item${view === 'logs' ? ' is-active' : ''}`} onClick={() => nav('logs')}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
+          <span>Logs</span>
         </button>
       </nav>
 
@@ -465,6 +474,19 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
             <BlogView />
+          </div>
+        )}
+
+        {/* ── Activity Logs ── */}
+        {(view === 'logs' || isLogsRoute) && (
+          <div className="portal__content" style={{ paddingTop: 40 }}>
+            <div className="portal__content-header">
+              <div>
+                <div className="portal__content-title">Activity Logs</div>
+                <div className="portal__content-sub">Track actions by businesses and admins</div>
+              </div>
+            </div>
+            <ActivityLogsView user={user} plan={plan} />
           </div>
         )}
 

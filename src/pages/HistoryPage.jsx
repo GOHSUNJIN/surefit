@@ -146,8 +146,6 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         }
                         <span className="cproduct__han">{item.han}</span>
                         {item.featured && <span className="cproduct__featured-badge">Featured</span>}
-                        {item.is_new && <span className="cproduct__badge" style={item.featured ? { top: 30 } : undefined}>New</span>}
-                        {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                         {fitScoreMap[item.id] != null && (
                           <span
                             className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[item.id].score)}`}
@@ -177,6 +175,12 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         </button>
                       </div>
                       <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${item.id}`, { state: { from: 'History', backTo: '/history' } })}>
+                        {(item.is_new || (item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()))) && (
+                          <div className="cproduct__tags">
+                            {item.is_new && <span className="cproduct__tag cproduct__tag--new">New</span>}
+                            {item.sale_price && (!item.sale_ends_at || new Date(item.sale_ends_at) > new Date()) && <span className="cproduct__tag cproduct__tag--sale">Sale</span>}
+                          </div>
+                        )}
                         {item.owner_id
                           ? <Link to={`/brand/${item.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{item.brand}</Link>
                           : <div className="cproduct__brand">{item.brand}</div>

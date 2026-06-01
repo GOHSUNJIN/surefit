@@ -199,8 +199,6 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     }
                     <span className="cproduct__han">{product.han}</span>
                     {product.featured && <span className="cproduct__featured-badge">Featured</span>}
-                    {product.is_new && <span className="cproduct__badge" style={product.featured ? { top: 30 } : undefined}>New</span>}
-                    {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__sale-badge">Sale</span>}
                     {fitScoreMap[product.id] != null && (
                       <span
                         className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
@@ -229,6 +227,12 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     </button>
                   </div>
                   <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Saved', backTo: '/saved' } })}>
+                    {(product.is_new || (product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()))) && (
+                      <div className="cproduct__tags">
+                        {product.is_new && <span className="cproduct__tag cproduct__tag--new">New</span>}
+                        {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && <span className="cproduct__tag cproduct__tag--sale">Sale</span>}
+                      </div>
+                    )}
                     {product.owner_id
                       ? <Link to={`/brand/${product.owner_id}`} className="cproduct__brand cproduct__brand--link" onClick={e => e.stopPropagation()}>{product.brand}</Link>
                       : <div className="cproduct__brand">{product.brand}</div>

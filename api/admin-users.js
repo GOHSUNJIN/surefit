@@ -6,6 +6,15 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
+async function logActivity(admin, action, target_type, target_id, target_name, metadata = null) {
+  await supabaseAdmin.from('activity_logs').insert({
+    actor_id: admin.user.id,
+    actor_email: admin.user.email,
+    actor_plan: admin.plan,
+    action, target_type, target_id: target_id ? String(target_id) : null, target_name, metadata,
+  }).catch(() => {})
+}
+
 async function verifyAdmin(token) {
   if (!token) return null
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
@@ -55,11 +64,14 @@ export default async function handler(req, res) {
     if (!userId || !plan) return res.status(400).json({ error: 'Missing userId or plan' })
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
     if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot modify a master account' })
+    const oldPlan = targetSub?.plan || 'free'
     const { error } = await supabaseAdmin.from('subscriptions').upsert(
       { user_id: userId, plan },
       { onConflict: 'user_id' }
     )
     if (error) return res.status(500).json({ error: error.message })
+    const { data: targetUser } = await supabaseAdmin.auth.admin.getUserById(userId)
+    await logActivity(admin, 'admin.user.plan_changed', 'user', userId, targetUser?.user?.email, { from: oldPlan, to: plan })
     return res.status(200).json({ success: true })
   }
 
@@ -79,6 +91,7 @@ export default async function handler(req, res) {
       { user_id: newUser.id, display_name: name, created_by: admin.user.id, updated_at: new Date().toISOString() },
       { onConflict: 'user_id' }
     )
+    await logActivity(admin, 'admin.user.created', 'user', newUser.id, email, { plan, display_name: name })
     return res.status(200).json({ user: { id: newUser.id, email: newUser.email, display_name: name, avatar_url: null, created_by: admin.user.id, plan, created_at: newUser.created_at } })
   }
 
@@ -96,6 +109,7 @@ export default async function handler(req, res) {
       options: { redirectTo: redirectTo || process.env.VITE_APP_URL || '' },
     })
     if (error) return res.status(500).json({ error: error.message })
+    await logActivity(admin, 'admin.user.impersonated', 'user', userId, target.email, { target_plan: targetSub?.plan })
     return res.status(200).json({ link: data.properties.action_link })
   }
 
@@ -105,9 +119,12 @@ export default async function handler(req, res) {
     if (!userId) return res.status(400).json({ error: 'Missing userId' })
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
     if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot delete a master account' })
+    const { data: { user: targetUser } } = await supabaseAdmin.auth.admin.getUserById(userId)
+    const targetEmail = targetUser?.email
     await deleteUserData(userId, supabaseAdmin)
     const { error } = await supabaseAdmin.auth.admin.deleteUser(userId)
     if (error) return res.status(500).json({ error: error.message })
+    await logActivity(admin, 'admin.user.deleted', 'user', userId, targetEmail, { plan: targetSub?.plan })
     return res.status(200).json({ success: true })
   }
 
