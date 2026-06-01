@@ -165,6 +165,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           { label: 'Orders', to: '/orders' },
           { label: 'Reports', to: '/reports' },
           { label: 'Users', to: '/users' },
+          { label: 'Activity Logs', to: '/logs' },
           { label: 'Broadcast', to: '/broadcast' },
           { label: 'Blog', to: '/blog' },
           { section: 'Platform' },
