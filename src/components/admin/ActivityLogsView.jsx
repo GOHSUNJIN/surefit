@@ -238,6 +238,20 @@ export default function ActivityLogsView({ user, plan }) {
           {sortAsc ? 'Oldest first' : 'Newest first'}
         </button>
 
+        {/* Refresh */}
+        <button
+          className="admin-logs__sort-btn"
+          onClick={() => { setPage(1); fetchLogs(1, true) }}
+          disabled={loading}
+          title="Refresh logs"
+        >
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.8 0 3.4.87 4.4 2.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            <polyline points="12 1 12.5 4.7 9 4.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Refresh
+        </button>
+
         {/* Search */}
         <div className="admin-logs__search-wrap">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="admin-logs__search-icon">
