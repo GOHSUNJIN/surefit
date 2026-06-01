@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../../lib/supabase.js'
+import { supabase, logActivity } from '../../lib/supabase.js'
 
 const slugify = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -234,14 +234,22 @@ export default function BlogView() {
     const res = await fetch('/api/blog', { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) })
     const json = await res.json()
     if (!res.ok) { setSaveError(json.error || 'Save failed.'); setSaving(false); return }
+    const postId = json.post?.id || editing?.id
+    logActivity(
+      editing ? 'admin.blog_post.updated' : 'admin.blog_post.created',
+      'blog_post', postId, form.title,
+      { slug: form.slug, published: form.published }
+    )
     await fetchPosts()
     setSaving(false)
     setView('list')
   }
 
   async function handleDelete(id) {
+    const post = posts.find(p => p.id === id)
     const token = await getToken()
     await fetch('/api/blog', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ id }) })
+    logActivity('admin.blog_post.deleted', 'blog_post', id, post?.title)
     setConfirmDelete(null)
     fetchPosts()
   }

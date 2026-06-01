@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase.js'
+import { supabase, logActivity } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide } from '../lib/parseGuide.js'
@@ -404,6 +404,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const submitFitFeedback = async (orderId, rating, note = '') => {
     setFitFeedback(prev => ({ ...prev, [orderId]: { rating, note } }))
     await supabase.from('orders').update({ fit_feedback: rating, fit_note: note }).eq('id', orderId).eq('user_id', user.id)
+    logActivity('user.order.fit_feedback_submitted', 'order', orderId, null, { rating, has_note: !!note })
   }
 
   // Group flat orders into order groups (by group_id; fallback to id for old records)

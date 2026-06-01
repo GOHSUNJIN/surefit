@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../../lib/supabase.js'
+import { supabase, logActivity } from '../../lib/supabase.js'
 
 const CAT_NAMES = ['Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 const imgSrc = (url) => url?.includes('/storage/v1/') ? `${url}?width=480&quality=80` : url
@@ -38,6 +38,12 @@ export function SettingsView() {
     const json = await res.json()
     setSaving(false)
     if (!res.ok) { setError(json.error); return }
+    logActivity('admin.settings.saved', 'settings', 1, 'platform', {
+      maintenance_mode: settings.maintenance_mode,
+      free_signups_open: settings.free_signups_open,
+      business_signups_open: settings.business_signups_open,
+      announcement_enabled: settings.announcement_enabled,
+    })
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }
@@ -356,6 +362,7 @@ export function AdminDiscountCodesView() {
     const json = await res.json()
     setSaving(false)
     if (json.error) { setError(json.error); return }
+    logActivity('admin.discount_code.created', 'discount_code', json.code?.id || form.code, form.code, { scope: form.scope, discount_type: form.discount_type, discount_value: form.discount_value })
     setForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
     setBizSearch('')
     fetchAll()
@@ -363,11 +370,13 @@ export function AdminDiscountCodesView() {
 
   const handleDelete = async (id) => {
     const { data: { session } } = await supabase.auth.getSession()
+    const target = codes.find(c => c.id === id)
     await fetch('/api/discount-codes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ action: 'delete', id }),
     })
+    logActivity('admin.discount_code.deleted', 'discount_code', id, target?.code)
     setCodes(prev => prev.filter(c => c.id !== id))
   }
 

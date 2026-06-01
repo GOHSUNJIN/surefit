@@ -38,3 +38,13 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     storageKey: `surefit_auth_${tabId}`,
   },
 })
+
+export async function logActivity(action, target_type, target_id, target_name, metadata = null) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) return
+  fetch('/api/activity-logs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ action, target_type, target_id: target_id ? String(target_id) : null, target_name, metadata }),
+  }).catch(() => {})
+}

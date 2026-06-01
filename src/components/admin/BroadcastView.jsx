@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { supabase } from '../../lib/supabase.js'
+import { supabase, logActivity } from '../../lib/supabase.js'
 
 const SEGMENT_LABELS = { all: 'Everyone', members: 'Members', business: 'Business', free: 'Free users' }
 
@@ -109,6 +109,7 @@ export default function BroadcastView({ onLog }) {
       const json = await res.json()
       if (!res.ok || json.error) { setError(json.error || 'Failed to send'); return }
       setResult(json)
+      logActivity('admin.broadcast.sent', 'broadcast', null, subject, { segment, sent: json.sent, total: json.total })
       onLog?.('Broadcast sent', `"${subject}" → ${SEGMENTS.find(s => s.value === segment)?.label}, ${json.sent} sent`)
       setSubject('')
       setBody('')

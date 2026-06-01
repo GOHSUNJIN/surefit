@@ -67,6 +67,14 @@ const STATUS_EMAIL = {
 
 const VALID_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned']
 
+function logActivity(actorId, actorEmail, actorPlan, action, targetId, targetName, metadata) {
+  supabaseAdmin.from('activity_logs').insert({
+    actor_id: actorId, actor_email: actorEmail, actor_plan: actorPlan,
+    action, target_type: 'order', target_id: targetId ? String(targetId) : null,
+    target_name: targetName, metadata: metadata || null,
+  }).then(() => {}).catch(() => {})
+}
+
 export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   const caller = await verifyPortalUser(token)
@@ -110,6 +118,7 @@ export default async function handler(req, res) {
         const { error } = await supabaseAdmin.from('orders')
           .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('group_id', groupId)
         if (error) return res.status(500).json({ error: error.message })
+        logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', groupId, null, { group: true })
         return res.status(200).json({ ok: true })
       }
 
@@ -120,6 +129,7 @@ export default async function handler(req, res) {
       const { error } = await supabaseAdmin.from('orders')
         .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', orderId)
       if (error) return res.status(500).json({ error: error.message })
+      logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', orderId, null, {})
       return res.status(200).json({ ok: true })
     }
 
@@ -134,6 +144,9 @@ export default async function handler(req, res) {
       const { error } = await supabaseAdmin.from('orders')
         .update({ status, updated_at: new Date().toISOString() }).eq('group_id', groupId)
       if (error) return res.status(500).json({ error: error.message })
+      logActivity(caller.user.id, caller.user.email, caller.plan,
+        isAdmin ? 'admin.order.status_changed' : 'business.order.status_changed',
+        groupId, null, { status, group: true })
       const tmpl = STATUS_EMAIL[status]
       const first = groupOrders[0]
       if (tmpl && first?.buyer_email) {
@@ -167,6 +180,9 @@ export default async function handler(req, res) {
     const { error } = await supabaseAdmin.from('orders')
       .update({ status, updated_at: new Date().toISOString() }).eq('id', orderId)
     if (error) return res.status(500).json({ error: error.message })
+    logActivity(caller.user.id, caller.user.email, caller.plan,
+      isAdmin ? 'admin.order.status_changed' : 'business.order.status_changed',
+      orderId, order?.product_name, { status })
     const tmpl = STATUS_EMAIL[status]
     if (tmpl && order?.buyer_email) {
       const sizeLabel = order.size ? ` (${order.size})` : ''

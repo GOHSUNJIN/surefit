@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { supabase } from '../lib/supabase.js'
+import { supabase, logActivity } from '../lib/supabase.js'
 import { useFocusTrap } from '../lib/useFocusTrap.js'
 import { PLAN_COLORS } from '../constants/plans.js'
 import { isPrivileged } from '../lib/planUtils.js'
@@ -74,6 +74,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       setNotifMsgErr(true)
       setNotifMsg('Failed to save preferences.')
     } else {
+      logActivity('user.preferences.notifications_updated', 'user', user.id, user.email, notifPrefs)
       setNotifMsg('Preferences saved.')
     }
     setTimeout(() => setNotifMsg(''), 2500)
@@ -95,6 +96,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       const { error: prodErr } = await supabase.from('products').update({ brand: name }).eq('owner_id', user.id)
       if (prodErr) { setLoading(false); setError(prodErr.message); return }
     }
+    logActivity('user.profile.name_changed', 'user', user.id, user.email, { to: name })
     setLoading(false)
     setMessage(plan === 'business' ? 'Brand name updated across all products.' : 'Name updated.')
     onUpdate?.(name)
@@ -118,6 +120,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     }
     setLoading(false)
     if (result.error) { setError(result.error.message); return }
+    logActivity('user.account.password_changed', 'user', user.id, user.email)
     setMessage('Password updated.')
     setCurrentPassword('')
     setNewPassword('')
@@ -133,6 +136,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     )
     setAddrLoading(false)
     if (err) { setAddrError(err.message); return }
+    logActivity('user.profile.address_updated', 'user', user.id, user.email)
     setAddrMessage('Address saved.')
   }
 
@@ -149,6 +153,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       })
       const json = await res.json()
       if (!res.ok) { setError(json.error || 'Failed to cancel subscription.'); setCancelLoading(false); return }
+      logActivity('user.subscription.cancelled', 'user', user.id, user.email, { previous_plan: plan })
       setConfirmCancel(false)
       setMessage('Subscription cancelled. Your plan has been downgraded to Free.')
       onPlanChange?.('free')
@@ -193,6 +198,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       { onConflict: 'user_id' }
     )
     if (upsertErr) { setError(upsertErr.message); setAvatarUploading(false); return }
+    logActivity('user.profile.avatar_changed', 'user', user.id, user.email)
     setAvatarPreview(urlWithBuster)
     onAvatarUpdate?.(urlWithBuster)
     setAvatarUploading(false)
@@ -203,6 +209,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       { user_id: user.id, avatar_url: null, updated_at: new Date().toISOString() },
       { onConflict: 'user_id' }
     )
+    logActivity('user.profile.avatar_removed', 'user', user.id, user.email)
     setAvatarPreview(null)
     onAvatarUpdate?.(null)
   }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../../lib/supabase.js'
+import { supabase, logActivity } from '../../lib/supabase.js'
 
 function timeAgo(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -33,14 +33,18 @@ export default function ProductFlagsView() {
 
   const handleDismiss = async (id) => {
     setUpdating(id)
+    const flag = flags.find(f => f.id === id)
     await supabase.from('product_flags').update({ status: 'dismissed' }).eq('id', id).then(() => {})
+    logActivity('admin.product_flag.dismissed', 'product', flag?.products?.id, flag?.products?.name, { reason: flag?.reason })
     setFlags(prev => prev.map(f => f.id === id ? { ...f, status: 'dismissed' } : f))
     setUpdating(null)
   }
 
   const handleReopen = async (id) => {
     setUpdating(id)
+    const flag = flags.find(f => f.id === id)
     await supabase.from('product_flags').update({ status: 'open' }).eq('id', id).then(() => {})
+    logActivity('admin.product_flag.reopened', 'product', flag?.products?.id, flag?.products?.name)
     setFlags(prev => prev.map(f => f.id === id ? { ...f, status: 'open' } : f))
     setUpdating(null)
   }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { supabase } from '../../lib/supabase.js'
+import { supabase, logActivity } from '../../lib/supabase.js'
 
 const CAT_COLOR = { bug: 'var(--accent)', feature: '#2a7a4a', other: 'var(--ink-3)' }
 const CAT_LABEL = { bug: 'Bug', feature: 'Feature request', other: 'Other' }
@@ -224,9 +224,11 @@ export default function ReportsView({ currentUser }) {
 
   const handleResolve = async (id) => {
     setResolving(id)
+    const report = reports.find(r => r.id === id)
     await supabase.from('reports')
       .update({ status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() })
       .eq('id', id).then(() => {})
+    logActivity('admin.report.resolved', 'report', id, report?.title, { category: report?.category, user_email: report?.user_email })
     setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() } : r))
     setSelected(prev => prev?.id === id ? { ...prev, status: 'resolved', resolved_by: currentUser.id, resolved_at: new Date().toISOString() } : prev)
     setResolving(null)
@@ -234,9 +236,11 @@ export default function ReportsView({ currentUser }) {
 
   const handleReopen = async (id) => {
     setResolving(id)
+    const report = reports.find(r => r.id === id)
     await supabase.from('reports')
       .update({ status: 'open', resolved_by: null, resolved_at: null })
       .eq('id', id).then(() => {})
+    logActivity('admin.report.reopened', 'report', id, report?.title, { category: report?.category })
     setReports(prev => prev.map(r => r.id === id ? { ...r, status: 'open', resolved_by: null, resolved_at: null } : r))
     setSelected(prev => prev?.id === id ? { ...prev, status: 'open', resolved_by: null, resolved_at: null } : prev)
     setResolving(null)

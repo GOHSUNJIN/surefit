@@ -32,6 +32,12 @@ export default async function handler(req, res) {
       await supabase.from('subscriptions')
         .update({ plan: 'free', status: 'cancelled', updated_at: new Date().toISOString() })
         .eq('user_id', user.id)
+      supabase.from('activity_logs').insert({
+        actor_id: user.id, actor_email: user.email, actor_plan: 'member',
+        action: 'user.subscription.cancelled', target_type: 'user',
+        target_id: user.id, target_name: user.email,
+        metadata: { stripe_subscription_id: sub.stripe_subscription_id },
+      }).then(() => {}).catch(() => {})
       return res.status(200).json({ ok: true })
     } catch (err) {
       return res.status(500).json({ error: err.message })

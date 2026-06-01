@@ -32,7 +32,7 @@ export default async function handler(req, res) {
 
     let query = supabaseAdmin
       .from('activity_logs')
-      .select('*')
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: sort })
       .range((page - 1) * limit, page * limit - 1)
 
@@ -42,9 +42,9 @@ export default async function handler(req, res) {
       query = query.or(`actor_email.ilike.%${search}%,target_name.ilike.%${search}%`)
     }
 
-    const { data, error } = await query
+    const { data, count, error } = await query
     if (error) return res.status(500).json({ error: error.message })
-    return res.status(200).json({ logs: data || [] })
+    return res.status(200).json({ logs: data || [], total: count || 0 })
   }
 
   // POST: insert a log entry (any authenticated user)

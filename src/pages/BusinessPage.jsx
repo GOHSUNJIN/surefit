@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase.js'
+import { supabase, logActivity } from '../lib/supabase.js'
 import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import { SHOE_SIZES } from '../lib/guideSchema.js'
 import OrdersView from '../components/OrdersView.jsx'
@@ -285,17 +285,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     const json = await res.json()
     setDcSaving(false)
     if (json.error) { setDcError(json.error); return }
+    logActivity('business.discount_code.created', 'discount_code', json.code?.id || dcForm.code, dcForm.code, { discount_type: dcForm.discount_type, discount_value: dcForm.discount_value })
     setDcForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '' })
     fetchDiscountCodes()
   }
 
   const handleDeleteCode = async (id) => {
     const { data: { session } } = await supabase.auth.getSession()
+    const target = discountCodes.find(c => c.id === id)
     await fetch('/api/discount-codes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ action: 'delete', id }),
     })
+    logActivity('business.discount_code.deleted', 'discount_code', id, target?.code)
     setDiscountCodes(prev => prev.filter(c => c.id !== id))
   }
 
@@ -783,16 +786,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     } finally {
       setSaving(false)
     }
-  }
-
-  const logActivity = async (action, targetType, targetId, targetName, metadata = null) => {
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return
-    fetch('/api/activity-logs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ action, target_type: targetType, target_id: String(targetId), target_name: targetName, metadata }),
-    }).catch(() => {})
   }
 
   const handleDelete = async (id) => {
