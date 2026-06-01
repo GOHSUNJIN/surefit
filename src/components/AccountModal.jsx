@@ -142,9 +142,10 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       const { data: { session } } = await supabase.auth.getSession()
       const token = session?.access_token
       if (!token) { setError('Session expired — please sign in again.'); setCancelLoading(false); return }
-      const res = await fetch('/api/cancel-subscription', {
+      const res = await fetch('/api/checkout', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'cancel' }),
       })
       const json = await res.json()
       if (!res.ok) { setError(json.error || 'Failed to cancel subscription.'); setCancelLoading(false); return }
