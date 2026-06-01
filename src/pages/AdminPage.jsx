@@ -309,7 +309,7 @@ export default function AdminPage({ user, plan, displayName }) {
                     </svg>
                   </div>
                   <div>
-                    <div className="portal__action__title">Product flags</div>
+                    <div className="portal__action__title">Product Flags</div>
                     <div className="portal__action__sub">User-reported product issues</div>
                   </div>
                 </button>
@@ -452,7 +452,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <div className="portal__content-title">Product flags</div>
+                <div className="portal__content-title">Product Flags</div>
                 <div className="portal__content-sub">User-reported product issues</div>
               </div>
             </div>
