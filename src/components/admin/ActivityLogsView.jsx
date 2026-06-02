@@ -30,6 +30,7 @@ const ACTION_LABELS = {
   'user.preferences.notifications_updated': 'Updated notification prefs',
   'user.order.fit_feedback_submitted':    'Submitted fit feedback',
   'user.order.cancelled':                 'Cancelled order',
+  'user.order.returned':                  'Requested return',
   'business.product.created':             'Created product',
   'business.product.updated':             'Updated product',
   'business.product.deleted':             'Deleted product',

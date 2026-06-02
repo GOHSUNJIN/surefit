@@ -185,6 +185,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [flagSubmitting, setFlagSubmitting] = useState(false)
   const [flagDone, setFlagDone] = useState(false)
   const [showGuestPreview, setShowGuestPreview] = useState(false)
+  const [fitFeedbackStats, setFitFeedbackStats] = useState(null)
   const [guestChest, setGuestChest] = useState(91)
   const [guestWaist, setGuestWaist] = useState(71)
   const [guestHip, setGuestHip] = useState(97)
@@ -351,6 +352,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
   useEffect(() => {
     if (!product) return
+    setFitFeedbackStats(null)
+    supabase.from('orders').select('fit_feedback, fit_note').eq('product_id', id).not('fit_feedback', 'is', null)
+      .then(({ data }) => {
+        if (!data?.length) return
+        const up = data.filter(o => o.fit_feedback === 'up').length
+        const down = data.filter(o => o.fit_feedback === 'down').length
+        const noteCounts = {}
+        data.forEach(o => { if (o.fit_note?.trim()) noteCounts[o.fit_note.trim()] = (noteCounts[o.fit_note.trim()] || 0) + 1 })
+        const topNotes = Object.entries(noteCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([note, count]) => ({ note, count }))
+        setFitFeedbackStats({ up, down, total: up + down, topNotes })
+      })
     fetchReviews()
 
     const liveFilter = async (rows) => {
@@ -839,6 +851,30 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )
                 })}
               </div>
+
+              {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+                <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--surface-2)', border: '1px solid var(--hairline)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: fitFeedbackStats.topNotes.length ? 8 : 0 }}>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                      {fitFeedbackStats.total} buyer{fitFeedbackStats.total !== 1 ? 's' : ''} rated fit
+                    </span>
+                    <div style={{ flex: 1, height: 4, background: 'var(--hairline)', position: 'relative', minWidth: 40, borderRadius: 2 }}>
+                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: '#16a34a' }} />
+                    </div>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#16a34a', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#dc2626', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
+                  </div>
+                  {fitFeedbackStats.topNotes.length > 0 && (
+                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                      {fitFeedbackStats.topNotes.map(({ note, count }) => (
+                        <span key={note} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-2)', padding: '2px 8px', border: '1px solid var(--hairline)', background: 'var(--surface)' }}>
+                          {note}{count > 1 ? ` ×${count}` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {showGuestPanel && (
               <div className="pp-guest-preview">

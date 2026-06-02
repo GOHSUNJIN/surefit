@@ -370,6 +370,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [receipt, setReceipt] = useState(null)
   const [confirmCancel, setConfirmCancel] = useState(null)
   const [cancelling, setCancelling] = useState(false)
+  const [confirmReturn, setConfirmReturn] = useState(null)
+  const [returning, setReturning] = useState(false)
+  const [returnReason, setReturnReason] = useState('')
   const [productGuideMap, setProductGuideMap] = useState({})
   const [fitFeedback, setFitFeedback] = useState({})
   const [feedbackOpen, setFeedbackOpen] = useState(null)
@@ -438,6 +441,20 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
     if (res.ok) setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, status: 'cancelled' } : o))
     setCancelling(false)
     setConfirmCancel(null)
+  }
+
+  const handleReturnOrder = async (groupId) => {
+    setReturning(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ groupId, status: 'returned', returnReason: returnReason.trim() || undefined }),
+    })
+    if (res.ok) setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, status: 'returned' } : o))
+    setReturning(false)
+    setConfirmReturn(null)
+    setReturnReason('')
   }
 
   const handleReorder = (group) => {
@@ -641,6 +658,32 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                     <button className="order-row__reorder-btn" onClick={() => handleReorder(group)}>
                       Reorder
                     </button>
+                  )}
+                  {group.status === 'delivered' && (
+                    confirmReturn === group.groupId ? (
+                      <div style={{ marginTop: 6 }}>
+                        <textarea
+                          placeholder="Reason for return (optional)"
+                          value={returnReason}
+                          onChange={e => setReturnReason(e.target.value)}
+                          maxLength={200}
+                          rows={2}
+                          style={{ width: '100%', boxSizing: 'border-box', fontSize: 11, fontFamily: 'var(--mono)', border: '1px solid var(--hairline)', padding: '6px 8px', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none', marginBottom: 4 }}
+                        />
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          <button
+                            className="order-row__cancel-btn order-row__cancel-btn--confirm"
+                            onClick={() => handleReturnOrder(group.groupId)}
+                            disabled={returning}
+                          >{returning ? '…' : 'Confirm return'}</button>
+                          <button className="order-row__cancel-btn" onClick={() => { setConfirmReturn(null); setReturnReason('') }} aria-label="Dismiss">×</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="order-row__cancel-btn" onClick={() => setConfirmReturn(group.groupId)}>
+                        Return
+                      </button>
+                    )
                   )}
                   {group.status === 'delivered' && group.orders.map(o => {
                     const fb = fitFeedback[o.id]
