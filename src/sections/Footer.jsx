@@ -62,6 +62,7 @@ export function Footer() {
             <div className="footer__col-h">SUPPORT</div>
             <Link to="/help">Help Center</Link>
             <Link to="/sizing-guide">Sizing Guide</Link>
+            <Link to="/refund-policy">Refund Policy</Link>
             <Link to="/privacy">Privacy &amp; Data</Link>
             <Link to="/terms">Terms of Service</Link>
             <Link to="/license">Licensing</Link>
@@ -74,6 +75,7 @@ export function Footer() {
         <div className="footer__bottom-links">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
+          <Link to="/refund-policy">Returns</Link>
           <Link to="/license">Licensing</Link>
         </div>
         <span className="footer__bottom-mark">MADE WITH CARE IN SG</span>

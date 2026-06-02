@@ -852,7 +852,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 })}
               </div>
 
-              {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+              {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && (
                 <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--surface-2)', border: '1px solid var(--hairline)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: fitFeedbackStats.topNotes.length ? 8 : 0 }}>
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>

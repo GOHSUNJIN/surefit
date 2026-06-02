@@ -105,6 +105,7 @@ import ReportPage from './pages/ReportPage.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import PrivacyPage from './pages/PrivacyPage.jsx'
 import TermsPage from './pages/TermsPage.jsx'
+import RefundPolicyPage from './pages/RefundPolicyPage.jsx'
 import LicensePage from './pages/LicensePage.jsx'
 import HelpPage from './pages/HelpPage.jsx'
 import SizingGuidePage from './pages/SizingGuidePage.jsx'
@@ -832,7 +833,7 @@ export default function App() {
             </main>
           )
         } />
-        {['/about', '/careers', '/press', '/help', '/sizing-guide', '/privacy', '/terms', '/license'].map(path => (
+        {['/about', '/careers', '/press', '/help', '/sizing-guide', '/privacy', '/terms', '/license', '/refund-policy'].map(path => (
           <Route key={path} path={path} element={
             <main className="page-main">
               {path === '/about' && <AboutPage />}
@@ -843,6 +844,7 @@ export default function App() {
               {path === '/privacy' && <PrivacyPage />}
               {path === '/terms' && <TermsPage />}
               {path === '/license' && <LicensePage />}
+              {path === '/refund-policy' && <RefundPolicyPage />}
             </main>
           } />
         ))}
