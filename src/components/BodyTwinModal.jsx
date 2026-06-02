@@ -18,7 +18,7 @@ function feetInchesToCm(feet, inches) {
   return Math.round((feet * 12 + inches) * IN_TO_CM)
 }
 
-function validateMeasurements(heightCm, chestCm, waistCm, hipCm) {
+function validateMeasurements(heightCm, chestCm, waistCm, hipCm, inseamCm, shoulderCm) {
   const w = []
   if (heightCm < 100 || heightCm > 250) w.push('Height looks unusual — expected 100–250 cm')
   if (chestCm  <  60 || chestCm  > 200) w.push('Chest measurement looks unusual — expected 60–200 cm')
@@ -28,6 +28,8 @@ function validateMeasurements(heightCm, chestCm, waistCm, hipCm) {
   if (hipCm > chestCm + 65 && chestCm > 0) w.push('Hip seems very large relative to chest — double-check')
   if (chestCm > 130) w.push('Chest over 130 cm — did you mean to enter inches?')
   if (waistCm > 115) w.push('Waist over 115 cm — did you mean to enter inches?')
+  if (inseamCm && (inseamCm < 30 || inseamCm > 130)) w.push('Inseam looks unusual — expected 30–130 cm (about 12–51 in)')
+  if (shoulderCm && (shoulderCm < 25 || shoulderCm > 75)) w.push('Shoulder width looks unusual — expected 25–75 cm (about 10–30 in)')
   return w
 }
 
@@ -65,6 +67,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   const [hip,      setHip]      = useState(38)
   const [inseam,   setInseam]   = useState(0)
   const [shoulder, setShoulder] = useState(0)
+  const [shoeSize, setShoeSize] = useState(0)
 
   useEffect(() => {
     if (!open || !user) return
@@ -139,12 +142,13 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
         setInseam(twin.inseam_cm ? Math.round(twin.inseam_cm * CM_TO_IN) : 0)
         setShoulder(twin.shoulder_cm ? Math.round(twin.shoulder_cm * CM_TO_IN) : 0)
       }
+      setShoeSize(twin.shoe_size_eu || 0)
       setFitPref(twin.fit_preference || 'regular')
     } else {
       setTwinName(''); setFeet(5); setInches(7); setHeightCm(170)
       if (savedUnit === 'metric') { setChest(91); setWaist(71); setHip(97) }
       else { setChest(36); setWaist(28); setHip(38) }
-      setInseam(0); setShoulder(0)
+      setInseam(0); setShoulder(0); setShoeSize(0)
       setFitPref('regular')
     }
     setUnit(savedUnit); setWarnings([])
@@ -211,7 +215,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
     const shoulderFinal = shoulder ? (unit === 'imperial' ? Math.round(shoulder * IN_TO_CM) : shoulder) : null
 
     if (!force) {
-      const w = validateMeasurements(heightFinal, chestFinal, waistFinal, hipFinal)
+      const w = validateMeasurements(heightFinal, chestFinal, waistFinal, hipFinal, inseamFinal, shoulderFinal)
       if (w.length) { setWarnings(w); return }
     }
 
@@ -223,6 +227,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
       user_id: user.id, name,
       height_cm: heightFinal, chest_cm: chestFinal, waist_cm: waistFinal, hip_cm: hipFinal,
       inseam_cm: inseamFinal, shoulder_cm: shoulderFinal,
+      shoe_size_eu: shoeSize || null,
       fit_preference: fitPref,
       is_active: !editingTwin ? true : (editingTwin?.is_active ?? false),
     }
@@ -511,6 +516,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
             <MF label="Hip"   hint="Fullest part of hips"   value={hip}   onChange={setHip}   unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70}  max={unit === 'imperial' ? 72 : 180} guide="Stand with feet together, wrap tape around the fullest part of your hips and seat." />
             <MF label="Inseam" hint="Inside leg — optional, improves trouser fit" value={inseam} onChange={setInseam} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 40 : 100} guide="Measure from the crotch seam straight down to your ankle bone. Leave as 0 to skip." optional />
             <MF label="Shoulder width" hint="Shoulder-to-shoulder — optional, improves outerwear fit" value={shoulder} onChange={setShoulder} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 28 : 70} guide="Measure across the back from the edge of one shoulder to the other. Leave as 0 to skip." optional />
+            <MF label="Shoe size" hint="EU sizing — optional" value={shoeSize} onChange={setShoeSize} unit="EU" min={0} max={52} guide="Enter your EU shoe size (e.g. 42 = UK 8 / US 9). Leave as 0 to skip." optional />
 
             {/* Fit preference */}
             <div className="btwin-pref">
