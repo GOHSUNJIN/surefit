@@ -10,26 +10,13 @@ import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
+import { productHasSize, productHasAnyStock, getLowestStock } from '../lib/inventory.js'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
 
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One Size', 'Free Size']
-
-function productHasSize(p, size) {
-  if (!size) return true
-  if (p.variants?.length) {
-    return p.variants.some(v => {
-      if (!(v.sizes || []).includes(size)) return false
-      if (!v.size_stock || !Object.keys(v.size_stock).length) return true
-      return (v.size_stock[size] ?? 1) > 0
-    })
-  }
-  if (!(p.sizes || []).includes(size)) return false
-  if (!p.size_stock || !Object.keys(p.size_stock).length) return true
-  return (p.size_stock[size] ?? 1) > 0
-}
 
 const SORT_OPTIONS = [
   { value: 'featured',   label: 'Featured' },
@@ -48,36 +35,6 @@ const PRICE_RANGES = [
 
 const canEdit = (plan, product, user) =>
   plan === 'admin' || plan === 'master' || (plan === 'business' && product.owner_id === user?.id)
-
-function productHasAnyStock(p) {
-  if (p.variants?.length) {
-    return p.variants.some(v => {
-      if (!v.size_stock || !Object.keys(v.size_stock).length) return true
-      return Object.values(v.size_stock).some(qty => typeof qty === 'number' && qty > 0)
-    })
-  }
-  if (!p.size_stock || !Object.keys(p.size_stock).length) return true
-  return Object.values(p.size_stock).some(qty => typeof qty === 'number' && qty > 0)
-}
-
-function getLowestStock(product) {
-  if (product.variants?.length) {
-    let lowest = Infinity
-    for (const v of product.variants) {
-      if (!v.size_stock) continue
-      for (const qty of Object.values(v.size_stock)) {
-        if (typeof qty === 'number' && qty > 0 && qty < lowest) lowest = qty
-      }
-    }
-    return lowest < Infinity ? lowest : null
-  }
-  if (product.size_stock && Object.keys(product.size_stock).length) {
-    const stocks = Object.values(product.size_stock).filter(v => typeof v === 'number' && v > 0)
-    return stocks.length ? Math.min(...stocks) : null
-  }
-  return null
-}
-
 
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory, bodyTwin, onSetupTwin }) {
   const { products, loading, sizeGuideMap } = useProducts()

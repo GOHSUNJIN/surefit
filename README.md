@@ -2,259 +2,747 @@
 
 **Buy clothes online. Know they'll fit before they arrive.**
 
-SureFit is a Singapore-based fashion platform that solves the biggest problem with buying clothes online — you never know if they'll actually fit until the package arrives. SureFit fixes that before you check out.
+SureFit is a Singapore-based fashion marketplace that solves the biggest problem with buying clothes online — you never know if they'll actually fit until the package arrives. Shoppers create a "body twin" from their measurements, and every product on the platform gives them a fit score out of 100 alongside the size they should order.
 
 **Live site:** https://surefit-nine.vercel.app
 
 ---
 
+## Table of Contents
+
+1. [The Idea](#the-idea)
+2. [Tech Stack](#tech-stack)
+3. [Getting Started (Local Dev)](#getting-started-local-dev)
+4. [Account Types & Access](#account-types--access)
+5. [Feature Reference](#feature-reference)
+   - [Shopping & Catalog](#shopping--catalog)
+   - [Fit Scoring System](#fit-scoring-system)
+   - [Body Twin](#body-twin)
+   - [Cart & Checkout](#cart--checkout)
+   - [Orders & Tracking](#orders--tracking)
+   - [Return Requests](#return-requests)
+   - [Reviews](#reviews)
+   - [Saves & History](#saves--history)
+   - [Stock Notifications](#stock-notifications)
+   - [Business Portal](#business-portal)
+   - [Admin Portal](#admin-portal)
+   - [Notifications](#notifications)
+   - [Email System](#email-system)
+   - [Content Pages](#content-pages)
+   - [PWA](#pwa)
+6. [API Endpoints](#api-endpoints)
+7. [Database Setup](#database-setup)
+8. [Testing Checklist](#testing-checklist)
+9. [Build Phases](#build-phases)
+
+---
+
 ## The Idea
 
-You measure yourself once — height, chest, waist, hips — and SureFit saves that as your "body twin". From that point on, every product on the platform gives you a fit score out of 100 and tells you exactly which size to order, with a plain-English reason for why.
+You measure yourself once — height, chest, waist, hips — and SureFit saves that as your **body twin**. From that point on, every product gives you a fit score out of 100 and tells you which size to order, with a plain-English reason why.
 
-No more guessing. No more returns because a size chart lied.
-
----
-
-## Getting Started (For Shoppers)
-
-1. **Browse the catalog** — no account needed. You can see everything, read reviews, and get a feel for the platform before signing up.
-2. **Create a free account** — takes about 30 seconds. Sign up with your email.
-3. **Set up your body twin** — enter your height, chest, waist, and hip measurements. Takes about 90 seconds. You can switch between cm and inches.
-4. **Fit scores appear everywhere** — every product card now shows a score out of 100 and your recommended size. The "Fits Me" filter in the catalog shows only items that score well for your body.
-5. **Save, cart, and buy** — heart items you love, add them to your cart, apply a discount code if you have one, and check out. Your order tracking page updates automatically as the seller processes and ships your order.
+No more size chart guessing. No more returns because a Medium at one brand is an XL at another.
 
 ---
 
-## How the Fit Score Works
+## Tech Stack
 
-Every brand on SureFit enters the actual measurements of their garments per size — what the chest, waist, and hip of a Medium actually measures in centimetres, not just a generic S/M/L label.
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| Frontend | React 18 + Vite | UI and routing |
+| Styling | Plain CSS | Custom design system — warm minimalist, Pretendard + Geist Mono |
+| Router | React Router v7 | Client-side navigation |
+| Auth | Supabase Auth (JWT) | Email/password sign-in, session management |
+| Database | Supabase (PostgreSQL) | All app data |
+| File Storage | Supabase Storage | Product images, avatars, return photos |
+| Payments | Stripe | Member subscription billing |
+| Emails | Resend | Transactional and broadcast emails |
+| Hosting | Vercel | Frontend + serverless API functions |
+| PWA | Web App Manifest + Service Worker | Installable on iOS and Android |
 
-SureFit compares those measurements to your body twin and calculates how much room (called "ease") you'd have in each area. The key insight is that different types of clothes are *supposed* to have different amounts of ease — a fitted dress and an oversized hoodie have completely different ideas of what a good fit looks like.
-
-**Score Breakdown:**
-- **85 and above** — great fit. The garment is sized right for your body.
-- **68–84** — decent fit. Might be slightly off in one area but still wearable.
-- **Below 68** — may not fit. Usually means it'll be too tight or too baggy in a meaningful way.
-
-The score also accounts for fabric. Stretch fabrics (jersey, spandex) forgive more than woven ones (cotton, denim, linen), so the ease ranges shift automatically based on what the garment is made of.
-
-Your **Fit Preference** (Relaxed / Regular / Fitted) shifts the entire scoring range to match how you personally like your clothes to feel — loose and airy, true to size, or close to the body.
-
-The result: one number that tells you whether to buy it in your usual size, size up, size down, or skip it entirely.
-
----
-
-## Your Body Data
-
-Your measurements are stored privately in your account and are never shared with brands, other shoppers, or third parties. Brands only see that a product has been viewed, saved, or purchased — not the measurements of who viewed it.
-
-You can edit or delete your body twin at any time from your account settings. Deleting your account removes all your data permanently.
+**Key library versions:** React 18.3.1 · React Router DOM 7.15.0 · Supabase JS 2.105.4 · Stripe JS 22.1.1
 
 ---
 
-## Install on Your Phone
+## Getting Started (Local Dev)
 
-SureFit is a Progressive Web App (PWA) — you can install it on your phone directly from the browser without going through an app store.
+### Prerequisites
+- Node.js 18+
+- A Supabase project
+- A Stripe account (for subscription billing)
+- A Resend account (for emails)
 
-- **iPhone:** open the site in Safari → tap the Share button → "Add to Home Screen"
-- **Android:** open the site in Chrome → tap the menu → "Add to Home Screen" or "Install App"
+### Setup
 
-Once installed it behaves like a native app — full screen, no browser bar, and loads quickly.
+```bash
+git clone <repo>
+cd SureFit
+npm install
+```
+
+Create `.env.local`:
+
+```env
+VITE_SUPABASE_URL=https://xxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_MEMBER_PRICE_ID=price_...
+RESEND_API_KEY=re_...
+FROM_EMAIL=orders@yourdomain.com
+VITE_APP_URL=http://localhost:5173
+```
+
+```bash
+npm run dev   # http://localhost:5173
+```
+
+### Database
+
+Run these two SQL files in your Supabase SQL Editor (in order):
+1. `supabase_migrations.sql` — all tables and RLS policies
+2. `supabase_stock_functions.sql` — atomic stock reservation RPCs
+
+**Additional SQL required for recent features:**
+
+```sql
+-- Body twin shoe size (if not already added)
+ALTER TABLE public.body_twins ADD COLUMN IF NOT EXISTS shoe_size_eu float;
+
+-- Return requests table
+CREATE TABLE IF NOT EXISTS public.return_requests (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  group_id text NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  owner_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  reason_type text NOT NULL CHECK (reason_type IN ('wrong_size','defective','changed_mind','not_as_described','other')),
+  reason_text text NOT NULL,
+  image_urls text[] DEFAULT '{}',
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  business_response text,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE public.return_requests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "rr_select_own" ON public.return_requests
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "rr_insert_own" ON public.return_requests
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+```
+
+**Supabase Storage buckets required:**
+- `product-images` — product photos, avatars, garment images
+- `return-images` — return request photos (authenticated users can upload)
+
+For `return-images`, add this storage policy:
+```sql
+CREATE POLICY "auth_upload_return_images" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'return-images');
+```
 
 ---
 
-## Account Types
+## Account Types & Access
 
-SureFit has five account types. Each one unlocks a different part of the platform.
+| Feature | Guest | Free | Member | Business | Admin | Master |
+|---------|-------|------|--------|----------|-------|--------|
+| Browse catalog | ✓ | ✓ | ✓ | — | ✓ | ✓ |
+| View product pages | ✓ | ✓ | ✓ | — | ✓ | ✓ |
+| Add to cart / check out | ✓* | ✓ | ✓ | — | ✓ | ✓ |
+| Body twin (1 profile) | — | ✓ | ✓ | — | — | — |
+| Body twin (unlimited) | — | — | ✓ | — | — | — |
+| Fit scores | — | ✓ | ✓ | — | — | — |
+| Save items (up to 10) | — | ✓ | ✓ | — | — | — |
+| Save items (unlimited) | — | — | ✓ | — | — | — |
+| Browsing history | — | ✓ | ✓ | — | — | — |
+| Leave reviews | — | ✓ | ✓ | — | — | — |
+| Request returns | — | ✓ | ✓ | — | — | — |
+| Stock notifications | — | ✓ | ✓ | — | — | — |
+| Seller portal | — | — | — | ✓ | ✓ | ✓ |
+| Upload products | — | — | — | ✓ | ✓ | ✓ |
+| View own analytics | — | — | — | ✓ | ✓ | ✓ |
+| Create discount codes | — | — | — | ✓ | ✓ | ✓ |
+| Manage return requests | — | — | — | ✓ | ✓ | ✓ |
+| Manage all users | — | — | — | — | ✓ | ✓ |
+| Platform settings | — | — | — | — | ✓ | ✓ |
+| Broadcast emails | — | — | — | — | ✓ | ✓ |
+| Activity logs | — | — | — | — | ✓ | ✓ |
+| Manage admins | — | — | — | — | — | ✓ |
+
+*Guest cart is stored in localStorage and cleared on tab close.
+
+**Plan progression:** `Guest → Free (signup) → Member (Stripe) → Business (admin assigns) → Admin (admin assigns) → Master (special)`
 
 ---
 
-### Guest *(No Account Needed)*
+## Feature Reference
 
-Anyone can browse SureFit without signing up.
+### Shopping & Catalog
 
-- Browse the full catalog and view every product page
-- See product photos, prices, brand info, reviews, and size charts
-- Use the interactive fit demo on the landing page (hardcoded example to show how scoring works)
-- Add items to a temporary cart (cleared when you close the tab)
-- Cannot check out, save items, or get a real fit score
+**Catalog page (`/catalog`)**
+- Browse all published products with live search (name, brand)
+- Filter by category (Outerwear, Knitwear, Dresses, Shirting, Denim, Suiting)
+- Filter by size — multi-select; only shows products with stock in that size
+- Filter by price range (Under S$50 / S$50–100 / S$100–200 / S$200+)
+- Filter by colour — single hex colour picker, matches by HSL proximity so similar shades are included (e.g. picking burgundy surfaces all dark reds)
+- Filter by brand — dropdown of all brands currently in the catalog
+- In-stock toggle — hides products with zero stock across all sizes and variants
+- "Fits Me" filter — members only; hides products that score below threshold for their active body twin
+- Sort: Featured / Price low–high / Price high–low / Newest / Best Fit (members only)
+- Recently viewed strip at the top — dismissible, reappears after 10 min or next login
+- Fit score overlays on every card — "78 · M" pill showing score and recommended size
+- Quick view modal — opens product detail without navigating away
+- Fit score legend strip in the toolbar: 85+ Great · 68–84 Good · Under 68 Poor
+
+**Product page (`/product/:id`)**
+- High-res image gallery, all colour variants switchable
+- Price, sale price with end date, category, tags
+- "New" badge if listed within the platform's configured threshold
+- Size selector with per-size fit score badges (colour-coded: green ≥ 85, amber 68–84, red < 68)
+- Size guide table (chest / waist / hip per size) — collapsible
+- Size comparison toggle — view two sizes side-by-side
+- Fit score breakdown panel — per-measurement ease (chest, waist, hip) with plain-English description
+- Low stock nudge — "Only 2 left in size M" shown to non-business users
+- Stock-out per size — OOS sizes shown greyed out with "Alert me" option
+- Add to cart, Save (heart), and Try On buttons always on the same row
+- Aggregate fit feedback — shown when 3+ buyers have rated the fit (thumbs up/down counts and top notes); hidden from business accounts
+- "You May Also Like" and "More from This Brand" sections
+- Report product — only shown to buyers with a confirmed, non-cancelled order for that product
+- Edit button shown to product owner and admin/master
+
+**Brand page (`/brand/:id`)**
+- Brand name, bio, cover image, logo, social links
+- Full product grid with search, category filter, sort
+- Share link (copies URL to clipboard)
 
 ---
 
-### Free Shopper
+### Fit Scoring System
 
-The standard account. Free to create, no credit card needed.
+The fit engine lives in `src/lib/fitScore.js`.
 
-**Shopping**
-- Full catalog with search, filters (category, size, price range), and sort options
-- Colour filter — a single hex colour picker; products are matched by colour proximity in HSL space, so picking burgundy surfaces all similar dark reds, not just exact matches
-- Quick view any product without leaving the catalog
-- Recently viewed strip at the top of the catalog
-- Brand pages with each seller's full range
-- "You May Also Like" and "More from This Brand" sections on every product page
-- Cart drawer that slides in from the side — stays open while you browse
-- Discount and promo code support
+**How it works:**
+1. A brand enters the actual garment measurements (chest/waist/hip in cm per size) via their size guide.
+2. The engine compares those to the shopper's body twin measurements and calculates **ease** — how much room they'd have in each area.
+3. Ease is scored against garment-type tables. A fitted dress and an oversized hoodie have completely different ease targets.
+4. Three modifiers are applied:
+   - **Fabric type** — stretch/knit (0.72–0.88×) is more forgiving than woven (1.0×)
+   - **Fit preference** — Relaxed (+8 cm shift), Regular (0), Fitted (−8 cm shift)
+   - **Measurement weight** — chest is weighted more heavily than inseam for most categories
+5. The result is a 0–100 score per size. The recommended size is the highest scorer above the threshold.
+
+**Score thresholds:**
+- 85+ — Great fit (green)
+- 68–84 — Decent fit (amber)
+- Below 68 — May not fit (red)
+
+**Supported garment categories:** Outerwear, Knitwear, Dresses, Shirting, Denim, Suiting, Trousers/Pants. Shoes are listed but not scored (no measurement comparison needed).
+
+**Guest fit preview** — the product page shows a mocked fit demo without a body twin, to show how the feature works.
+
+---
+
+### Body Twin
+
+- Create a profile with: height, chest, waist, hip (required), inseam, shoulder, shoe size (optional)
+- Input in cm or inches — unit preference saved per user
+- Validation: realistic range checks per measurement and proportional checks (e.g. chest should be larger than waist)
+- Shoe size in EU sizing (optional, 0 = skip)
+- Fit preference: Relaxed / Regular / Fitted
+- Free users: 1 body twin. Members: unlimited.
+- Multiple twins: switch the active one at any time — all fit scores update instantly
+- Active twin shown with a badge everywhere
+- "?" guide on every field explaining how to measure that body part
+- Edit any twin without closing the modal
+- Nudge shown on dashboard when measurements are incomplete
+
+---
+
+### Cart & Checkout
+
+- Cart drawer slides in from the right — stays open while browsing
+- Per-item fit score and size warnings in cart (members)
+- Adjust quantities, remove items
+- Discount code field — validated server-side with rate limiting (20 req/min per IP); accepts percentage or fixed-amount codes
 - Per-brand delivery fees shown before checkout
-- Real-time stock check before your order goes through
-- Report a product — only shown to users who have a confirmed (non-cancelled) order for that product; submits a reason that goes to the admin reports inbox
+- Checkout flow calls `/api/checkout-order`:
+  - Reserves stock atomically (race-condition safe)
+  - Validates discount code usage limits and expiry
+  - Groups items by seller, calculates per-seller delivery
+  - Creates order records and sends confirmation email
+  - Triggers low-stock email alert to seller if any size drops to ≤ 3
+- Guest cart stored in localStorage; authenticated cart in Supabase
 
-**Fit and Sizing**
-- 1 body twin profile — enter your height, chest, waist, and hips once
-- Fit score (0–100) on every product, calculated against your measurements
-- Your recommended size, highlighted with a plain-English reason
-- Per-size score badges directly on the size selector — each size button shows its score in a colour-coded label (green ≥ 85, amber 68–84, red < 68) so you can see at a glance which size fits best
-- Per-measurement ease breakdown (chest, waist, hip) so you know exactly how it'll feel
-- Fit preference toggle — Relaxed, Regular, or Fitted
-- "Fits Me" filter in the catalog to show only products that score well for your body
-- Fit score overlay on every product card, in your saved list, and in your browsing history
-- Fit score per item in your cart before you check out
+---
 
-**Saves and History**
-- Save up to 10 items — heart any product from the catalog or product page
-- Saved page with category filter, sort by fit score, and a "Fits Me" filter
-- Full browsing history grouped by date with quick view and remove options
-- "Fits Me" filter on the history page too
+### Orders & Tracking
 
-**Orders and Tracking**
-- Order tracking with status timeline: Pending → Confirmed → Shipped → Delivered
-- Tracking link shown automatically once the seller marks your order as shipped
-- Cancel an order before the seller confirms it
+**Orders page (`/orders`)**
+- Active orders (Pending, Confirmed, Shipped, Delivered) and Archived (Returned, Cancelled)
+- Status timeline: Pending → Confirmed → Shipped → Delivered
+- Tracking link shown when the seller adds one (Shipped status)
+- Cancel a pending order before the seller confirms it
+- Printable receipt — full itemised breakdown with prices, delivery, GST note
 - Reorder any past purchase in one click
-- Printable receipt with full itemised breakdown
-- Search past orders by reference number, product name, or brand
+- Search by reference number, product name, or brand
+- Rate fit after delivery — thumbs up/down + optional short note per item
 
-**Reviews**
-- Leave a star rating (1–5) and a written review on any product you've purchased
+**Status emails** are sent automatically on each status change: Confirmed, Shipped, Delivered, Cancelled.
+
+---
+
+### Return Requests
+
+The return flow is a formal request process, not an immediate status change.
+
+**Buyer flow:**
+1. On any Delivered order, click **Request return**
+2. A modal opens with:
+   - **Reason type** (required): Wrong size / Defective or damaged / Changed my mind / Not as described / Other
+   - **Description** (required, min 10 characters, max 500)
+   - **Photos** (optional, up to 3 images uploaded to Supabase Storage under `return-images/`)
+3. Submit → the order stays in "Delivered" status; a chip shows **"Return pending review"**
+4. After the business responds: chip updates to **"Return approved"** or **"Return declined"** with the seller's message shown
+
+**Business flow:**
+1. Go to Dashboard → Orders → **Returns** tab
+2. See all return requests with: order reference, buyer email, product name/image, reason type, full description, attached photos
+3. Optionally write a response message to the buyer
+4. Click **Approve** or **Decline**
+5. On approve: all orders in the group are marked "Returned"; buyer gets an email
+6. On decline: order stays "Delivered"; buyer gets an email with the seller's reason
+
+A badge on the Returns tab shows the count of pending requests.
+
+**Email notifications:**
+- Approval: "Your return request has been approved — please ship items back within 7 days"
+- Decline: "Your return request has been declined" + seller's reason
+
+---
+
+### Reviews
+
+- Leave a star rating (1–5), title, and written review on any purchased product
 - Attach photos to your review
-- Filter reviews by star rating — see only 5-star or only 1-star reviews
-- Sort reviews by newest, oldest, highest, or lowest rated
-- Verified purchase badge shown on reviews from confirmed buyers
-- Sellers can reply publicly to any review
-
-**Stock Notifications**
-- Tap "Alert Me When Back in Stock" on any sold-out size
-- Get an email automatically when that size is restocked
-- Cancel your alert from the product page at any time
-
-**Account**
-- Sign in with email and password
-- Set a display name and upload a profile photo
-- Save a phone number with international dial code
-- Save a default shipping address — auto-fills at every checkout
-- Manage or cancel your plan from settings
-- Delete your account and all data at any time
+- Verified purchase badge on reviews from confirmed buyers
+- Filter reviews by star rating
+- Sort reviews by newest / oldest / highest / lowest rated
+- Seller can reply publicly to any review
 
 ---
 
-### Member
+### Saves & History
 
-Everything a free shopper gets, plus the visual try-on layer *(Phase 3 — coming soon)*.
+**Saved items (`/saved`)**
+- Heart any product from catalog, product page, or quick view
+- Free users: up to 10 saved items (paywall prompt at limit)
+- Members: unlimited saves
+- Filter by category, sort by price or fit score
+- "Fits Me" filter (members)
+- Fit score displayed per saved item
 
-- **Multiple Body Twin Profiles** — switch between them anytime (great for tracking changes or managing profiles for different people)
-- **Unlimited Saved Items** — no 10-item cap
-- **Visual Try-On** — see the garment overlaid on your actual photo
-- **AR Live Camera Overlay** — point your phone at yourself and see it in real-time
-- **Before / After Split View** — swipe between the product photo and your try-on
-- **Outfit Builder** — try a top and bottom together on your photo
-- **Fit Forecast** — how much room you have before the garment stops fitting
-- **"Shoppers Like You"** — what people with similar measurements actually bought and kept
-
-The upgrade moment happens naturally: free users see a "Try On" button on every product that shows a blurred teaser and an upgrade prompt. The second moment is hitting the 10-save cap — members get unlimited saves instead of deleting something to make room.
-
----
-
-### Business (Seller)
-
-Brands apply for a business account. Once approved, they get a full seller portal separate from the shopper experience. Business accounts have no body twin or fit scores — the portal is entirely seller-facing.
-
-**Brand Setup**
-- Brand name, bio (280 characters), cover image, and logo
-- Social links — Instagram, TikTok, X/Twitter, Facebook, personal website
-- A public brand page that shoppers can browse directly
-- Share your brand page with a copy-to-clipboard link
-- First-run onboarding checklist — 3 steps (Brand Profile → Size Guide → First Product) that check themselves off as you complete them
-
-**Products**
-- Add, edit, and delete products
-- Multiple colour variants per product — each with its own photos and stock levels
-- Multiple photos per colour
-- Draft enforcement — products only go live once they have at least one colour variant and a filled size guide
-- Sale pricing with an optional end date
-- Product tags for better discoverability in search
-- "Featured" flag to request placement in the platform's curated section
-- Bulk publish / unpublish — select multiple products and toggle them at once
-
-**Size Guides**
-- Size guide editor — enter chest, waist, and hip measurements per size (XS through XL)
-- One-click "Load SG Standard Sizing" to pre-fill with Singapore standard measurements as a starting point
-- Brand default size guide — set a fallback that automatically applies to any product without its own guide
-- Custom product size guides — required rows are automatically determined by the sizes you make available in your colour variants; you can't save the product until those rows are filled
-- Field-specific measurement hints per size row so you know the expected range for each size
-- Shoppers get fit scores on your products as soon as your size guide is set up
-
-**Inventory**
-- Stock grid — manage units per size and colour in a visual table
-- Low stock alerts — badge shown when any size drops to 3 units or fewer
-- Out of stock shown visually per size on the product card
-- Email alert to you when any size hits low stock
-
-**Orders**
-- All orders for your products in one view
-- Update order status — Confirmed, Shipped (with tracking URL), or Delivered
-- Tracking URL field — buyers see it automatically when you enter it
-- Order stats — projected revenue, confirmed revenue, units sold, order count
-- Download order report as a file
-
-**Analytics**
-- Monthly revenue goal with a progress bar — edit the target inline from the dashboard without going to settings
-- KPI overview — projected revenue, units sold, total orders, live vs draft product count
-- Per-product breakdown — views, saves, orders, and revenue per item
-- Time filter — 7 days, 30 days, or all time
-- Top-N selector — view top 5, 10, 20, or 50 products
-- CSV export of the full analytics table
-
-**Discount Codes**
-- Create percentage-off or fixed-amount-off codes
-- Set usage limits — cap how many times a code can be used
-- Set expiry dates — codes stop working automatically
-- Codes are scoped to your products only
-- See how much revenue each code has driven
+**History (`/history`)**
+- Auto-populated from browsing — every product page visit is recorded
+- Grouped by date
+- Quick-view any item, remove individual entries, or clear all
+- "Fits Me" filter (members)
 
 ---
 
-### Admin
+### Stock Notifications
 
-Full platform control. Admin accounts have no shopper or seller features — it's purely a management portal.
-
-- **User Management** — view all users, edit their plan, create accounts manually
-- **Platform Settings** — toggle maintenance mode, set an announcement banner, control signup availability, set the "New" badge threshold for products
-- **Broadcast Emails** — send an email to all users or a specific segment (all members, all business accounts, all free users) with a subject, body, and optional image
-- **Discount Codes** — create and manage global codes that work across all brands on the platform
-- **Reports Inbox** — view and resolve user-submitted feedback, flags, and support requests
-- **Analytics Dashboard** — platform-wide stats: total products, total views, saves, plan distribution, category breakdown, top products
-- **Orders Overview** — all orders across the entire platform with filtering by business account
+- On any OOS size, click **Alert me when back in stock**
+- Automatically cancelled by clicking the same button again
+- Email sent automatically when stock is updated to > 0 (triggered during `/api/checkout-order` or direct stock update)
+- Notification managed in `stock_notifications` table
 
 ---
 
-### Master
+### Business Portal
 
-Everything Admin has, plus the ability to manage Admin accounts themselves. The Master role is the highest level of access on the platform — used by the platform owner to create and oversee the admin team.
+Access: `business`, `admin`, `master` plans. No body twin or shopper features.
+
+**Overview tab**
+- Revenue goal with progress bar — edit the target inline (pencil icon), no settings navigation required
+- KPI cards: projected revenue, confirmed revenue, units sold, total orders, live products
+- Quick actions: jump to Orders, Add product, Manage inventory
+- First-run onboarding checklist (Brand Profile → Size Guide → First Product) — auto-dismisses when all three are done
+
+**Products tab**
+- List of all your products with live/draft status, view count, save count, revenue
+- Search, filter by status (Live / Draft / Featured), filter by category, sort by views / saves / revenue / name / date
+- Bulk select → publish or unpublish multiple products at once (with undo toast)
+- Duplicate any product (creates a draft copy)
+- CSV export of the current filtered view
+- Add / edit product form with 4-step progress bar (Details → Colours & Images → Size Guide → Publishing):
+  - **Details:** Name, brand, category, price (optional for drafts), sale price + end date, tags, featured flag, fabric type
+  - **Colours & Images:** Add colour variants each with a hex picker; upload multiple photos per variant; manage stock per size per colour
+  - **Size Guide:** Measurement table (chest/waist/hip per size); "Load SG Standard Sizing" pre-fill button; required rows driven by sizes selected in your variants
+  - **Publishing:** Published toggle (disabled until all requirements met); "Why isn't my product live?" blockers list with direct links to the relevant tab
+- Draft enforcement: products only go live if they have ≥ 1 colour variant, a filled size guide, and a price set
+- Save confirmation screen: Live (green) / Ready but unpublished (amber) / Draft with reasons list
+
+**Orders tab → Orders sub-tab**
+- All incoming orders for your products
+- Change status: Confirmed → Shipped (add tracking URL) → Delivered
+- CSV export
+
+**Orders tab → Returns sub-tab**
+- All return requests from buyers for your products, newest first
+- See: order reference, buyer email, product name + image, reason type, full description, photos
+- Type an optional response message, then **Approve** or **Decline**
+- Pending count badge on the Returns tab
+
+**Analytics tab**
+- Time filter: 7 days / 30 days / all time
+- Category filter
+- Status filter (all / live / draft)
+- Top-N selector: 5 / 10 / 20 / 50 products
+- Table: views, saves, orders, projected revenue per product
+- Sort by any column
+- CSV export
+
+**Settings tab**
+- Brand profile: display name, bio (280 chars), cover image, avatar
+- Delivery fee (flat-rate per order, in SGD)
+- Size guide editor: brand-wide default, with per-category tables (Apparel + Shoes)
+- Social links: Instagram, TikTok, X/Twitter, Facebook, website
+- Discount codes: create percentage or fixed-amount codes, set max uses and expiry date, see usage count and revenue driven; CSV export; delete codes
 
 ---
 
-## Content Pages
+### Admin Portal
 
-| Page | What's on it |
-|------|-------------|
-| **Blog** | Articles with cover images, author, date, full post pages, search |
-| **Help Center** | FAQs by category — Getting Started, Orders, Account, Business |
-| **Sizing Guide** | How to measure yourself, standard XS–XL chart, between-sizes advice |
-| **About** | The problem SureFit solves, mission, team |
-| **Press** | Company fact sheet, key metrics, media contact |
-| **Careers** | Company values, open roles, speculative applications |
-| **Privacy & Data** | What data is collected and how it is used |
-| **Terms of Service** | Full legal terms, Singapore governing law |
+Access: `admin`, `master` plans only.
+
+**Users view**
+- All users with plan badges, signup date, email
+- Change any user's plan (free ↔ member ↔ business ↔ admin; master can also manage admins)
+- Create a new user account manually (email + password + plan)
+- Generate a one-time login link to impersonate a user for support
+
+**Platform Settings**
+- `maintenance_mode` — blocks all non-admin access with a "Back soon" page
+- `announcement_enabled` + `announcement_text` — dismissible banner shown to all users
+- `free_signups_open` / `business_signups_open` — gate new registrations
+- `new_badge_days` — products are labelled "New" if created within N days of this setting
+- `size_guide` — global fallback size guide used when a product has no guide and the brand has no default
+- `category_images` — set the header image for each category on the catalog page
+- `tryon_limit_free` / `tryon_limit_member` — rate limits for try-on interactions (Phase 3)
+
+**Broadcast**
+- Send an email campaign to a segment: All users / Free / Members / Business
+- Subject, body text, optional image
+- Respects `email_marketing` opt-out flag on user profiles
+
+**Reports**
+- All user-submitted bug reports, feature requests, and feedback
+- Mark as Resolved or Reopen
+- Reply to reporter (sends an email)
+
+**Blog**
+- Create and publish articles with title, slug, excerpt, body, cover image, author, date
+- Drafts invisible to public; published posts visible at `/blog`
+
+**Product Flags**
+- Moderate user-flagged products
+- Dismiss (no action) or take action (remove product, warn seller)
+
+**Activity Logs**
+- Full audit trail of all admin and business actions
+- Filterable by actor, action type, date range
+- Paginated, loads more on scroll
+- Action labels cover: plan changes, order status changes, return approvals/rejections, broadcast sends, product CRUD, discount code CRUD, account deletions, and more
+
+**Analytics (admin)**
+- Platform-wide: total products, total views, saves, plan distribution
+- Category breakdown
+- Top products across all sellers
+
+---
+
+### Notifications
+
+Polled every 60 seconds when the app is active. Bell icon in the nav shows unread count.
+
+| Notification type | Shown to |
+|------------------|---------|
+| `low_stock` | Business — when any size of their product drops to ≤ 3 units |
+| `order_message` | Business — new order activity |
+| `admin_ping` | Business — direct message from an admin |
+| `featured` | Business — product has been featured |
+| `report_reply` | Free/Member — admin replied to their report |
+| Open reports count | Admin/Master — number of unresolved reports |
+
+---
+
+### Email System
+
+All emails sent via Resend from the configured `FROM_EMAIL`.
+
+| Trigger | Recipients |
+|---------|-----------|
+| Order placed | Buyer (confirmation with itemised receipt) |
+| Order confirmed | Buyer |
+| Order shipped | Buyer (with tracking URL if provided) |
+| Order delivered | Buyer |
+| Order cancelled | Buyer |
+| Return approved | Buyer (with seller's optional message) |
+| Return declined | Buyer (with seller's reason) |
+| Stock alert | Buyer (back-in-stock for a saved size) |
+| Low stock | Seller (when any size drops to ≤ 3 after a checkout) |
+| Broadcast | Platform-wide or segmented (admin-triggered) |
+
+---
+
+### Content Pages
+
+| Route | Page |
+|-------|------|
+| `/about` | Company mission, the problem SureFit solves |
+| `/careers` | Company values, open roles, speculative applications |
+| `/press` | Fact sheet, key metrics, media contact |
+| `/blog` | Published articles with cover images and full post pages |
+| `/help` | FAQs by category: Getting Started, Orders, Account, Business |
+| `/sizing-guide` | How to measure yourself, standard XS–XL chart |
+| `/privacy` | Data collection and usage policy |
+| `/terms` | Full terms of service, Singapore governing law |
+| `/refund-policy` | Return window (14 days), eligible items, refund timeline, cancellations, member subscription terms |
+| `/license` | Licensing information |
+| `/plans` | Pricing tiers — Free, Member, Business |
+| `/demo` | Interactive fit engine demo (hardcoded example, no body twin required) |
+
+All content pages are publicly accessible.
+
+---
+
+### PWA
+
+SureFit is a Progressive Web App installable from the browser:
+
+- **iPhone:** Safari → Share → Add to Home Screen
+- **Android:** Chrome → Menu → Install App / Add to Home Screen
+
+Once installed: full-screen, no browser bar, fast load from cache.
+
+---
+
+## API Endpoints
+
+All API functions live in `/api/`. Vercel Hobby limit is **12 serverless functions** — the current count is 12.
+
+| File | Methods | Purpose |
+|------|---------|---------|
+| `orders.js` | GET, POST, PATCH | List orders (GET); create return request (POST); update order status or resolve return (PATCH) |
+| `checkout.js` | POST | Stripe subscription checkout + cancellation |
+| `checkout-order.js` | POST | Create order from cart, reserve stock, send confirmation email |
+| `discount-codes.js` | GET, POST | Validate, list, create, and delete discount codes |
+| `admin-users.js` | GET, PUT, PATCH, POST | List users, create user, change plan, generate login link |
+| `admin-settings.js` | GET, PATCH | Read and update platform-wide settings |
+| `admin-broadcast.js` | POST | Send broadcast email to user segments |
+| `activity-logs.js` | GET, POST | Read audit log (admin), write log entry |
+| `notify.js` | POST | Internal notification creation |
+| `blog.js` | GET, POST, PATCH | Public blog post read; admin create/edit |
+| `delete-account.js` | POST | Delete a user's account and all associated data |
+| `webhook.js` | POST | Stripe webhook: subscription completed / cancelled |
+
+`_deleteUser.js` is a private helper (prefixed `_`, not a route).
+
+### Auth model per endpoint
+
+- **Any authenticated user:** POST to `orders.js` (create return request), PATCH cancel to `orders.js`
+- **Business / Admin / Master only (portal users):** GET `orders.js`, PATCH status `orders.js`, all `discount-codes.js`, all `activity-logs.js`
+- **Admin / Master only:** all `admin-users.js`, `admin-settings.js`, `admin-broadcast.js`, GET `activity-logs.js`
+- **Public (rate-limited):** GET `discount-codes.js?action=validate`, GET `blog.js`
+
+---
+
+## Database Setup
+
+### Core tables
+
+| Table | Purpose |
+|-------|---------|
+| `profiles` | User profile data, social links, delivery fee, brand size guide, avatar |
+| `subscriptions` | Plan per user (free / member / business / admin / master) |
+| `body_twins` | Measurement profiles per user |
+| `products` | Product listings with variants, size guide, images, pricing |
+| `orders` | Individual order line items, grouped by `group_id` |
+| `return_requests` | Return requests from buyers to sellers |
+| `reviews` | Product reviews — rating, text, photos |
+| `saved_items` | User wishlist |
+| `browsing_history` | Recently viewed products per user |
+| `discount_codes` | Promo codes with type, value, scope, usage limits |
+| `stock_notifications` | Back-in-stock alerts subscribed by users |
+| `activity_logs` | Admin/business action audit trail |
+| `reports` | User-submitted bug reports, flags, feedback |
+| `notifications` | In-app notification records |
+| `platform_settings` | Key-value store for admin-controlled platform config |
+| `blog_posts` | Blog articles |
+| `product_flags` | Moderation flags on products |
+
+### Key Supabase RPCs (stock_functions.sql)
+- `reserve_stock(...)` — atomically reduces stock for all items in a cart, fails if any item is OOS
+- `release_stock(...)` — rolls back a reservation (on checkout failure)
+
+---
+
+## Testing Checklist
+
+Use this to manually verify the platform after any significant change. Accounts needed: one free, one member, one business, one admin.
+
+### Authentication
+- [ ] Sign up with a new email — profile and subscription row created
+- [ ] Sign in and sign out — session clears correctly, cart is preserved on sign-in
+- [ ] Password reset email sent and link works
+- [ ] Multiple tabs with different accounts don't share sessions (tab isolation)
+- [ ] Guest cart (localStorage) merges into the user's Supabase cart on sign-in
+
+### Body Twin
+- [ ] Create a body twin with valid measurements (cm and inches)
+- [ ] Validation blocks clearly out-of-range values (e.g. height 500 cm)
+- [ ] Shoe size field accepts 0 (skip) and valid EU sizes (20–52)
+- [ ] Inseam and shoulder validation rejects troll values outside realistic ranges
+- [ ] Free user: creating a second twin shows a paywall
+- [ ] Member: can create unlimited twins and switch between them
+- [ ] Switching the active twin on the product page reflects everywhere
+- [ ] Fit preference (Relaxed / Regular / Fitted) changes scores visibly
+- [ ] Deleting a twin removes it from the list; if it was active, scores disappear
+
+### Catalog & Filters
+- [ ] Category filter: each category shows only matching products
+- [ ] Size filter: multi-select, results include only products with stock in all selected sizes
+- [ ] Price filter: ranges filter correctly including boundaries
+- [ ] Colour filter: hex picker opens, selecting a colour filters by HSL proximity
+- [ ] Brand filter: dropdown shows available brands, filters correctly
+- [ ] In-stock toggle: hides products where all sizes are at 0 stock
+- [ ] "Fits Me" filter (member): hides products below fit threshold
+- [ ] Sort by Best Fit is hidden when no body twin is active
+- [ ] Search matches product name and brand name
+- [ ] Recently viewed strip shows and can be dismissed
+- [ ] Fit score pill ("78 · M") appears on cards for members with a twin
+
+### Product Page
+- [ ] All images show, colour variant switch works
+- [ ] Size buttons show per-size fit score badges (green/amber/red)
+- [ ] Recommended size is pre-selected and highlighted
+- [ ] Size guide table expands/collapses
+- [ ] Size comparison toggle shows two sizes side by side
+- [ ] Low stock nudge ("Only 2 left") appears correctly for non-business users
+- [ ] OOS sizes are greyed and show "Alert me"
+- [ ] Add to Cart works, cart count updates in nav
+- [ ] Save/unsave works; count shown on Saved page
+- [ ] Aggregate fit feedback block appears when ≥ 3 buyers have rated (visible to admin/master, hidden from business)
+- [ ] Report product button visible only to users with a non-cancelled order for this product
+- [ ] Edit button visible only to product owner and admin/master
+
+### Cart & Checkout
+- [ ] Add multiple products from the same seller and different sellers
+- [ ] Quantities update and remove works
+- [ ] Valid discount code applies and reduces total
+- [ ] Expired / over-limit / wrong-scope code shows an error
+- [ ] Checkout succeeds: orders created, stock decremented, confirmation email sent
+- [ ] If stock runs out between add-to-cart and checkout, checkout fails gracefully
+- [ ] Seller receives a low-stock email if their stock drops to ≤ 3
+
+### Orders & Tracking
+- [ ] Orders page shows Active and Archived tabs correctly
+- [ ] Status timeline shows correct step highlighted
+- [ ] Tracking link visible once seller marks as Shipped
+- [ ] Cancel button visible and works on Pending orders only
+- [ ] Reorder button adds all items back to cart
+- [ ] Receipt modal opens, print button opens print dialog
+- [ ] Search by ref, product name, brand works
+- [ ] Fit feedback (rate fit) appears on Delivered orders; submitting saves and shows confirmation
+
+### Return Requests (Buyer)
+- [ ] "Request return" button visible on Delivered orders only
+- [ ] Modal opens with reason dropdown, description textarea, photo upload
+- [ ] Submit without a reason shows an error
+- [ ] Submit with description < 10 chars shows an error
+- [ ] Photo upload: can add up to 3, remove individual photos, file picker works
+- [ ] On successful submit: modal closes, chip shows "Return pending review"
+- [ ] No second request button on orders that already have a return request
+
+### Return Requests (Business)
+- [ ] Orders → Returns tab visible in business portal
+- [ ] Pending return count badge appears on the tab
+- [ ] Each card shows: order ref, buyer email, product name, reason type chip, description, photos
+- [ ] Clicking a photo opens it in a new tab
+- [ ] Response textarea accepts text (optional)
+- [ ] Approve: card status updates to "approved"; order status becomes "Returned"; buyer receives email
+- [ ] Decline: card status updates to "rejected"; buyer receives email with reason
+- [ ] Already-resolved cards show the response text
+
+### Reviews
+- [ ] Review form only visible to buyers with a non-cancelled order for the product
+- [ ] Star rating is required; submit without it blocked
+- [ ] Review appears after submission with verified badge
+- [ ] Filter by star rating shows only matching reviews
+- [ ] Sort by newest / oldest / rating works
+- [ ] Seller reply visible on reviews
+
+### Saved Items
+- [ ] Saving at the 10-item cap shows a paywall to upgrade for free users
+- [ ] Filter by category and sort work
+- [ ] "Fits Me" filter works for members
+- [ ] Removing an item reflects immediately
+
+### Stock Notifications
+- [ ] "Alert me" button on an OOS size saves a notification
+- [ ] Button toggles to "Cancel alert" and back
+- [ ] (Requires manual test) Updating stock to > 0 via the business portal triggers a back-in-stock email to subscribed users
+
+### Business Portal
+- [ ] Onboarding checklist shows and dismisses when all three steps are done
+- [ ] Revenue goal can be edited inline from the dashboard overview (pencil icon)
+- [ ] Add product: all four tabs work, progress bar fills as each section is completed
+- [ ] Published toggle is disabled when price, colours, or size guide are missing
+- [ ] "Load SG Standard Sizing" pre-fills the size guide with sensible defaults
+- [ ] Product saves as Live / Draft correctly based on completeness
+- [ ] Save confirmation screen shows correct state (Live / Ready but unpublished / Draft + reasons)
+- [ ] Edit product: form loads with existing data, re-saving works
+- [ ] Duplicate product: creates a draft copy, original unchanged
+- [ ] Bulk publish/unpublish: select multiple, publish all, undo toast works within 6 seconds
+- [ ] Stock grid: editing a cell saves immediately
+- [ ] Order status change (Confirmed → Shipped → Delivered): buyer receives correct email
+- [ ] Tracking URL appears on buyer's orders page after setting it on the Shipped status
+- [ ] Discount codes: create percent and fixed codes, validate they apply at checkout, delete codes
+- [ ] Analytics time filter changes the table data
+- [ ] CSV export (orders, products, discount codes) downloads a valid file
+- [ ] Settings save: delivery fee, brand bio, social links, size guide all persist
+
+### Admin Portal
+- [ ] User list loads; plan change updates the user's access immediately
+- [ ] Create user: new account can sign in with the provided credentials
+- [ ] Generate login link: link is valid and signs in as that user
+- [ ] Platform settings: maintenance mode blocks non-admin access, announcement banner appears for regular users
+- [ ] Broadcast: send to "All" — all users with marketing opt-in receive the email
+- [ ] Reports: new report from a buyer appears; marking resolved updates status
+- [ ] Blog: create a draft post (not visible on /blog), publish it (visible), edit and unpublish
+- [ ] Activity logs: recent actions appear, filtering by action type works
+- [ ] Product flags: flagged products appear, dismiss and action work
+
+### Notifications (Bell icon)
+- [ ] Business user: badge count appears for a new pending order
+- [ ] Admin: badge count appears for a new open report
+- [ ] Clicking a notification marks it as read and reduces count
+
+### Email deliverability
+- [ ] Order confirmation email arrives with correct items and total
+- [ ] Status update email (Confirmed, Shipped, Delivered) arrives
+- [ ] Return approval/decline email arrives with the seller's message shown
+- [ ] Back-in-stock email arrives for a subscribed size
+
+### PWA
+- [ ] Site is installable on iOS (Safari → Share → Add to Home Screen)
+- [ ] Site is installable on Android (Chrome → Install App)
+- [ ] Installed app opens full-screen with no browser bar
 
 ---
 
@@ -262,159 +750,179 @@ Everything Admin has, plus the ability to manage Admin accounts themselves. The 
 
 ### Phase 1 — ✅ Complete
 
-The full fit scoring system is live.
+Everything currently running in production.
 
-**Fit Scoring**
-- [x] Scoring engine with garment-type ease tables (fitted dress, casual top, trousers, outerwear, knit each scored differently)
-- [x] Fit preference per twin — Relaxed / Regular / Fitted shifts ease ranges ±8 cm so scores reflect how loose or close you like your clothes
-- [x] Fabric type factor — stretch and knit are more forgiving than woven, scores adjust automatically
-- [x] Score badge + collapsible chest/waist/hip breakdown on product page
-- [x] Size comparison toggle — see two sizes side by side on the product page
-- [x] Body twin input validation — bounds and proportional checks catch measurement mistakes
-- [x] Fit score overlays on all card surfaces (catalog, saved, history) — "78 · M" pill
-- [x] Per-size score badges inside each size button — colour-coded label (green/amber/red) shows the score for that size, separated from the size label by a hairline; selected dark-background state shows score in white
-- [x] Auto-select recommended size when opening quick view, with accent-ring indicator on the best-fit size button
-- [x] Fit score legend in catalog toolbar (85+ Great · 68+ Good · Under 68 Poor)
+**Fit Scoring Engine**
+- [x] Scoring engine with garment-type ease tables (Outerwear, Knitwear, Dresses, Shirting, Denim, Suiting, Trousers)
+- [x] Fit preference — Relaxed / Regular / Fitted shifts ease ranges ±8 cm
+- [x] Fabric type multiplier — stretch/knit more forgiving than woven
+- [x] Per-size score badges inside each size button (green ≥ 85, amber 68–84, red < 68)
+- [x] Recommended size auto-selected with accent ring indicator
+- [x] Per-measurement ease breakdown (chest, waist, hip) with plain-English verdict
+- [x] Size comparison toggle (two sizes side by side)
+- [x] Fit score overlays on all card surfaces (catalog, saved, history)
+- [x] Fit score per item in cart
+- [x] "Fits Me" filter on catalog, saved, and history pages
+- [x] "Best Fit" sort option in catalog (hidden when no twin)
+- [x] Fit score legend strip in catalog toolbar
+- [x] Guest fit preview (no twin required — shows how scoring works)
+- [x] Aggregate fit feedback on product pages (3+ buyer ratings required to show)
+- [x] Buyer can rate fit (thumbs up/down + note) on delivered orders
 
-**Body Twin Management**
-- [x] Multiple body twin profiles — unlimited for members, 1 for free
-- [x] Active twin toggle with paywall for free users
-- [x] Switch between twins without closing the modal
-- [x] Active badge shown at all times (not just during confirmation flash)
-- [x] Twins sorted by creation order everywhere
-- [x] Active twin persists across page refreshes and navigation
-- [x] Switching twin on a product page syncs back to the rest of the app
-- [x] Height correctly passed back to dashboard after switching twins on product page
-- [x] Opening a twin's edit form from any page targets the right twin
-- [x] Twin name shown on the home dashboard card
-- [x] cm / inch unit preference remembered per user across sessions
-- [x] Nudge shown on dashboard when any measurement is missing
-- [x] Save spinner (loading wheel for 700ms) before "Twin Saved" checkmark so you know it worked
-- [x] Business / Admin / Master accounts have no body twin or fit scores
+**Body Twin**
+- [x] Measurement input with cm/inch toggle — preference saved per user
+- [x] Validation — range and proportional checks
+- [x] Optional fields: inseam, shoulder, shoe size (EU)
+- [x] Fit preference selector per twin
+- [x] Multiple twins — unlimited for members, 1 for free
+- [x] Active twin badge, switch without closing modal
+- [x] Active twin persists across page refreshes
+- [x] How-to-measure guide on every field
+- [x] Dashboard completeness nudge when fields are missing
 
-**UX Improvements**
-- [x] "?" how-to-measure guide on every form field in the body twin setup
-- [x] "Fits Me" filter on the catalog — saved in the URL, auto-sorts to Best Fit on toggle
-- [x] "Best Fit" sort hidden from the dropdown when no body twin is set up
-- [x] Catalog banner nudging users without a twin to set one up (dismissible)
-- [x] Fit score badge per item in the cart drawer
-- [x] Guest fit preview on the product page (works without a twin)
-- [x] Quick measurement edit shortcut inside the product page fit breakdown
-- [x] Compact card modal redesign for body twin and shipping address
-- [x] Cart and history isolated per account — no cross-account data leak
-- [x] Saved page — "Fits Me" filter, "X fit you" count in the hero, sort by fit score
-- [x] History page — "Fits Me" filter with empty state
-- [x] Dashboard — recently viewed shelf, live fit count, completeness nudge
-- [x] Recently viewed shelf on catalog — dismissible, re-shows after 10 minutes or on next login
-- [x] Business / Admin / Master accounts never shown the body twin setup nudge on product pages
-- [x] Report Product — purchase-gated flag button on product pages (non-cancelled order required); expands inline with a textarea; writes to admin reports inbox with status "open"
-- [x] Catalog colour filter — single hex colour picker button (rainbow wheel icon); products matched by HSL proximity so similar shades are included; active state shows selected colour as the button fill; Clear button and filter chip appear when active
+**Catalog & Discovery**
+- [x] Category, size, price, colour, brand, and in-stock filters
+- [x] Colour filter by HSL proximity (not exact match)
+- [x] Recently viewed strip (dismissible)
+- [x] Quick view modal
+- [x] Saved items (up to 10 for free, unlimited for members)
+- [x] Full browsing history with date grouping
 
-**Quick View**
-- [x] Size guide toggle in quick view — animated expand/collapse with chest/waist/hip table per size
-- [x] Size guide in quick view only shows sizes the product actually offers (OOS sizes still included)
-- [x] Pre-selects the best-fit size automatically; catches late-loading body twin data
-- [x] Selected size highlights its row in the size guide table
-- [x] Save / like button and Try On button always on the same row across all pages (Catalog, Saved, History)
+**Cart & Checkout**
+- [x] Persistent cart (localStorage for guests, Supabase for users)
+- [x] Discount code support (percentage + fixed, scoped, rate-limited validation)
+- [x] Atomic stock reservation (race-condition safe)
+- [x] Per-brand delivery fees
+- [x] Order confirmation email
+- [x] Low-stock seller alert at checkout (≤ 3 units)
 
-**Business Dashboard**
-- [x] Inline monthly goal editing — click the pencil icon on the revenue bar to edit without leaving the dashboard
-- [x] "Add your size guide" onboarding button scrolls directly to the size guide section in Settings, not the top of the page
+**Orders & Returns**
+- [x] Order status timeline (Pending → Confirmed → Shipped → Delivered)
+- [x] Tracking URL shown to buyer when order is Shipped
+- [x] Cancel pending orders
+- [x] Reorder from history
+- [x] Printable receipt
+- [x] Return request flow — reason type + description + up to 3 photos
+- [x] Business reviews return requests (Approve / Decline) with response message
+- [x] Return decision emails to buyer
 
-**Seller Product Form**
-- [x] 4-step progress bar above the tab nav (Details → Colours & Images → Size Guide → Publishing) — steps fill in as each section is completed, clicking a step navigates directly to that tab; Continue button at the bottom of each panel advances to the next step
-- [x] Colour picker for variants uses a single hex picker button — no preset swatch grid; click the `+` button to open the native colour picker and add any colour you want
-- [x] "Why isn't my product live?" blockers callout on the Publishing tab — lists exactly what's missing with a link to the relevant tab for each item
-- [x] "Looks like you're ready to publish!" nudge when all requirements are met but the product is intentionally left unpublished (instead of showing blockers)
-- [x] Save confirmation screen after every save — shows "Your product is live" (green), "Looks like you're ready to publish!" (amber), or "Saved as draft" with a reasons list
-- [x] "Keep editing" after save re-opens the form with fresh data — form no longer resets to stale values
-- [x] Draft badge on product cards in the business storefront — visible to owners and admins only, so they can spot unpublished items at a glance
-- [x] Price is optional when saving as a draft — products without a price are always saved as draft regardless of the toggle
-- [x] Published toggle disabled when price, colours, or size guide are missing — can't accidentally publish an incomplete product
-- [x] Inline validation errors on the name and price fields — red border + error message shown immediately, form jumps to the Details tab if either is empty on submit
+**Reviews**
+- [x] Star rating + text review on purchased products
+- [x] Photo attachments on reviews
+- [x] Verified purchase badge
+- [x] Filter by star rating, sort by date/rating
+- [x] Seller public replies
+
+**Stock Notifications**
+- [x] Alert me on OOS size, cancel alert
+- [x] Back-in-stock email trigger
+
+**Business Portal**
+- [x] Brand profile (name, bio, cover, avatar, social links, delivery fee)
+- [x] Product CRUD with 4-step form, progress bar, draft enforcement
+- [x] Multiple colour variants per product with hex colour picker
+- [x] Per-colour photo gallery
+- [x] Inventory management (stock per size per variant)
+- [x] Size guide editor with SG Standard pre-fill
+- [x] Brand default size guide (fallback for products without their own)
+- [x] Bulk publish/unpublish with undo
+- [x] Duplicate product
+- [x] Analytics (views, saves, revenue, orders) with time filter and CSV export
+- [x] Monthly revenue goal with inline editing
+- [x] Discount codes (percentage + fixed, usage limits, expiry, scoped)
+- [x] Orders management (status changes, tracking URL, CSV export)
+- [x] Return request review (approve/decline with message)
+- [x] Onboarding checklist (Brand Profile → Size Guide → First Product)
+
+**Admin Portal**
+- [x] User management (create, change plan, generate login link)
+- [x] Platform settings (maintenance, announcements, signups, new badge threshold, category images)
+- [x] Broadcast emails (segmented by plan, respects opt-out)
+- [x] Reports inbox with resolution and reply
+- [x] Blog (create, publish, edit, unpublish)
+- [x] Product flags / moderation queue
+- [x] Activity logs (full audit trail, filterable)
+- [x] Platform-wide analytics
+
+**Notifications & Email**
+- [x] In-app notification bell with unread count (polled every 60s)
+- [x] Low stock alert to seller at checkout
+- [x] All transactional emails (order lifecycle, return decisions, back-in-stock)
+
+**Infrastructure**
+- [x] Per-tab session isolation (prevents auth events in one tab affecting another)
+- [x] Maintenance mode (admin toggle blocks all non-admin access)
+- [x] PWA (installable, full-screen, service worker)
+- [x] Stripe subscription (Member plan, webhook-driven activation and cancellation)
 
 ---
 
 ### Phase 2 — Not Started
 
-Phase 2 deepens the fit experience and adds smarter discovery, brand intelligence, and seller tools on top of the Phase 1 foundation.
+Deepen fit intelligence and add smarter discovery on top of the Phase 1 foundation.
 
 **Smarter Measurements**
-- [ ] Photo-based body measurement extraction — upload a front-facing photo, enter your height for scale, app estimates measurements on-device (nothing uploaded)
-- [ ] Two-photo body scan — front + side view for better accuracy
-- [ ] Measurement history — track how your body measurements change over time with a simple timeline
-- [ ] Fit feedback loop — after receiving an order, rate how it actually fit (too tight, perfect, too loose); scores for that brand recalibrate over time
+- [ ] Photo-based body measurement extraction — upload a front-facing photo, enter height for scale, estimate measurements on-device (no upload to server)
+- [ ] Two-photo body scan (front + side) for better depth accuracy
+- [ ] Measurement history — timeline showing how measurements change over time
+- [ ] Real-world fit feedback calibration — if a buyer rates a fit as "too tight" after delivery, recalibrate scores from that brand for their account
 
 **Fit Intelligence**
-- [ ] Fit forecast — how much room you'd have before a garment stops fitting, shown as a simple slider
-- [ ] Size comparison to past purchases — "You ordered a M in this brand before and it fit well"
-- [ ] Brand calibration — system learns that a specific brand runs small or large and adjusts their scores automatically for your account
-- [ ] Cross-brand size mapping — "You're a M at Brand X, here's your likely size at Brand Y"
-- [ ] Return risk score — a per-product indicator showing how likely this item is to not fit based on aggregated feedback from buyers with similar measurements
+- [ ] Fit forecast — how much room before a garment stops fitting (shown as a slider)
+- [ ] "You ordered a M here before and it fit" — in-context size history from past purchases
+- [ ] Brand calibration — learn that Brand X runs small and auto-adjust scores for that brand
+- [ ] Cross-brand size mapping — "You're a M at Brand X, likely a L at Brand Y"
+- [ ] Return risk score — per-product indicator showing return likelihood based on aggregated feedback from similar body types
 
 **Discovery & Personalisation**
-- [ ] Similar fit products strip — "People your size also loved these" on every product page
-- [ ] Style quiz for new users — 5 questions about fit preference, occasions, and style to seed the recommendation engine
-- [ ] Personalised feed — products ranked by fit score and browsing behaviour, not just recency
-- [ ] Occasion tagging — filter by Work, Casual, Formal, Going Out, Active
-- [ ] Trending fits — show what's getting the highest fit scores this week across all body types
-- [ ] Price drop alerts — email when a saved item goes on sale or drops in price
-- [ ] Gift finder — enter someone's measurements, get product suggestions that'll actually fit them
+- [ ] "Shoppers your size also loved these" strip on product pages
+- [ ] Style quiz for new users (5 questions: fit preference, occasions, style) to seed the recommendation engine
+- [ ] Personalised feed — products ranked by fit score + browsing behaviour, not just recency
+- [ ] Occasion tagging — filter by Work / Casual / Formal / Going Out / Active
+- [ ] Trending fits — what's getting the highest fit scores this week across all body types
+- [ ] Price drop alerts — email when a saved item goes on sale
+- [ ] Gift finder — enter someone's measurements, receive product suggestions that'll actually fit them
 
 **Seller Intelligence**
-- [ ] Return analytics — which products are returned most and the stated reason (size, quality, other)
-- [ ] Size heat map — visualise which sizes are selling fastest vs sitting in stock, per product
-- [ ] Fit calibration tool — compare stated size guide measurements to what buyers with known body twins actually ordered and kept
-- [ ] Automated size guide suggestions — when a seller adds a new product, suggest measurements based on similar products already on the platform
-- [ ] New drop notifications — sellers can push a "New drop" alert to all shoppers who have saved their brand
+- [ ] Return analytics — which products are returned most and the stated reason
+- [ ] Size heat map — visualise which sizes sell fastest vs sit in stock
+- [ ] Fit calibration tool — compare stated size guide to what buyers with known body twins actually ordered and kept
+- [ ] Automated size guide suggestions — when a seller adds a new product, suggest measurements based on similar products
+- [ ] New drop notifications — seller can push an alert to all shoppers who have saved their brand
 
 **Platform & PWA**
-- [ ] Web push notifications — opt-in alerts for order updates and back-in-stock without email
-- [ ] Offline browsing — cache the catalog and saved items so the app works with no connection
-- [ ] In-store barcode scanner — scan a tag in a physical store to get your fit score for that product before buying
-- [ ] Public fit profile — optional shareable link showing your body twin's preferred sizes across brands (useful for receiving gifts)
+- [ ] Web push notifications — opt-in order update and back-in-stock alerts without email
+- [ ] Offline browsing — cache catalog and saved items so the app works without a connection
+- [ ] In-store barcode scanner — scan a label in a physical shop to get your fit score before buying
+- [ ] Public fit profile — shareable link showing your preferred sizes across brands (useful for receiving gifts)
 - [ ] Outfit builder — combine a top and bottom to get a combined fit score for the full look
+
+**Implementation notes for Phase 2:**
+- Brand calibration will need a `brand_fit_adjustments` table per user
+- Cross-brand size mapping needs order history analysed against body twin measurements — a background job rather than real-time
+- Photo measurement extraction should use a client-side ML model (e.g. MediaPipe) to keep measurements off the server
+- Web push needs a `push_subscriptions` table and the Web Push API (VAPID keys)
+- Offline support needs a Workbox-based service worker strategy for the catalog endpoint
 
 ---
 
 ### Phase 3 — Not Started *(Requires Fashn.ai API Key)*
 
-See the garment on your actual photo. This is the feature that makes SureFit feel like magic — member-only.
+See the garment on your actual photo. Member-only. Requires an API integration with Fashn.ai for the virtual try-on composite.
 
-- [ ] Visual try-on overlay (garment composited onto your photo)
-- [ ] Before / after split view
+- [ ] Visual try-on overlay — garment composited onto a user-uploaded photo
+- [ ] Before / after split-view swipe
+- [ ] AR live camera overlay — point your phone at yourself, see the garment in real-time
 - [ ] Social sharing of try-on results
-- [ ] "Shoppers Like You" — what similar body types actually bought
-- [ ] Post-purchase fit feedback loop
-- [ ] Return risk score per product
-- [ ] Brand calibration from aggregated feedback
-- [ ] AR live camera overlay
+- [ ] "Shoppers Like You" — what people with similar body types actually kept
+- [ ] Post-purchase fit feedback loop feeding into brand calibration (Phase 2 dependency)
+- [ ] Return risk score per product (Phase 2 dependency)
 
----
-
-## Tech Stack
-
-| Layer | What's Used | What It Does |
-|-------|------------|--------------|
-| Frontend | React 18 + Vite | Everything the user sees and interacts with |
-| Styling | Plain CSS | Custom design system — warm minimalist aesthetic, Pretendard + Geist Mono fonts |
-| Auth | Supabase Auth | Email/password sign-in |
-| Database | Supabase (PostgreSQL) | All app data — users, products, orders, reviews, body twins |
-| File Storage | Supabase Storage | Product photos and user avatars |
-| Payments | Stripe | Subscription billing for the member plan |
-| Emails | Resend | Order confirmations, shipping updates, stock alerts, broadcasts |
-| Hosting | Vercel | Frontend hosting and serverless backend functions |
-| PWA | Web App Manifest + Service Worker | Installable on iPhone and Android from the browser |
-
----
-
-## For Developers
-
-To run it locally: install [Node.js](https://nodejs.org), create a `.env.local` file with your Supabase, Stripe, Resend, and app URL credentials, then run `npm install` and `npm run dev`. Open `http://localhost:5173`.
-
-The fit scoring logic lives in `src/lib/fitScore.js`. It takes a body twin and a product's size guide, runs ease calculations per measurement against garment-type tables, applies a fabric multiplier and fit preference shift, and returns a 0–100 score with a recommended size and per-measurement breakdown.
-
-The two SQL setup files (`supabase_migrations.sql` and `supabase_stock_functions.sql`) create all the tables and stock reservation logic — run them once in the Supabase SQL Editor.
+**Implementation notes for Phase 3:**
+- The `tryon_limit_free` and `tryon_limit_member` settings in platform config are already wired in anticipation of this
+- The upgrade prompt ("Try On" button with a blurred teaser) is already built on product pages — it just needs the API call behind it
+- Fashn.ai API key goes in `.env` as `FASHN_API_KEY`; a new serverless function (`api/tryon.js`) will handle the call to stay within the Vercel function limit by replacing or merging with a lower-traffic endpoint
+- Try-on results should be cached by product + body twin ID to avoid re-calling the API on every view
 
 ---
 

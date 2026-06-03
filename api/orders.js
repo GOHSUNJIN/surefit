@@ -66,6 +66,7 @@ const STATUS_EMAIL = {
 }
 
 const VALID_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned']
+const VALID_REASON_TYPES = ['wrong_size', 'defective', 'changed_mind', 'not_as_described', 'other']
 
 function logActivity(actorId, actorEmail, actorPlan, action, targetId, targetName, metadata) {
   supabaseAdmin.from('activity_logs').insert({
@@ -79,9 +80,8 @@ export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   const caller = await verifyPortalUser(token)
 
-  // For PATCH (cancel), also allow any authenticated user acting on their own orders
   let regularUser = null
-  if (!caller && req.method === 'PATCH') {
+  if (!caller && (req.method === 'PATCH' || req.method === 'POST')) {
     regularUser = await verifyAnyUser(token)
   }
 
@@ -89,8 +89,72 @@ export default async function handler(req, res) {
 
   const isAdmin = caller?.plan === 'admin' || caller?.plan === 'master'
 
+  // ── POST: create return request ──
+  if (req.method === 'POST') {
+    const authUser = caller?.user || regularUser
+    if (!authUser) return res.status(403).json({ error: 'Forbidden' })
+
+    const { groupId, reasonType, reasonText, imageUrls } = req.body
+    if (!groupId || !reasonType || !reasonText?.trim()) {
+      return res.status(400).json({ error: 'Missing required fields' })
+    }
+    if (!VALID_REASON_TYPES.includes(reasonType)) {
+      return res.status(400).json({ error: 'Invalid reason type' })
+    }
+
+    const { data: groupOrders } = await supabaseAdmin.from('orders')
+      .select('id, user_id, status, owner_id').eq('group_id', groupId)
+    if (!groupOrders?.length) return res.status(404).json({ error: 'Order not found' })
+    if (!groupOrders.every(o => o.user_id === authUser.id)) return res.status(403).json({ error: 'Forbidden' })
+    if (!groupOrders.every(o => o.status === 'delivered')) {
+      return res.status(400).json({ error: 'Only delivered orders can be returned' })
+    }
+
+    const { data: existing } = await supabaseAdmin.from('return_requests')
+      .select('id').eq('group_id', groupId).eq('user_id', authUser.id)
+    if (existing?.length) return res.status(409).json({ error: 'A return request already exists for this order' })
+
+    const ownerId = groupOrders[0].owner_id
+    const { data: rr, error } = await supabaseAdmin.from('return_requests').insert({
+      group_id: groupId,
+      user_id: authUser.id,
+      owner_id: ownerId,
+      reason_type: reasonType,
+      reason_text: reasonText.trim(),
+      image_urls: imageUrls || [],
+    }).select().single()
+    if (error) return res.status(500).json({ error: error.message })
+
+    logActivity(authUser.id, authUser.email, caller?.plan || 'member', 'user.order.return_requested', groupId, null, { reason_type: reasonType })
+    return res.status(201).json({ returnRequest: rr })
+  }
+
+  // ── GET ──
   if (req.method === 'GET') {
     if (!caller) return res.status(403).json({ error: 'Forbidden' })
+
+    if (req.query.type === 'returns') {
+      let query = supabaseAdmin.from('return_requests').select('*').order('created_at', { ascending: false })
+      if (!isAdmin) query = query.eq('owner_id', caller.user.id)
+      const { data: rrs, error } = await query
+      if (error) return res.status(500).json({ error: error.message })
+
+      if (rrs?.length) {
+        const groupIds = [...new Set(rrs.map(r => r.group_id))]
+        const { data: orders } = await supabaseAdmin.from('orders')
+          .select('group_id, product_name, product_image_url, buyer_email, size, quantity, total_price')
+          .in('group_id', groupIds)
+        const byGroup = {}
+        for (const o of orders || []) {
+          if (!byGroup[o.group_id]) byGroup[o.group_id] = []
+          byGroup[o.group_id].push(o)
+        }
+        return res.status(200).json({ returnRequests: rrs.map(r => ({ ...r, orders: byGroup[r.group_id] || [] })) })
+      }
+
+      return res.status(200).json({ returnRequests: [] })
+    }
+
     let query = supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false })
     if (!isAdmin) query = query.eq('owner_id', caller.user.id)
     const { data, error } = await query
@@ -98,70 +162,103 @@ export default async function handler(req, res) {
     return res.status(200).json({ orders: data || [] })
   }
 
+  // ── PATCH ──
   if (req.method === 'PATCH') {
+    const { action } = req.body
+
+    // Resolve return request (business/admin only)
+    if (action === 'resolve_return') {
+      if (!caller) return res.status(403).json({ error: 'Forbidden' })
+      const { returnRequestId, resolution, businessResponse } = req.body
+      if (!returnRequestId || !['approved', 'rejected'].includes(resolution)) {
+        return res.status(400).json({ error: 'Invalid request' })
+      }
+
+      const { data: rr } = await supabaseAdmin.from('return_requests')
+        .select('*').eq('id', returnRequestId).single()
+      if (!rr) return res.status(404).json({ error: 'Return request not found' })
+      if (!isAdmin && rr.owner_id !== caller.user.id) return res.status(403).json({ error: 'Forbidden' })
+      if (rr.status !== 'pending') return res.status(400).json({ error: 'Already resolved' })
+
+      await supabaseAdmin.from('return_requests').update({
+        status: resolution,
+        business_response: businessResponse?.trim() || null,
+        updated_at: new Date().toISOString(),
+      }).eq('id', returnRequestId)
+
+      if (resolution === 'approved') {
+        await supabaseAdmin.from('orders')
+          .update({ status: 'returned', updated_at: new Date().toISOString() })
+          .eq('group_id', rr.group_id)
+      }
+
+      const { data: orderRows } = await supabaseAdmin.from('orders')
+        .select('buyer_email').eq('group_id', rr.group_id).limit(1)
+      const buyerEmail = orderRows?.[0]?.buyer_email
+
+      if (buyerEmail) {
+        const approved = resolution === 'approved'
+        const subject = approved
+          ? 'Your return request has been approved — SureFit'
+          : 'Your return request has been declined — SureFit'
+        const headline = approved ? 'Return approved' : 'Return declined'
+        const line = approved
+          ? 'Your return request has been approved. Please ship the item(s) back to the seller within 7 days.'
+          : 'Unfortunately, your return request has been declined.'
+        const note = businessResponse?.trim()
+          ? `<p style="color:#555;margin-top:12px"><strong>${approved ? 'Message' : 'Reason'} from seller:</strong> ${businessResponse.trim()}</p>`
+          : ''
+        await sendEmail(buyerEmail, subject,
+          `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
+            <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">${headline}</h2>
+            <p style="color:#666">${line}</p>${note}
+          </div>`,
+          `${headline}\n\n${line}${businessResponse?.trim() ? `\n\nSeller message: ${businessResponse.trim()}` : ''}`
+        )
+      }
+
+      logActivity(
+        caller.user.id, caller.user.email, caller.plan,
+        resolution === 'approved' ? 'business.return.approved' : 'business.return.rejected',
+        returnRequestId, null, { group_id: rr.group_id }
+      )
+      return res.status(200).json({ ok: true })
+    }
+
     const { orderId, groupId, status } = req.body
     if (!status || (!orderId && !groupId)) return res.status(400).json({ error: 'Missing orderId or groupId and status' })
     if (!VALID_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' })
 
-    // Regular buyers (free/member) can cancel pending orders or return delivered orders
+    // Regular buyers can only cancel pending orders
     if (regularUser && !caller) {
-      if (status !== 'cancelled' && status !== 'returned') return res.status(403).json({ error: 'Forbidden' })
-      const { returnReason } = req.body
+      if (status !== 'cancelled') return res.status(403).json({ error: 'Forbidden' })
 
-      if (status === 'cancelled') {
-        if (groupId) {
-          const { data: groupOrders } = await supabaseAdmin.from('orders')
-            .select('id, user_id, status').eq('group_id', groupId)
-          if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
-          if (!groupOrders.every(o => o.user_id === regularUser.id))
-            return res.status(403).json({ error: 'Forbidden' })
-          if (!groupOrders.every(o => o.status === 'pending'))
-            return res.status(400).json({ error: 'Only pending orders can be cancelled' })
-          const { error } = await supabaseAdmin.from('orders')
-            .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('group_id', groupId)
-          if (error) return res.status(500).json({ error: error.message })
-          logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', groupId, null, { group: true })
-          return res.status(200).json({ ok: true })
-        }
-        const { data: order } = await supabaseAdmin.from('orders')
-          .select('user_id, status').eq('id', orderId).single()
-        if (!order || order.user_id !== regularUser.id) return res.status(403).json({ error: 'Forbidden' })
-        if (order.status !== 'pending') return res.status(400).json({ error: 'Only pending orders can be cancelled' })
+      if (groupId) {
+        const { data: groupOrders } = await supabaseAdmin.from('orders')
+          .select('id, user_id, status').eq('group_id', groupId)
+        if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
+        if (!groupOrders.every(o => o.user_id === regularUser.id))
+          return res.status(403).json({ error: 'Forbidden' })
+        if (!groupOrders.every(o => o.status === 'pending'))
+          return res.status(400).json({ error: 'Only pending orders can be cancelled' })
         const { error } = await supabaseAdmin.from('orders')
-          .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', orderId)
+          .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('group_id', groupId)
         if (error) return res.status(500).json({ error: error.message })
-        logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', orderId, null, {})
+        logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', groupId, null, { group: true })
         return res.status(200).json({ ok: true })
       }
-
-      if (status === 'returned') {
-        if (groupId) {
-          const { data: groupOrders } = await supabaseAdmin.from('orders')
-            .select('id, user_id, status').eq('group_id', groupId)
-          if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
-          if (!groupOrders.every(o => o.user_id === regularUser.id))
-            return res.status(403).json({ error: 'Forbidden' })
-          if (!groupOrders.every(o => o.status === 'delivered'))
-            return res.status(400).json({ error: 'Only delivered orders can be returned' })
-          const { error } = await supabaseAdmin.from('orders')
-            .update({ status: 'returned', updated_at: new Date().toISOString() }).eq('group_id', groupId)
-          if (error) return res.status(500).json({ error: error.message })
-          logActivity(regularUser.id, regularUser.email, 'free', 'user.order.returned', groupId, null, { group: true, reason: returnReason || null })
-          return res.status(200).json({ ok: true })
-        }
-        const { data: order } = await supabaseAdmin.from('orders')
-          .select('user_id, status').eq('id', orderId).single()
-        if (!order || order.user_id !== regularUser.id) return res.status(403).json({ error: 'Forbidden' })
-        if (order.status !== 'delivered') return res.status(400).json({ error: 'Only delivered orders can be returned' })
-        const { error } = await supabaseAdmin.from('orders')
-          .update({ status: 'returned', updated_at: new Date().toISOString() }).eq('id', orderId)
-        if (error) return res.status(500).json({ error: error.message })
-        logActivity(regularUser.id, regularUser.email, 'free', 'user.order.returned', orderId, null, { reason: returnReason || null })
-        return res.status(200).json({ ok: true })
-      }
+      const { data: order } = await supabaseAdmin.from('orders')
+        .select('user_id, status').eq('id', orderId).single()
+      if (!order || order.user_id !== regularUser.id) return res.status(403).json({ error: 'Forbidden' })
+      if (order.status !== 'pending') return res.status(400).json({ error: 'Only pending orders can be cancelled' })
+      const { error } = await supabaseAdmin.from('orders')
+        .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', orderId)
+      if (error) return res.status(500).json({ error: error.message })
+      logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', orderId, null, {})
+      return res.status(200).json({ ok: true })
     }
 
-    // Portal users (admin/master/business) — existing full-featured path
+    // Portal users (admin/master/business)
     if (groupId) {
       const { data: groupOrders } = await supabaseAdmin.from('orders')
         .select('id, owner_id, buyer_email, product_name, size, color, quantity, total_price, delivery_fee')

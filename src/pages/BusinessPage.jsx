@@ -93,6 +93,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   })
   const [goalEditing, setGoalEditing] = useState(false)
   const [goalDraft, setGoalDraft] = useState('')
+  const [ordersSubview, setOrdersSubview] = useState('orders')
+  const [returnRequests, setReturnRequests] = useState([])
+  const [returnsLoading, setReturnsLoading] = useState(false)
+  const [resolving, setResolving] = useState(null)
+  const [resolveResponse, setResolveResponse] = useState({})
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try { return !localStorage.getItem(`sf_biz_onboarded_${user?.id}`) } catch { return false }
   })
@@ -272,6 +277,36 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(() => { if (view === 'settings') fetchDiscountCodes() }, [view, user])
+
+  const fetchReturnRequests = async () => {
+    if (!user) return
+    setReturnsLoading(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) { setReturnsLoading(false); return }
+    fetch('/api/orders?type=returns', { headers: { Authorization: `Bearer ${session.access_token}` } })
+      .then(r => r.json())
+      .then(json => { if (json.returnRequests) setReturnRequests(json.returnRequests) })
+      .finally(() => setReturnsLoading(false))
+  }
+
+  useEffect(() => {
+    if (view === 'orders' && ordersSubview === 'returns') fetchReturnRequests()
+  }, [view, ordersSubview, user])
+
+  const handleResolveReturn = async (rrId, resolution) => {
+    setResolving(rrId)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: 'resolve_return', returnRequestId: rrId, resolution, businessResponse: resolveResponse[rrId] || '' }),
+    })
+    setResolving(null)
+    if (res.ok) {
+      setReturnRequests(prev => prev.map(rr => rr.id === rrId ? { ...rr, status: resolution, business_response: resolveResponse[rrId] || null } : rr))
+      setResolveResponse(prev => { const n = { ...prev }; delete n[rrId]; return n })
+    }
+  }
 
   const handleCreateCode = async () => {
     if (!dcForm.code.trim() || !dcForm.discount_value) return
@@ -506,6 +541,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
   }
 
+  const downloadCSV = (headers, rows, filename) => {
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url)
+  }
+
   const exportDiscountCodesCSV = () => {
     if (!discountCodes.length) return
     const esc = v => `"${String(v || '').replace(/"/g, '""')}"`
@@ -521,18 +564,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         dc.active ? 'yes' : 'no',
       ]
     })
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = `surefit-discount-codes-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click(); URL.revokeObjectURL(url)
+    downloadCSV(headers, rows, `surefit-discount-codes-${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   const exportOrdersCSV = () => {
     if (!rawOrders.length) return
-    const headers = ['Order ID', 'Group ID', 'Date', 'Product', 'Brand', 'Category', 'Size', 'Color', 'Qty', 'Unit Price', 'Line Discount', 'Total', 'Delivery Fee', 'Status', 'Buyer Email']
     const esc = v => `"${String(v || '').replace(/"/g, '""')}"`
+    const headers = ['Order ID', 'Group ID', 'Date', 'Product', 'Brand', 'Category', 'Size', 'Color', 'Qty', 'Unit Price', 'Line Discount', 'Total', 'Delivery Fee', 'Status', 'Buyer Email']
     const rows = rawOrders.map(o => [
       o.id, o.group_id || '',
       new Date(o.created_at).toLocaleDateString('en-SG'),
@@ -543,12 +581,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       o.delivery_fee || 0, o.status,
       o.buyer_email || '',
     ])
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = `surefit-orders-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click(); URL.revokeObjectURL(url)
+    downloadCSV(headers, rows, `surefit-orders-${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   const formatSkipped = (skipped) => {
@@ -677,12 +710,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       (orderCounts[p.id]?.projectedRevenue || 0).toFixed(2),
       p.created_at ? new Date(p.created_at).toLocaleDateString('en-SG') : '',
     ])
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = `surefit-products-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click(); URL.revokeObjectURL(url)
+    downloadCSV(headers, rows, `surefit-products-${new Date().toISOString().slice(0, 10)}.csv`)
   }
 
   useEffect(() => { setSaveResult(null) }, [mode])
@@ -1697,13 +1725,124 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="portal__content-title">Orders</div>
                 <div className="portal__content-sub">Track and manage orders for your products</div>
               </div>
-              {rawOrders.length > 0 && (
+              {ordersSubview === 'orders' && rawOrders.length > 0 && (
                 <button className="btn btn--ghost" style={{ fontSize: 11, padding: '7px 16px' }} onClick={exportOrdersCSV}>
                   Export CSV
                 </button>
               )}
             </div>
-            <OrdersView plan={plan} userId={user?.id} />
+
+            {/* Sub-tabs */}
+            <div className="biz-orders-tabs">
+              <button
+                className={'biz-orders-tab' + (ordersSubview === 'orders' ? ' is-active' : '')}
+                onClick={() => setOrdersSubview('orders')}
+              >Orders</button>
+              <button
+                className={'biz-orders-tab' + (ordersSubview === 'returns' ? ' is-active' : '')}
+                onClick={() => setOrdersSubview('returns')}
+              >
+                Returns
+                {returnRequests.filter(r => r.status === 'pending').length > 0 && (
+                  <span className="biz-orders-tab__badge">{returnRequests.filter(r => r.status === 'pending').length}</span>
+                )}
+              </button>
+            </div>
+
+            {ordersSubview === 'orders' && <OrdersView plan={plan} userId={user?.id} />}
+
+            {ordersSubview === 'returns' && (
+              <div className="biz-returns">
+                {returnsLoading ? (
+                  <div style={{ padding: '32px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>Loading…</div>
+                ) : returnRequests.length === 0 ? (
+                  <div className="biz-returns__empty">
+                    <div className="biz-returns__empty-title">No return requests</div>
+                    <div className="biz-returns__empty-sub">When buyers request returns, they will appear here for your review.</div>
+                  </div>
+                ) : (
+                  returnRequests.map(rr => {
+                    const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
+                    const STATUS_COLORS = { pending: '#f59e0b', approved: '#16a34a', rejected: '#dc2626' }
+                    const ref = rr.group_id?.slice(-8).toUpperCase() || '—'
+                    return (
+                      <div key={rr.id} className="biz-return-card">
+                        <div className="biz-return-card__hd">
+                          <div className="biz-return-card__ref">#{ref}</div>
+                          <span className="biz-return-card__status" style={{ color: STATUS_COLORS[rr.status] || '#999' }}>{rr.status}</span>
+                          <div className="biz-return-card__date">
+                            {new Date(rr.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </div>
+                        </div>
+
+                        {rr.orders?.length > 0 && (
+                          <div className="biz-return-card__items">
+                            {rr.orders.map((o, i) => (
+                              <div key={i} className="biz-return-card__item">
+                                {o.product_image_url && <img src={o.product_image_url} alt="" className="biz-return-card__item-img" />}
+                                <div>
+                                  <div className="biz-return-card__item-name">{o.product_name}</div>
+                                  {o.size && <div className="biz-return-card__item-size">Size {o.size}</div>}
+                                </div>
+                              </div>
+                            ))}
+                            {rr.orders[0]?.buyer_email && (
+                              <div className="biz-return-card__buyer">{rr.orders[0].buyer_email}</div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="biz-return-card__reason-row">
+                          <span className="biz-return-card__reason-chip">{REASON_LABELS[rr.reason_type] || rr.reason_type}</span>
+                        </div>
+                        <p className="biz-return-card__text">{rr.reason_text}</p>
+
+                        {rr.image_urls?.length > 0 && (
+                          <div className="biz-return-card__imgs">
+                            {rr.image_urls.map((url, i) => (
+                              <a key={i} href={url} target="_blank" rel="noreferrer" className="biz-return-card__img-wrap">
+                                <img src={url} alt={`Return photo ${i + 1}`} className="biz-return-card__img" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+
+                        {rr.status === 'pending' && (
+                          <div className="biz-return-card__resolve">
+                            <textarea
+                              className="biz-return-card__response"
+                              placeholder="Optional message to buyer (shown in email)…"
+                              value={resolveResponse[rr.id] || ''}
+                              onChange={e => setResolveResponse(prev => ({ ...prev, [rr.id]: e.target.value }))}
+                              maxLength={300}
+                              rows={2}
+                            />
+                            <div className="biz-return-card__actions">
+                              <button
+                                className="biz-return-card__btn biz-return-card__btn--approve"
+                                onClick={() => handleResolveReturn(rr.id, 'approved')}
+                                disabled={resolving === rr.id}
+                              >{resolving === rr.id ? '…' : 'Approve'}</button>
+                              <button
+                                className="biz-return-card__btn biz-return-card__btn--reject"
+                                onClick={() => handleResolveReturn(rr.id, 'rejected')}
+                                disabled={resolving === rr.id}
+                              >{resolving === rr.id ? '…' : 'Decline'}</button>
+                            </div>
+                          </div>
+                        )}
+
+                        {rr.status !== 'pending' && rr.business_response && (
+                          <div className="biz-return-card__response-done">
+                            <span className="biz-return-card__response-lbl">Your response:</span> {rr.business_response}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            )}
           </div>
         )}
 

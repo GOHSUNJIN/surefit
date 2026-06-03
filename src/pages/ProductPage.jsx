@@ -11,6 +11,7 @@ import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
 import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
+import { getSizeStock } from '../lib/inventory.js'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
 
 function fmtGuide(val) {
@@ -397,18 +398,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     })
   }
 
-  const getSizeStock = (s) => {
-    if (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0) {
-      const qty = activeVariant.size_stock[s]
-      return qty === undefined ? null : qty
-    }
-    if (product.size_stock && Object.keys(product.size_stock).length > 0) {
-      const qty = product.size_stock[s]
-      return qty === undefined ? null : qty
-    }
-    return null
-  }
-  const isSizeOos = (s) => noColours || getSizeStock(s) === 0
+  const isSizeOos = (s) => noColours || getSizeStock(product, activeVariant, s) === 0
 
   const handleAddToCart = () => {
     if (!user) { onSignUp?.(); return }
@@ -1051,7 +1041,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             {/* Low stock nudge (buyers only) */}
             {plan !== 'admin' && plan !== 'master' && plan !== 'business' && size && (() => {
-              const qty = getSizeStock(size)
+              const qty = getSizeStock(product, activeVariant, size)
               if (qty === null || qty === undefined || qty > 5 || qty < 0) return null
               return (
                 <div className="pp-stock-nudge">

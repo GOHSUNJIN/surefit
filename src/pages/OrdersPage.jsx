@@ -1,9 +1,138 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, logActivity } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide } from '../lib/parseGuide.js'
+
+const RETURN_REASON_TYPES = [
+  { value: 'wrong_size',      label: 'Wrong size' },
+  { value: 'defective',       label: 'Defective or damaged' },
+  { value: 'changed_mind',    label: 'Changed my mind' },
+  { value: 'not_as_described', label: 'Not as described' },
+  { value: 'other',           label: 'Other' },
+]
+
+function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
+  const [reasonType, setReasonType] = useState('')
+  const [reasonText, setReasonText] = useState('')
+  const [images, setImages] = useState([])
+  const [previews, setPreviews] = useState([])
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState(null)
+  const fileRef = useRef(null)
+
+  const addFiles = (e) => {
+    const files = Array.from(e.target.files)
+    const toAdd = files.slice(0, 3 - images.length)
+    setImages(prev => [...prev, ...toAdd])
+    setPreviews(prev => [...prev, ...toAdd.map(f => URL.createObjectURL(f))])
+    e.target.value = ''
+  }
+
+  const removeImage = (i) => {
+    URL.revokeObjectURL(previews[i])
+    setImages(prev => prev.filter((_, idx) => idx !== i))
+    setPreviews(prev => prev.filter((_, idx) => idx !== i))
+  }
+
+  const handleSubmit = async () => {
+    if (!reasonType) { setError('Please select a reason.'); return }
+    if (reasonText.trim().length < 10) { setError('Please describe the issue (at least 10 characters).'); return }
+    setUploading(true); setError(null)
+    try {
+      const imageUrls = []
+      for (const file of images) {
+        const ext = file.name.split('.').pop().toLowerCase()
+        const path = `returns/${user.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
+        const { error: upErr } = await supabase.storage.from('return-images').upload(path, file, { contentType: file.type })
+        if (upErr) throw new Error('Image upload failed: ' + upErr.message)
+        const { data: { publicUrl } } = supabase.storage.from('return-images').getPublicUrl(path)
+        imageUrls.push(publicUrl)
+      }
+      const { data: { session } } = await supabase.auth.getSession()
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ groupId: group.groupId, reasonType, reasonText: reasonText.trim(), imageUrls }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Failed to submit')
+      onSubmitted(json.returnRequest)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="return-modal-overlay" onClick={e => e.target === e.currentTarget && !uploading && onClose()}>
+      <div className="return-modal">
+        <div className="return-modal__hd">
+          <div className="return-modal__title">Request a return</div>
+          <button className="return-modal__x" onClick={onClose} disabled={uploading} aria-label="Close">×</button>
+        </div>
+        <div className="return-modal__ref">
+          Order #{group.groupId.slice(-8).toUpperCase()} · {group.orders.length} {group.orders.length === 1 ? 'item' : 'items'}
+        </div>
+
+        <div className="return-modal__field">
+          <label className="return-modal__label">Reason *</label>
+          <select className="return-modal__select" value={reasonType} onChange={e => setReasonType(e.target.value)}>
+            <option value="">Select a reason…</option>
+            {RETURN_REASON_TYPES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </div>
+
+        <div className="return-modal__field">
+          <label className="return-modal__label">Description *</label>
+          <textarea
+            className="return-modal__textarea"
+            placeholder="Describe the issue in detail…"
+            value={reasonText}
+            onChange={e => setReasonText(e.target.value)}
+            maxLength={500}
+            rows={4}
+          />
+          <div className="return-modal__char-count">{reasonText.length}/500</div>
+        </div>
+
+        <div className="return-modal__field">
+          <label className="return-modal__label">Photos (optional, up to 3)</label>
+          <div className="return-modal__imgs">
+            {previews.map((src, i) => (
+              <div key={i} className="return-modal__img-thumb">
+                <img src={src} alt="" />
+                <button className="return-modal__img-rm" onClick={() => removeImage(i)} aria-label="Remove">×</button>
+              </div>
+            ))}
+            {images.length < 3 && (
+              <button className="return-modal__img-add" onClick={() => fileRef.current?.click()} type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
+                <span>Add photo</span>
+              </button>
+            )}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={addFiles} />
+        </div>
+
+        {error && <div className="return-modal__error">{error}</div>}
+
+        <div className="return-modal__actions">
+          <button className="return-modal__btn-cancel" onClick={onClose} disabled={uploading}>Cancel</button>
+          <button
+            className="return-modal__btn-submit"
+            onClick={handleSubmit}
+            disabled={uploading || !reasonType || reasonText.trim().length < 10}
+          >
+            {uploading ? 'Submitting…' : 'Submit request'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const STEP_COLORS = {
   pending:   '#f59e0b',
@@ -370,9 +499,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [receipt, setReceipt] = useState(null)
   const [confirmCancel, setConfirmCancel] = useState(null)
   const [cancelling, setCancelling] = useState(false)
-  const [confirmReturn, setConfirmReturn] = useState(null)
-  const [returning, setReturning] = useState(false)
-  const [returnReason, setReturnReason] = useState('')
+  const [returnModal, setReturnModal] = useState(null)
+  const [returnRequests, setReturnRequests] = useState({})
   const [productGuideMap, setProductGuideMap] = useState({})
   const [fitFeedback, setFitFeedback] = useState({})
   const [feedbackOpen, setFeedbackOpen] = useState(null)
@@ -401,6 +529,12 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             for (const p of prods || []) map[p.id] = p
             setProductGuideMap(map)
           })
+      })
+    supabase.from('return_requests').select('*').eq('user_id', user.id)
+      .then(({ data }) => {
+        const map = {}
+        for (const rr of data || []) map[rr.group_id] = rr
+        setReturnRequests(map)
       })
   }, [user])
 
@@ -443,18 +577,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
     setConfirmCancel(null)
   }
 
-  const handleReturnOrder = async (groupId) => {
-    setReturning(true)
-    const { data: { session } } = await supabase.auth.getSession()
-    const res = await fetch('/api/orders', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ groupId, status: 'returned', returnReason: returnReason.trim() || undefined }),
-    })
-    if (res.ok) setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, status: 'returned' } : o))
-    setReturning(false)
-    setConfirmReturn(null)
-    setReturnReason('')
+  const handleReturnSubmitted = (returnRequest) => {
+    setReturnRequests(prev => ({ ...prev, [returnRequest.group_id]: returnRequest }))
+    setReturnModal(null)
   }
 
   const handleReorder = (group) => {
@@ -659,32 +784,32 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       Reorder
                     </button>
                   )}
-                  {group.status === 'delivered' && (
-                    confirmReturn === group.groupId ? (
-                      <div style={{ marginTop: 6 }}>
-                        <textarea
-                          placeholder="Reason for return (optional)"
-                          value={returnReason}
-                          onChange={e => setReturnReason(e.target.value)}
-                          maxLength={200}
-                          rows={2}
-                          style={{ width: '100%', boxSizing: 'border-box', fontSize: 11, fontFamily: 'var(--mono)', border: '1px solid var(--hairline)', padding: '6px 8px', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none', marginBottom: 4 }}
-                        />
-                        <div style={{ display: 'flex', gap: 4 }}>
-                          <button
-                            className="order-row__cancel-btn order-row__cancel-btn--confirm"
-                            onClick={() => handleReturnOrder(group.groupId)}
-                            disabled={returning}
-                          >{returning ? '…' : 'Confirm return'}</button>
-                          <button className="order-row__cancel-btn" onClick={() => { setConfirmReturn(null); setReturnReason('') }} aria-label="Dismiss">×</button>
+                  {group.status === 'delivered' && (() => {
+                    const rr = returnRequests[group.groupId]
+                    if (rr) {
+                      const RR_STATUS = {
+                        pending:  { label: 'Return pending review', color: '#f59e0b' },
+                        approved: { label: 'Return approved', color: '#16a34a' },
+                        rejected: { label: 'Return declined', color: '#dc2626' },
+                      }
+                      const s = RR_STATUS[rr.status] || RR_STATUS.pending
+                      return (
+                        <div style={{ marginTop: 6 }}>
+                          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: s.color }}>{s.label}</span>
+                          {rr.business_response && (
+                            <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 3, lineHeight: 1.4 }}>
+                              {rr.business_response}
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ) : (
-                      <button className="order-row__cancel-btn" onClick={() => setConfirmReturn(group.groupId)}>
-                        Return
+                      )
+                    }
+                    return (
+                      <button className="order-row__cancel-btn" onClick={() => setReturnModal(group.groupId)}>
+                        Request return
                       </button>
                     )
-                  )}
+                  })()}
                   {group.status === 'delivered' && group.orders.map(o => {
                     const fb = fitFeedback[o.id]
                     const isOpen = feedbackOpen === o.id
@@ -718,6 +843,12 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
         </div>
       )}
       {receipt && <ReceiptModal group={receipt} onClose={() => setReceipt(null)} bodyTwin={bodyTwin} productGuideMap={productGuideMap} />}
+      {returnModal && (() => {
+        const group = orderGroups.find(g => g.groupId === returnModal)
+        return group
+          ? <ReturnRequestModal group={group} user={user} onClose={() => setReturnModal(null)} onSubmitted={handleReturnSubmitted} />
+          : null
+      })()}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import { useScrollLock } from '../lib/useScrollLock.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSchema } from '../lib/guideSchema.js'
+import { getSizeStock } from '../lib/inventory.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 
@@ -83,19 +84,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const hasImageVariants = colorVariants.length > 1 && colorVariants.some(v => v.image_url)
   const noColours = !product.variants?.length && !product.swatches?.length
 
-  const getSizeStock = (s) => {
-    if (activeVariant?.size_stock && Object.keys(activeVariant.size_stock).length > 0) {
-      const qty = activeVariant.size_stock[s]
-      return qty === undefined ? null : qty
-    }
-    if (product.size_stock && Object.keys(product.size_stock).length > 0) {
-      const qty = product.size_stock[s]
-      return qty === undefined ? null : qty
-    }
-    return null
-  }
-
-  const isSizeOos = (s) => noColours || getSizeStock(s) === 0
+  const isSizeOos = (s) => noColours || getSizeStock(product, activeVariant, s) === 0
 
   const handleNotifyOos = (s) => {
     if (!user) return
@@ -124,7 +113,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
   const isShopPlan = plan !== 'admin' && plan !== 'master' && plan !== 'business'
 
-  const stockQty = size ? getSizeStock(size) : null
+  const stockQty = size ? getSizeStock(product, activeVariant, size) : null
   const showStockNudge = isShopPlan && size && stockQty !== null && stockQty >= 0 && stockQty <= 5
 
   const sizeGuide = (() => {
