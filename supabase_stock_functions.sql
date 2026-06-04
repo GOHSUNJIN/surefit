@@ -1,4 +1,5 @@
 -- Paste each block separately into Supabase SQL Editor and run.
+-- Contains: reserve_stock, release_stock, schema additions, and storage policies.
 
 -- ── reserve_stock ──────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION reserve_stock(
@@ -127,3 +128,37 @@ BEGIN
     WHERE id::text = p_id;
 END;
 $$;
+
+
+-- ── body_twins: shoe size column ───────────────────────────────
+ALTER TABLE public.body_twins ADD COLUMN IF NOT EXISTS shoe_size_eu float;
+
+
+-- ── return_requests table ──────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.return_requests (
+  id                uuid        DEFAULT gen_random_uuid() PRIMARY KEY,
+  group_id          text        NOT NULL,
+  user_id           uuid        NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  owner_id          uuid        REFERENCES auth.users(id) ON DELETE SET NULL,
+  reason_type       text        NOT NULL CHECK (reason_type IN ('wrong_size','defective','changed_mind','not_as_described','other')),
+  reason_text       text        NOT NULL,
+  image_urls        text[]      DEFAULT '{}',
+  status            text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  business_response text,
+  created_at        timestamptz DEFAULT now(),
+  updated_at        timestamptz DEFAULT now()
+);
+
+ALTER TABLE public.return_requests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "rr_select_own" ON public.return_requests
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "rr_insert_own" ON public.return_requests
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+
+-- ── storage: return-images upload policy ──────────────────────
+CREATE POLICY "auth_upload_return_images" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'return-images');
