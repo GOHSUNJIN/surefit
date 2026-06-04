@@ -173,6 +173,7 @@ Run these two SQL files in your Supabase SQL Editor (in order):
 - Low stock nudge — "Only 2 left in size M" shown to non-business users
 - Stock-out per size — OOS sizes shown greyed out with "Alert me" option
 - Add to cart, Save (heart), and Try On buttons always on the same row
+- **Past order callout** — "You ordered size M here before" shown to logged-in buyers who have a delivered order for this product, displayed directly above the size selector
 - Aggregate fit feedback — shown when 3+ buyers have rated the fit (thumbs up/down counts and top notes); hidden from business accounts
 - "You May Also Like" and "More from This Brand" sections
 - Report product — only shown to buyers with a confirmed, non-cancelled order for that product
@@ -230,6 +231,7 @@ The fit engine lives in `src/lib/fitScore.js`.
 
 - Cart drawer slides in from the right — stays open while browsing
 - Per-item fit score and size warnings in cart (members)
+- Poor-fit warnings (score < 68) link directly to the product page to swap to the recommended size
 - Adjust quantities, remove items
 - Discount code field — validated server-side with rate limiting (20 req/min per IP); accepts percentage or fixed-amount codes
 - Per-brand delivery fees shown before checkout
@@ -238,7 +240,7 @@ The fit engine lives in `src/lib/fitScore.js`.
   - Validates discount code usage limits and expiry
   - Groups items by seller, calculates per-seller delivery
   - Creates order records and sends confirmation email
-  - Triggers low-stock email alert to seller if any size drops to ≤ 3
+  - Triggers low-stock notification to seller if any size drops to or below their configured threshold (default 3, adjustable per business in Settings)
 - Guest cart stored in localStorage; authenticated cart in Supabase
 
 ---
@@ -250,6 +252,7 @@ The fit engine lives in `src/lib/fitScore.js`.
 - Status timeline: Pending → Confirmed → Shipped → Delivered
 - Tracking link shown when the seller adds one (Shipped status)
 - Cancel a pending order before the seller confirms it
+- **Change size** on any item in a pending order — inline text input appears per item, change is saved immediately
 - Printable receipt — full itemised breakdown with prices, delivery, GST note
 - Reorder any past purchase in one click
 - Search by reference number, product name, or brand
@@ -333,6 +336,7 @@ Access: `business`, `admin`, `master` plans. No body twin or shopper features.
 **Overview tab**
 - Revenue goal with progress bar — edit the target inline (pencil icon), no settings navigation required
 - KPI cards: projected revenue, confirmed revenue, units sold, total orders, live products
+- **Revenue sparkline** — 7-day revenue bar chart showing daily totals for the last week (visible when orders exist)
 - Quick actions: jump to Orders, Add product, Manage inventory
 - First-run onboarding checklist (Brand Profile → Size Guide → First Product) — auto-dismisses when all three are done
 
@@ -354,11 +358,14 @@ Access: `business`, `admin`, `master` plans. No body twin or shopper features.
 - All incoming orders for your products
 - Change status: Confirmed → Shipped (add tracking URL) → Delivered
 - CSV export
+- **Bulk confirm** — "Confirm all pending (N)" button confirms every pending order at once
 
 **Orders tab → Returns sub-tab**
 - All return requests from buyers for your products, newest first
 - See: order reference, buyer email, product name + image, reason type, full description, photos
 - Type an optional response message, then **Approve** or **Decline**
+- **Quick-response templates** — three one-click buttons (Approve & ship back / Offer exchange / Decline) pre-fill the response textarea
+- **Search** — filter return requests by order reference, reason, or product name
 - Pending count badge on the Returns tab
 
 **Analytics tab**
@@ -373,6 +380,7 @@ Access: `business`, `admin`, `master` plans. No body twin or shopper features.
 **Settings tab**
 - Brand profile: display name, bio (280 chars), cover image, avatar
 - Delivery fee (flat-rate per order, in SGD)
+- **Low-stock alert threshold** — set how many units remaining triggers an in-app notification (default 3; set to 0 to disable)
 - Size guide editor: brand-wide default, with per-category tables (Apparel + Shoes)
 - Social links: Instagram, TikTok, X/Twitter, Facebook, website
 - Discount codes: create percentage or fixed-amount codes, set max uses and expiry date, see usage count and revenue driven; CSV export; delete codes
@@ -435,7 +443,7 @@ Polled every 60 seconds when the app is active. Bell icon in the nav shows unrea
 
 | Notification type | Shown to |
 |------------------|---------|
-| `low_stock` | Business — when any size of their product drops to ≤ 3 units |
+| `low_stock` | Business — when any size of their product drops to or below their configured threshold (default 3 units) |
 | `order_message` | Business — new order activity |
 | `admin_ping` | Business — direct message from an admin |
 | `featured` | Business — product has been featured |
@@ -454,6 +462,7 @@ All emails sent via Resend from the configured `FROM_EMAIL`.
 | Order confirmed | Buyer |
 | Order shipped | Buyer (with tracking URL if provided) |
 | Order delivered | Buyer |
+| Order delivered (fit nudge) | Buyer — "Rate your fit →" CTA block included in the delivered email |
 | Order cancelled | Buyer |
 | Return approved | Buyer (with seller's optional message) |
 | Return declined | Buyer (with seller's reason) |
@@ -603,6 +612,8 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] Aggregate fit feedback block appears when ≥ 3 buyers have rated (visible to admin/master, hidden from business)
 - [ ] Report product button visible only to users with a non-cancelled order for this product
 - [ ] Edit button visible only to product owner and admin/master
+- [ ] "You ordered size X here before" callout appears above the size selector for a logged-in user who has a delivered order for this product
+- [ ] Callout does not appear for users with no previous delivery, or for admin/business accounts
 
 ### Cart & Checkout
 - [ ] Add multiple products from the same seller and different sellers
@@ -611,13 +622,17 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] Expired / over-limit / wrong-scope code shows an error
 - [ ] Checkout succeeds: orders created, stock decremented, confirmation email sent
 - [ ] If stock runs out between add-to-cart and checkout, checkout fails gracefully
-- [ ] Seller receives a low-stock email if their stock drops to ≤ 3
+- [ ] Poor-fit warning (score < 68) shows the recommended size and links to the product page — clicking the link closes the cart drawer and navigates to the product
+- [ ] Seller receives a low-stock notification when their product's size drops to or below their configured threshold
 
 ### Orders & Tracking
 - [ ] Orders page shows Active and Archived tabs correctly
 - [ ] Status timeline shows correct step highlighted
 - [ ] Tracking link visible once seller marks as Shipped
 - [ ] Cancel button visible and works on Pending orders only
+- [ ] "Change size" button appears on each item in a pending order that has a size set
+- [ ] Typing a new size and clicking Confirm updates the displayed size; the input clears and the button disappears
+- [ ] "Change size" is not available on Confirmed, Shipped, or Delivered orders
 - [ ] Reorder button adds all items back to cart
 - [ ] Receipt modal opens, print button opens print dialog
 - [ ] Search by ref, product name, brand works
@@ -638,6 +653,8 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] Each card shows: order ref, buyer email, product name, reason type chip, description, photos
 - [ ] Clicking a photo opens it in a new tab
 - [ ] Response textarea accepts text (optional)
+- [ ] Quick-response template buttons (Approve & ship back / Offer exchange / Decline) pre-fill the response textarea
+- [ ] Search input filters the returns list by order ref, reason type, or product name; clearing the search restores all results
 - [ ] Approve: card status updates to "approved"; order status becomes "Returned"; buyer receives email
 - [ ] Decline: card status updates to "rejected"; buyer receives email with reason
 - [ ] Already-resolved cards show the response text
@@ -664,6 +681,7 @@ Use this to manually verify the platform after any significant change. Accounts 
 ### Business Portal
 - [ ] Onboarding checklist shows and dismisses when all three steps are done
 - [ ] Revenue goal can be edited inline from the dashboard overview (pencil icon)
+- [ ] Revenue sparkline appears on the overview tab when at least one order exists; hovering a day label shows the revenue for that day
 - [ ] Add product: all four tabs work, progress bar fills as each section is completed
 - [ ] Published toggle is disabled when price, colours, or size guide are missing
 - [ ] "Load SG Standard Sizing" pre-fills the size guide with sensible defaults
@@ -674,11 +692,13 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] Bulk publish/unpublish: select multiple, publish all, undo toast works within 6 seconds
 - [ ] Stock grid: editing a cell saves immediately
 - [ ] Order status change (Confirmed → Shipped → Delivered): buyer receives correct email
+- [ ] "Confirm all pending (N)" button appears when pending orders exist; clicking it marks all pending orders as Confirmed and the button disappears
 - [ ] Tracking URL appears on buyer's orders page after setting it on the Shipped status
 - [ ] Discount codes: create percent and fixed codes, validate they apply at checkout, delete codes
 - [ ] Analytics time filter changes the table data
 - [ ] CSV export (orders, products, discount codes) downloads a valid file
 - [ ] Settings save: delivery fee, brand bio, social links, size guide all persist
+- [ ] Low-stock threshold: change the value, save, refresh — the new value loads correctly; setting to 0 shows no notifications on subsequent checkouts that drop stock
 
 ### Admin Portal
 - [ ] User list loads; plan change updates the user's access immediately
@@ -699,6 +719,7 @@ Use this to manually verify the platform after any significant change. Accounts 
 ### Email deliverability
 - [ ] Order confirmation email arrives with correct items and total
 - [ ] Status update email (Confirmed, Shipped, Delivered) arrives
+- [ ] Delivered order email includes a "Rate your fit →" CTA block linking to /orders
 - [ ] Return approval/decline email arrives with the seller's message shown
 - [ ] Back-in-stock email arrives for a subscribed size
 
@@ -750,6 +771,9 @@ Everything currently running in production.
 - [x] Quick view modal
 - [x] Saved items (up to 10 for free, unlimited for members)
 - [x] Full browsing history with date grouping
+- [x] Past order size callout on product page ("You ordered size M here before")
+- [x] Fit score poor-fit cart warn links to product page to swap size
+- [x] Post-purchase fit nudge CTA in delivered order email
 
 **Cart & Checkout**
 - [x] Persistent cart (localStorage for guests, Supabase for users)
@@ -757,12 +781,13 @@ Everything currently running in production.
 - [x] Atomic stock reservation (race-condition safe)
 - [x] Per-brand delivery fees
 - [x] Order confirmation email
-- [x] Low-stock seller alert at checkout (≤ 3 units)
+- [x] Low-stock seller alert at checkout (configurable threshold, default ≤ 3 units)
 
 **Orders & Returns**
 - [x] Order status timeline (Pending → Confirmed → Shipped → Delivered)
 - [x] Tracking URL shown to buyer when order is Shipped
 - [x] Cancel pending orders
+- [x] Change size on pending orders (before seller confirms)
 - [x] Reorder from history
 - [x] Printable receipt
 - [x] Return request flow — reason type + description + up to 3 photos
@@ -792,9 +817,14 @@ Everything currently running in production.
 - [x] Duplicate product
 - [x] Analytics (views, saves, revenue, orders) with time filter and CSV export
 - [x] Monthly revenue goal with inline editing
+- [x] Revenue sparkline on overview (last 7 days)
 - [x] Discount codes (percentage + fixed, usage limits, expiry, scoped)
 - [x] Orders management (status changes, tracking URL, CSV export)
 - [x] Return request review (approve/decline with message)
+- [x] Return response templates (quick-fill buttons)
+- [x] Returns search/filter
+- [x] Configurable low-stock alert threshold per business
+- [x] Bulk confirm pending orders
 - [x] Onboarding checklist (Brand Profile → Size Guide → First Product)
 
 **Admin Portal**
@@ -832,7 +862,6 @@ Deepen fit intelligence and add smarter discovery on top of the Phase 1 foundati
 
 **Fit Intelligence**
 - [ ] Fit forecast — how much room before a garment stops fitting (shown as a slider)
-- [ ] "You ordered a M here before and it fit" — in-context size history from past purchases
 - [ ] Brand calibration — learn that Brand X runs small and auto-adjust scores for that brand
 - [ ] Cross-brand size mapping — "You're a M at Brand X, likely a L at Brand Y"
 - [ ] Return risk score — per-product indicator showing return likelihood based on aggregated feedback from similar body types
