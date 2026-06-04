@@ -236,6 +236,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true })
     }
 
+    // Regular buyers can change size on pending orders
+    if (action === 'change_size') {
+      if (!regularUser) return res.status(403).json({ error: 'Forbidden' })
+      const { orderId: cid, newSize } = req.body
+      if (!cid || !newSize?.trim()) return res.status(400).json({ error: 'Missing fields' })
+      const trimmedSize = newSize.trim().slice(0, 20)
+      const { data: cOrder } = await supabaseAdmin.from('orders').select('user_id, status').eq('id', cid).single()
+      if (!cOrder || cOrder.user_id !== regularUser.id) return res.status(403).json({ error: 'Forbidden' })
+      if (cOrder.status !== 'pending') return res.status(400).json({ error: 'Only pending orders can have their size changed' })
+      const { error: cErr } = await supabaseAdmin.from('orders').update({ size: trimmedSize, updated_at: new Date().toISOString() }).eq('id', cid)
+      if (cErr) return res.status(500).json({ error: cErr.message })
+      logActivity(regularUser.id, regularUser.email, 'free', 'user.order.size_changed', cid, null, { newSize: trimmedSize })
+      return res.status(200).json({ ok: true })
+    }
+
     const { orderId, groupId, status } = req.body
     if (!status || (!orderId && !groupId)) return res.status(400).json({ error: 'Missing orderId or groupId and status' })
     if (!VALID_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' })
@@ -292,6 +307,10 @@ export default async function handler(req, res) {
         }).join('')
         const delivery = parseFloat(first.delivery_fee || 0)
         const grandTotal = groupOrders.reduce((s, o) => s + parseFloat(o.total_price), 0) + delivery
+        const appUrl = process.env.VITE_APP_URL || 'https://surefit.co'
+        const fitNudge = status === 'delivered'
+          ? `<div style="margin-top:16px;padding:14px;background:#f9f7f4;border:1px solid #e8e3d8;text-align:center"><p style="margin:0 0 10px;font-size:13px;color:#555">How did everything fit? Your feedback helps other shoppers.</p><a href="${appUrl}/orders" style="display:inline-block;padding:7px 18px;background:#1a1815;color:#fff;text-decoration:none;font-size:12px;font-family:sans-serif;letter-spacing:0.04em">Rate your fit →</a></div>`
+          : ''
         await sendEmail(
           first.buyer_email, tmpl.subject,
           `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
@@ -299,9 +318,9 @@ export default async function handler(req, res) {
             <p style="color:#666;margin-bottom:20px">${tmpl.line}</p>
             <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px"><tbody>${itemRows}</tbody>
               <tfoot><tr><td colspan="2" style="padding:8px 0;border-top:1px solid #eee">Total</td><td style="padding:8px 0 8px 16px;text-align:right;font-weight:600;border-top:1px solid #eee">S$${grandTotal.toFixed(2)}</td></tr></tfoot>
-            </table>
+            </table>${fitNudge}
           </div>`,
-          `${tmpl.headline}\n\n${tmpl.line}\n\n${groupOrders.map(o => `${o.product_name}${o.size ? ` (${o.size})` : ''} ×${o.quantity} — S$${parseFloat(o.total_price).toFixed(2)}`).join('\n')}\n\nTotal: S$${grandTotal.toFixed(2)}`
+          `${tmpl.headline}\n\n${tmpl.line}\n\n${groupOrders.map(o => `${o.product_name}${o.size ? ` (${o.size})` : ''} ×${o.quantity} — S$${parseFloat(o.total_price).toFixed(2)}`).join('\n')}\n\nTotal: S$${grandTotal.toFixed(2)}${status === 'delivered' ? `\n\nHow did everything fit? Rate your fit at ${appUrl}/orders` : ''}`
         )
       }
       return res.status(200).json({ ok: true })
@@ -323,16 +342,20 @@ export default async function handler(req, res) {
     if (tmpl && order?.buyer_email) {
       const sizeLabel = order.size ? ` (${order.size})` : ''
       const priceLabel = `S$${parseFloat(order.total_price).toFixed(2)}`
+      const appUrl = process.env.VITE_APP_URL || 'https://surefit.co'
+      const fitNudge = status === 'delivered'
+        ? `<div style="margin-top:16px;padding:14px;background:#f9f7f4;border:1px solid #e8e3d8;text-align:center"><p style="margin:0 0 10px;font-size:13px;color:#555">How did everything fit? Your feedback helps other shoppers.</p><a href="${appUrl}/orders" style="display:inline-block;padding:7px 18px;background:#1a1815;color:#fff;text-decoration:none;font-size:12px;font-family:sans-serif;letter-spacing:0.04em">Rate your fit →</a></div>`
+        : ''
       await sendEmail(order.buyer_email, tmpl.subject,
         `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
           <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">${tmpl.headline}</h2>
           <p style="color:#666;margin-bottom:24px">${tmpl.line}</p>
-          <div style="padding:16px;background:#f9f9f9;margin-bottom:24px;font-size:14px;line-height:1.6">
+          <div style="padding:16px;background:#f9f9f9;margin-bottom:16px;font-size:14px;line-height:1.6">
             <strong>${order.product_name}</strong>${sizeLabel}<br/>
             <span style="color:#666">Qty: ${order.quantity} &nbsp;·&nbsp; Total: ${priceLabel}</span>
-          </div>
+          </div>${fitNudge}
         </div>`,
-        `${tmpl.headline}\n\n${tmpl.line}\n\n${order.product_name}${sizeLabel} ×${order.quantity} — ${priceLabel}`
+        `${tmpl.headline}\n\n${tmpl.line}\n\n${order.product_name}${sizeLabel} ×${order.quantity} — ${priceLabel}${status === 'delivered' ? `\n\nHow did everything fit? Rate your fit at ${appUrl}/orders` : ''}`
       )
     }
     return res.status(200).json({ ok: true })

@@ -250,6 +250,12 @@ export default async function handler(req, res) {
 
   // Low stock alerts — fire-and-forget after order is confirmed
   ;(async () => {
+    const ownerIds = [...new Set(reserved.map(r => prodMap[r.id]?.owner_id).filter(Boolean))]
+    const thresholdMap = {}
+    if (ownerIds.length) {
+      const { data: profs } = await supabaseAdmin.from('profiles').select('user_id, low_stock_threshold').in('user_id', ownerIds)
+      for (const p of profs || []) thresholdMap[p.user_id] = p.low_stock_threshold ?? 3
+    }
     for (const r of reserved) {
       try {
         const { data: prod } = await supabaseAdmin
@@ -262,7 +268,7 @@ export default async function handler(req, res) {
         } else if (r.size && prod.size_stock?.[r.size] !== undefined) {
           remaining = prod.size_stock[r.size]
         }
-        const LOW_THRESHOLD = 3
+        const LOW_THRESHOLD = thresholdMap[prod.owner_id] ?? 3
         if (remaining === null || remaining > LOW_THRESHOLD) continue
         const label = `${prod.name}${r.size ? ` / ${r.size}` : ''}${r.color ? ` / ${r.color}` : ''}`
         const notifTitle = remaining === 0 ? `Out of stock: ${prod.name}` : `Low stock: ${prod.name}`

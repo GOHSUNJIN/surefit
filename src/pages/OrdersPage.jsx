@@ -504,6 +504,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [productGuideMap, setProductGuideMap] = useState({})
   const [fitFeedback, setFitFeedback] = useState({})
   const [feedbackOpen, setFeedbackOpen] = useState(null)
+  const [sizeChangeItem, setSizeChangeItem] = useState(null)
+  const [sizeChangeNewSize, setSizeChangeNewSize] = useState('')
+  const [sizeChanging, setSizeChanging] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -596,6 +599,21 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
       }
       onAddToCart?.(product, order.size, order.color, order.quantity || 1)
     }
+  }
+
+  const handleChangeSizeSubmit = async (orderId) => {
+    if (!sizeChangeNewSize.trim() || sizeChanging) return
+    setSizeChanging(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ action: 'change_size', orderId, newSize: sizeChangeNewSize.trim() }),
+    })
+    if (res.ok) setOrders(prev => prev.map(o => o.id === orderId ? { ...o, size: sizeChangeNewSize.trim() } : o))
+    setSizeChanging(false)
+    setSizeChangeItem(null)
+    setSizeChangeNewSize('')
   }
 
   const active   = useMemo(() => orderGroups.filter(g => !['cancelled', 'returned'].includes(g.status)), [orderGroups])
@@ -779,6 +797,34 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       </button>
                     )
                   )}
+                  {group.status === 'pending' && group.orders.filter(o => o.size).map(o => (
+                    <div key={o.id} className="order-row__size-change">
+                      {sizeChangeItem?.orderId === o.id ? (
+                        <div className="order-row__size-change-form">
+                          <span className="order-row__size-change-label">{o.product_name} — size {o.size}</span>
+                          <input
+                            className="order-row__size-change-input"
+                            type="text"
+                            placeholder="New size (e.g. L)"
+                            value={sizeChangeNewSize}
+                            onChange={e => setSizeChangeNewSize(e.target.value)}
+                            maxLength={10}
+                            autoFocus
+                          />
+                          <button
+                            className="order-row__cancel-btn order-row__cancel-btn--confirm"
+                            onClick={() => handleChangeSizeSubmit(o.id)}
+                            disabled={!sizeChangeNewSize.trim() || sizeChanging}
+                          >{sizeChanging ? '…' : 'Confirm'}</button>
+                          <button className="order-row__cancel-btn" onClick={() => { setSizeChangeItem(null); setSizeChangeNewSize('') }}>×</button>
+                        </div>
+                      ) : (
+                        <button className="order-row__cancel-btn" onClick={() => { setSizeChangeItem({ orderId: o.id }); setSizeChangeNewSize('') }}>
+                          Change size
+                        </button>
+                      )}
+                    </div>
+                  ))}
                   {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
                     <button className="order-row__reorder-btn" onClick={() => handleReorder(group)}>
                       Reorder

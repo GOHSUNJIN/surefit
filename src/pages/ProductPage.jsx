@@ -179,6 +179,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [bodyTwins, setBodyTwins] = useState([])
   const [activeTwinId, setActiveTwinId] = useState(initialBodyTwin?.id ?? null)
   const [showFitBreakdown, setShowFitBreakdown] = useState(true)
+  const [pastOrderSize, setPastOrderSize] = useState(null)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
   const [zoomOpen, setZoomOpen] = useState(false)
   const [flagOpen, setFlagOpen] = useState(false)
@@ -290,17 +291,22 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setVerifiedBuyerIds(new Set())
     setHasDeliveredOrder(false)
     setHasPurchased(false)
+    setPastOrderSize(null)
     if (!product) return
     let cancelled = false
     supabase.from('orders')
-      .select('user_id')
+      .select('user_id, size')
       .eq('product_id', product.id)
       .eq('status', 'delivered')
       .then(({ data }) => {
         if (cancelled) return
         const ids = new Set((data || []).map(o => o.user_id))
         setVerifiedBuyerIds(ids)
-        if (user) setHasDeliveredOrder(ids.has(user.id))
+        if (user) {
+          setHasDeliveredOrder(ids.has(user.id))
+          const mine = (data || []).find(o => o.user_id === user.id)
+          if (mine?.size) setPastOrderSize(mine.size)
+        }
       })
     if (user) {
       supabase.from('orders')
@@ -766,6 +772,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {t.name || `Twin ${i + 1}`}
                     </button>
                   ))}
+                </div>
+              )}
+              {pastOrderSize && !['admin', 'master', 'business'].includes(plan) && (
+                <div className="pp-past-order-note">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+                    <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3"/>
+                    <path d="M8 5v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+                  </svg>
+                  You ordered size {pastOrderSize} here before
                 </div>
               )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>

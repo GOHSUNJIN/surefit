@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase, logActivity } from '../lib/supabase.js'
 import ProductForm, { SizeGuideEditor, ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
@@ -98,6 +98,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [returnsLoading, setReturnsLoading] = useState(false)
   const [resolving, setResolving] = useState(null)
   const [resolveResponse, setResolveResponse] = useState({})
+  const [returnsSearch, setReturnsSearch] = useState('')
+  const [lowStockThreshold, setLowStockThreshold] = useState('3')
+  const [lowStockSaving, setLowStockSaving] = useState(false)
+  const [lowStockSaveMsg, setLowStockSaveMsg] = useState(null)
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try { return !localStorage.getItem(`sf_biz_onboarded_${user?.id}`) } catch { return false }
   })
@@ -213,7 +217,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   const fetchSizeGuide = () => {
     if (!user) return
-    supabase.from('profiles').select('social_links, delivery_fee, default_size_guide, display_name, brand_bio, brand_cover_url, avatar_url').eq('user_id', user.id).limit(1)
+    supabase.from('profiles').select('social_links, delivery_fee, low_stock_threshold, default_size_guide, display_name, brand_bio, brand_cover_url, avatar_url').eq('user_id', user.id).limit(1)
       .then(({ data, error }) => {
         if (error) {
           supabase.from('profiles').select('social_links, delivery_fee').eq('user_id', user.id).limit(1)
@@ -227,6 +231,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
         applyRawSizeGuide(p?.default_size_guide)
         if (p?.social_links) setSocialLinks(prev => ({ ...prev, ...p.social_links }))
         if (p?.delivery_fee != null) setDeliveryFee(String(p.delivery_fee))
+        if (p?.low_stock_threshold != null) setLowStockThreshold(String(p.low_stock_threshold))
         setBrandProfileDone(
           !!(p?.display_name?.trim()) &&
           !!(p?.brand_bio?.trim() || p?.brand_cover_url || p?.avatar_url)
@@ -361,6 +366,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setDeliverySaving(false)
     setDeliverySaveMsg('Saved.')
     setTimeout(() => setDeliverySaveMsg(null), 2500)
+  }
+
+  const handleSaveLowStockThreshold = async () => {
+    setLowStockSaving(true)
+    const val = Math.max(0, parseInt(lowStockThreshold) || 0)
+    await supabase.from('profiles').update({ low_stock_threshold: val, updated_at: new Date().toISOString() }).eq('user_id', user.id)
+    setLowStockThreshold(String(val))
+    setLowStockSaving(false)
+    setLowStockSaveMsg('Saved.')
+    setTimeout(() => setLowStockSaveMsg(null), 2500)
   }
 
   const handleSaveBrandSettings = async () => {
@@ -975,6 +990,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const totalSaves   = Object.values(saveCounts).reduce((s, n) => s + n, 0)
           const liveCount    = products.filter(p => isProductLive(p)).length
 
+          const now = new Date()
+          const sparkDays = Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(now); d.setDate(d.getDate() - (6 - i)); d.setHours(0, 0, 0, 0); return d
+          })
+          const sparkData = sparkDays.map(day => {
+            const next = new Date(day); next.setDate(next.getDate() + 1)
+            return rawOrders
+              .filter(o => o.status !== 'cancelled' && new Date(o.created_at) >= day && new Date(o.created_at) < next)
+              .reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
+          })
+          const maxSpark = Math.max(...sparkData, 1)
+          const sparkPoints = sparkData.map((v, i) => `${(i / 6) * 100},${28 - (v / maxSpark) * 24}`).join(' ')
+          const hasSparkData = rawOrders.length > 0
+
           return (
             <>
               <div className="portal__header">
@@ -1054,6 +1083,23 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="portal__kpi__sub">{liveCount} live · View all →</div>
                 </div>
               </div>
+
+              {/* ── Revenue sparkline ── */}
+              {hasSparkData && (
+                <div className="portal__sparkline">
+                  <div className="portal__sparkline__label">Revenue last 7 days</div>
+                  <svg width="100%" height="32" viewBox="0 0 100 32" preserveAspectRatio="none" className="portal__sparkline__svg">
+                    <polyline points={sparkPoints} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                  </svg>
+                  <div className="portal__sparkline__days">
+                    {sparkDays.map((d, i) => (
+                      <span key={i} title={`S$${sparkData[i].toFixed(2)}`}>
+                        {d.toLocaleDateString('en-SG', { weekday: 'short' })}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* ── Revenue goal ── */}
               {revenueGoal ? (() => {
@@ -1607,6 +1653,35 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory alerts</div>
+            <div className="settings-card" style={{ marginBottom: 32 }}>
+              <div className="settings-card__head">
+                <div className="settings-card__kicker">Low-stock threshold</div>
+                <div className="settings-card__hint">You'll receive an in-app notification when a size drops to or below this quantity. Set to 0 to disable alerts.</div>
+              </div>
+              <div className="settings-card__body--padded">
+                <div className="biz-form__field" style={{ maxWidth: 140 }}>
+                  <label className="biz-form__label">Units remaining</label>
+                  <input
+                    className="biz-form__input"
+                    type="number"
+                    min="0"
+                    max="99"
+                    step="1"
+                    value={lowStockThreshold}
+                    onChange={e => setLowStockThreshold(e.target.value)}
+                    style={{ flex: 1 }}
+                  />
+                </div>
+                <div className="settings-footer">
+                  <button type="button" className="btn btn--solid" onClick={handleSaveLowStockThreshold} disabled={lowStockSaving} style={{ fontSize: 12, padding: '9px 22px' }}>
+                    {lowStockSaving ? 'Saving…' : 'Save'}
+                  </button>
+                  {lowStockSaveMsg && <span className="settings-footer__feedback">{lowStockSaveMsg}</span>}
+                </div>
+              </div>
+            </div>
+
             <div className="portal__section-title" style={{ marginTop: 40 }}>Revenue goal</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
@@ -1753,6 +1828,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
             {ordersSubview === 'returns' && (
               <div className="biz-returns">
+                {returnRequests.length > 0 && !returnsLoading && (
+                  <div style={{ marginBottom: 16 }}>
+                    <input
+                      className="om-search-input"
+                      type="search"
+                      placeholder="Search by order ref or reason…"
+                      value={returnsSearch}
+                      onChange={e => setReturnsSearch(e.target.value)}
+                      style={{ width: '100%', maxWidth: 360 }}
+                    />
+                  </div>
+                )}
                 {returnsLoading ? (
                   <div style={{ padding: '32px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>Loading…</div>
                 ) : returnRequests.length === 0 ? (
@@ -1761,7 +1848,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <div className="biz-returns__empty-sub">When buyers request returns, they will appear here for your review.</div>
                   </div>
                 ) : (
-                  returnRequests.map(rr => {
+                  returnRequests.filter(rr => {
+                    if (!returnsSearch.trim()) return true
+                    const q = returnsSearch.toLowerCase()
+                    return (
+                      rr.group_id?.slice(-8).toLowerCase().includes(q) ||
+                      rr.reason_text?.toLowerCase().includes(q) ||
+                      rr.reason_type?.toLowerCase().includes(q) ||
+                      rr.orders?.some(o => o.product_name?.toLowerCase().includes(q))
+                    )
+                  }).map(rr => {
                     const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
                     const STATUS_COLORS = { pending: '#f59e0b', approved: '#16a34a', rejected: '#dc2626' }
                     const ref = rr.group_id?.slice(-8).toUpperCase() || '—'
@@ -1809,6 +1905,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
                         {rr.status === 'pending' && (
                           <div className="biz-return-card__resolve">
+                            <div className="biz-return-card__templates">
+                              {[
+                                { label: 'Approve & ship back', text: 'Your return is approved. Please ship the item(s) back within 7 days using tracked postage and we\'ll process your refund on receipt.' },
+                                { label: 'Offer exchange', text: 'Happy to offer an exchange! Please ship the original back and we\'ll send your replacement within 3–5 business days of receiving it.' },
+                                { label: 'Decline', text: 'Unfortunately this item falls outside our returns policy. Please review our policy for future reference. We apologise for any inconvenience.' },
+                              ].map(t => (
+                                <button
+                                  key={t.label}
+                                  type="button"
+                                  className="biz-return-card__template-btn"
+                                  onClick={() => setResolveResponse(prev => ({ ...prev, [rr.id]: t.text }))}
+                                >{t.label}</button>
+                              ))}
+                            </div>
                             <textarea
                               className="biz-return-card__response"
                               placeholder="Optional message to buyer (shown in email)…"

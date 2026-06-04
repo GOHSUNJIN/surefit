@@ -316,9 +316,11 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       )}
                       {cartSizeScore && cartSizeScore.overall < 68 && (
                         <div className="cart-fit-warn">
-                          {cartResult?.recommendedSize && cartResult.recommendedSize !== item.size
-                            ? `Poor fit — ${cartResult.recommendedSize} fits better`
-                            : 'Poor fit in this size'}
+                          {cartResult?.recommendedSize && cartResult.recommendedSize !== item.size ? (
+                            <>Fit score {cartSizeScore.overall} — <Link to={`/product/${item.product.id}`} onClick={onClose} className="cart-fit-warn__link">{cartResult.recommendedSize} fits better →</Link></>
+                          ) : (
+                            `Fit score ${cartSizeScore.overall} — try a different size`
+                          )}
                         </div>
                       )}
                     </div>

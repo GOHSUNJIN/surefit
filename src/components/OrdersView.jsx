@@ -321,6 +321,7 @@ export default function OrdersView({ plan, userId }) {
   const [contactSent,   setContactSent]   = useState(new Set())
   const [profileCache,  setProfileCache]  = useState({})
   const [profileLoading,setProfileLoading]= useState(false)
+  const [bulkConfirming, setBulkConfirming] = useState(false)
   const modalRef = useRef(null)
 
   const archiveKey = `sf_orders_arch_${userId || 'x'}`
@@ -438,6 +439,26 @@ export default function OrdersView({ plan, userId }) {
     setShipUrl('')
   }
 
+  const handleBulkConfirm = async () => {
+    const pending = groups.filter(g => !archived.has(g.groupId) && g.status === 'pending')
+    if (!pending.length) return
+    setBulkConfirming(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    for (const g of pending) {
+      await fetch('/api/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ groupId: g.groupId, status: 'confirmed' }),
+      })
+    }
+    const upd = { status: 'confirmed', updated_at: new Date().toISOString() }
+    setOrders(prev => {
+      const pendingIds = new Set(pending.map(g => g.groupId))
+      return prev.map(o => pendingIds.has(o.group_id || o.id) ? { ...o, ...upd } : o)
+    })
+    setBulkConfirming(false)
+  }
+
   const handleContactSeller = async () => {
     if (!contactOrder || !contactMsg.trim()) return
     setContactSending(true)
@@ -503,6 +524,19 @@ export default function OrdersView({ plan, userId }) {
   return (
     <>
       {/* ── Search + filters bar ── */}
+      {!showArchived && groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button
+            className="btn btn--solid"
+            style={{ fontSize: 11, padding: '7px 16px' }}
+            onClick={handleBulkConfirm}
+            disabled={bulkConfirming}
+            title="Confirm all pending orders at once"
+          >
+            {bulkConfirming ? 'Confirming…' : `Confirm all pending (${groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length})`}
+          </button>
+        </div>
+      )}
       <div className="om-search-bar">
         <div className="om-search-bar__left">
           <div className="om-search-wrap">

@@ -10868,3 +10868,60 @@ select.aom-sort-select {
   border: 1px solid var(--hairline);
 }
 .biz-return-card__response-lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ink-2); }
+
+/* ── UX improvements ─────────────────────────────────────── */
+
+/* Feature #1: Past order size callout (ProductPage) */
+.pp-past-order-note {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--hairline); padding: 6px 10px;
+  margin-bottom: 10px; animation: fade-in 200ms ease;
+}
+
+/* Feature #2: Size change UI (OrdersPage) */
+.order-row__size-change { margin-top: 6px; }
+.order-row__size-change-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.order-row__size-change-label { font-family: var(--mono); font-size: 10px; color: var(--ink-3); width: 100%; }
+.order-row__size-change-input {
+  font-family: var(--mono); font-size: 12px; padding: 4px 8px;
+  border: 1px solid var(--hairline); background: var(--surface);
+  color: var(--ink); width: 80px;
+}
+
+/* Feature #3: Cart fit warn link */
+.cart-fit-warn__link {
+  color: var(--accent); text-decoration: underline; cursor: pointer; font-family: inherit;
+}
+.cart-fit-warn__link:hover { opacity: 0.75; }
+
+/* Feature #7: Return response templates */
+.biz-return-card__templates {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+}
+.biz-return-card__template-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  padding: 4px 10px; border: 1px solid var(--hairline);
+  background: var(--surface); color: var(--ink-2); cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.biz-return-card__template-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+
+/* Feature #10: Revenue sparkline */
+.portal__sparkline {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+}
+.portal__sparkline__label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px;
+}
+.portal__sparkline__svg { color: var(--accent); overflow: visible; }
+.portal__sparkline__days {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 9px; color: var(--ink-3);
+  letter-spacing: 0.06em; margin-top: 6px;
+}

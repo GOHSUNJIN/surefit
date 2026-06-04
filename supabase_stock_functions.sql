@@ -226,3 +226,7 @@ CREATE POLICY IF NOT EXISTS "authenticated_can_insert_logs" ON public.activity_l
 CREATE POLICY "auth_upload_return_images" ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (bucket_id = 'return-images');
+
+
+-- ── profiles: configurable low-stock alert threshold ─────────
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS low_stock_threshold int DEFAULT 3;
