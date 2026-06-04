@@ -64,6 +64,9 @@ export default async function handler(req, res) {
     if (!userId || !plan) return res.status(400).json({ error: 'Missing userId or plan' })
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
     if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot modify a master account' })
+    const VALID_PLANS = ['free', 'member', 'business', 'admin', 'master']
+    if (!VALID_PLANS.includes(plan)) return res.status(400).json({ error: 'Invalid plan' })
+    if (plan === 'master' && !isMaster) return res.status(403).json({ error: 'Only master accounts can assign the master plan' })
     const oldPlan = targetSub?.plan || 'free'
     const { error } = await supabaseAdmin.from('subscriptions').upsert(
       { user_id: userId, plan },

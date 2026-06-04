@@ -58,7 +58,13 @@ export default async function handler(req, res) {
       ? parseFloat((applicableSubtotal * data.discount_value / 100).toFixed(2))
       : Math.min(parseFloat(data.discount_value), applicableSubtotal)
 
-    return res.status(200).json({ ok: true, code: data, discountAmt, scope, applicableOwnerId: data.owner_id })
+    return res.status(200).json({
+      ok: true,
+      code: { id: data.id, discount_type: data.discount_type, discount_value: data.discount_value, scope: data.scope, owner_id: data.owner_id },
+      discountAmt,
+      scope,
+      applicableOwnerId: data.owner_id,
+    })
   }
 
   const user = await getUser(req)
@@ -152,7 +158,10 @@ export default async function handler(req, res) {
   if (action === 'toggle') {
     if (!['business', 'admin', 'master'].includes(plan)) return res.status(403).json({ error: 'Forbidden' })
     const { id, active } = req.body
-    const { error } = await supabaseAdmin.from('discount_codes').update({ active }).eq('id', id)
+    const query = plan === 'business'
+      ? supabaseAdmin.from('discount_codes').update({ active }).eq('id', id).eq('owner_id', user.id)
+      : supabaseAdmin.from('discount_codes').update({ active }).eq('id', id)
+    const { error } = await query
     if (error) return res.status(500).json({ error: error.message })
     return res.status(200).json({ ok: true })
   }

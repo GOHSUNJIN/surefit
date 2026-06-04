@@ -158,6 +158,26 @@ CREATE POLICY "rr_insert_own" ON public.return_requests
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 
 
+-- ── use_discount_code ─────────────────────────────────────────
+-- Atomically increments used_count only when still within max_uses.
+-- Returns true if the use was accepted, false if the limit was already reached.
+CREATE OR REPLACE FUNCTION use_discount_code(code_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  updated_rows integer;
+BEGIN
+  UPDATE discount_codes
+  SET used_count = used_count + 1
+  WHERE id = code_id
+    AND (max_uses IS NULL OR used_count < max_uses);
+  GET DIAGNOSTICS updated_rows = ROW_COUNT;
+  RETURN updated_rows > 0;
+END;
+$$;
+
+
 -- ── storage: return-images upload policy ──────────────────────
 CREATE POLICY "auth_upload_return_images" ON storage.objects
   FOR INSERT TO authenticated

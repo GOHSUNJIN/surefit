@@ -16,6 +16,17 @@ function rateLimit(ip, max = 5, windowMs = 60_000) {
 
 const DEFAULT_DELIVERY_FEE = 4.99
 
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+function effectivePrice(prod) {
+  if (prod.sale_price !== null && prod.sale_price !== undefined) {
+    if (!prod.sale_ends_at || new Date(prod.sale_ends_at) > new Date()) return prod.sale_price
+  }
+  return prod.price
+}
+
 async function sendEmail(to, subject, html, text) {
   if (!process.env.RESEND_API_KEY || !to) return
   await fetch('https://api.resend.com/emails', {
@@ -46,10 +57,24 @@ export default async function handler(req, res) {
   const { items, discountCode } = req.body
   if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
+  if (items.length > 50)
+    return res.status(400).json({ error: 'Too many items in cart' })
+
+  // ── Fetch authoritative product data from DB ───────────────
+  // Never trust client-provided price, name, brand, or owner — look them up.
+  const productIds = [...new Set(items.map(i => i.product.id))]
+  const { data: stockData } = await supabaseAdmin
+    .from('products')
+    .select('id, name, brand, price, sale_price, sale_ends_at, category, garment_image_url, owner_id, published, stock_qty, size_stock, variants')
+    .in('id', productIds)
+  const prodMap = Object.fromEntries((stockData || []).map(p => [p.id, p]))
+
+  for (const item of items) {
+    if (!prodMap[item.product.id]?.published)
+      return res.status(400).json({ error: 'One or more products are unavailable' })
+  }
 
   // ── Atomic stock reservation ───────────────────────────────
-  const productIds = [...new Set(items.map(i => i.product.id))]
-  const { data: stockData } = await supabaseAdmin.from('products').select('id, stock_qty, size_stock, variants').in('id', productIds)
   const reserved = []
 
   const releaseAll = async () => {
@@ -59,7 +84,7 @@ export default async function handler(req, res) {
   }
 
   for (const item of items) {
-    const prod = stockData?.find(p => p.id === item.product.id)
+    const prod = prodMap[item.product.id]
     if (!prod) continue
 
     let rpcSize = null
@@ -95,7 +120,7 @@ export default async function handler(req, res) {
     } else {
       await releaseAll()
       const avail = result?.available === 0 ? 'out of stock' : `only ${result?.available} left`
-      const label = `${item.product.name}${item.size ? ` (${item.size})` : ''}${rpcColor ? ` / ${rpcColor}` : ''}`
+      const label = `${prod.name}${item.size ? ` (${item.size})` : ''}${rpcColor ? ` / ${rpcColor}` : ''}`
       return res.status(400).json({ error: `${label} is ${avail}` })
     }
   }
@@ -116,8 +141,8 @@ export default async function handler(req, res) {
     if (dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)) {
       discountScope = dc.scope || 'global'
       discountOwnerId = dc.owner_id
-      const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === dc.owner_id)
-      const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
+      const applicableItems = discountScope === 'global' ? items : items.filter(i => prodMap[i.product.id]?.owner_id === dc.owner_id)
+      const applicableSubtotal = applicableItems.reduce((s, i) => s + effectivePrice(prodMap[i.product.id]) * i.qty, 0)
       appliedDiscount = dc.discount_type === 'percent'
         ? parseFloat((applicableSubtotal * dc.discount_value / 100).toFixed(2))
         : Math.min(parseFloat(dc.discount_value), applicableSubtotal)
@@ -125,14 +150,14 @@ export default async function handler(req, res) {
     }
   }
 
-  const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0)
-  const applicableItems = discountScope === 'global' ? items : items.filter(i => i.product.owner_id === discountOwnerId)
-  const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
+  const subtotal = items.reduce((s, i) => s + effectivePrice(prodMap[i.product.id]) * i.qty, 0)
+  const applicableItems = discountScope === 'global' ? items : items.filter(i => prodMap[i.product.id]?.owner_id === discountOwnerId)
+  const applicableSubtotal = applicableItems.reduce((s, i) => s + effectivePrice(prodMap[i.product.id]) * i.qty, 0)
 
   // ── Group items by seller; one delivery fee per seller ─────
   const ownerGroupMap = {}
   for (const item of items) {
-    const key = item.product.owner_id || '__unknown__'
+    const key = prodMap[item.product.id]?.owner_id || '__unknown__'
     if (!ownerGroupMap[key]) ownerGroupMap[key] = { groupId: randomUUID(), items: [] }
     ownerGroupMap[key].items.push(item)
   }
@@ -154,10 +179,11 @@ export default async function handler(req, res) {
   )
 
   const records = items.map(item => {
-    const key = item.product.owner_id || '__unknown__'
+    const prod = prodMap[item.product.id]
+    const key = prod.owner_id || '__unknown__'
     const groupId = ownerGroupMap[key].groupId
-    const isApplicable = appliedDiscount > 0 && (discountScope === 'global' || item.product.owner_id === discountOwnerId)
-    const lineTotal = item.product.price * item.qty
+    const isApplicable = appliedDiscount > 0 && (discountScope === 'global' || prod.owner_id === discountOwnerId)
+    const lineTotal = effectivePrice(prod) * item.qty
     const lineDiscount = isApplicable && applicableSubtotal > 0
       ? parseFloat((appliedDiscount * lineTotal / applicableSubtotal).toFixed(2))
       : 0
@@ -165,19 +191,19 @@ export default async function handler(req, res) {
       user_id: user.id,
       buyer_email: user.email,
       product_id: item.product.id,
-      product_name: item.product.name,
-      product_brand: item.product.brand,
-      product_image_url: item.product.garment_image_url || null,
-      category: item.product.category || null,
-      owner_id: item.product.owner_id || null,
+      product_name: prod.name,
+      product_brand: prod.brand,
+      product_image_url: prod.garment_image_url || null,
+      category: prod.category || null,
+      owner_id: prod.owner_id || null,
       group_id: groupId,
       quantity: item.qty,
       size: item.size || null,
       color: item.color || null,
-      unit_price: item.product.price,
+      unit_price: effectivePrice(prod),
       line_discount: lineDiscount,
       total_price: parseFloat(Math.max(0, lineTotal - lineDiscount).toFixed(2)),
-      delivery_fee: getDeliveryFee(item.product.owner_id || '__unknown__'),
+      delivery_fee: getDeliveryFee(prod.owner_id || '__unknown__'),
       discount_code: discountCode || null,
       status: 'pending',
     }
@@ -191,23 +217,20 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: error.message })
   }
 
-  // ── Mark discount code used ────────────────────────────────
+  // ── Mark discount code used (atomic) ──────────────────────
   if (appliedCodeId) {
-    const { data: dcRow } = await supabaseAdmin.from('discount_codes').select('used_count').eq('id', appliedCodeId).single()
-    if (dcRow) {
-      await supabaseAdmin.from('discount_codes').update({ used_count: (dcRow.used_count || 0) + 1 }).eq('id', appliedCodeId)
-    }
+    await supabaseAdmin.rpc('use_discount_code', { code_id: appliedCodeId }).catch(() => {})
   }
 
   const grandTotal = subtotal - appliedDiscount + totalDelivery
-  const itemRows = items
-    .map(i => {
-      const meta = [i.size, i.color].filter(Boolean).join(' · ')
-      return `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${i.product.name}${meta ? `<br><span style="font-size:11px;color:#888">${meta}</span>` : ''}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">×${i.qty}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">S$${(i.product.price * i.qty).toFixed(2)}</td></tr>`
+  const itemRows = records
+    .map(r => {
+      const meta = [r.size, r.color].filter(Boolean).map(esc).join(' · ')
+      return `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${esc(r.product_name)}${meta ? `<br><span style="font-size:11px;color:#888">${meta}</span>` : ''}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">×${r.quantity}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">S$${(r.unit_price * r.quantity).toFixed(2)}</td></tr>`
     })
     .join('')
   const discountRow = appliedDiscount > 0
-    ? `<tr><td colspan="2" style="padding:8px 12px;color:#2a7a4b">Discount (${discountCode})</td><td style="padding:8px 12px;text-align:right;color:#2a7a4b">−S$${appliedDiscount.toFixed(2)}</td></tr>`
+    ? `<tr><td colspan="2" style="padding:8px 12px;color:#2a7a4b">Discount (${esc(discountCode)})</td><td style="padding:8px 12px;text-align:right;color:#2a7a4b">−S$${appliedDiscount.toFixed(2)}</td></tr>`
     : ''
   const deliveryRow = `<tr><td colspan="2" style="padding:8px 12px;color:#555">Delivery (${numGroups} seller${numGroups > 1 ? 's' : ''})</td><td style="padding:8px 12px;text-align:right">S$${totalDelivery.toFixed(2)}</td></tr>`
 
@@ -222,7 +245,7 @@ export default async function handler(req, res) {
         <tfoot><tr><td colspan="2" style="padding:12px;font-weight:500">Total</td><td style="padding:12px;text-align:right;font-weight:600">S$${grandTotal.toFixed(2)}</td></tr></tfoot>
       </table>
     </div>`,
-    `Order received!\n\n${items.map(i => { const meta = [i.size, i.color].filter(Boolean).join(' · '); return `${i.product.name}${meta ? ` (${meta})` : ''} ×${i.qty} — S$${(i.product.price * i.qty).toFixed(2)}` }).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
+    `Order received!\n\n${records.map(r => { const meta = [r.size, r.color].filter(Boolean).join(' · '); return `${r.product_name}${meta ? ` (${meta})` : ''} ×${r.quantity} — S$${(r.unit_price * r.quantity).toFixed(2)}` }).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
   )
 
   // Low stock alerts — fire-and-forget after order is confirmed

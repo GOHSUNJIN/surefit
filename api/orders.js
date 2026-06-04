@@ -68,6 +68,10 @@ const STATUS_EMAIL = {
 const VALID_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned']
 const VALID_REASON_TYPES = ['wrong_size', 'defective', 'changed_mind', 'not_as_described', 'other']
 
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
 function logActivity(actorId, actorEmail, actorPlan, action, targetId, targetName, metadata) {
   supabaseAdmin.from('activity_logs').insert({
     actor_id: actorId, actor_email: actorEmail, actor_plan: actorPlan,
@@ -95,12 +99,19 @@ export default async function handler(req, res) {
     if (!authUser) return res.status(403).json({ error: 'Forbidden' })
 
     const { groupId, reasonType, reasonText, imageUrls } = req.body
-    if (!groupId || !reasonType || !reasonText?.trim()) {
+    const trimmedReason = reasonText?.trim() || ''
+    if (!groupId || !reasonType || !trimmedReason) {
       return res.status(400).json({ error: 'Missing required fields' })
     }
     if (!VALID_REASON_TYPES.includes(reasonType)) {
       return res.status(400).json({ error: 'Invalid reason type' })
     }
+    if (trimmedReason.length > 500) {
+      return res.status(400).json({ error: 'Description must be 500 characters or fewer' })
+    }
+    const safeImageUrls = Array.isArray(imageUrls)
+      ? imageUrls.slice(0, 3).filter(u => typeof u === 'string')
+      : []
 
     const { data: groupOrders } = await supabaseAdmin.from('orders')
       .select('id, user_id, status, owner_id').eq('group_id', groupId)
@@ -120,8 +131,8 @@ export default async function handler(req, res) {
       user_id: authUser.id,
       owner_id: ownerId,
       reason_type: reasonType,
-      reason_text: reasonText.trim(),
-      image_urls: imageUrls || [],
+      reason_text: trimmedReason,
+      image_urls: safeImageUrls,
     }).select().single()
     if (error) return res.status(500).json({ error: error.message })
 
@@ -206,7 +217,7 @@ export default async function handler(req, res) {
           ? 'Your return request has been approved. Please ship the item(s) back to the seller within 7 days.'
           : 'Unfortunately, your return request has been declined.'
         const note = businessResponse?.trim()
-          ? `<p style="color:#555;margin-top:12px"><strong>${approved ? 'Message' : 'Reason'} from seller:</strong> ${businessResponse.trim()}</p>`
+          ? `<p style="color:#555;margin-top:12px"><strong>${approved ? 'Message' : 'Reason'} from seller:</strong> ${esc(businessResponse.trim())}</p>`
           : ''
         await sendEmail(buyerEmail, subject,
           `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a">
