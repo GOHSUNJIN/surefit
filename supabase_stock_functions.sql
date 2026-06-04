@@ -1,5 +1,5 @@
--- Paste each block separately into Supabase SQL Editor and run.
--- Contains: reserve_stock, release_stock, schema additions, and storage policies.
+-- Run this file in your Supabase SQL Editor after supabase_migrations.sql.
+-- Contains: reserve_stock, release_stock, all schema additions, and storage policies.
 
 -- ── reserve_stock ──────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION reserve_stock(
@@ -176,6 +176,50 @@ BEGIN
   RETURN updated_rows > 0;
 END;
 $$;
+
+
+-- ── body_twins: inseam and shoulder columns ───────────────────
+ALTER TABLE public.body_twins
+  ADD COLUMN IF NOT EXISTS inseam_cm   float,
+  ADD COLUMN IF NOT EXISTS shoulder_cm float;
+
+
+-- ── orders: fit feedback columns ──────────────────────────────
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS fit_feedback text CHECK (fit_feedback IN ('up', 'down')),
+  ADD COLUMN IF NOT EXISTS fit_note     text;
+
+
+-- ── activity_logs table ────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.activity_logs (
+  id          bigserial PRIMARY KEY,
+  actor_id    uuid,
+  actor_email text,
+  actor_plan  text,
+  action      text        NOT NULL,
+  target_type text,
+  target_id   text,
+  target_name text,
+  metadata    jsonb,
+  created_at  timestamptz DEFAULT now() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS activity_logs_created_at_idx ON public.activity_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS activity_logs_actor_id_idx   ON public.activity_logs (actor_id);
+CREATE INDEX IF NOT EXISTS activity_logs_action_idx     ON public.activity_logs (action);
+
+ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY IF NOT EXISTS "admins_can_read_logs" ON public.activity_logs
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM public.subscriptions
+      WHERE user_id = auth.uid() AND plan IN ('admin', 'master')
+    )
+  );
+
+CREATE POLICY IF NOT EXISTS "authenticated_can_insert_logs" ON public.activity_logs
+  FOR INSERT WITH CHECK (true);
 
 
 -- ── storage: return-images upload policy ──────────────────────

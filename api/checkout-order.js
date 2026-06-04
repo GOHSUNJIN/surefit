@@ -39,7 +39,7 @@ async function sendEmail(to, subject, html, text) {
       from: process.env.FROM_EMAIL || 'orders@surefit.co',
       to, subject, html, text,
     }),
-  }).catch(() => {})
+  }).catch(err => console.error('[sendEmail]', err))
 }
 
 export default async function handler(req, res) {
@@ -79,7 +79,7 @@ export default async function handler(req, res) {
 
   const releaseAll = async () => {
     for (const r of reserved) {
-      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size, p_color: r.color }).catch(() => {})
+      await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size, p_color: r.color }).catch(err => console.error('[release_stock]', err))
     }
   }
 
@@ -219,7 +219,7 @@ export default async function handler(req, res) {
 
   // ── Mark discount code used (atomic) ──────────────────────
   if (appliedCodeId) {
-    await supabaseAdmin.rpc('use_discount_code', { code_id: appliedCodeId }).catch(() => {})
+    await supabaseAdmin.rpc('use_discount_code', { code_id: appliedCodeId }).catch(err => console.error('[use_discount_code]', err))
   }
 
   const grandTotal = subtotal - appliedDiscount + totalDelivery

@@ -10,13 +10,13 @@ const supabase = createClient(
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end()
 
-  // Cancel subscription (previously /api/cancel-subscription)
-  if (req.body?.action === 'cancel') {
-    const token = req.headers.authorization?.replace('Bearer ', '')
-    if (!token) return res.status(401).json({ error: 'Unauthorized' })
-    const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
-    if (authErr || !user) return res.status(401).json({ error: 'Unauthorized' })
+  const token = req.headers.authorization?.replace('Bearer ', '')
+  if (!token) return res.status(401).json({ error: 'Unauthorized' })
+  const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
+  if (authErr || !user) return res.status(401).json({ error: 'Unauthorized' })
 
+  // Cancel subscription
+  if (req.body?.action === 'cancel') {
     const { data: sub } = await supabase
       .from('subscriptions')
       .select('stripe_subscription_id')
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
         action: 'user.subscription.cancelled', target_type: 'user',
         target_id: user.id, target_name: user.email,
         metadata: { stripe_subscription_id: sub.stripe_subscription_id },
-      }).then(() => {}).catch(() => {})
+      }).then(() => {}).catch(err => console.error('[activity_log]', err))
       return res.status(200).json({ ok: true })
     } catch (err) {
       return res.status(500).json({ error: err.message })
@@ -46,6 +46,19 @@ export default async function handler(req, res) {
 
   // Create checkout session
   const { userId, email } = req.body
+  if (!userId || !email) return res.status(400).json({ error: 'Missing userId or email' })
+  if (user.id !== userId) return res.status(403).json({ error: 'Forbidden' })
+
+  // Block duplicate subscriptions
+  const { data: existingSub } = await supabase
+    .from('subscriptions')
+    .select('plan')
+    .eq('user_id', userId)
+    .single()
+  if (existingSub?.plan === 'member') {
+    return res.status(400).json({ error: 'You are already a member.' })
+  }
+
   const appUrl = process.env.VITE_APP_URL || 'http://localhost:5173'
 
   try {

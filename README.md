@@ -102,7 +102,7 @@ npm run dev   # http://localhost:5173
 
 Run these two SQL files in your Supabase SQL Editor (in order):
 1. `supabase_migrations.sql` — all tables and RLS policies
-2. `supabase_stock_functions.sql` — atomic stock reservation RPCs, schema additions (`body_twins.shoe_size_eu`, `return_requests` table + RLS), and storage policies
+2. `supabase_stock_functions.sql` — RPCs, all schema additions, and storage policies
 
 **Supabase Storage buckets required:**
 - `product-images` — product photos, avatars, garment images

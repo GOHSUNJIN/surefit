@@ -5,6 +5,14 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
+const _rl = new Map()
+function rateLimit(ip, max = 30, windowMs = 60_000) {
+  const now = Date.now(); const e = _rl.get(ip)
+  if (!e || now - e.t > windowMs) { _rl.set(ip, { n: 1, t: now }); return false }
+  if (e.n >= max) return true
+  e.n++; return false
+}
+
 async function getAuthedUser(token) {
   if (!token) return null
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
@@ -47,8 +55,11 @@ export default async function handler(req, res) {
     return res.status(200).json({ logs: data || [], total: count || 0 })
   }
 
-  // POST: insert a log entry (any authenticated user)
+  // POST: insert a log entry (any authenticated user, rate-limited)
   if (req.method === 'POST') {
+    const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
+    if (rateLimit(ip)) return res.status(429).json({ error: 'Too many requests' })
+
     const { action, target_type, target_id, target_name, metadata } = req.body
     if (!action) return res.status(400).json({ error: 'Missing action' })
 

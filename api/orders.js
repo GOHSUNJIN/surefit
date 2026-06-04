@@ -34,7 +34,7 @@ async function sendEmail(to, subject, html, text) {
       from: process.env.FROM_EMAIL || 'orders@surefit.co',
       to, subject, html, text,
     }),
-  }).catch(() => {})
+  }).catch(err => console.error('[sendEmail]', err))
 }
 
 const STATUS_EMAIL = {
@@ -77,7 +77,7 @@ function logActivity(actorId, actorEmail, actorPlan, action, targetId, targetNam
     actor_id: actorId, actor_email: actorEmail, actor_plan: actorPlan,
     action, target_type: 'order', target_id: targetId ? String(targetId) : null,
     target_name: targetName, metadata: metadata || null,
-  }).then(() => {}).catch(() => {})
+  }).then(() => {}).catch(err => console.error('[activity_log]', err))
 }
 
 export default async function handler(req, res) {
