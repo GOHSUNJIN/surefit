@@ -8,6 +8,7 @@ import ProductModal from '../components/ProductModal.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
+import { getSchema, SHOE_SIZES, APPAREL_SIZES } from '../lib/guideSchema.js'
 
 const SOCIAL_PLATFORMS = [
   { key: 'instagram', label: 'Instagram', icon: (
@@ -51,6 +52,33 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
+const CM_TO_IN = 0.393701
+
+function fmtGuide(val) {
+  if (val === null || val === undefined || val === '') return '—'
+  const s = String(val).trim()
+  if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
+  const n = parseFloat(s)
+  return isNaN(n) ? s : String(n)
+}
+
+function fmtGuideIn(val) {
+  if (val === null || val === undefined || val === '') return '—'
+  const s = String(val).trim()
+  const rangeMatch = s.match(/^([\d.]+)\s*[–\-]\s*([\d.]+)$/)
+  if (rangeMatch) {
+    return `${(parseFloat(rangeMatch[1]) * CM_TO_IN).toFixed(1)}–${(parseFloat(rangeMatch[2]) * CM_TO_IN).toFixed(1)}`
+  }
+  const n = parseFloat(s)
+  return isNaN(n) ? s : (n * CM_TO_IN).toFixed(1)
+}
+
+function parseBrandGuideData(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  if (raw._v === 2) return { apparel: raw.apparel || {}, pants: raw.pants || {}, shoes: raw.shoes || {} }
+  return { apparel: raw, pants: {}, shoes: {} }
+}
+
 
 function Stars({ rating, size = 'sm' }) {
   const sz = size === 'sm' ? 13 : 16
@@ -84,6 +112,11 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [sort, setSort] = useState('featured')
   const [selected, setSelected] = useState(null)
   const [shareCopied, setShareCopied] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [guideUnit, setGuideUnit] = useState(() => {
+    if (!user) return 'cm'
+    try { return localStorage.getItem(`sf_unit_${user.id}`) === 'imperial' ? 'in' : 'cm' } catch { return 'cm' }
+  })
 
   // Owner inline-edit state
   const [editName, setEditName] = useState('')
@@ -521,6 +554,100 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
           </div>
         </div>
+
+        {/* Brand size guide */}
+        {(() => {
+          const rawGuide = guestBrandGuide || brandSizeGuide
+          const guideData = parseBrandGuideData(rawGuide)
+          if (!guideData) return null
+          const hasApparel = hasFilledGuide(guideData.apparel)
+          const hasBottoms = hasFilledGuide(guideData.pants)
+          const hasShoes   = hasFilledGuide(guideData.shoes)
+          if (!hasApparel && !hasBottoms && !hasShoes) return null
+
+          const isCm = guideUnit === 'cm'
+          const cmFields = new Set(['chest', 'waist', 'hip', 'inseam', 'foot_length'])
+          const cvt = (val, field) => (isCm || !cmFields.has(field)) ? fmtGuide(val) : fmtGuideIn(val)
+          const lbl = (field, label) => isCm ? label : label.replace('(cm)', '(in)')
+          const sortRows = (keys, ref) => [...keys].sort((a, b) => {
+            const ai = ref.indexOf(a), bi = ref.indexOf(b)
+            if (ai >= 0 && bi >= 0) return ai - bi
+            if (ai >= 0) return -1
+            if (bi >= 0) return 1
+            return a.localeCompare(b)
+          })
+          const renderSection = (title, data, category, ref) => {
+            if (!hasFilledGuide(data)) return null
+            const schema = getSchema(category)
+            return (
+              <div className="brand-guide__section" key={title}>
+                <div className="brand-guide__section-title">{title}</div>
+                <div className="brand-guide__table-wrap">
+                  <table className="product-page__size-table">
+                    <thead>
+                      <tr>
+                        <th>Size</th>
+                        {schema.fields.map(f => <th key={f}>{lbl(f, schema.labels[f])}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sortRows(Object.keys(data), ref).map(s => {
+                        const row = data[s]
+                        if (!row || !schema.fields.some(f => String(row[f] ?? '').trim())) return null
+                        return (
+                          <tr key={s}>
+                            <td><strong>{s}</strong></td>
+                            {schema.fields.map(f => <td key={f}>{cvt(row[f], f)}</td>)}
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
+          }
+
+          return (
+            <div className="brand-guide">
+              <button className="brand-guide__toggle" onClick={() => setGuideOpen(v => !v)}>
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="1" y="3" width="14" height="1.5" rx="0.75" fill="currentColor"/>
+                  <rect x="1" y="7.25" width="10" height="1.5" rx="0.75" fill="currentColor"/>
+                  <rect x="1" y="11.5" width="6" height="1.5" rx="0.75" fill="currentColor"/>
+                </svg>
+                Size guide
+                <svg width="8" height="8" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ transform: guideOpen ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }}>
+                  <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+              {guideOpen && (
+                <div className="brand-guide__panel">
+                  {(hasApparel || hasBottoms) && (
+                    <div className="pp-unit-toggle" style={{ marginBottom: 18 }}>
+                      <button className={`pp-unit-btn${isCm ? ' is-active' : ''}`} onClick={() => {
+                        setGuideUnit('cm')
+                        try { localStorage.setItem(`sf_unit_${user?.id}`, 'metric') } catch {}
+                      }}>cm</button>
+                      <button className={`pp-unit-btn${!isCm ? ' is-active' : ''}`} onClick={() => {
+                        setGuideUnit('in')
+                        try { localStorage.setItem(`sf_unit_${user?.id}`, 'imperial') } catch {}
+                      }}>in</button>
+                    </div>
+                  )}
+                  {renderSection('Apparel', guideData.apparel, 'Outerwear', APPAREL_SIZES)}
+                  {renderSection('Bottoms', guideData.pants, 'Denim', APPAREL_SIZES)}
+                  {renderSection('Shoes', guideData.shoes, 'Shoes', SHOE_SIZES)}
+                  {(hasApparel || hasBottoms) && (
+                    <div style={{ marginTop: 12, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                      {`Measurements in ${guideUnit}. When between sizes, size up.`}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })()}
 
         {/* Toolbar */}
         <div className="brand-page__toolbar">

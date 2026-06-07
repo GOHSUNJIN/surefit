@@ -3956,6 +3956,32 @@ img, svg { max-width: 100%; }
 .brand-page__featured {
   width: 220px; height: 290px; object-fit: cover; border: 1px solid var(--hairline);
 }
+.brand-guide {
+  margin-bottom: 0;
+  border-top: 1px solid var(--hairline);
+}
+.brand-guide__toggle {
+  display: flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--ink-3);
+  background: none; border: none; cursor: pointer;
+  padding: 14px 0; width: 100%; text-align: left;
+  border-bottom: 1px solid transparent; transition: color 120ms;
+}
+.brand-guide__toggle:hover { color: var(--ink-2); }
+.brand-guide__panel {
+  padding: 18px 0 22px;
+  border-bottom: 1px solid var(--hairline);
+}
+.brand-guide__section { margin-bottom: 22px; }
+.brand-guide__section:last-child { margin-bottom: 0; }
+.brand-guide__section-title {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em;
+  text-transform: uppercase; color: var(--ink-2); font-weight: 600;
+  margin-bottom: 10px;
+}
+.brand-guide__table-wrap { overflow-x: auto; }
+
 .brand-page__toolbar {
   display: flex; align-items: center; justify-content: space-between;
   gap: 16px; padding-bottom: 24px; flex-wrap: wrap;
