@@ -348,15 +348,17 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
         <div className="receipt-card__items">
           {orders.map(order => (
             <div key={order.id} className="receipt-card__item">
-              <div className="receipt-card__item-img">
-                {order.product_image_url
-                  ? <img src={order.product_image_url} alt={order.product_name} />
-                  : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
-                }
-              </div>
+              <Link to={`/product/${order.product_id}`} onClick={onClose} className="receipt-card__item-img-link">
+                <div className="receipt-card__item-img">
+                  {order.product_image_url
+                    ? <img src={order.product_image_url} alt={order.product_name} />
+                    : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg>
+                  }
+                </div>
+              </Link>
               <div className="receipt-card__item-info">
                 {order.product_brand && <div className="receipt-card__item-brand">{order.product_brand}</div>}
-                <div className="receipt-card__item-name">{order.product_name}</div>
+                <Link to={`/product/${order.product_id}`} onClick={onClose} className="receipt-card__item-name receipt-card__item-name--link">{order.product_name}</Link>
                 <div className="receipt-card__item-attrs">
                   {order.size     && <span className="receipt-card__attr">Size {order.size}</span>}
                   {order.color    && <span className="receipt-card__attr" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: order.color, border: '1px solid #e8e3d8', flexShrink: 0 }} />{order.color}</span>}
@@ -467,6 +469,7 @@ function FitFeedbackPanel({ order, onSubmit, onClose }) {
   return (
     <div className="fit-fb-panel">
       <div className="fit-fb-panel__label">How did {order.product_name} fit?</div>
+      <div className="fit-fb-panel__hint">Your rating shows as community fit stats on the product page.</div>
       <div className="fit-fb-panel__btns">
         <button className="fit-fb-panel__btn fit-fb-panel__btn--up" onClick={() => onSubmit('up', note)} title="Fits well">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v10M3 7l5-5 5 5"/></svg>
@@ -507,6 +510,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [sizeChangeItem, setSizeChangeItem] = useState(null)
   const [sizeChangeNewSize, setSizeChangeNewSize] = useState('')
   const [sizeChanging, setSizeChanging] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('all')
 
   useEffect(() => {
     if (!user) return
@@ -620,7 +624,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const archived = useMemo(() => orderGroups.filter(g => ['cancelled', 'returned'].includes(g.status)), [orderGroups])
 
   const filtered = useMemo(() => {
-    const base = tab === 'archived' ? archived : active
+    let base = tab === 'archived' ? archived : active
+    if (statusFilter !== 'all') base = base.filter(g => g.status === statusFilter)
     if (!search.trim()) return base
     const q = search.toLowerCase()
     return base.filter(g =>
@@ -630,7 +635,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
         o.product_brand?.toLowerCase().includes(q)
       )
     )
-  }, [tab, active, archived, search])
+  }, [tab, active, archived, search, statusFilter])
 
   return (
     <div className="orders-page">
@@ -666,19 +671,37 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
           <div className="orders-page__tabs">
             <button
               className={'orders-page__tab' + (tab === 'active' ? ' is-active' : '')}
-              onClick={() => { setTab('active'); setSearch('') }}
+              onClick={() => { setTab('active'); setSearch(''); setStatusFilter('all') }}
             >
               Active
               {active.length > 0 && <span className="orders-page__tab-count">{active.length}</span>}
             </button>
             <button
               className={'orders-page__tab' + (tab === 'archived' ? ' is-active' : '')}
-              onClick={() => { setTab('archived'); setSearch('') }}
+              onClick={() => { setTab('archived'); setSearch(''); setStatusFilter('all') }}
             >
               Archived
               {archived.length > 0 && <span className="orders-page__tab-count">{archived.length}</span>}
             </button>
           </div>
+          {tab === 'active' && active.length > 0 && (
+            <div className="orders-page__status-filters">
+              {['all', 'pending', 'confirmed', 'shipped', 'delivered'].map(s => {
+                const count = s === 'all' ? null : active.filter(g => g.status === s).length
+                if (count === 0) return null
+                return (
+                  <button
+                    key={s}
+                    className={'orders-page__status-chip' + (statusFilter === s ? ' is-active' : '')}
+                    onClick={() => setStatusFilter(s)}
+                  >
+                    {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                    {count > 0 && <span className="orders-page__tab-count">{count}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           <div className="orders-page__search-wrap">
             <svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="orders-page__search-icon">
@@ -766,6 +789,14 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   <div className="order-row__meta">
                     {brandsLabel && <span className="order-row__brand">{brandsLabel}</span>}
                     <span className="order-row__detail">{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
+                  </div>
+                  <div className="order-row__product-links">
+                    {group.orders.map(o => (
+                      <Link key={o.id} to={`/product/${o.product_id}`} className="order-row__product-link">
+                        {o.product_name}
+                        {o.size && <span className="order-row__product-link-size">· {o.size}</span>}
+                      </Link>
+                    ))}
                   </div>
                   <OrderTimeline status={group.status} />
                   {group.status === 'shipped' && group.tracking_url && (
@@ -861,12 +892,17 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                     const isOpen = feedbackOpen === o.id
                     return (
                       <div key={o.id} className="order-row__fit-feedback">
-                        {fb ? (
+                        {fb && !isOpen ? (
                           <div className="order-row__fit-fb-done">
                             <span style={{ color: fb.rating === 'up' ? '#16a34a' : '#dc2626' }}>
                               {fb.rating === 'up' ? '↑ Fits well' : '↓ Off fit'}
                             </span>
                             {fb.note && <span className="order-row__fit-fb-note">— {fb.note}</span>}
+                            <button
+                              className="order-row__fit-fb-edit"
+                              onClick={() => setFeedbackOpen(o.id)}
+                              title="Edit fit feedback"
+                            >Edit</button>
                           </div>
                         ) : isOpen ? (
                           <FitFeedbackPanel

@@ -357,11 +357,17 @@ export default function AdminPage({ user, plan, displayName }) {
                 </button>
               </div>
 
-            {activityLog.length > 0 && (
+            {activityLog.length > 0 && (() => {
+              const SHOW_INIT = 10
+              const showAll = activityLog.length <= SHOW_INIT
+              return (
               <div style={{ paddingTop: 40 }}>
-                <div className="portal__section-title">Session activity</div>
-                <div style={{ marginTop: 12 }}>
-                  {activityLog.map((entry, i) => (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <div className="portal__section-title" style={{ marginBottom: 0 }}>Session activity</div>
+                  <button className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => nav('logs')}>Full logs →</button>
+                </div>
+                <div>
+                  {activityLog.slice(0, SHOW_INIT).map((entry, i) => (
                     <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 16, padding: '9px 0', borderBottom: '1px solid var(--hairline)' }}>
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', flexShrink: 0, minWidth: 38 }}>
                         {entry.time.toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })}
@@ -374,9 +380,14 @@ export default function AdminPage({ user, plan, displayName }) {
                       )}
                     </div>
                   ))}
+                  {!showAll && (
+                    <div style={{ paddingTop: 10, fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                      +{activityLog.length - SHOW_INIT} more — <button className="btn btn--ghost" style={{ fontSize: 11, padding: '2px 8px', display: 'inline' }} onClick={() => nav('logs')}>view in logs</button>
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
+            )})()}
             </div>
           </>
         )}

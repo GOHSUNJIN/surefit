@@ -12,11 +12,17 @@ export function hasFilledGuide(g) {
   )
 }
 
+const PANTS_CATEGORIES = ['Denim', 'Trousers', 'Shorts']
+
 /** Returns the flat size guide for a given category from a raw (possibly versioned) brand default. */
 export function extractDefaultGuide(raw, category) {
   const g = parseGuide(raw)
   if (!g) return null
-  if (g._v === 2) return category === 'Shoes' ? (g.shoes || null) : (g.apparel || null)
+  if (g._v === 2) {
+    if (category === 'Shoes') return g.shoes || null
+    if (PANTS_CATEGORIES.includes(category)) return g.pants || null
+    return g.apparel || null
+  }
   // Legacy flat guide is apparel-only
   if (category === 'Shoes') return null
   return g

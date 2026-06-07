@@ -1118,7 +1118,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <span className="pmodal__soon">· soon</span>
               </button>
 
-              {user && hasPurchased && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && (
+              {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && (
                 <div style={{ marginTop: 12 }}>
                   {flagDone ? (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a' }}>Report submitted ✓</span>

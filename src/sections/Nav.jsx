@@ -405,10 +405,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   ) : (
                     <div className="nav__notif-list">
                       {pendingOrdersList.slice(0, 6).map(n => (
-                        <div key={n.id} className="nav__notif-item">
-                          <button className="nav__notif-item-body" onClick={() => setNotifOpen(false)}>
+                        <div key={n.id} className={'nav__notif-item' + (n.type === 'cart_expired' ? ' nav__notif-item--cart' : '')}>
+                          <button
+                            className="nav__notif-item-body"
+                            onClick={() => { setNotifOpen(false); navNavigate(n.type === 'cart_expired' ? '/saved' : '/report') }}
+                          >
                             <div className="nav__notif-row1">
-                              <span className="nav__notif-name">SureFit</span>
+                              <span className="nav__notif-name">{n.type === 'cart_expired' ? 'Cart expired' : 'SureFit'}</span>
                               <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
                             </div>
                             <div className="nav__notif-buyer">{n.title}</div>

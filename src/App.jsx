@@ -161,6 +161,10 @@ export default function App() {
   const justSignedInRef = useRef(false)
   const lastSeenRef = useRef(null)
   const cartSyncEnabled = useRef(false)
+  const cartRef = useRef(cart)
+  const savedItemsRef = useRef(savedItems)
+  useEffect(() => { cartRef.current = cart }, [cart])
+  useEffect(() => { savedItemsRef.current = savedItems }, [savedItems])
 
   useEffect(() => {
     supabase.from('settings').select('maintenance_mode, announcement_enabled, announcement_text').eq('id', 1).single()
@@ -353,7 +357,7 @@ export default function App() {
       if (existing) {
         return prev.map(i => i.product.id === product.id && i.size === size && (i.color ?? null) === color ? { ...i, qty: i.qty + qty } : i)
       }
-      return [...prev, { product, size, color, qty }]
+      return [...prev, { product, size, color, qty, addedAt: Date.now() }]
     })
     showToast('Added to bag')
     setCartOpen(true)
@@ -461,7 +465,7 @@ export default function App() {
         const { data } = await supabase.from('notifications')
           .select('id, title, body, created_at, type')
           .eq('user_id', user.id)
-          .eq('type', 'report_reply')
+          .in('type', ['report_reply', 'cart_expired'])
           .order('created_at', { ascending: false })
           .limit(10)
         const notifs = (data || []).filter(n =>
@@ -499,7 +503,7 @@ export default function App() {
           const productMap = Object.fromEntries((products || []).map(p => [p.id, p]))
           const supabaseCart = rows
             .filter(r => productMap[r.product_id])
-            .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty }))
+            .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty, addedAt: Date.now() }))
           setCart(supabaseCart)
         }
         cartSyncEnabled.current = true
@@ -538,6 +542,39 @@ export default function App() {
     const key = user?.id ? `sf_history_${user.id}` : 'sf_history'
     try { localStorage.setItem(key, JSON.stringify(historyItems)) } catch {}
   }, [historyItems, user?.id])
+
+  // Cart auto-expiry: items added 20+ minutes ago are moved to Saved
+  useEffect(() => {
+    const EXPIRY_MS = 20 * 60 * 1000
+    const check = () => {
+      const now = Date.now()
+      const expired = cartRef.current.filter(i => i.addedAt && now - i.addedAt >= EXPIRY_MS)
+      if (!expired.length) return
+      setCart(prev => prev.filter(i => !expired.some(e => e.product.id === i.product.id && e.size === i.size && (e.color ?? null) === (i.color ?? null))))
+      const newSaveIds = expired.map(i => i.product.id).filter(id => !savedItemsRef.current.includes(id))
+      if (newSaveIds.length) {
+        setSavedItems(prev => [...new Set([...prev, ...newSaveIds])])
+        if (user) {
+          supabase.from('saved_items').upsert(
+            newSaveIds.map(id => ({ user_id: user.id, product_id: id })),
+            { onConflict: 'user_id,product_id' }
+          ).then(() => {})
+        }
+      }
+      const names = expired.map(i => i.product.name || 'item').slice(0, 2).join(', ') + (expired.length > 2 ? ` +${expired.length - 2}` : '')
+      showToast(`${expired.length} cart item${expired.length > 1 ? 's' : ''} moved to Saved`)
+      if (user) {
+        supabase.from('notifications').insert({
+          user_id: user.id,
+          type: 'cart_expired',
+          title: `${expired.length} item${expired.length > 1 ? 's' : ''} moved to Saved`,
+          body: `Your cart items (${names}) were automatically moved to your Saved list after 20 minutes.`,
+        }).then(() => {})
+      }
+    }
+    const id = setInterval(check, 60000)
+    return () => clearInterval(id)
+  }, [user?.id])
 
   function showToast(message, type = 'default') {
     clearTimeout(toastTimer.current)

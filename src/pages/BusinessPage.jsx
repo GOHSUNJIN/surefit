@@ -55,6 +55,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const PAGE_SIZE = 12
   const [success, setSuccess] = useState(null)
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
+  const [brandPantsGuide, setBrandPantsGuide] = useState({})
   const [brandShoeGuide, setBrandShoeGuide] = useState({})
   const [brandRawGuide, setBrandRawGuide] = useState(null)
   const [sizeGuideEditing, setSizeGuideEditing] = useState(false)
@@ -139,7 +140,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setMode(null)
     setSizeGuideEditing(false)
     setPendingEdit(searchParams.get('edit') || null)
-    fetchSizeGuide()
   }, [location.key])
 
   useEffect(() => {
@@ -213,9 +213,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setBrandRawGuide(parsed)
     if (parsed._v === 2) {
       setBrandSizeGuide(parsed.apparel || {})
+      setBrandPantsGuide(parsed.pants || {})
       setBrandShoeGuide(parsed.shoes || {})
     } else {
       setBrandSizeGuide(parsed)
+      setBrandPantsGuide({})
       setBrandShoeGuide({})
     }
   }
@@ -254,6 +256,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(fetchSizeGuide, [user])
+
+  useEffect(() => {
+    if (!user) return
+    supabase.from('profiles').select('display_name, brand_bio, brand_cover_url, avatar_url').eq('user_id', user.id).limit(1)
+      .then(({ data }) => {
+        const p = data?.[0]
+        if (!p) return
+        setBrandProfileDone(!!(p.display_name?.trim()) && !!(p.brand_bio?.trim() || p.brand_cover_url || p.avatar_url))
+      })
+  }, [view, user])
 
   useEffect(() => {
     if (loading || !profileLoaded) return
@@ -386,13 +398,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleSaveBrandSettings = async () => {
     setBrandSizeError(null)
     const apparelFields = ['chest', 'waist', 'hip']
-    const shoeFields = ['uk', 'us', 'eu', 'foot_length']
+    const pantsFields   = ['waist', 'hip', 'inseam']
+    const shoeFields    = ['uk', 'us', 'eu', 'foot_length']
 
     const incompleteApparel = ALL_SIZES.filter(size => {
       const row = brandSizeGuide?.[size]
       if (!row) return false
       const filled = apparelFields.filter(f => String(row[f] ?? '').trim())
       return filled.length > 0 && filled.length < apparelFields.length
+    })
+    const incompletePants = ALL_SIZES.filter(size => {
+      const row = brandPantsGuide?.[size]
+      if (!row) return false
+      const filled = pantsFields.filter(f => String(row[f] ?? '').trim())
+      return filled.length > 0 && filled.length < pantsFields.length
     })
     const incompleteShoes = SHOE_SIZES.filter(size => {
       const row = brandShoeGuide?.[size]
@@ -401,32 +420,35 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       return filled.length > 0 && filled.length < shoeFields.length
     })
     if (incompleteApparel.length > 0) {
-      setBrandSizeError(`Please fill in all apparel measurements (chest, waist, hip) for: ${incompleteApparel.join(', ')}`)
-      return
+      setBrandSizeError(`Fill in all measurements (chest, waist, hip) for: ${incompleteApparel.join(', ')}`)
+      return false
+    }
+    if (incompletePants.length > 0) {
+      setBrandSizeError(`Fill in all bottoms measurements (waist, hip, inseam) for: ${incompletePants.join(', ')}`)
+      return false
     }
     if (incompleteShoes.length > 0) {
-      setBrandSizeError(`Please fill in all shoe measurements (UK, US, EU, length) for: ${incompleteShoes.join(', ')}`)
-      return
+      setBrandSizeError(`Fill in all shoe measurements (UK, US, EU, length) for: ${incompleteShoes.join(', ')}`)
+      return false
     }
 
     const cleanApparel = Object.fromEntries(
       ALL_SIZES
-        .filter(s => {
-          const row = brandSizeGuide?.[s]
-          return row && typeof row === 'object' && apparelFields.some(f => String(row[f] ?? '').trim())
-        })
+        .filter(s => { const row = brandSizeGuide?.[s]; return row && typeof row === 'object' && apparelFields.some(f => String(row[f] ?? '').trim()) })
         .map(s => [s, Object.fromEntries(apparelFields.map(f => [f, String(brandSizeGuide[s][f] ?? '')]))])
+    )
+    const cleanPants = Object.fromEntries(
+      ALL_SIZES
+        .filter(s => { const row = brandPantsGuide?.[s]; return row && typeof row === 'object' && pantsFields.some(f => String(row[f] ?? '').trim()) })
+        .map(s => [s, Object.fromEntries(pantsFields.map(f => [f, String(brandPantsGuide[s][f] ?? '')]))])
     )
     const cleanShoes = Object.fromEntries(
       SHOE_SIZES
-        .filter(s => {
-          const row = brandShoeGuide?.[s]
-          return row && typeof row === 'object' && shoeFields.some(f => String(row[f] ?? '').trim())
-        })
+        .filter(s => { const row = brandShoeGuide?.[s]; return row && typeof row === 'object' && shoeFields.some(f => String(row[f] ?? '').trim()) })
         .map(s => [s, Object.fromEntries(shoeFields.map(f => [f, String(brandShoeGuide[s][f] ?? '')]))])
     )
 
-    const cleanGuide = { _v: 2, apparel: cleanApparel, shoes: cleanShoes }
+    const cleanGuide = { _v: 2, apparel: cleanApparel, pants: cleanPants, shoes: cleanShoes }
 
     setBrandSaving(true)
     const { error } = await supabase.from('profiles')
@@ -442,10 +464,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
     setBrandRawGuide(cleanGuide)
     setBrandSizeGuide(cleanApparel)
+    setBrandPantsGuide(cleanPants)
     setBrandShoeGuide(cleanShoes)
     setSizeGuideEditing(false)
-    const hasAny = Object.keys(cleanApparel).length > 0 || Object.keys(cleanShoes).length > 0
-    const msg = hasAny ? 'Saved.' : 'Cleared. Add measurements to set a brand default.'
+    const hasAny = Object.keys(cleanApparel).length > 0 || Object.keys(cleanPants).length > 0 || Object.keys(cleanShoes).length > 0
+    const msg = hasAny ? 'Saved.' : 'Cleared.'
     setBrandSaveMsg(msg)
     setTimeout(() => setBrandSaveMsg(null), 3000)
     return true
@@ -1582,7 +1605,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
-            {plan === 'business' && (<>
+            {plan === 'business' && (() => {
+              const anyFilled = hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide) || hasFilledGuide(brandShoeGuide)
+              const isReadOnly = !sizeGuideEditing && anyFilled
+              return (<>
             <div className="portal__section-title" id="size-guide">Size guide</div>
 
             <div className="settings-card">
@@ -1591,16 +1617,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div>
                     <div className="settings-card__kicker">Default measurements</div>
                     <div className="settings-card__hint">
-                      Applied to products set to "Brand default". Apparel defaults apply to tops, dresses, outerwear, and knitwear; shoe defaults apply to all shoe products. Trousers, shorts, and denim require a per-product size guide.
+                      Applied to products set to "Brand default". Apparel covers tops, dresses, outerwear and knitwear; Bottoms covers trousers, shorts and denim; Shoes apply to all shoe products.
                     </div>
                   </div>
-                  {!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide)) && (
+                  {!sizeGuideEditing && anyFilled && (
                     <button
                       type="button"
                       className="btn btn--outline"
                       style={{ fontSize: 12, padding: '6px 16px', flexShrink: 0, marginTop: 2 }}
                       onClick={() => {
-                        brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }
+                        brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }
                         setSizeGuideEditing(true)
                       }}
                     >Edit</button>
@@ -1608,28 +1634,42 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
               <div className="settings-card__body--padded">
-                <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
-                <SizeGuideEditor
-                  guide={brandSizeGuide}
-                  onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
-                  syncOnLoad
-                  readOnly={!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide))}
-                  category="Outerwear"
-                />
-                <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
-                <SizeGuideEditor
-                  guide={brandShoeGuide}
-                  onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
-                  syncOnLoad
-                  readOnly={!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide))}
-                  category="Shoes"
-                />
+                {(!isReadOnly || hasFilledGuide(brandSizeGuide)) && (<>
+                  <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
+                  <SizeGuideEditor
+                    guide={brandSizeGuide}
+                    onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
+                    syncOnLoad
+                    readOnly={isReadOnly}
+                    category="Outerwear"
+                  />
+                </>)}
+                {(!isReadOnly || hasFilledGuide(brandPantsGuide)) && (<>
+                  <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Bottoms</div>
+                  <SizeGuideEditor
+                    guide={brandPantsGuide}
+                    onChange={v => { setBrandSizeError(null); setBrandPantsGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
+                    syncOnLoad
+                    readOnly={isReadOnly}
+                    category="Denim"
+                  />
+                </>)}
+                {(!isReadOnly || hasFilledGuide(brandShoeGuide)) && (<>
+                  <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
+                  <SizeGuideEditor
+                    guide={brandShoeGuide}
+                    onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
+                    syncOnLoad
+                    readOnly={isReadOnly}
+                    category="Shoes"
+                  />
+                </>)}
                 {brandSizeError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {brandSizeError}
                   </p>
                 )}
-                {(sizeGuideEditing || !hasFilledGuide(brandSizeGuide) && !hasFilledGuide(brandShoeGuide)) && (
+                {(sizeGuideEditing || !anyFilled) && (
                   <div className="settings-footer">
                     <button
                       type="button"
@@ -1648,6 +1688,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         onClick={() => {
                           if (brandGuideSnapshotRef.current) {
                             setBrandSizeGuide(brandGuideSnapshotRef.current.apparel)
+                            setBrandPantsGuide(brandGuideSnapshotRef.current.pants)
                             setBrandShoeGuide(brandGuideSnapshotRef.current.shoes)
                           }
                           setSizeGuideEditing(false)
@@ -1664,7 +1705,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 )}
               </div>
             </div>
-            </>)}
+              </>)
+            })()}
 
             <div className="portal__section-title" style={{ marginTop: 40 }}>Delivery</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
@@ -2053,7 +2095,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Add new product</div>
-                    <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
+                    <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}
               </div>
@@ -2097,7 +2139,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
+                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}
               </div>
@@ -2405,7 +2447,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
       {/* ── Brand guide inline modal (opened from product form) ── */}
       {brandGuideModalOpen && (
-        <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) } }}>
+        <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandPantsGuide(brandGuideSnapshotRef.current.pants); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) } }}>
           <div className="modal-box" style={{ maxWidth: 640, width: '100%', padding: '28px 28px 24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <div>
@@ -2415,12 +2457,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <button
                 type="button"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--ink-3)', lineHeight: 1, padding: '4px 6px' }}
-                onClick={() => { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) }}
+                onClick={() => { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandPantsGuide(brandGuideSnapshotRef.current.pants); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) }}
                 aria-label="Close"
               >×</button>
             </div>
             <div style={{ fontWeight: 600, fontSize: 11, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-2)' }}>Apparel</div>
             <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad category="Outerwear" />
+            <div style={{ fontWeight: 600, fontSize: 11, margin: '20px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-2)' }}>Bottoms</div>
+            <SizeGuideEditor guide={brandPantsGuide} onChange={v => { setBrandSizeError(null); setBrandPantsGuide(v) }} syncOnLoad category="Denim" />
             <div style={{ fontWeight: 600, fontSize: 11, margin: '20px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-2)' }}>Shoes</div>
             <SizeGuideEditor guide={brandShoeGuide} onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v) }} syncOnLoad category="Shoes" />
             {brandSizeError && (
@@ -2438,7 +2482,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 type="button"
                 className="btn btn--outline"
                 style={{ fontSize: 12, padding: '9px 22px' }}
-                onClick={() => { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) }}
+                onClick={() => { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandPantsGuide(brandGuideSnapshotRef.current.pants); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) }}
               >Cancel</button>
               {brandSaveMsg && <span style={{ fontSize: 12, color: 'var(--ink-2)', fontFamily: 'var(--mono)' }}>{brandSaveMsg}</span>}
             </div>

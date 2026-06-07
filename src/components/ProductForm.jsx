@@ -398,7 +398,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
 
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table className="pf-guide-table">
+      <table className={`pf-guide-table${readOnly ? ' pf-guide-table--readonly' : ''}`}>
         <thead>
           <tr>
             <th>Size</th>
