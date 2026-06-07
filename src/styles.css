@@ -10585,7 +10585,7 @@ select.aom-sort-select {
 }
 
 /* Table */
-.admin-logs__table-wrap { overflow-x: auto; overflow-y: auto; max-height: 620px; }
+.admin-logs__table-wrap { overflow-x: auto; }
 .admin-logs__table {
   width: 100%; border-collapse: collapse; font-size: 13px;
 }
@@ -10594,7 +10594,6 @@ select.aom-sort-select {
   text-transform: uppercase; color: var(--ink-3);
   padding: 0 10px 8px 0; border-bottom: 1px solid var(--hairline);
   text-align: left; white-space: nowrap; font-weight: 400;
-  position: sticky; top: 0; background: var(--surface); z-index: 1;
 }
 .admin-logs__row {
   border-bottom: 1px solid var(--hairline-2);
