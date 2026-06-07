@@ -4271,6 +4271,19 @@ img, svg { max-width: 100%; }
   border-radius: 6px;
   animation: pp-fade-in 150ms ease;
 }
+.pp-unit-toggle {
+  display: flex; align-items: center; gap: 0;
+  margin-bottom: 12px; border: 1px solid var(--hairline);
+  border-radius: 4px; overflow: hidden; width: fit-content;
+}
+.pp-unit-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 4px 10px;
+  background: transparent; border: none; cursor: pointer;
+  color: var(--ink-3); transition: background 120ms, color 120ms;
+}
+.pp-unit-btn.is-active { background: var(--ink); color: var(--surface); }
+.pp-unit-btn:not(.is-active):hover { background: var(--hairline); color: var(--ink-2); }
 @keyframes pp-fade-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .product-page__size-table {
   width: 100%; border-collapse: collapse; font-size: 13px;
