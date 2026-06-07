@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
 import { extractDefaultGuide } from '../lib/parseGuide.js'
 
@@ -485,7 +484,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
 }
 
 /* ─── Main form ─── */
-export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandRawGuide, businesses = [] }) {
+export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, onDelete, saving, brandName, isBusiness, brandRawGuide, businesses = [], onEditBrandGuide }) {
   const [tab, setTab] = useState('details')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmDraft, setConfirmDraft] = useState(false)
@@ -832,8 +831,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             : effectiveBrandGuide && Object.keys(effectiveBrandGuide).length > 0
               ? <SizeGuideEditor key="default" guide={effectiveBrandGuide} readOnly category={form.category} />
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
-                  No brand default set.{isBusiness && (
-                    <> <Link to="/settings#size-guide" style={{ color: 'var(--ink-2)', textDecoration: 'underline' }}>Go to Settings → Size guide</Link> to add one.</>
+                  No brand default set.{isBusiness && onEditBrandGuide && (
+                    <> <button type="button" onClick={onEditBrandGuide} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--ink-2)', textDecoration: 'underline', font: 'inherit', fontSize: 12 }}>Set brand default →</button></>
                   )}
                 </p>
           }

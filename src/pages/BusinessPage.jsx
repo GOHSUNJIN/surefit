@@ -57,6 +57,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [brandSizeGuide, setBrandSizeGuide] = useState({})
   const [brandShoeGuide, setBrandShoeGuide] = useState({})
   const [brandRawGuide, setBrandRawGuide] = useState(null)
+  const [sizeGuideEditing, setSizeGuideEditing] = useState(false)
+  const [brandGuideModalOpen, setBrandGuideModalOpen] = useState(false)
+  const brandGuideSnapshotRef = useRef(null)
   const [brandProfileDone, setBrandProfileDone] = useState(false)
   const [profileLoaded, setProfileLoaded] = useState(false)
   const [editBrandGuide, setEditBrandGuide] = useState({})
@@ -433,15 +436,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       console.error('Size guide save error:', error)
       setBrandSaveMsg(`Save failed: ${error.message}`)
       setTimeout(() => setBrandSaveMsg(null), 6000)
-      return
+      return false
     }
     setBrandRawGuide(cleanGuide)
     setBrandSizeGuide(cleanApparel)
     setBrandShoeGuide(cleanShoes)
+    setSizeGuideEditing(false)
     const hasAny = Object.keys(cleanApparel).length > 0 || Object.keys(cleanShoes).length > 0
     const msg = hasAny ? 'Saved.' : 'Cleared. Add measurements to set a brand default.'
     setBrandSaveMsg(msg)
     setTimeout(() => setBrandSaveMsg(null), 3000)
+    return true
   }
 
   useEffect(() => {
@@ -1591,33 +1596,81 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
             <div className="settings-card">
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Default measurements</div>
-                <div className="settings-card__hint">
-                  Applied to products set to "Brand default". Apparel defaults apply to tops, dresses, outerwear, and knitwear; shoe defaults apply to all shoe products. Trousers, shorts, and denim require a per-product size guide.
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                  <div>
+                    <div className="settings-card__kicker">Default measurements</div>
+                    <div className="settings-card__hint">
+                      Applied to products set to "Brand default". Apparel defaults apply to tops, dresses, outerwear, and knitwear; shoe defaults apply to all shoe products. Trousers, shorts, and denim require a per-product size guide.
+                    </div>
+                  </div>
+                  {!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide)) && (
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      style={{ fontSize: 12, padding: '6px 16px', flexShrink: 0, marginTop: 2 }}
+                      onClick={() => {
+                        brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }
+                        setSizeGuideEditing(true)
+                      }}
+                    >Edit</button>
+                  )}
                 </div>
               </div>
               <div className="settings-card__body--padded">
                 <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
-                <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad category="Outerwear" />
+                <SizeGuideEditor
+                  guide={brandSizeGuide}
+                  onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }}
+                  syncOnLoad
+                  readOnly={!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide))}
+                  category="Outerwear"
+                />
                 <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
-                <SizeGuideEditor guide={brandShoeGuide} onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v) }} syncOnLoad category="Shoes" />
+                <SizeGuideEditor
+                  guide={brandShoeGuide}
+                  onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v) }}
+                  syncOnLoad
+                  readOnly={!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide))}
+                  category="Shoes"
+                />
                 {brandSizeError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {brandSizeError}
                   </p>
                 )}
-                <div className="settings-footer">
-                  <button
-                    type="button"
-                    className="btn btn--solid"
-                    onClick={handleSaveBrandSettings}
-                    disabled={brandSaving}
-                    style={{ fontSize: 12, padding: '9px 22px' }}
-                  >
-                    {brandSaving ? 'Saving…' : 'Save'}
-                  </button>
-                  {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
-                </div>
+                {(sizeGuideEditing || !hasFilledGuide(brandSizeGuide) && !hasFilledGuide(brandShoeGuide)) && (
+                  <div className="settings-footer">
+                    <button
+                      type="button"
+                      className="btn btn--solid"
+                      onClick={handleSaveBrandSettings}
+                      disabled={brandSaving}
+                      style={{ fontSize: 12, padding: '9px 22px' }}
+                    >
+                      {brandSaving ? 'Saving…' : 'Save'}
+                    </button>
+                    {sizeGuideEditing && (
+                      <button
+                        type="button"
+                        className="btn btn--outline"
+                        style={{ fontSize: 12, padding: '9px 22px' }}
+                        onClick={() => {
+                          if (brandGuideSnapshotRef.current) {
+                            setBrandSizeGuide(brandGuideSnapshotRef.current.apparel)
+                            setBrandShoeGuide(brandGuideSnapshotRef.current.shoes)
+                          }
+                          setSizeGuideEditing(false)
+                        }}
+                      >Cancel</button>
+                    )}
+                    {brandSaveMsg && <span className="settings-footer__feedback">{brandSaveMsg}</span>}
+                  </div>
+                )}
+                {!sizeGuideEditing && brandSaveMsg && (
+                  <div className="settings-footer">
+                    <span className="settings-footer__feedback">{brandSaveMsg}</span>
+                  </div>
+                )}
               </div>
             </div>
             </>)}
@@ -2009,7 +2062,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Add new product</div>
-                    <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={brandRawGuide} businesses={businesses} />
+                    <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}
               </div>
@@ -2053,7 +2106,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ) : (
                   <>
                     <div className="biz-section__title">Editing: {mode.edit.name}</div>
-                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} />
+                    <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}
               </div>
@@ -2358,6 +2411,49 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             )}
           </div>
         )}
+
+      {/* ── Brand guide inline modal (opened from product form) ── */}
+      {brandGuideModalOpen && (
+        <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) } }}>
+          <div className="modal-box" style={{ maxWidth: 640, width: '100%', padding: '28px 28px 24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>Brand default size guide</div>
+                <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 3, fontFamily: 'var(--mono)' }}>Saved here and applied to all products using the brand default</div>
+              </div>
+              <button
+                type="button"
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--ink-3)', lineHeight: 1, padding: '4px 6px' }}
+                onClick={() => { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) }}
+                aria-label="Close"
+              >×</button>
+            </div>
+            <div style={{ fontWeight: 600, fontSize: 11, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-2)' }}>Apparel</div>
+            <SizeGuideEditor guide={brandSizeGuide} onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }} syncOnLoad category="Outerwear" />
+            <div style={{ fontWeight: 600, fontSize: 11, margin: '20px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-2)' }}>Shoes</div>
+            <SizeGuideEditor guide={brandShoeGuide} onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v) }} syncOnLoad category="Shoes" />
+            {brandSizeError && (
+              <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>{brandSizeError}</p>
+            )}
+            <div style={{ display: 'flex', gap: 10, marginTop: 20, alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn btn--solid"
+                style={{ fontSize: 12, padding: '9px 22px' }}
+                disabled={brandSaving}
+                onClick={async () => { const ok = await handleSaveBrandSettings(); if (ok) setBrandGuideModalOpen(false) }}
+              >{brandSaving ? 'Saving…' : 'Save'}</button>
+              <button
+                type="button"
+                className="btn btn--outline"
+                style={{ fontSize: 12, padding: '9px 22px' }}
+                onClick={() => { if (brandGuideSnapshotRef.current) { setBrandSizeGuide(brandGuideSnapshotRef.current.apparel); setBrandShoeGuide(brandGuideSnapshotRef.current.shoes) }; setBrandGuideModalOpen(false) }}
+              >Cancel</button>
+              {brandSaveMsg && <span style={{ fontSize: 12, color: 'var(--ink-2)', fontFamily: 'var(--mono)' }}>{brandSaveMsg}</span>}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
