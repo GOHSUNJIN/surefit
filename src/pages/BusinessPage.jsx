@@ -222,6 +222,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
   }
 
+  const guideLocalKey = user ? `sf_guide_${user.id}` : null
+
   const fetchSizeGuide = () => {
     if (!user) return
     supabase.from('profiles').select('social_links, delivery_fee, low_stock_threshold, default_size_guide, display_name, brand_bio, brand_cover_url, avatar_url').eq('user_id', user.id).limit(1)
@@ -232,10 +234,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
               if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
             })
+          try { const c = localStorage.getItem(guideLocalKey); if (c) applyRawSizeGuide(JSON.parse(c)) } catch {}
           return
         }
         const p = data?.[0]
-        applyRawSizeGuide(p?.default_size_guide)
+        if (p?.default_size_guide) {
+          applyRawSizeGuide(p.default_size_guide)
+          try { localStorage.setItem(guideLocalKey, JSON.stringify(p.default_size_guide)) } catch {}
+        } else {
+          try { const c = localStorage.getItem(guideLocalKey); if (c) applyRawSizeGuide(JSON.parse(c)) } catch {}
+        }
         if (p?.social_links) setSocialLinks(prev => ({ ...prev, ...p.social_links }))
         if (p?.delivery_fee != null) setDeliveryFee(String(p.delivery_fee))
         if (p?.low_stock_threshold != null) setLowStockThreshold(String(p.low_stock_threshold))
@@ -269,7 +277,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
   useEffect(() => {
     if (loading || !profileLoaded) return
-    const allDone = brandProfileDone && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide)) && products.length > 0
+    const allDone = brandProfileDone && hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide) && products.length > 0
     const key = `sf_biz_onboarded_${user?.id}`
     if (allDone) {
       setShowOnboarding(false)
@@ -278,7 +286,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       try { localStorage.removeItem(key) } catch {}
       setShowOnboarding(true)
     }
-  }, [loading, profileLoaded, brandProfileDone, brandSizeGuide, brandShoeGuide, products])
+  }, [loading, profileLoaded, brandProfileDone, brandSizeGuide, brandPantsGuide, brandShoeGuide, products])
 
   useEffect(() => {
     if (!mode?.edit) { setEditBrandGuide({}); return }
@@ -463,6 +471,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       setTimeout(() => setBrandSaveMsg(null), 6000)
       return false
     }
+    try { localStorage.setItem(guideLocalKey, JSON.stringify(cleanGuide)) } catch {}
     setBrandRawGuide(cleanGuide)
     setBrandSizeGuide(cleanApparel)
     setBrandPantsGuide(cleanPants)
@@ -1066,8 +1075,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       {
                         num: 2,
                         label: 'Add your size guide',
-                        sub: 'Buyers need this to see fit scores on your products',
-                        done: hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide),
+                        sub: (() => {
+                          const hasApparel = hasFilledGuide(brandSizeGuide)
+                          const hasBottoms = hasFilledGuide(brandPantsGuide)
+                          if (hasApparel && hasBottoms) return 'Buyers need this to see fit scores on your products'
+                          if (hasApparel && !hasBottoms) return 'Bottoms missing — add waist, hip & inseam measurements'
+                          if (!hasApparel && hasBottoms) return 'Apparel missing — add chest, waist & hip measurements'
+                          return 'Apparel and Bottoms both required — shoes optional'
+                        })(),
+                        done: hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide),
                         action: navSizeGuide,
                       },
                       {

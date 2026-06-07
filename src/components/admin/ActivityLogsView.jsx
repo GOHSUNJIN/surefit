@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = 25
 
 const ACTION_LABELS = {
   'admin.user.plan_changed':              'Changed plan',
