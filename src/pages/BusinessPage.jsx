@@ -137,7 +137,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       location.pathname === '/orders' || v === 'orders' ? 'orders' : 'home'
     )
     setMode(null)
+    setSizeGuideEditing(false)
     setPendingEdit(searchParams.get('edit') || null)
+    fetchSizeGuide()
   }, [location.key])
 
   useEffect(() => {
@@ -1248,17 +1250,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       <div className="portal__action__sub">Cover, logo, name and bio</div>
                     </div>
                   </button>
-                  <button className="portal__action" onClick={() => bizNavigate(`/brand/${user.id}`)}>
-                    <div className="portal__action__icon">
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M10 2h4v4M14 2l-7 7M6 3H3a1 1 0 00-1 1v9a1 1 0 001 1h9a1 1 0 001-1v-3"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="portal__action__title">Buyer view</div>
-                      <div className="portal__action__sub">Preview your storefront as a buyer</div>
-                    </div>
-                  </button>
                   <button className="portal__action" onClick={navSettings}>
                     <div className="portal__action__icon"><IcoSettings /></div>
                     <div>
@@ -1620,7 +1611,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
                 <SizeGuideEditor
                   guide={brandSizeGuide}
-                  onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v) }}
+                  onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                   syncOnLoad
                   readOnly={!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide))}
                   category="Outerwear"
@@ -1628,7 +1619,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
                 <SizeGuideEditor
                   guide={brandShoeGuide}
-                  onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v) }}
+                  onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                   syncOnLoad
                   readOnly={!sizeGuideEditing && (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandShoeGuide))}
                   category="Shoes"
