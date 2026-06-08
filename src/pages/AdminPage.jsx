@@ -200,18 +200,15 @@ export default function AdminPage({ user, plan, displayName }) {
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><path d="M2 2h12v10H9l-3 3v-3H2z"/></svg>
           <span>Reports</span>
         </button>
+        <button className={`portal__mobile-nav-item${view === 'flags' ? ' is-active' : ''}`} onClick={() => nav('flags')}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><path d="M3 2v12M3 2l9 4-9 4"/></svg>
+          <span>Flags</span>
+        </button>
         <button className={`portal__mobile-nav-item${view === 'users' ? ' is-active' : ''}`} onClick={() => nav('users')}>
           <IcoUsers /><span>Users</span>
         </button>
-        <button className={`portal__mobile-nav-item${view === 'blog' ? ' is-active' : ''}`} onClick={() => nav('blog')}>
-          <IcoBlog /><span>Blog</span>
-        </button>
         <button className={`portal__mobile-nav-item${view === 'settings' ? ' is-active' : ''}`} onClick={() => nav('settings')}>
           <IcoSettings /><span>Settings</span>
-        </button>
-        <button className={`portal__mobile-nav-item${view === 'logs' ? ' is-active' : ''}`} onClick={() => nav('logs')}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
-          <span>Logs</span>
         </button>
       </nav>
 
@@ -277,20 +274,6 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Monitor all business order activity</div>
                   </div>
                 </button>
-                <button className="portal__action" onClick={() => nav('users')}>
-                  <div className="portal__action__icon"><IcoUsers /></div>
-                  <div>
-                    <div className="portal__action__title">Users</div>
-                    <div className="portal__action__sub">Manage accounts and access levels</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('products')}>
-                  <div className="portal__action__icon"><IcoProducts /></div>
-                  <div>
-                    <div className="portal__action__title">Products</div>
-                    <div className="portal__action__sub">Browse and manage the full catalog</div>
-                  </div>
-                </button>
                 <button className="portal__action" onClick={() => nav('reports')}>
                   <div className="portal__action__icon">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
@@ -313,11 +296,25 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">User-reported product issues</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('users')}>
+                  <div className="portal__action__icon"><IcoUsers /></div>
+                  <div>
+                    <div className="portal__action__title">Users</div>
+                    <div className="portal__action__sub">Manage accounts and access levels</div>
+                  </div>
+                </button>
                 <button className="portal__action" onClick={() => nav('analytics')}>
                   <div className="portal__action__icon"><IcoAnalytics /></div>
                   <div>
                     <div className="portal__action__title">Analytics</div>
                     <div className="portal__action__sub">Platform-wide stats and reporting</div>
+                  </div>
+                </button>
+                <button className="portal__action" onClick={() => nav('products')}>
+                  <div className="portal__action__icon"><IcoProducts /></div>
+                  <div>
+                    <div className="portal__action__title">Products</div>
+                    <div className="portal__action__sub">Browse and manage the full catalog</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('broadcast')}>
