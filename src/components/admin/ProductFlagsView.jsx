@@ -23,13 +23,24 @@ export default function ProductFlagsView() {
   const [tab, setTab] = useState('open')
   const [updating, setUpdating] = useState(null)
 
-  const fetchFlags = () => {
+  const fetchFlags = async () => {
     setLoading(true)
-    supabase
+    const { data: flagData } = await supabase
       .from('product_flags')
-      .select('*, products(id, name, brand, garment_image_url), profiles(display_name, full_name, avatar_url)')
+      .select('*, products(id, name, brand, garment_image_url)')
       .order('created_at', { ascending: false })
-      .then(({ data }) => { setFlags(data || []); setLoading(false) })
+    const rows = flagData || []
+    const userIds = [...new Set(rows.map(f => f.user_id).filter(Boolean))]
+    let profileMap = {}
+    if (userIds.length) {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, full_name, avatar_url')
+        .in('user_id', userIds)
+      ;(profileData || []).forEach(p => { profileMap[p.user_id] = p })
+    }
+    setFlags(rows.map(f => ({ ...f, profile: profileMap[f.user_id] || null })))
+    setLoading(false)
   }
 
   useEffect(() => {
@@ -98,7 +109,7 @@ export default function ProductFlagsView() {
         <div>
           {filtered.map(f => {
             const prod = f.products
-            const profile = f.profiles
+            const profile = f.profile
             const reporterName = profile?.display_name || profile?.full_name || 'Unknown user'
             return (
               <div key={f.id} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--hairline)', alignItems: 'flex-start' }}>
