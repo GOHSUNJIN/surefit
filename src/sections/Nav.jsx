@@ -280,7 +280,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
                 </svg>
                 {(() => {
-                  const count = pendingOrdersList.length + (isFreeMember ? cartWithTimer.length : 0)
+                  const count = pendingOrdersList.length
                   return count > 0 ? <span key={count} className="nav__bell-badge">{count}</span> : null
                 })()}
               </button>
