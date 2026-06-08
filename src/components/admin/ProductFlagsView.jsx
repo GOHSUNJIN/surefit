@@ -25,10 +25,12 @@ export default function ProductFlagsView() {
 
   const fetchFlags = async () => {
     setLoading(true)
-    const { data: flagData } = await supabase
+    const { data: flagData, error } = await supabase
       .from('product_flags')
       .select('*, products(id, name, brand, garment_image_url)')
       .order('created_at', { ascending: false })
+    if (error) console.error('[ProductFlags] fetch error:', error)
+    console.log('[ProductFlags] rows:', flagData)
     const rows = flagData || []
     const userIds = [...new Set(rows.map(f => f.user_id).filter(Boolean))]
     let profileMap = {}
