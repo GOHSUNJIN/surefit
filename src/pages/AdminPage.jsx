@@ -317,6 +317,13 @@ export default function AdminPage({ user, plan, displayName }) {
                     <div className="portal__action__sub">Browse and manage the full catalog</div>
                   </div>
                 </button>
+                <button className="portal__action" onClick={() => nav('blog')}>
+                  <div className="portal__action__icon"><IcoBlog /></div>
+                  <div>
+                    <div className="portal__action__title">Blog</div>
+                    <div className="portal__action__sub">Write, edit, and publish blog posts</div>
+                  </div>
+                </button>
                 <button className="portal__action" onClick={() => nav('broadcast')}>
                   <div className="portal__action__icon">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
@@ -327,13 +334,6 @@ export default function AdminPage({ user, plan, displayName }) {
                   <div>
                     <div className="portal__action__title">Broadcast</div>
                     <div className="portal__action__sub">Send mass email to user segments</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('blog')}>
-                  <div className="portal__action__icon"><IcoBlog /></div>
-                  <div>
-                    <div className="portal__action__title">Blog</div>
-                    <div className="portal__action__sub">Write, edit, and publish blog posts</div>
                   </div>
                 </button>
                 <button className="portal__action" onClick={() => nav('settings')}>
