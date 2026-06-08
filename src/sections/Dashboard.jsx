@@ -148,9 +148,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
               <div className="dash__twin-header">
                 <div className="dash__twin-name">{bodyTwin.name || 'My Twin'}</div>
                 <button className="dash__twin-unit-toggle" onClick={toggleUnit}>
-                  <span className={!useCm ? 'is-on' : ''}>in</span>
-                  <span className="dash__twin-unit-sep">/</span>
                   <span className={useCm ? 'is-on' : ''}>cm</span>
+                  <span className="dash__twin-unit-sep">/</span>
+                  <span className={!useCm ? 'is-on' : ''}>in</span>
                 </button>
               </div>
               {bodyTwins.length > 1 && (

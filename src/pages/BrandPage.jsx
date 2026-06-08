@@ -624,7 +624,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
               {guideOpen && (
                 <div className="brand-guide__panel">
                   {(hasApparel || hasBottoms) && (
-                    <div className="pp-unit-toggle" style={{ marginBottom: 18 }}>
+                    <div className="pp-unit-toggle" style={{ marginBottom: 20 }}>
                       <button className={`pp-unit-btn${isCm ? ' is-active' : ''}`} onClick={() => {
                         setGuideUnit('cm')
                         try { localStorage.setItem(`sf_unit_${user?.id}`, 'metric') } catch {}
@@ -635,11 +635,15 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       }}>in</button>
                     </div>
                   )}
-                  {renderSection('Apparel', guideData.apparel, 'Outerwear', APPAREL_SIZES)}
-                  {renderSection('Bottoms', guideData.pants, 'Denim', APPAREL_SIZES)}
-                  {renderSection('Shoes', guideData.shoes, 'Shoes', SHOE_SIZES)}
                   {(hasApparel || hasBottoms) && (
-                    <div style={{ marginTop: 12, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                    <div className={hasApparel && hasBottoms ? 'brand-guide__grid-row' : ''} style={!(hasApparel && hasBottoms) ? { marginBottom: 20 } : {}}>
+                      {renderSection('Apparel', guideData.apparel, 'Outerwear', APPAREL_SIZES)}
+                      {renderSection('Bottoms', guideData.pants, 'Denim', APPAREL_SIZES)}
+                    </div>
+                  )}
+                  {hasShoes && renderSection('Shoes', guideData.shoes, 'Shoes', SHOE_SIZES)}
+                  {(hasApparel || hasBottoms) && (
+                    <div style={{ marginTop: 16, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
                       {`Measurements in ${guideUnit}. When between sizes, size up.`}
                     </div>
                   )}

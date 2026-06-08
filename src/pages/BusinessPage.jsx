@@ -9,6 +9,20 @@ import { IcoOverview, IcoProducts, IcoAnalytics, IcoSettings, IcoPlus, IcoProfil
 import { isAdmin } from '../lib/planUtils.js'
 import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 
+const CM_TO_IN = 0.393701
+const cmGuideFields = new Set(['chest', 'waist', 'hip', 'inseam', 'foot_length'])
+function convertGuide(guide, toIn) {
+  if (!toIn || !guide) return guide
+  return Object.fromEntries(Object.entries(guide).map(([size, row]) => [
+    size,
+    Object.fromEntries(Object.entries(row).map(([f, v]) => {
+      if (!cmGuideFields.has(f)) return [f, v]
+      const n = parseFloat(v)
+      return [f, isNaN(n) ? v : parseFloat((n * CM_TO_IN).toFixed(1))]
+    }))
+  ]))
+}
+
 function getStockAlert(product) {
   const checkStock = (ss) => {
     const vals = Object.values(ss || {})
@@ -106,6 +120,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [lowStockThreshold, setLowStockThreshold] = useState('3')
   const [lowStockSaving, setLowStockSaving] = useState(false)
   const [lowStockSaveMsg, setLowStockSaveMsg] = useState(null)
+  const [settingsTab, setSettingsTab] = useState('social')
+  const [settingsGuideUnit, setSettingsGuideUnit] = useState(() => {
+    try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'imperial' ? 'in' : 'cm' } catch { return 'cm' }
+  })
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try { return !localStorage.getItem(`sf_biz_onboarded_${user?.id}`) } catch { return false }
   })
@@ -145,7 +163,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   useEffect(() => {
     if (view !== 'settings' || !location.hash) return
     const id = location.hash.slice(1)
-    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    if (id === 'size-guide') setSettingsTab('sizing')
   }, [view, location.hash])
 
   const isProductLive = (p) => isAdmin(plan)
@@ -973,9 +991,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const navSizeGuide = () => {
     if (isProductsRoute || isSettingsRoute) bizNavigate('/settings')
     else { setView('settings'); setMode(null) }
-    setTimeout(() => {
-      document.getElementById('size-guide')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 120)
+    setSettingsTab('sizing')
   }
   const navProfile = () => bizNavigate(`/brand/${user.id}`)
   const navOrders = () => {
@@ -1542,10 +1558,17 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__content-header">
               <div>
                 <div className="portal__content-title">Settings</div>
-                <div className="portal__content-sub">Default size guide applied across all your products</div>
+                <div className="portal__content-sub">Manage your brand preferences and store settings</div>
               </div>
             </div>
 
+            <div className="biz-orders-tabs">
+              <button className={'biz-orders-tab' + (settingsTab === 'social' ? ' is-active' : '')} onClick={() => setSettingsTab('social')}>Social</button>
+              {plan === 'business' && <button className={'biz-orders-tab' + (settingsTab === 'sizing' ? ' is-active' : '')} onClick={() => setSettingsTab('sizing')}>Size guide</button>}
+              <button className={'biz-orders-tab' + (settingsTab === 'store' ? ' is-active' : '')} onClick={() => setSettingsTab('store')}>Store</button>
+            </div>
+
+            {settingsTab === 'social' && (<>
             <div className="portal__section-title">Social links</div>
 
             <div className="settings-card" style={{ marginBottom: 32 }}>
@@ -1621,8 +1644,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
             </div>
+            </>)}
 
-            {plan === 'business' && (() => {
+            {settingsTab === 'sizing' && plan === 'business' && (() => {
               const anyFilled = hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide) || hasFilledGuide(brandShoeGuide)
               const isReadOnly = !sizeGuideEditing && anyFilled
               return (<>
@@ -1637,50 +1661,70 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       Applied to products set to "Brand default". Apparel covers tops, dresses, outerwear and knitwear; Bottoms covers trousers, shorts and denim; Shoes apply to all shoe products.
                     </div>
                   </div>
-                  {!sizeGuideEditing && anyFilled && (
-                    <button
-                      type="button"
-                      className="btn btn--outline"
-                      style={{ fontSize: 12, padding: '6px 16px', flexShrink: 0, marginTop: 2 }}
-                      onClick={() => {
-                        brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }
-                        setSizeGuideEditing(true)
-                      }}
-                    >Edit</button>
-                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                    {isReadOnly && (
+                      <div className="pp-unit-toggle">
+                        <button className={`pp-unit-btn${settingsGuideUnit === 'cm' ? ' is-active' : ''}`} onClick={() => { setSettingsGuideUnit('cm'); try { localStorage.setItem(`sf_unit_${user?.id}`, 'metric') } catch {} }}>cm</button>
+                        <button className={`pp-unit-btn${settingsGuideUnit === 'in' ? ' is-active' : ''}`} onClick={() => { setSettingsGuideUnit('in'); try { localStorage.setItem(`sf_unit_${user?.id}`, 'imperial') } catch {} }}>in</button>
+                      </div>
+                    )}
+                    {!sizeGuideEditing && anyFilled && (
+                      <button
+                        type="button"
+                        className="btn btn--outline"
+                        style={{ fontSize: 12, padding: '6px 16px', marginTop: 2 }}
+                        onClick={() => {
+                          brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }
+                          setSizeGuideEditing(true)
+                        }}
+                      >Edit</button>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="settings-card__body--padded">
+                {(() => {
+                  const toIn = isReadOnly && settingsGuideUnit === 'in'
+                  const dApparel = convertGuide(brandSizeGuide, toIn)
+                  const dPants = convertGuide(brandPantsGuide, toIn)
+                  const dShoes = brandShoeGuide
+                  const u = isReadOnly ? settingsGuideUnit : 'cm'
+                  return (<>
                 {(!isReadOnly || hasFilledGuide(brandSizeGuide)) && (<>
                   <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
                   <SizeGuideEditor
-                    guide={brandSizeGuide}
+                    guide={isReadOnly ? dApparel : brandSizeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad
                     readOnly={isReadOnly}
                     category="Outerwear"
+                    unit={u}
                   />
                 </>)}
                 {(!isReadOnly || hasFilledGuide(brandPantsGuide)) && (<>
                   <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Bottoms</div>
                   <SizeGuideEditor
-                    guide={brandPantsGuide}
+                    guide={isReadOnly ? dPants : brandPantsGuide}
                     onChange={v => { setBrandSizeError(null); setBrandPantsGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad
                     readOnly={isReadOnly}
                     category="Denim"
+                    unit={u}
                   />
                 </>)}
                 {(!isReadOnly || hasFilledGuide(brandShoeGuide)) && (<>
                   <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
                   <SizeGuideEditor
-                    guide={brandShoeGuide}
+                    guide={isReadOnly ? dShoes : brandShoeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad
                     readOnly={isReadOnly}
                     category="Shoes"
+                    unit={u}
                   />
                 </>)}
+                  </>)
+                })()}
                 {brandSizeError && (
                   <p style={{ fontSize: 12, color: 'var(--error, #c0392b)', fontFamily: 'var(--mono)', margin: '8px 0 0', lineHeight: 1.5 }}>
                     {brandSizeError}
@@ -1725,7 +1769,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </>)
             })()}
 
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Delivery</div>
+            {settingsTab === 'store' && (<>
+            <div className="portal__section-title" style={{ marginTop: 0 }}>Delivery</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
                 <div className="settings-card__kicker">Delivery fee</div>
@@ -1892,6 +1937,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 )}
               </div>
             </div>
+            </>)}
           </div>
         )}
 

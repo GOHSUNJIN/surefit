@@ -350,7 +350,7 @@ const getSizeGuideNonEmpty = (g, category) => {
   })
 }
 
-export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false, requiredSizes = [], category }) {
+export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOnLoad = false, requiredSizes = [], category, unit = 'cm' }) {
   const schema = getSchema(category)
   const { fields, labels, hints: schemaHints, template, sizes: allCategorySizes, templateLabel } = schema
 
@@ -402,7 +402,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         <thead>
           <tr>
             <th>Size</th>
-            {fields.map(f => <th key={f}>{labels[f]}</th>)}
+            {fields.map(f => <th key={f}>{unit === 'in' ? labels[f].replace('(cm)', '(in)') : labels[f]}</th>)}
             {!readOnly && <th style={{ width: 28 }}></th>}
           </tr>
         </thead>

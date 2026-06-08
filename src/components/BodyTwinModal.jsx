@@ -322,7 +322,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <h3 className="mcard__title" style={{ margin: 0 }}>Body twins</h3>
               <div className="btwin-unit-toggle">
-                {['imperial', 'metric'].map(u => (
+                {['metric', 'imperial'].map(u => (
                   <button key={u} type="button" className={'btwin-unit-btn' + (listUnit === u ? ' is-on' : '')} onClick={() => toggleListUnit(u)}>
                     {u === 'imperial' ? 'in' : 'cm'}
                   </button>
