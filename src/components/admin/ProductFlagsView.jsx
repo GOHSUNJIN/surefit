@@ -27,7 +27,7 @@ export default function ProductFlagsView() {
     setLoading(true)
     supabase
       .from('product_flags')
-      .select('*, products(id, name, brand, garment_image_url)')
+      .select('*, products(id, name, brand, garment_image_url), profiles(display_name, full_name, avatar_url)')
       .order('created_at', { ascending: false })
       .then(({ data }) => { setFlags(data || []); setLoading(false) })
   }
@@ -98,7 +98,8 @@ export default function ProductFlagsView() {
         <div>
           {filtered.map(f => {
             const prod = f.products
-            const s = STATUS_STYLE[f.status] || STATUS_STYLE.open
+            const profile = f.profiles
+            const reporterName = profile?.display_name || profile?.full_name || 'Unknown user'
             return (
               <div key={f.id} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--hairline)', alignItems: 'flex-start' }}>
                 {prod?.garment_image_url && (
@@ -116,7 +117,16 @@ export default function ProductFlagsView() {
                   {f.reason && (
                     <div style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 6, lineHeight: 1.5 }}>"{f.reason}"</div>
                   )}
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{timeAgo(f.created_at)}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url} alt="" style={{ width: 16, height: 16, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                    ) : (
+                      <div style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 600, flexShrink: 0, color: 'var(--ink-3)' }}>
+                        {reporterName[0]?.toUpperCase()}
+                      </div>
+                    )}
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{reporterName} · {timeAgo(f.created_at)}</span>
+                  </div>
                 </div>
                 <div style={{ flexShrink: 0 }}>
                   {f.status === 'open' ? (
