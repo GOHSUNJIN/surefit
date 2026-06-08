@@ -318,11 +318,11 @@ img, svg { max-width: 100%; }
 
 /* Dark drawer for portal users */
 .nav__drawer--dark { background: var(--ink); }
-.nav__drawer--dark .nav__drawer-link { color: rgba(255,255,255,0.48); border-bottom-color: rgba(255,255,255,0.06); font-size: 22px; padding: 9px 0; }
+.nav__drawer--dark .nav__drawer-link { color: rgba(255,255,255,0.48); border-bottom-color: rgba(255,255,255,0.06); font-size: 13px; font-family: var(--mono); font-weight: 400; letter-spacing: 0.04em; padding: 7px 0; }
 .nav__drawer--dark .nav__drawer-link:hover { color: rgba(255,255,255,0.9); }
 .nav__drawer--dark .nav__drawer-link--soon { color: rgba(255,255,255,0.2); }
 .nav__drawer--dark .nav__drawer-link--soon:hover { color: rgba(255,255,255,0.2); padding-left: 0; }
-.nav__drawer--dark .nav__drawer-section { color: rgba(255,255,255,0.28); }
+.nav__drawer--dark .nav__drawer-section { color: rgba(255,255,255,0.28); padding-top: 14px; }
 .nav__drawer--dark .nav__drawer-foot { border-top-color: rgba(255,255,255,0.08); }
 .nav__drawer--dark .nav__drawer-name { color: rgba(255,255,255,0.85); }
 .nav__drawer--dark .nav__drawer-email { color: rgba(255,255,255,0.3); }
