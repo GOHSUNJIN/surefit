@@ -80,22 +80,6 @@ function parseBrandGuideData(raw) {
 }
 
 
-function Stars({ rating, size = 'sm' }) {
-  const sz = size === 'sm' ? 13 : 16
-  return (
-    <div style={{ display: 'flex', gap: 2 }}>
-      {[1, 2, 3, 4, 5].map(n => (
-        <svg key={n} width={sz} height={sz} viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0 }}>
-          <path d="M8 1l1.8 3.6 4 .6-2.9 2.8.7 4L8 10l-3.6 2 .7-4L2.2 5.2l4-.6z"
-            fill={n <= rating ? 'var(--accent, #c8a96e)' : 'none'}
-            stroke={n <= rating ? 'var(--accent, #c8a96e)' : 'var(--hairline)'}
-            strokeWidth="1"
-          />
-        </svg>
-      ))}
-    </div>
-  )
-}
 
 export default function BrandPage({ user, plan, savedItems = [], onToggleSave, onSignUp, onAddToCart, onDisplayNameChange, onAvatarChange, onAddToHistory }) {
   const { brandId } = useParams()
@@ -524,12 +508,14 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     <span className="brand-page__stat-label">{pubCount === 1 ? 'piece' : 'pieces'}</span>
                   </div>
                   {avgRating && (
-                    <div className="brand-page__stat-item brand-page__stat-item--rating">
-                      <div className="brand-page__stat-rating-row">
-                        <Stars rating={Math.round(avgRating)} size="sm" />
+                    <div className="brand-page__stat-item">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0, marginTop: -1 }}>
+                          <path d="M8 1l1.8 3.6 4 .6-2.9 2.8.7 4L8 10l-3.6 2 .7-4L2.2 5.2l4-.6z" fill="var(--accent,#c8a96e)" stroke="var(--accent,#c8a96e)" strokeWidth="1"/>
+                        </svg>
                         <span className="brand-page__stat-num">{avgRating}</span>
                       </div>
-                      <span className="brand-page__stat-label">({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})</span>
+                      <span className="brand-page__stat-label">{reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}</span>
                     </div>
                   )}
                   {fitProfile && (

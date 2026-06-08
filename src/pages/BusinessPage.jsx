@@ -1690,37 +1690,51 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   const dShoes = brandShoeGuide
                   const u = isReadOnly ? settingsGuideUnit : 'cm'
                   return (<>
-                {(!isReadOnly || hasFilledGuide(brandSizeGuide)) && (<>
+                {isReadOnly ? (() => {
+                  const lbl = { fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }
+                  const bothFilled = hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide)
+                  return (<>
+                    {(hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide)) && (
+                      <div className={bothFilled ? 'brand-guide__grid-row' : ''}>
+                        {hasFilledGuide(brandSizeGuide) && (
+                          <div>
+                            <div style={lbl}>Apparel</div>
+                            <SizeGuideEditor guide={dApparel} readOnly syncOnLoad category="Outerwear" unit={u} />
+                          </div>
+                        )}
+                        {hasFilledGuide(brandPantsGuide) && (
+                          <div>
+                            <div style={lbl}>Bottoms</div>
+                            <SizeGuideEditor guide={dPants} readOnly syncOnLoad category="Denim" unit={u} />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {hasFilledGuide(brandShoeGuide) && (
+                      <div style={{ marginTop: 24 }}>
+                        <div style={lbl}>Shoes</div>
+                        <SizeGuideEditor guide={dShoes} readOnly syncOnLoad category="Shoes" unit={u} />
+                      </div>
+                    )}
+                  </>)
+                })() : (<>
                   <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
                   <SizeGuideEditor
-                    guide={isReadOnly ? dApparel : brandSizeGuide}
+                    guide={brandSizeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
-                    syncOnLoad
-                    readOnly={isReadOnly}
-                    category="Outerwear"
-                    unit={u}
+                    syncOnLoad category="Outerwear" unit="cm"
                   />
-                </>)}
-                {(!isReadOnly || hasFilledGuide(brandPantsGuide)) && (<>
                   <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Bottoms</div>
                   <SizeGuideEditor
-                    guide={isReadOnly ? dPants : brandPantsGuide}
+                    guide={brandPantsGuide}
                     onChange={v => { setBrandSizeError(null); setBrandPantsGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
-                    syncOnLoad
-                    readOnly={isReadOnly}
-                    category="Denim"
-                    unit={u}
+                    syncOnLoad category="Denim" unit="cm"
                   />
-                </>)}
-                {(!isReadOnly || hasFilledGuide(brandShoeGuide)) && (<>
                   <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
                   <SizeGuideEditor
-                    guide={isReadOnly ? dShoes : brandShoeGuide}
+                    guide={brandShoeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
-                    syncOnLoad
-                    readOnly={isReadOnly}
-                    category="Shoes"
-                    unit={u}
+                    syncOnLoad category="Shoes" unit="cm"
                   />
                 </>)}
                   </>)
