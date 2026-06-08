@@ -155,7 +155,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
               )}
               <div className="dash__twin-grid">
                 {[
-                  { label: 'Height', value: !bodyTwin.height_cm ? '—' : useCm ? `${Math.round(bodyTwin.height_cm)} cm` : formatHeight(bodyTwin.height_cm) },
+                  { label: 'Height', value: !bodyTwin.height_cm ? '—' : useCm ? `${Math.round(bodyTwin.height_cm)} cm` : fmtHeight(bodyTwin.height_cm) },
                   { label: 'Chest',  value: useCm ? `${Math.round(bodyTwin.chest_cm)} cm`  : `${Math.round(bodyTwin.chest_cm  * CM_TO_IN)}"` },
                   { label: 'Waist',  value: useCm ? `${Math.round(bodyTwin.waist_cm)} cm`  : `${Math.round(bodyTwin.waist_cm  * CM_TO_IN)}"` },
                   { label: 'Hip',    value: useCm ? `${Math.round(bodyTwin.hip_cm)} cm`    : `${Math.round(bodyTwin.hip_cm    * CM_TO_IN)}"` },
