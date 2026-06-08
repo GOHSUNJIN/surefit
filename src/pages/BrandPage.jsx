@@ -9,6 +9,8 @@ import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSchema, SHOE_SIZES, APPAREL_SIZES } from '../lib/guideSchema.js'
+import { fmtGuide, fmtGuideIn } from '../lib/units.js'
+import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
 
 const SOCIAL_PLATFORMS = [
   { key: 'instagram', label: 'Instagram', icon: (
@@ -52,26 +54,6 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
 ]
 
-const CM_TO_IN = 0.393701
-
-function fmtGuide(val) {
-  if (val === null || val === undefined || val === '') return '—'
-  const s = String(val).trim()
-  if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
-  const n = parseFloat(s)
-  return isNaN(n) ? s : String(n)
-}
-
-function fmtGuideIn(val) {
-  if (val === null || val === undefined || val === '') return '—'
-  const s = String(val).trim()
-  const rangeMatch = s.match(/^([\d.]+)\s*[–\-]\s*([\d.]+)$/)
-  if (rangeMatch) {
-    return `${(parseFloat(rangeMatch[1]) * CM_TO_IN).toFixed(1)}–${(parseFloat(rangeMatch[2]) * CM_TO_IN).toFixed(1)}`
-  }
-  const n = parseFloat(s)
-  return isNaN(n) ? s : (n * CM_TO_IN).toFixed(1)
-}
 
 function parseBrandGuideData(raw) {
   if (!raw || typeof raw !== 'object') return null
@@ -99,7 +81,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [guideOpen, setGuideOpen] = useState(false)
   const [guideUnit, setGuideUnit] = useState(() => {
     if (!user) return 'cm'
-    try { return localStorage.getItem(`sf_unit_${user.id}`) === 'imperial' ? 'in' : 'cm' } catch { return 'cm' }
+    return storageGet(STORAGE_KEYS.unit(user.id)) === 'imperial' ? 'in' : 'cm'
   })
 
   // Owner inline-edit state
@@ -612,12 +594,10 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   {(hasApparel || hasBottoms) && (
                     <div className="pp-unit-toggle" style={{ marginBottom: 20 }}>
                       <button className={`pp-unit-btn${isCm ? ' is-active' : ''}`} onClick={() => {
-                        setGuideUnit('cm')
-                        try { localStorage.setItem(`sf_unit_${user?.id}`, 'metric') } catch {}
+                        setGuideUnit('cm'); storageSet(STORAGE_KEYS.unit(user?.id), 'metric')
                       }}>cm</button>
                       <button className={`pp-unit-btn${!isCm ? ' is-active' : ''}`} onClick={() => {
-                        setGuideUnit('in')
-                        try { localStorage.setItem(`sf_unit_${user?.id}`, 'imperial') } catch {}
+                        setGuideUnit('in'); storageSet(STORAGE_KEYS.unit(user?.id), 'imperial')
                       }}>in</button>
                     </div>
                   )}

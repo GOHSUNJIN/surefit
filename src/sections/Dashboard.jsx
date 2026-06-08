@@ -4,16 +4,8 @@ import { supabase } from '../lib/supabase.js'
 import { useProducts } from '../lib/useProducts.js'
 import { fitScore } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-
-const CM_TO_IN = 0.393701
-
-function formatHeight(cm) {
-  if (!cm) return '—'
-  const totalInches = cm * CM_TO_IN
-  const ft = Math.floor(totalInches / 12)
-  const inches = Math.round(totalInches % 12)
-  return `${ft}'${inches}"`
-}
+import { CM_TO_IN, fmtHeight } from '../lib/units.js'
+import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
 
 function greeting() {
   const h = new Date().getHours()
@@ -27,9 +19,7 @@ function formatDate() {
 }
 
 export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, onOpenAccount, displayName, onUpdateTwin }) {
-  const [useCm, setUseCm] = useState(() => {
-    try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'metric' } catch { return false }
-  })
+  const [useCm, setUseCm] = useState(() => storageGet(STORAGE_KEYS.unit(user?.id)) === 'metric')
   const { products, sizeGuideMap } = useProducts()
   const fitCount = useMemo(() => {
     if (!bodyTwin || !products.length) return null
@@ -49,11 +39,8 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
   const [recentlyViewed, setRecentlyViewed] = useState([])
   useEffect(() => {
     if (!products.length) return
-    try {
-      const key = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
-      const ids = JSON.parse(localStorage.getItem(key) || '[]')
-      setRecentlyViewed(ids.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 8))
-    } catch {}
+    const ids = JSON.parse(storageGet(STORAGE_KEYS.recentlyViewed(user?.id), '[]'))
+    setRecentlyViewed(ids.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 8))
   }, [products, user?.id])
 
   const isTwinIncomplete = bodyTwin && (!bodyTwin.chest_cm || !bodyTwin.waist_cm || !bodyTwin.hip_cm || !bodyTwin.height_cm)
@@ -68,7 +55,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
     e.stopPropagation()
     setUseCm(v => {
       const next = !v
-      try { localStorage.setItem(`sf_unit_${user?.id}`, next ? 'metric' : 'imperial') } catch {}
+      storageSet(STORAGE_KEYS.unit(user?.id), next ? 'metric' : 'imperial')
       return next
     })
   }

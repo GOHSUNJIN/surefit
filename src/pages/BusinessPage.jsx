@@ -8,20 +8,8 @@ import StockGrid from '../components/business/StockGrid.jsx'
 import { IcoOverview, IcoProducts, IcoAnalytics, IcoSettings, IcoPlus, IcoProfile, IcoOrders } from '../components/Icons.jsx'
 import { isAdmin } from '../lib/planUtils.js'
 import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-
-const CM_TO_IN = 0.393701
-const cmGuideFields = new Set(['chest', 'waist', 'hip', 'inseam', 'foot_length'])
-function convertGuide(guide, toIn) {
-  if (!toIn || !guide) return guide
-  return Object.fromEntries(Object.entries(guide).map(([size, row]) => [
-    size,
-    Object.fromEntries(Object.entries(row).map(([f, v]) => {
-      if (!cmGuideFields.has(f)) return [f, v]
-      const n = parseFloat(v)
-      return [f, isNaN(n) ? v : parseFloat((n * CM_TO_IN).toFixed(1))]
-    }))
-  ]))
-}
+import { convertGuide } from '../lib/units.js'
+import { STORAGE_KEYS, storageGet, storageSet, storageRemove } from '../lib/storage.js'
 
 function getStockAlert(product) {
   const checkStock = (ss) => {
@@ -106,9 +94,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [confirmBulkUnpublish, setConfirmBulkUnpublish] = useState(false)
   const [undoPending, setUndoPending] = useState(null)
   const undoTimerRef = useRef(null)
-  const [revenueGoal, setRevenueGoal] = useState(() => {
-    try { return localStorage.getItem('sf_revenue_goal') || '' } catch { return '' }
-  })
+  const [revenueGoal, setRevenueGoal] = useState(() => storageGet(STORAGE_KEYS.revenueGoal(), ''))
   const [goalEditing, setGoalEditing] = useState(false)
   const [goalDraft, setGoalDraft] = useState('')
   const [ordersSubview, setOrdersSubview] = useState('orders')
@@ -121,15 +107,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [lowStockSaving, setLowStockSaving] = useState(false)
   const [lowStockSaveMsg, setLowStockSaveMsg] = useState(null)
   const [settingsTab, setSettingsTab] = useState('social')
-  const [settingsGuideUnit, setSettingsGuideUnit] = useState(() => {
-    try { return localStorage.getItem(`sf_unit_${user?.id}`) === 'imperial' ? 'in' : 'cm' } catch { return 'cm' }
-  })
-  const [showOnboarding, setShowOnboarding] = useState(() => {
-    try { return !localStorage.getItem(`sf_biz_onboarded_${user?.id}`) } catch { return false }
-  })
+  const [settingsGuideUnit, setSettingsGuideUnit] = useState(() =>
+    storageGet(STORAGE_KEYS.unit(user?.id)) === 'imperial' ? 'in' : 'cm'
+  )
+  const [showOnboarding, setShowOnboarding] = useState(() => !storageGet(STORAGE_KEYS.bizOnboarded(user?.id)))
   const dismissOnboarding = () => {
     setShowOnboarding(false)
-    try { localStorage.setItem(`sf_biz_onboarded_${user?.id}`, '1') } catch {}
+    storageSet(STORAGE_KEYS.bizOnboarded(user?.id), '1')
   }
   const [searchParams] = useSearchParams()
   const location = useLocation()
@@ -252,15 +236,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               if (data?.[0]?.social_links) setSocialLinks(prev => ({ ...prev, ...data[0].social_links }))
               if (data?.[0]?.delivery_fee != null) setDeliveryFee(String(data[0].delivery_fee))
             })
-          try { const c = localStorage.getItem(guideLocalKey); if (c) applyRawSizeGuide(JSON.parse(c)) } catch {}
+          const c = storageGet(guideLocalKey); if (c) applyRawSizeGuide(JSON.parse(c))
           return
         }
         const p = data?.[0]
         if (p?.default_size_guide) {
           applyRawSizeGuide(p.default_size_guide)
-          try { localStorage.setItem(guideLocalKey, JSON.stringify(p.default_size_guide)) } catch {}
+          storageSet(guideLocalKey, JSON.stringify(p.default_size_guide))
         } else {
-          try { const c = localStorage.getItem(guideLocalKey); if (c) applyRawSizeGuide(JSON.parse(c)) } catch {}
+          const c = storageGet(guideLocalKey); if (c) applyRawSizeGuide(JSON.parse(c))
         }
         if (p?.social_links) setSocialLinks(prev => ({ ...prev, ...p.social_links }))
         if (p?.delivery_fee != null) setDeliveryFee(String(p.delivery_fee))
@@ -296,12 +280,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   useEffect(() => {
     if (loading || !profileLoaded) return
     const allDone = brandProfileDone && hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide) && products.length > 0
-    const key = `sf_biz_onboarded_${user?.id}`
+    const key = STORAGE_KEYS.bizOnboarded(user?.id)
     if (allDone) {
       setShowOnboarding(false)
-      try { localStorage.setItem(key, '1') } catch {}
-    } else if (localStorage.getItem(key)) {
-      try { localStorage.removeItem(key) } catch {}
+      storageSet(key, '1')
+    } else if (storageGet(key)) {
+      storageRemove(key)
       setShowOnboarding(true)
     }
   }, [loading, profileLoaded, brandProfileDone, brandSizeGuide, brandPantsGuide, brandShoeGuide, products])
@@ -489,7 +473,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       setTimeout(() => setBrandSaveMsg(null), 6000)
       return false
     }
-    try { localStorage.setItem(guideLocalKey, JSON.stringify(cleanGuide)) } catch {}
+    storageSet(guideLocalKey, JSON.stringify(cleanGuide))
     setBrandRawGuide(cleanGuide)
     setBrandSizeGuide(cleanApparel)
     setBrandPantsGuide(cleanPants)
@@ -745,7 +729,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const handleSaveRevenueGoal = (val) => {
     const num = Math.max(0, parseFloat(val) || 0)
     setRevenueGoal(num ? String(num) : '')
-    try { num ? localStorage.setItem('sf_revenue_goal', num) : localStorage.removeItem('sf_revenue_goal') } catch {}
+    num ? storageSet(STORAGE_KEYS.revenueGoal(), num) : storageRemove(STORAGE_KEYS.revenueGoal())
     flash('Revenue goal saved.')
   }
 
@@ -1664,8 +1648,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                     {isReadOnly && (
                       <div className="pp-unit-toggle">
-                        <button className={`pp-unit-btn${settingsGuideUnit === 'cm' ? ' is-active' : ''}`} onClick={() => { setSettingsGuideUnit('cm'); try { localStorage.setItem(`sf_unit_${user?.id}`, 'metric') } catch {} }}>cm</button>
-                        <button className={`pp-unit-btn${settingsGuideUnit === 'in' ? ' is-active' : ''}`} onClick={() => { setSettingsGuideUnit('in'); try { localStorage.setItem(`sf_unit_${user?.id}`, 'imperial') } catch {} }}>in</button>
+                        <button className={`pp-unit-btn${settingsGuideUnit === 'cm' ? ' is-active' : ''}`} onClick={() => { setSettingsGuideUnit('cm'); storageSet(STORAGE_KEYS.unit(user?.id), 'metric') }}>cm</button>
+                        <button className={`pp-unit-btn${settingsGuideUnit === 'in' ? ' is-active' : ''}`} onClick={() => { setSettingsGuideUnit('in'); storageSet(STORAGE_KEYS.unit(user?.id), 'imperial') }}>in</button>
                       </div>
                     )}
                     {!sizeGuideEditing && anyFilled && (

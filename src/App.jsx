@@ -115,6 +115,7 @@ import BlogPage from './pages/BlogPage.jsx'
 import BlogPostPage from './pages/BlogPostPage.jsx'
 import FitHistoryPage from './pages/FitHistoryPage.jsx'
 import Toast from './components/Toast.jsx'
+import { STORAGE_KEYS, storageGet, storageSet, storageRemove } from './lib/storage.js'
 
 const TWEAK_DEFAULTS = {
   theme: 'studio-k',
@@ -148,7 +149,7 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
   const [bannerDismissed, setBannerDismissed] = useState(false)
-  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem('sf_cart') || '[]') } catch { return [] } })
+  const [cart, setCart] = useState(() => JSON.parse(storageGet(STORAGE_KEYS.cart(), '[]')))
   const [cartOpen, setCartOpen] = useState(false)
   const [toast, setToast] = useState({ message: '', visible: false, type: 'default' })
   const toastTimer = useRef(null)
@@ -192,7 +193,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         setUser(null); setCart([]); setHistoryItems([]); cartSyncEnabled.current = false
-        try { localStorage.removeItem('sf_cart') } catch {}
+        storageRemove(STORAGE_KEYS.cart())
         return
       }
       if (event === 'PASSWORD_RECOVERY') {
@@ -522,7 +523,7 @@ export default function App() {
   // Persist cart — only to localStorage for guests; logged-in users use Supabase
   useEffect(() => {
     if (!user) {
-      try { localStorage.setItem('sf_cart', JSON.stringify(cart)) } catch {}
+      storageSet(STORAGE_KEYS.cart(), JSON.stringify(cart))
       return
     }
     if (!cartSyncEnabled.current) return
@@ -627,19 +628,14 @@ export default function App() {
 
   const handleRemoveHistory = (id) => {
     setHistoryItems(h => h.filter(p => p.id !== id))
-    try {
-      const rvKey = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
-      const ids = JSON.parse(localStorage.getItem(rvKey) || '[]')
-      localStorage.setItem(rvKey, JSON.stringify(ids.filter(i => i !== id)))
-    } catch {}
+    const key = STORAGE_KEYS.recentlyViewed(user?.id)
+    const ids = JSON.parse(storageGet(key, '[]'))
+    storageSet(key, JSON.stringify(ids.filter(i => i !== id)))
   }
 
   const handleClearHistory = () => {
     setHistoryItems([])
-    try {
-      const rvKey = user?.id ? `sf_recently_viewed_${user.id}` : 'sf_recently_viewed'
-      localStorage.removeItem(rvKey)
-    } catch {}
+    storageRemove(STORAGE_KEYS.recentlyViewed(user?.id))
   }
 
   if (settingsLoaded && maintenance && plan !== 'admin' && plan !== 'master') {

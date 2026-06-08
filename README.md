@@ -181,7 +181,8 @@ Run these two SQL files in your Supabase SQL Editor (in order):
 
 **Brand page (`/brand/:id`)**
 - Brand name, bio, cover image, logo, social links
-- Full product grid with search, category filter, sort
+- Full product grid with search, category filter (reclicking the active category clears it; × Clear button appears when any category is active), sort
+- Size guide panel (collapsible) with Apparel / Bottoms / Shoes sections in a two-column card layout; cm / in toggle
 - Share link (copies URL to clipboard)
 
 ---
@@ -397,14 +398,10 @@ Access: `admin`, `master` plans only.
 - Create a new user account manually (email + password + plan)
 - Generate a one-time login link to impersonate a user for support
 
-**Platform Settings**
-- `maintenance_mode` — blocks all non-admin access with a "Back soon" page
-- `announcement_enabled` + `announcement_text` — dismissible banner shown to all users
-- `free_signups_open` / `business_signups_open` — gate new registrations
-- `new_badge_days` — products are labelled "New" if created within N days of this setting
-- `size_guide` — global fallback size guide used when a product has no guide and the brand has no default
-- `category_images` — set the header image for each category on the catalog page
-- `tryon_limit_free` / `tryon_limit_member` — rate limits for try-on interactions (Phase 3)
+**Platform Settings** (tabbed: Platform / Catalog / Discounts)
+- **Platform tab:** `maintenance_mode`, `announcement_enabled` + `announcement_text`, `free_signups_open` / `business_signups_open`
+- **Catalog tab:** `new_badge_days`, `category_images` (hero image per category), `tryon_limit_free` / `tryon_limit_member` (Phase 3 try-on rate limits)
+- **Discounts tab:** create and manage global and business-specific discount codes (percentage or fixed, usage limits, expiry)
 
 **Broadcast**
 - Send an email campaign to a segment: All users / Free / Members / Business
@@ -421,8 +418,10 @@ Access: `admin`, `master` plans only.
 - Drafts invisible to public; published posts visible at `/blog`
 
 **Product Flags**
-- Moderate user-flagged products
-- Dismiss (no action) or take action (remove product, warn seller)
+- Moderate user-flagged products (only visible to users who have purchased the product; one report per user per product)
+- Each flag shows the reporter's name, avatar, and timestamp
+- Page updates in real-time via Supabase realtime subscription; manual Refresh button also available
+- Open / Dismissed tabs; Dismiss or Reopen any flag
 
 **Activity Logs**
 - Full audit trail of all admin and business actions
@@ -501,6 +500,39 @@ SureFit is a Progressive Web App installable from the browser:
 - **Android:** Chrome → Menu → Install App / Add to Home Screen
 
 Once installed: full-screen, no browser bar, fast load from cache.
+
+---
+
+## Codebase Architecture
+
+```
+src/
+├── App.jsx              # Router, auth state, cart, global modals
+├── pages/               # Full-page route components
+├── sections/            # Major page sections (Nav, Dashboard, Hero…)
+├── components/          # Reusable UI components
+│   └── admin/           # Admin-only views (UsersView, ProductFlagsView…)
+│   └── business/        # Business-only views (StockGrid…)
+└── lib/                 # Pure utilities and hooks
+    ├── fitScore.js      # Fit scoring engine (ease tables, modifiers, scoring logic)
+    ├── parseGuide.js    # Size guide parsing and extraction
+    ├── guideSchema.js   # Size guide field schemas per category
+    ├── units.js         # Unit conversion (CM_TO_IN, IN_TO_CM), guide formatting
+    ├── storage.js       # localStorage helpers with safe get/set/remove + key constants
+    ├── planUtils.js     # Plan role helpers (isAdmin, isMaster…)
+    ├── inventory.js     # Stock helpers
+    ├── products.js      # Product constants (TONE_MAP, etc.)
+    ├── supabase.js      # Supabase client + logActivity helper
+    └── use*.js          # Custom hooks (useProducts, useScrollLock, useFocusTrap…)
+```
+
+**Shared constants and utilities** live in `src/lib/units.js` and `src/lib/storage.js` to avoid duplication across page components:
+- `CM_TO_IN`, `IN_TO_CM`, `CM_GUIDE_FIELDS` — measurement conversion constants
+- `fmtGuide`, `fmtGuideIn` — size guide value display formatting
+- `convertGuide(guide, toIn)` — convert a full size guide from cm to inches
+- `fmtHeight(cm)`, `fmtIn(cm)` — human-readable measurement display
+- `STORAGE_KEYS` — centralised localStorage key generators (`unit`, `cart`, `recentlyViewed`, etc.)
+- `storageGet / storageSet / storageRemove` — try/catch wrapped localStorage access
 
 ---
 

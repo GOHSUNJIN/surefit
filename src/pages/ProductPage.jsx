@@ -13,27 +13,8 @@ import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSizeStock } from '../lib/inventory.js'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
-
-const CM_TO_IN = 0.393701
-
-function fmtGuide(val) {
-  if (val === null || val === undefined || val === '') return '—'
-  const s = String(val).trim()
-  if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
-  const n = parseFloat(s)
-  return isNaN(n) ? s : String(n)
-}
-
-function fmtGuideIn(val) {
-  if (val === null || val === undefined || val === '') return '—'
-  const s = String(val).trim()
-  const rangeMatch = s.match(/^([\d.]+)\s*[–\-]\s*([\d.]+)$/)
-  if (rangeMatch) {
-    return `${(parseFloat(rangeMatch[1]) * CM_TO_IN).toFixed(1)}–${(parseFloat(rangeMatch[2]) * CM_TO_IN).toFixed(1)}`
-  }
-  const n = parseFloat(s)
-  return isNaN(n) ? s : (n * CM_TO_IN).toFixed(1)
-}
+import { fmtGuide, fmtGuideIn } from '../lib/units.js'
+import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -43,22 +24,15 @@ const FALLBACK_SIZE_GUIDE = {
   XL: { chest: '102–107', waist: '84–89', hip: '108–113' },
 }
 
-const rvKey = (userId) => userId ? `sf_recently_viewed_${userId}` : 'sf_recently_viewed'
-
-
 function pushRecentlyViewed(productId, userId) {
-  try {
-    const key = rvKey(userId)
-    const stored = JSON.parse(localStorage.getItem(key) || '[]')
-    const next = [productId, ...stored.filter(x => x !== productId)].slice(0, 10)
-    localStorage.setItem(key, JSON.stringify(next))
-  } catch {}
+  const key = STORAGE_KEYS.recentlyViewed(userId)
+  const stored = JSON.parse(storageGet(key, '[]'))
+  const next = [productId, ...stored.filter(x => x !== productId)].slice(0, 10)
+  storageSet(key, JSON.stringify(next))
 }
 
 function getRecentlyViewedIds(excludeId, userId) {
-  try {
-    return JSON.parse(localStorage.getItem(rvKey(userId)) || '[]').filter(x => x !== excludeId).slice(0, 6)
-  } catch { return [] }
+  return JSON.parse(storageGet(STORAGE_KEYS.recentlyViewed(userId), '[]')).filter(x => x !== excludeId).slice(0, 6)
 }
 
 function ProductPageSkeleton() {
@@ -167,7 +141,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
   const [guideUnit, setGuideUnit] = useState(() => {
     if (!user) return 'cm'
-    try { return localStorage.getItem(`sf_unit_${user.id}`) === 'imperial' ? 'in' : 'cm' } catch { return 'cm' }
+    return storageGet(STORAGE_KEYS.unit(user.id)) === 'imperial' ? 'in' : 'cm'
   })
   const [reviews, setReviews] = useState([])
   const [reviewProfiles, setReviewProfiles] = useState({})
@@ -1033,12 +1007,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           {!guideSchema.noFitScore && (
                             <div className="pp-unit-toggle">
                               <button className={`pp-unit-btn${isCm ? ' is-active' : ''}`} onClick={() => {
-                                setGuideUnit('cm')
-                                try { localStorage.setItem(`sf_unit_${user?.id}`, 'metric') } catch {}
+                                setGuideUnit('cm'); storageSet(STORAGE_KEYS.unit(user?.id), 'metric')
                               }}>cm</button>
                               <button className={`pp-unit-btn${!isCm ? ' is-active' : ''}`} onClick={() => {
-                                setGuideUnit('in')
-                                try { localStorage.setItem(`sf_unit_${user?.id}`, 'imperial') } catch {}
+                                setGuideUnit('in'); storageSet(STORAGE_KEYS.unit(user?.id), 'imperial')
                               }}>in</button>
                             </div>
                           )}

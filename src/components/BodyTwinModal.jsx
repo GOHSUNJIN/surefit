@@ -3,16 +3,9 @@ import { supabase } from '../lib/supabase.js'
 import Mark from './Mark.jsx'
 import { useFocusTrap } from '../lib/useFocusTrap.js'
 
-const CM_TO_IN = 0.393701
-const IN_TO_CM = 2.54
-const FREE_TWIN_LIMIT = 1
+import { CM_TO_IN, IN_TO_CM, cmToFeetInches, fmtHeight, fmtIn } from '../lib/units.js'
 
-function cmToFeetInches(cm) {
-  const totalInches = cm * CM_TO_IN
-  const feet = Math.floor(totalInches / 12)
-  const inches = Math.round(totalInches % 12)
-  return { feet, inches }
-}
+const FREE_TWIN_LIMIT = 1
 
 function feetInchesToCm(feet, inches) {
   return Math.round((feet * 12 + inches) * IN_TO_CM)
@@ -31,13 +24,6 @@ function validateMeasurements(heightCm, chestCm, waistCm, hipCm, inseamCm, shoul
   if (inseamCm && (inseamCm < 30 || inseamCm > 130)) w.push('Inseam looks unusual — expected 30–130 cm (about 12–51 in)')
   if (shoulderCm && (shoulderCm < 25 || shoulderCm > 75)) w.push('Shoulder width looks unusual — expected 25–75 cm (about 10–30 in)')
   return w
-}
-
-function fmtIn(cm) { return cm ? `${Math.round(cm * CM_TO_IN)}"` : '—' }
-function fmtHeight(cm) {
-  if (!cm) return '—'
-  const fi = cmToFeetInches(cm)
-  return `${fi.feet}'${fi.inches}"`
 }
 
 
