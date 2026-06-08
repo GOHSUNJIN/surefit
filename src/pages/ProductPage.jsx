@@ -1151,11 +1151,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           disabled={flagSubmitting || !flagReason.trim()}
                           onClick={async () => {
                             setFlagSubmitting(true)
-                            const { error: flagErr } = await supabase.from('product_flags').upsert(
+                            await supabase.from('product_flags').upsert(
                               { product_id: product.id, user_id: user.id, reason: flagReason.trim(), status: 'open' },
                               { onConflict: 'product_id,user_id' }
                             )
-                            if (flagErr) console.error('[Flag] upsert error:', flagErr)
                             setFlagDone(true)
                             setFlagOpen(false)
                             setFlagSubmitting(false)

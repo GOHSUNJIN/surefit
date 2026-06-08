@@ -27,21 +27,33 @@ export default function ProductFlagsView() {
     setLoading(true)
     const { data: flagData, error } = await supabase
       .from('product_flags')
-      .select('*, products(id, name, brand, garment_image_url)')
+      .select('*')
       .order('created_at', { ascending: false })
-    if (error) console.error('[ProductFlags] fetch error:', error)
-    console.log('[ProductFlags] rows:', flagData)
+    if (error) { console.error('[ProductFlags] fetch error:', error); setLoading(false); return }
     const rows = flagData || []
-    const userIds = [...new Set(rows.map(f => f.user_id).filter(Boolean))]
-    let profileMap = {}
-    if (userIds.length) {
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, full_name, avatar_url')
-        .in('user_id', userIds)
-      ;(profileData || []).forEach(p => { profileMap[p.user_id] = p })
-    }
-    setFlags(rows.map(f => ({ ...f, profile: profileMap[f.user_id] || null })))
+
+    const productIds = [...new Set(rows.map(f => f.product_id).filter(Boolean))]
+    const userIds    = [...new Set(rows.map(f => f.user_id).filter(Boolean))]
+
+    const [productRes, profileRes] = await Promise.all([
+      productIds.length
+        ? supabase.from('products').select('id, name, brand, garment_image_url').in('id', productIds)
+        : { data: [] },
+      userIds.length
+        ? supabase.from('profiles').select('user_id, display_name, full_name, avatar_url').in('user_id', userIds)
+        : { data: [] },
+    ])
+
+    const productMap = {}
+    ;(productRes.data || []).forEach(p => { productMap[p.id] = p })
+    const profileMap = {}
+    ;(profileRes.data || []).forEach(p => { profileMap[p.user_id] = p })
+
+    setFlags(rows.map(f => ({
+      ...f,
+      products: productMap[f.product_id] || null,
+      profile:  profileMap[f.user_id]    || null,
+    })))
     setLoading(false)
   }
 
