@@ -3,7 +3,7 @@ import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-do
 import { supabase } from '../lib/supabase.js'
 
 import UsersView      from '../components/admin/UsersView.jsx'
-import { SettingsView, AdminDiscountCodesView } from '../components/admin/SettingsView.jsx'
+import { SettingsView } from '../components/admin/SettingsView.jsx'
 import AdminOrdersView from '../components/admin/AdminOrdersView.jsx'
 import BroadcastView  from '../components/admin/BroadcastView.jsx'
 import BlogView        from '../components/admin/BlogView.jsx'
@@ -415,7 +415,6 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
             <SettingsView />
-            <AdminDiscountCodesView />
           </div>
         )}
 

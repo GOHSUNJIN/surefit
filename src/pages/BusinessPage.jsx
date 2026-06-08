@@ -1691,29 +1691,34 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   const u = isReadOnly ? settingsGuideUnit : 'cm'
                   return (<>
                 {isReadOnly ? (() => {
-                  const lbl = { fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }
                   const bothFilled = hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide)
                   return (<>
                     {(hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide)) && (
-                      <div className={bothFilled ? 'brand-guide__grid-row' : ''}>
+                      <div className={bothFilled ? 'brand-guide__grid-row' : ''} style={!(bothFilled) ? { marginBottom: 20 } : {}}>
                         {hasFilledGuide(brandSizeGuide) && (
-                          <div>
-                            <div style={lbl}>Apparel</div>
-                            <SizeGuideEditor guide={dApparel} readOnly syncOnLoad category="Outerwear" unit={u} />
+                          <div className="brand-guide__section">
+                            <div className="brand-guide__section-title">Apparel</div>
+                            <div className="brand-guide__table-wrap">
+                              <SizeGuideEditor guide={dApparel} readOnly syncOnLoad category="Outerwear" unit={u} />
+                            </div>
                           </div>
                         )}
                         {hasFilledGuide(brandPantsGuide) && (
-                          <div>
-                            <div style={lbl}>Bottoms</div>
-                            <SizeGuideEditor guide={dPants} readOnly syncOnLoad category="Denim" unit={u} />
+                          <div className="brand-guide__section">
+                            <div className="brand-guide__section-title">Bottoms</div>
+                            <div className="brand-guide__table-wrap">
+                              <SizeGuideEditor guide={dPants} readOnly syncOnLoad category="Denim" unit={u} />
+                            </div>
                           </div>
                         )}
                       </div>
                     )}
                     {hasFilledGuide(brandShoeGuide) && (
-                      <div style={{ marginTop: 24 }}>
-                        <div style={lbl}>Shoes</div>
-                        <SizeGuideEditor guide={dShoes} readOnly syncOnLoad category="Shoes" unit={u} />
+                      <div className="brand-guide__section" style={{ marginTop: bothFilled || hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide) ? 20 : 0 }}>
+                        <div className="brand-guide__section-title">Shoes</div>
+                        <div className="brand-guide__table-wrap">
+                          <SizeGuideEditor guide={dShoes} readOnly syncOnLoad category="Shoes" unit={u} />
+                        </div>
                       </div>
                     )}
                   </>)

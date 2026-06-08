@@ -6,6 +6,7 @@ const imgSrc = (url) => url?.includes('/storage/v1/') ? `${url}?width=480&qualit
 
 /* ── SettingsView ───────────────────────────────────────── */
 export function SettingsView() {
+  const [tab, setTab] = useState('platform')
   const [settings, setSettings] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -81,7 +82,7 @@ export function SettingsView() {
   )
 
   return (
-    <form onSubmit={handleSave} style={{ maxWidth: 600 }}>
+    <div style={{ maxWidth: 600 }}>
 
       {/* Status strip */}
       <div className="sset-status">
@@ -105,214 +106,244 @@ export function SettingsView() {
         )}
       </div>
 
-      {/* Access */}
-      <div className="settings-card">
-        <div className="settings-card__head">
-          <div className="settings-card__kicker">Access</div>
-          <div className="settings-card__hint">Control who can reach the platform and what they can do.</div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">Maintenance mode</div>
-            <div className="settings-row__desc">All non-admin visitors are redirected to a maintenance screen.</div>
-          </div>
-          <button
-            type="button"
-            className={'settings-toggle' + (settings.maintenance_mode ? ' is-on' : '')}
-            onClick={() => set('maintenance_mode', !settings.maintenance_mode)}
-            aria-label="Toggle maintenance mode"
-          />
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">Free sign-ups</div>
-            <div className="settings-row__desc">Allow visitors to create free accounts. Disabling blocks new registrations without affecting existing users.</div>
-          </div>
-          <button
-            type="button"
-            className={'settings-toggle' + (settings.free_signups_open !== false ? ' is-on' : '')}
-            onClick={() => set('free_signups_open', settings.free_signups_open === false ? true : false)}
-            aria-label="Toggle free sign-ups"
-          />
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">Business applications</div>
-            <div className="settings-row__desc">Allow sellers to apply for a Business account from the Plans page.</div>
-          </div>
-          <button
-            type="button"
-            className={'settings-toggle' + (settings.business_signups_open ? ' is-on' : '')}
-            onClick={() => set('business_signups_open', !settings.business_signups_open)}
-            aria-label="Toggle business applications"
-          />
-        </div>
+      {/* Tabs */}
+      <div className="biz-orders-tabs" style={{ marginBottom: 24 }}>
+        {[['platform', 'Platform'], ['catalog', 'Catalog'], ['discounts', 'Discounts']].map(([v, l]) => (
+          <button key={v} className={'biz-orders-tab' + (tab === v ? ' is-active' : '')} onClick={() => setTab(v)}>{l}</button>
+        ))}
       </div>
 
-      {/* Announcement */}
-      <div className="settings-card">
-        <div className="settings-card__head">
-          <div className="settings-card__kicker">Announcement</div>
-          <div className="settings-card__hint">Show a platform-wide banner to all logged-in users.</div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">Enable banner</div>
-            <div className="settings-row__desc">Displays the announcement text at the top of every page.</div>
+      {/* Platform tab */}
+      {tab === 'platform' && (
+        <form onSubmit={handleSave}>
+          <div className="settings-card">
+            <div className="settings-card__head">
+              <div className="settings-card__kicker">Access</div>
+              <div className="settings-card__hint">Control who can reach the platform and what they can do.</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">Maintenance mode</div>
+                <div className="settings-row__desc">All non-admin visitors are redirected to a maintenance screen.</div>
+              </div>
+              <button
+                type="button"
+                className={'settings-toggle' + (settings.maintenance_mode ? ' is-on' : '')}
+                onClick={() => set('maintenance_mode', !settings.maintenance_mode)}
+                aria-label="Toggle maintenance mode"
+              />
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">Free sign-ups</div>
+                <div className="settings-row__desc">Allow visitors to create free accounts. Disabling blocks new registrations without affecting existing users.</div>
+              </div>
+              <button
+                type="button"
+                className={'settings-toggle' + (settings.free_signups_open !== false ? ' is-on' : '')}
+                onClick={() => set('free_signups_open', settings.free_signups_open === false ? true : false)}
+                aria-label="Toggle free sign-ups"
+              />
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">Business applications</div>
+                <div className="settings-row__desc">Allow sellers to apply for a Business account from the Plans page.</div>
+              </div>
+              <button
+                type="button"
+                className={'settings-toggle' + (settings.business_signups_open ? ' is-on' : '')}
+                onClick={() => set('business_signups_open', !settings.business_signups_open)}
+                aria-label="Toggle business applications"
+              />
+            </div>
           </div>
-          <button
-            type="button"
-            className={'settings-toggle' + (settings.announcement_enabled ? ' is-on' : '')}
-            onClick={() => set('announcement_enabled', !settings.announcement_enabled)}
-            aria-label="Toggle announcement banner"
-          />
-        </div>
-        <div className="settings-card__body--padded" style={{ borderTop: '1px solid var(--hairline)' }}>
-          <textarea
-            className="sset-textarea"
-            rows={3}
-            placeholder="e.g. We're upgrading servers on Saturday 22 June from 2–4am SGT. Expect brief downtime."
-            value={settings.announcement_text || ''}
-            onChange={e => set('announcement_text', e.target.value)}
-            maxLength={240}
-          />
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6, textAlign: 'right' }}>
-            {(settings.announcement_text || '').length} / 240
-          </div>
-        </div>
-      </div>
 
-      {/* Catalog */}
-      <div className="settings-card">
-        <div className="settings-card__head">
-          <div className="settings-card__kicker">Catalog</div>
-          <div className="settings-card__hint">Controls how products appear across the store.</div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">"New" badge threshold</div>
-            <div className="settings-row__desc">Products added within this many days show a New badge on the catalog.</div>
+          <div className="settings-card">
+            <div className="settings-card__head">
+              <div className="settings-card__kicker">Announcement</div>
+              <div className="settings-card__hint">Show a platform-wide banner to all logged-in users.</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">Enable banner</div>
+                <div className="settings-row__desc">Displays the announcement text at the top of every page.</div>
+              </div>
+              <button
+                type="button"
+                className={'settings-toggle' + (settings.announcement_enabled ? ' is-on' : '')}
+                onClick={() => set('announcement_enabled', !settings.announcement_enabled)}
+                aria-label="Toggle announcement banner"
+              />
+            </div>
+            <div className="settings-card__body--padded" style={{ borderTop: '1px solid var(--hairline)' }}>
+              <textarea
+                className="sset-textarea"
+                rows={3}
+                placeholder="e.g. We're upgrading servers on Saturday 22 June from 2–4am SGT. Expect brief downtime."
+                value={settings.announcement_text || ''}
+                onChange={e => set('announcement_text', e.target.value)}
+                maxLength={240}
+              />
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 6, textAlign: 'right' }}>
+                {(settings.announcement_text || '').length} / 240
+              </div>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <input
-              className="biz-form__input"
-              type="number" min="1" max="365"
-              value={settings.new_badge_days}
-              onChange={e => set('new_badge_days', parseInt(e.target.value, 10))}
-              style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
-            />
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>days</span>
-          </div>
-        </div>
-      </div>
 
-      {/* Virtual try-on limits */}
-      <div className="settings-card">
-        <div className="settings-card__head">
-          <div className="settings-card__kicker">Virtual Try-on</div>
-          <div className="settings-card__hint">Monthly try-on limits per tier — applied when Fashn.ai integration goes live.</div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">Free tier limit</div>
-            <div className="settings-row__desc">Maximum try-ons per month for Free plan users.</div>
+          <div className="settings-footer">
+            <button type="submit" className="btn btn--solid" disabled={saving} style={{ minWidth: 128 }}>
+              {saving ? 'Saving…' : 'Save settings'}
+            </button>
+            {saved && (
+              <span className="settings-footer__feedback">
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ marginRight: 5 }}>
+                  <path d="M2 7l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                Saved
+              </span>
+            )}
+            {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <input
-              className="biz-form__input"
-              type="number" min="0" max="999"
-              value={settings.tryon_limit_free ?? 3}
-              onChange={e => set('tryon_limit_free', parseInt(e.target.value, 10))}
-              style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
-            />
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>/mo</span>
-          </div>
-        </div>
-        <div className="settings-row">
-          <div className="settings-row__info">
-            <div className="settings-row__title">Member tier limit</div>
-            <div className="settings-row__desc">Maximum try-ons per month for Member plan users.</div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <input
-              className="biz-form__input"
-              type="number" min="0" max="999"
-              value={settings.tryon_limit_member ?? 20}
-              onChange={e => set('tryon_limit_member', parseInt(e.target.value, 10))}
-              style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
-            />
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>/mo</span>
-          </div>
-        </div>
-      </div>
+        </form>
+      )}
 
-      {/* Category images */}
-      <div className="settings-card">
-        <div className="settings-card__head">
-          <div className="settings-card__kicker">Category images</div>
-          <div className="settings-card__hint">Hero images for each category on the landing page. 4:5 ratio — 480 × 600 px minimum recommended.</div>
-        </div>
-        <div className="settings-card__body--padded">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 16 }}>
-            {CAT_NAMES.map(cat => {
-              const url = settings.category_images?.[cat]
-              const uploading = catUploading === cat
-              return (
-                <div key={cat}>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 6 }}>{cat}</div>
-                  {url ? (
-                    <div style={{ position: 'relative' }}>
-                      <img src={imgSrc(url)} alt={cat} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', display: 'block', border: '1px solid var(--hairline)' }} />
-                      <button
-                        type="button"
-                        onClick={() => removeCatImage(cat)}
-                        style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, lineHeight: '22px', textAlign: 'center', padding: 0 }}
-                        aria-label={`Remove ${cat} image`}
-                      >×</button>
+      {/* Catalog tab */}
+      {tab === 'catalog' && (
+        <form onSubmit={handleSave}>
+          <div className="settings-card">
+            <div className="settings-card__head">
+              <div className="settings-card__kicker">Catalog</div>
+              <div className="settings-card__hint">Controls how products appear across the store.</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">"New" badge threshold</div>
+                <div className="settings-row__desc">Products added within this many days show a New badge on the catalog.</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <input
+                  className="biz-form__input"
+                  type="number" min="1" max="365"
+                  value={settings.new_badge_days}
+                  onChange={e => set('new_badge_days', parseInt(e.target.value, 10))}
+                  style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
+                />
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>days</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="settings-card">
+            <div className="settings-card__head">
+              <div className="settings-card__kicker">Virtual Try-on</div>
+              <div className="settings-card__hint">Monthly try-on limits per tier — applied when Fashn.ai integration goes live.</div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">Free tier limit</div>
+                <div className="settings-row__desc">Maximum try-ons per month for Free plan users.</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <input
+                  className="biz-form__input"
+                  type="number" min="0" max="999"
+                  value={settings.tryon_limit_free ?? 3}
+                  onChange={e => set('tryon_limit_free', parseInt(e.target.value, 10))}
+                  style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
+                />
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>/mo</span>
+              </div>
+            </div>
+            <div className="settings-row">
+              <div className="settings-row__info">
+                <div className="settings-row__title">Member tier limit</div>
+                <div className="settings-row__desc">Maximum try-ons per month for Member plan users.</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <input
+                  className="biz-form__input"
+                  type="number" min="0" max="999"
+                  value={settings.tryon_limit_member ?? 20}
+                  onChange={e => set('tryon_limit_member', parseInt(e.target.value, 10))}
+                  style={{ width: 68, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 14 }}
+                />
+                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>/mo</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="settings-card">
+            <div className="settings-card__head">
+              <div className="settings-card__kicker">Category images</div>
+              <div className="settings-card__hint">Hero images for each category on the landing page. 4:5 ratio — 480 × 600 px minimum recommended.</div>
+            </div>
+            <div className="settings-card__body--padded">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 16 }}>
+                {CAT_NAMES.map(cat => {
+                  const url = settings.category_images?.[cat]
+                  const uploading = catUploading === cat
+                  return (
+                    <div key={cat}>
+                      <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 6 }}>{cat}</div>
+                      {url ? (
+                        <div style={{ position: 'relative' }}>
+                          <img src={imgSrc(url)} alt={cat} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', display: 'block', border: '1px solid var(--hairline)' }} />
+                          <button
+                            type="button"
+                            onClick={() => removeCatImage(cat)}
+                            style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, lineHeight: '22px', textAlign: 'center', padding: 0 }}
+                            aria-label={`Remove ${cat} image`}
+                          >×</button>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => !uploading && catRefs.current[cat]?.click()}
+                          style={{ width: '100%', aspectRatio: '4/5', border: '1px dashed var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: uploading ? 'default' : 'pointer', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.06em', transition: 'border-color 150ms' }}
+                          onMouseEnter={e => !uploading && (e.currentTarget.style.borderColor = 'var(--ink-3)')}
+                          onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--hairline)')}
+                        >
+                          {uploading ? (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}>
+                              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                            </svg>
+                          ) : '+ Upload'}
+                        </div>
+                      )}
+                      <input
+                        ref={el => catRefs.current[cat] = el}
+                        type="file" accept="image/*"
+                        style={{ display: 'none' }}
+                        onChange={e => handleCatImage(cat, e.target.files[0])}
+                      />
                     </div>
-                  ) : (
-                    <div
-                      onClick={() => !uploading && catRefs.current[cat]?.click()}
-                      style={{ width: '100%', aspectRatio: '4/5', border: '1px dashed var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: uploading ? 'default' : 'pointer', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.06em', transition: 'border-color 150ms' }}
-                      onMouseEnter={e => !uploading && (e.currentTarget.style.borderColor = 'var(--ink-3)')}
-                      onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--hairline)')}
-                    >
-                      {uploading ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}>
-                          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                        </svg>
-                      ) : '+ Upload'}
-                    </div>
-                  )}
-                  <input
-                    ref={el => catRefs.current[cat] = el}
-                    type="file" accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={e => handleCatImage(cat, e.target.files[0])}
-                  />
-                </div>
-              )
-            })}
+                  )
+                })}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="settings-footer">
-        <button type="submit" className="btn btn--solid" disabled={saving} style={{ minWidth: 128 }}>
-          {saving ? 'Saving…' : 'Save settings'}
-        </button>
-        {saved && (
-          <span className="settings-footer__feedback">
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ marginRight: 5 }}>
-              <path d="M2 7l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            Saved
-          </span>
-        )}
-        {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
-      </div>
+          <div className="settings-footer">
+            <button type="submit" className="btn btn--solid" disabled={saving} style={{ minWidth: 128 }}>
+              {saving ? 'Saving…' : 'Save settings'}
+            </button>
+            {saved && (
+              <span className="settings-footer__feedback">
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ marginRight: 5 }}>
+                  <path d="M2 7l4 4 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                Saved
+              </span>
+            )}
+            {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
+          </div>
+        </form>
+      )}
 
-    </form>
+      {/* Discounts tab */}
+      {tab === 'discounts' && <AdminDiscountCodesView />}
+
+    </div>
   )
 }
 

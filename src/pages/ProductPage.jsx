@@ -333,6 +333,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         .neq('status', 'cancelled')
         .limit(1)
         .then(({ data }) => { if (!cancelled) setHasPurchased((data || []).length > 0) })
+      supabase.from('product_flags')
+        .select('id')
+        .eq('product_id', product.id)
+        .eq('user_id', user.id)
+        .limit(1)
+        .then(({ data }) => { if (!cancelled && (data || []).length > 0) setFlagDone(true) })
     }
     return () => { cancelled = true }
   }, [product, user])
@@ -1151,7 +1157,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <span className="pmodal__soon">· soon</span>
               </button>
 
-              {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && (
+              {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && hasPurchased && (
                 <div style={{ marginTop: 12 }}>
                   {flagDone ? (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a' }}>Report submitted ✓</span>

@@ -645,12 +645,18 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
             {categories.map(cat => (
               <button
                 key={cat}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
                 className={'catalog-page__filter' + (cat === activeCategory ? ' is-on' : '')}
               >
                 {cat}
               </button>
             ))}
+            {activeCategory !== 'All' && (
+              <button
+                className="catalog-page__filter--clear"
+                onClick={() => setActiveCategory('All')}
+              >× Clear</button>
+            )}
           </div>
 
           <div className="brand-page__toolbar-right">
