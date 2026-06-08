@@ -14,7 +14,7 @@ function timeAgo(dateStr) {
   return `${Math.floor(h / 24)}d ago`
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [] }) {
   const [scrolled, setScrolled] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -34,6 +34,22 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const switcherRef = useRef(null)
 
   const isAdminOrMaster = plan === 'admin' || plan === 'master'
+  const isFreeMember = plan !== 'business' && !isAdminOrMaster
+  const CART_EXPIRY_MS = 20 * 60 * 1000
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!notifOpen) return
+    setNow(Date.now())
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [notifOpen])
+  const cartWithTimer = isFreeMember ? cart.filter(i => i.addedAt).map(i => ({
+    ...i, remaining: Math.max(0, CART_EXPIRY_MS - (now - i.addedAt)),
+  })) : []
+  const formatTimer = (ms) => {
+    const s = Math.ceil(ms / 1000)
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  }
 
   async function openSwitcher() {
     setUserOpen(false)
@@ -253,7 +269,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               </svg>
             </Link>
           )}
-          {user && (plan === 'business' || plan === 'admin' || plan === 'master' || pendingOrders > 0) && (
+          {user && (
             <div className="nav__bell-wrap" ref={notifRef}>
               <button
                 className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
@@ -264,7 +280,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   <path d="M10 2a6 6 0 0 0-6 6v3l-1.5 2.5h15L16 11V8a6 6 0 0 0-6-6z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
                   <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
                 </svg>
-                {pendingOrdersList.length > 0 && <span key={pendingOrdersList.length} className="nav__bell-badge">{pendingOrdersList.length}</span>}
+                {(() => {
+                  const count = pendingOrdersList.length + (isFreeMember ? cartWithTimer.length : 0)
+                  return count > 0 ? <span key={count} className="nav__bell-badge">{count}</span> : null
+                })()}
               </button>
 
               {notifOpen && (
@@ -404,21 +423,58 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                     </div>
                   ) : (
                     <div className="nav__notif-list">
-                      {pendingOrdersList.slice(0, 6).map(n => (
-                        <div key={n.id} className={'nav__notif-item' + (n.type === 'cart_expired' ? ' nav__notif-item--cart' : '')}>
-                          <button
-                            className="nav__notif-item-body"
-                            onClick={() => { setNotifOpen(false); navNavigate(n.type === 'cart_expired' ? '/saved' : '/report') }}
-                          >
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name">{n.type === 'cart_expired' ? 'Cart expired' : 'SureFit'}</span>
-                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
-                            </div>
-                            <div className="nav__notif-buyer">{n.title}</div>
-                          </button>
-                          <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
+                      {cartWithTimer.length === 0 && pendingOrdersList.length === 0 && (
+                        <div className="nav__notif-empty">
+                          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ opacity: 0.3, marginBottom: 8 }}>
+                            <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.2"/>
+                            <path d="M10 14l3 3 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                          All caught up
                         </div>
-                      ))}
+                      )}
+                      {cartWithTimer.length > 0 && (
+                        <>
+                          <div className="nav__notif-section-head">In your cart</div>
+                          {cartWithTimer.map((item, idx) => {
+                            const isUrgent = item.remaining < 5 * 60 * 1000
+                            const colorStr = item.color ? item.color.replace('#', '') : null
+                            return (
+                              <div key={idx} className="nav__notif-item nav__notif-item--cart-active">
+                                <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); onCartOpen?.() }}>
+                                  <div className="nav__notif-row1">
+                                    <span className="nav__notif-name">{item.product?.name || 'Cart item'}</span>
+                                    <span className={`nav__cart-timer${isUrgent ? ' is-urgent' : ''}`}>{formatTimer(item.remaining)}</span>
+                                  </div>
+                                  <div className="nav__notif-buyer">
+                                    {[item.size && `Size ${item.size}`, colorStr && `#${colorStr}`].filter(Boolean).join(' · ')}
+                                    {' — moves to Saved when expired'}
+                                  </div>
+                                </button>
+                              </div>
+                            )
+                          })}
+                        </>
+                      )}
+                      {pendingOrdersList.length > 0 && (
+                        <>
+                          {cartWithTimer.length > 0 && <div className="nav__notif-section-head">Notifications</div>}
+                          {pendingOrdersList.slice(0, 6).map(n => (
+                            <div key={n.id} className={'nav__notif-item' + (n.type === 'cart_expired' ? ' nav__notif-item--cart' : '')}>
+                              <button
+                                className="nav__notif-item-body"
+                                onClick={() => { setNotifOpen(false); navNavigate(n.type === 'cart_expired' ? '/saved' : '/report') }}
+                              >
+                                <div className="nav__notif-row1">
+                                  <span className="nav__notif-name">{n.type === 'cart_expired' ? 'Cart expired' : 'SureFit'}</span>
+                                  <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
+                                </div>
+                                <div className="nav__notif-buyer">{n.title}</div>
+                              </button>
+                              <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
+                            </div>
+                          ))}
+                        </>
+                      )}
                     </div>
                   )}
                   {(plan === 'business' || plan === 'admin' || plan === 'master') && (
