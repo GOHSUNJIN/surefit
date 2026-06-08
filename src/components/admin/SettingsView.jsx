@@ -82,7 +82,7 @@ export function SettingsView() {
   )
 
   return (
-    <div style={{ maxWidth: 600 }}>
+    <div>
 
       {/* Status strip */}
       <div className="sset-status">
@@ -116,7 +116,8 @@ export function SettingsView() {
       {/* Platform tab */}
       {tab === 'platform' && (
         <form onSubmit={handleSave}>
-          <div className="settings-card">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'start' }}>
+          <div className="settings-card" style={{ marginBottom: 0 }}>
             <div className="settings-card__head">
               <div className="settings-card__kicker">Access</div>
               <div className="settings-card__hint">Control who can reach the platform and what they can do.</div>
@@ -159,7 +160,7 @@ export function SettingsView() {
             </div>
           </div>
 
-          <div className="settings-card">
+          <div className="settings-card" style={{ marginBottom: 0 }}>
             <div className="settings-card__head">
               <div className="settings-card__kicker">Announcement</div>
               <div className="settings-card__hint">Show a platform-wide banner to all logged-in users.</div>
@@ -190,6 +191,7 @@ export function SettingsView() {
               </div>
             </div>
           </div>
+          </div>{/* end platform grid */}
 
           <div className="settings-footer">
             <button type="submit" className="btn btn--solid" disabled={saving} style={{ minWidth: 128 }}>

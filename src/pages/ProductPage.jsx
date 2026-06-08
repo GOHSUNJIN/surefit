@@ -177,6 +177,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [flagReason, setFlagReason] = useState('')
   const [flagSubmitting, setFlagSubmitting] = useState(false)
   const [flagDone, setFlagDone] = useState(false)
+  const [flagRevoking, setFlagRevoking] = useState(false)
   const [showGuestPreview, setShowGuestPreview] = useState(false)
   const [fitFeedbackStats, setFitFeedbackStats] = useState(null)
   const [guestChest, setGuestChest] = useState(91)
@@ -1132,7 +1133,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && hasPurchased && (
                 <div style={{ marginTop: 12 }}>
                   {flagDone ? (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a' }}>Report submitted ✓</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      Report submitted ✓
+                      <button
+                        disabled={flagRevoking}
+                        onClick={async () => {
+                          setFlagRevoking(true)
+                          await supabase.from('product_flags').delete().eq('product_id', product.id).eq('user_id', user.id)
+                          setFlagDone(false)
+                          setFlagRevoking(false)
+                        }}
+                        style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: flagRevoking ? 'default' : 'pointer', padding: 0, textDecoration: 'underline' }}
+                      >{flagRevoking ? 'Withdrawing…' : '· Withdraw'}</button>
+                    </span>
                   ) : flagOpen ? (
                     <div style={{ padding: '12px', border: '1px solid var(--hairline)', background: 'var(--surface-2)' }}>
                       <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 8 }}>REPORT PRODUCT</div>
