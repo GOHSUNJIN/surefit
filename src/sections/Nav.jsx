@@ -14,7 +14,7 @@ function timeAgo(dateStr) {
   return `${Math.floor(h / 24)}d ago`
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [] }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt }) {
   const [scrolled, setScrolled] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -35,17 +35,15 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   const isAdminOrMaster = plan === 'admin' || plan === 'master'
   const isFreeMember = plan !== 'business' && !isAdminOrMaster
-  const CART_EXPIRY_MS = 20 * 60 * 1000
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
-    if (!notifOpen) return
+    if (!notifOpen && !(isFreeMember && cartExpiresAt)) return
     setNow(Date.now())
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
-  }, [notifOpen])
-  const cartWithTimer = isFreeMember ? cart.filter(i => i.addedAt).map(i => ({
-    ...i, remaining: Math.max(0, CART_EXPIRY_MS - (now - i.addedAt)),
-  })) : []
+  }, [notifOpen, isFreeMember, cartExpiresAt])
+  const timerRemaining = isFreeMember && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
+  const cartWithTimer = isFreeMember && timerRemaining > 0 ? cart : []
   const formatTimer = (ms) => {
     const s = Math.ceil(ms / 1000)
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
@@ -435,16 +433,19 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                       )}
                       {cartWithTimer.length > 0 && (
                         <>
-                          <div className="nav__notif-section-head">In your cart</div>
-                          {cartWithTimer.map((item, idx) => {
-                            const isUrgent = item.remaining < 5 * 60 * 1000
+                          <div className="nav__notif-section-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span>In your cart</span>
+                            <span className={`nav__cart-timer${timerRemaining < 2 * 60 * 1000 ? ' is-urgent' : timerRemaining < 5 * 60 * 1000 ? ' is-warn' : ''}`} style={{ fontFamily: 'var(--mono)', fontSize: 10 }}>
+                              {formatTimer(timerRemaining)} left
+                            </span>
+                          </div>
+                          {cartWithTimer.slice(0, 5).map((item, idx) => {
                             const colorStr = item.color ? item.color.replace('#', '') : null
                             return (
                               <div key={idx} className="nav__notif-item nav__notif-item--cart-active">
                                 <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); onCartOpen?.() }}>
                                   <div className="nav__notif-row1">
                                     <span className="nav__notif-name">{item.product?.name || 'Cart item'}</span>
-                                    <span className={`nav__cart-timer${isUrgent ? ' is-urgent' : ''}`}>{formatTimer(item.remaining)}</span>
                                   </div>
                                   <div className="nav__notif-buyer">
                                     {[item.size && `Size ${item.size}`, colorStr && `#${colorStr}`].filter(Boolean).join(' · ')}

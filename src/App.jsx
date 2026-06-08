@@ -149,8 +149,14 @@ export default function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
   const [bannerDismissed, setBannerDismissed] = useState(false)
+  const CART_EXPIRY_MS = 20 * 60 * 1000
+  const CART_EXPIRY_KEY = 'sf_cart_expiry'
   const [cart, setCart] = useState(() => JSON.parse(storageGet(STORAGE_KEYS.cart(), '[]')))
   const [cartOpen, setCartOpen] = useState(false)
+  const [cartExpiresAt, setCartExpiresAt] = useState(() => {
+    const v = parseInt(localStorage.getItem('sf_cart_expiry'), 10)
+    return v && v > Date.now() ? v : null
+  })
   const [toast, setToast] = useState({ message: '', visible: false, type: 'default' })
   const toastTimer = useRef(null)
   const [pendingOrders, setPendingOrders] = useState(0)
@@ -194,6 +200,7 @@ export default function App() {
       if (event === 'SIGNED_OUT') {
         setUser(null); setCart([]); setHistoryItems([]); cartSyncEnabled.current = false
         storageRemove(STORAGE_KEYS.cart())
+        localStorage.removeItem('sf_cart_expiry')
         return
       }
       if (event === 'PASSWORD_RECOVERY') {
@@ -358,7 +365,10 @@ export default function App() {
       if (existing) {
         return prev.map(i => i.product.id === product.id && i.size === size && (i.color ?? null) === color ? { ...i, qty: i.qty + qty } : i)
       }
-      return [...prev, { product, size, color, qty, addedAt: Date.now() }]
+      const expiry = Date.now() + CART_EXPIRY_MS
+      setCartExpiresAt(expiry)
+      localStorage.setItem(CART_EXPIRY_KEY, String(expiry))
+      return [...prev, { product, size, color, qty }]
     })
     showToast('Added to bag')
     setCartOpen(true)
@@ -504,7 +514,7 @@ export default function App() {
           const productMap = Object.fromEntries((products || []).map(p => [p.id, p]))
           const supabaseCart = rows
             .filter(r => productMap[r.product_id])
-            .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty, addedAt: Date.now() }))
+            .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty }))
           setCart(supabaseCart)
         }
         cartSyncEnabled.current = true
@@ -544,15 +554,20 @@ export default function App() {
     try { localStorage.setItem(key, JSON.stringify(historyItems)) } catch {}
   }, [historyItems, user?.id])
 
-  // Cart auto-expiry: items added 20+ minutes ago are moved to Saved
+  // Cart auto-expiry: global timer — check every 5s
   useEffect(() => {
-    const EXPIRY_MS = 20 * 60 * 1000
     const check = () => {
-      const now = Date.now()
-      const expired = cartRef.current.filter(i => i.addedAt && now - i.addedAt >= EXPIRY_MS)
-      if (!expired.length) return
-      setCart(prev => prev.filter(i => !expired.some(e => e.product.id === i.product.id && e.size === i.size && (e.color ?? null) === (i.color ?? null))))
-      const newSaveIds = expired.map(i => i.product.id).filter(id => !savedItemsRef.current.includes(id))
+      const isFreeMember = plan !== 'business' && plan !== 'admin' && plan !== 'master'
+      if (!isFreeMember) return
+      const expiry = parseInt(localStorage.getItem(CART_EXPIRY_KEY), 10)
+      if (!expiry || Date.now() < expiry) return
+      const allItems = cartRef.current
+      if (!allItems.length) { localStorage.removeItem(CART_EXPIRY_KEY); return }
+      setCart([])
+      setCartExpiresAt(null)
+      localStorage.removeItem(CART_EXPIRY_KEY)
+      setCartOpen(false)
+      const newSaveIds = allItems.map(i => i.product.id).filter(id => !savedItemsRef.current.includes(id))
       if (newSaveIds.length) {
         setSavedItems(prev => [...new Set([...prev, ...newSaveIds])])
         if (user) {
@@ -562,20 +577,27 @@ export default function App() {
           ).then(() => {})
         }
       }
-      const names = expired.map(i => i.product.name || 'item').slice(0, 2).join(', ') + (expired.length > 2 ? ` +${expired.length - 2}` : '')
-      showToast(`${expired.length} cart item${expired.length > 1 ? 's' : ''} moved to Saved`)
+      const names = allItems.map(i => i.product.name || 'item').slice(0, 2).join(', ') + (allItems.length > 2 ? ` +${allItems.length - 2}` : '')
+      showToast(`${allItems.length} cart item${allItems.length > 1 ? 's' : ''} moved to Saved`)
       if (user) {
         supabase.from('notifications').insert({
           user_id: user.id,
           type: 'cart_expired',
-          title: `${expired.length} item${expired.length > 1 ? 's' : ''} moved to Saved`,
+          title: `${allItems.length} item${allItems.length > 1 ? 's' : ''} moved to Saved`,
           body: `Your cart items (${names}) were automatically moved to your Saved list after 20 minutes.`,
         }).then(() => {})
       }
     }
-    const id = setInterval(check, 60000)
+    const id = setInterval(check, 5000)
     return () => clearInterval(id)
-  }, [user?.id])
+  }, [user?.id, plan])
+
+  useEffect(() => {
+    if (cart.length === 0) {
+      setCartExpiresAt(null)
+      localStorage.removeItem(CART_EXPIRY_KEY)
+    }
+  }, [cart.length])
 
   function showToast(message, type = 'default') {
     clearTimeout(toastTimer.current)
@@ -713,7 +735,7 @@ export default function App() {
       )}
       <Toast message={toast.message} visible={toast.visible} type={toast.type} />
       <MobileNav user={user} plan={plan} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} />}
+      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
@@ -989,6 +1011,8 @@ export default function App() {
         onShowToast={showToast}
         user={user}
         bodyTwin={bodyTwin}
+        plan={plan}
+        cartExpiresAt={cartExpiresAt}
       />
 
       <TweaksPanel title="Tweaks">

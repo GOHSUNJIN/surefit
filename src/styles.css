@@ -4663,6 +4663,58 @@ img, svg { max-width: 100%; }
   color: var(--ink-2); cursor: pointer; transition: color 150ms;
 }
 .cart-drawer__close:hover { color: var(--ink); }
+
+/* Cart timer banner */
+.cart-timer {
+  padding: 10px 20px 8px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
+}
+.cart-timer__bar-track {
+  height: 2px;
+  background: var(--hairline);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.cart-timer__bar-fill {
+  height: 100%;
+  background: var(--ink-3);
+  transition: width 1s linear;
+}
+.cart-timer__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.cart-timer__label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+.cart-timer__count {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+}
+.cart-timer__hint {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+}
+.cart-timer.is-warn .cart-timer__bar-fill { background: #d97706; }
+.cart-timer.is-warn .cart-timer__count { color: #d97706; }
+.cart-timer.is-urgent .cart-timer__bar-fill { background: #dc2626; }
+.cart-timer.is-urgent .cart-timer__count { color: #dc2626; }
+.cart-timer.is-urgent .cart-timer__label { color: #dc2626; }
+/* Nav cart timer inline */
+.nav__cart-timer.is-warn { color: #d97706; }
+.nav__cart-timer.is-urgent { color: #dc2626; }
+
 .cart-drawer__empty {
   flex: 1; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 24px;

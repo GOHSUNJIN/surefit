@@ -62,7 +62,7 @@ function SwipeItem({ children, onRemove }) {
   )
 }
 
-export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin }) {
+export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin, plan, cartExpiresAt }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
   const [liveStockMap, setLiveStockMap] = useState({})
@@ -75,10 +75,29 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [discountScope, setDiscountScope] = useState('global')
   const [discountOwner, setDiscountOwner] = useState(null)
 
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!open) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [open])
+
   const [sellerFees, setSellerFees] = useState({})
   const [breakdownOpen, setBreakdownOpen] = useState(true)
 
   const effectivePrice = (p) => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price
+
+  const formatMs = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000))
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  }
+
+  const isFreeMember = plan !== 'business' && plan !== 'admin' && plan !== 'master'
+  const timerRemaining = isFreeMember && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
+  const timerPct = Math.min(100, (timerRemaining / (20 * 60 * 1000)) * 100)
+  const timerUrgent = timerRemaining > 0 && timerRemaining < 2 * 60 * 1000
+  const timerWarn = timerRemaining > 0 && timerRemaining < 5 * 60 * 1000 && !timerUrgent
+
   const subtotal = items.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
   const hasOverstock = items.some(i => { const a = getItemAvailStock(i, liveStockMap); return a !== null && i.qty > a })
   const hasDiscount = discountAmt > 0
@@ -205,6 +224,20 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
           )}
           <button className="cart-drawer__close" onClick={handleClose} aria-label="Close">×</button>
         </div>
+
+        {/* ── Cart timer ── */}
+        {isFreeMember && cartExpiresAt && items.length > 0 && !success && (
+          <div className={`cart-timer${timerUrgent ? ' is-urgent' : timerWarn ? ' is-warn' : ''}`}>
+            <div className="cart-timer__bar-track">
+              <div className="cart-timer__bar-fill" style={{ width: `${timerPct}%` }} />
+            </div>
+            <div className="cart-timer__row">
+              <span className="cart-timer__label">Cart expires in</span>
+              <span className="cart-timer__count">{formatMs(timerRemaining)}</span>
+            </div>
+            <div className="cart-timer__hint">Items move to Saved automatically</div>
+          </div>
+        )}
 
         {/* ── Success ── */}
         {success && (

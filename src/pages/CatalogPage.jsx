@@ -394,7 +394,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             {CATEGORIES.map(cat => (
               <button
                 key={cat}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
                 className={'catalog-page__filter' + (cat === activeCategory ? ' is-on' : '')}
               >
                 {cat}
@@ -445,7 +445,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             {PRICE_RANGES.map(r => (
               <button
                 key={r.key}
-                onClick={() => setPriceFilter(r.key)}
+                onClick={() => setPriceFilter(r.key === priceFilter ? 'all' : r.key)}
                 className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}
               >
                 {r.label}
@@ -499,16 +499,16 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {featuredFilter && <span> · Featured only</span>}
             </div>
           )}
-          {bodyTwin && !loading && (
-            <div className="catalog-score-legend">
-              <span className="catalog-score-legend__item catalog-score-legend__item--good">85+ Great</span>
-              <span className="catalog-score-legend__sep">·</span>
-              <span className="catalog-score-legend__item catalog-score-legend__item--ok">68+ Good</span>
-              <span className="catalog-score-legend__sep">·</span>
-              <span className="catalog-score-legend__item catalog-score-legend__item--poor">&lt;68 Poor</span>
-            </div>
-          )}
         </div>
+        {bodyTwin && !loading && (
+          <div className="catalog-score-legend">
+            <span className="catalog-score-legend__item catalog-score-legend__item--good">85+ Great</span>
+            <span className="catalog-score-legend__sep">·</span>
+            <span className="catalog-score-legend__item catalog-score-legend__item--ok">68+ Good</span>
+            <span className="catalog-score-legend__sep">·</span>
+            <span className="catalog-score-legend__item catalog-score-legend__item--poor">&lt;68 Poor</span>
+          </div>
+        )}
       </div>
 
       {user && !bodyTwin && !nudgeDismissed && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
