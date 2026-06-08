@@ -23,12 +23,22 @@ export default function ProductFlagsView() {
   const [tab, setTab] = useState('open')
   const [updating, setUpdating] = useState(null)
 
-  useEffect(() => {
+  const fetchFlags = () => {
+    setLoading(true)
     supabase
       .from('product_flags')
       .select('*, products(id, name, brand, garment_image_url)')
       .order('created_at', { ascending: false })
       .then(({ data }) => { setFlags(data || []); setLoading(false) })
+  }
+
+  useEffect(() => {
+    fetchFlags()
+    const channel = supabase
+      .channel('product_flags_changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_flags' }, fetchFlags)
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
   }, [])
 
   const handleDismiss = async (id) => {
@@ -54,7 +64,8 @@ export default function ProductFlagsView() {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: '1px solid var(--hairline)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, borderBottom: '1px solid var(--hairline)' }}>
+        <div style={{ display: 'flex', gap: 0 }}>
         {[['open', 'Open', openCount], ['dismissed', 'Dismissed', null]].map(([v, l, count]) => (
           <button key={v} onClick={() => setTab(v)} style={{
             fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
@@ -67,6 +78,14 @@ export default function ProductFlagsView() {
             {count > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, background: '#b45309', color: '#fff', borderRadius: 8, padding: '1px 5px' }}>{count}</span>}
           </button>
         ))}
+        </div>
+        <button
+          onClick={fetchFlags}
+          disabled={loading}
+          style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '5px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: loading ? 'default' : 'pointer', color: 'var(--ink-3)', marginBottom: 1 }}
+        >
+          {loading ? '…' : 'Refresh'}
+        </button>
       </div>
 
       {loading ? (
