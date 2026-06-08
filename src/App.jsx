@@ -375,7 +375,11 @@ export default function App() {
   }
 
   const handleRemoveFromCart = (productId, size, color = null) => {
-    setCart(prev => prev.filter(i => !(i.product.id === productId && i.size === size && (i.color ?? null) === color)))
+    setCart(prev => {
+      const next = prev.filter(i => !(i.product.id === productId && i.size === size && (i.color ?? null) === color))
+      if (next.length === 0) { setCartExpiresAt(null); localStorage.removeItem(CART_EXPIRY_KEY) }
+      return next
+    })
   }
 
   const handleUpdateCartQty = (productId, size, color = null, qty) => {
@@ -394,7 +398,7 @@ export default function App() {
         body: JSON.stringify({ items: cart, discountCode: discountCode || null }),
       })
       const json = await res.json()
-      if (json.ok) { setCart([]); return { ok: true, groupId: json.groupIds?.[0] || null } }
+      if (json.ok) { setCart([]); setCartExpiresAt(null); localStorage.removeItem(CART_EXPIRY_KEY); return { ok: true, groupId: json.groupIds?.[0] || null } }
       return { ok: false, error: json.error || 'Something went wrong. Please try again.' }
     } catch {
       return { ok: false, error: 'Something went wrong. Please try again.' }
@@ -591,13 +595,6 @@ export default function App() {
     const id = setInterval(check, 5000)
     return () => clearInterval(id)
   }, [user?.id, plan])
-
-  useEffect(() => {
-    if (cart.length === 0) {
-      setCartExpiresAt(null)
-      localStorage.removeItem(CART_EXPIRY_KEY)
-    }
-  }, [cart.length])
 
   function showToast(message, type = 'default') {
     clearTimeout(toastTimer.current)
