@@ -1919,7 +1919,7 @@ img, svg { max-width: 100%; }
   padding: 10px 0 14px;
   border-top: 1px solid var(--hairline);
 }
-.catalog-page__filters--smart { gap: 28px; }
+.catalog-page__filters--smart { gap: 36px; }
 .catalog-page__filter-vdiv {
   width: 1px; height: 14px; background: var(--hairline);
   flex-shrink: 0; align-self: center; margin: 0 24px;
@@ -2025,6 +2025,7 @@ img, svg { max-width: 100%; }
 .catalog-page__filter.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .catalog-page__filter--featured.is-on { color: #c8960a; border-bottom-color: #c8960a; }
 .catalog-page__filter--sale.is-on { color: #dc2626; border-bottom-color: #dc2626; }
+.catalog-page__filter--instock.is-on { color: #16a34a; border-bottom-color: #16a34a; }
 .catalog-page__filter--fit.is-on { color: var(--accent, #c8a96e); border-bottom-color: var(--accent, #c8a96e); }
 
 .catalog-page__sort-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -2668,10 +2669,8 @@ img, svg { max-width: 100%; }
   font-size: 13px; white-space: nowrap; color: var(--ink-2);
 }
 .pmodal__guide-table tr:last-child td { border-bottom: none; }
-.pmodal__guide-table tr.is-active td:not(.pp-size-fit) {
-  background: color-mix(in srgb, var(--accent, #c8a96e) 10%, transparent);
-  color: var(--ink);
-}
+.pmodal__guide-table tr.is-active td { background: color-mix(in srgb, var(--accent, #c8a96e) 10%, transparent); }
+.pmodal__guide-table tr.is-active td:not(.pp-size-fit) { color: var(--ink); }
 
 .pmodal__actions {
   display: flex; flex-direction: column; gap: 10px;
@@ -7298,8 +7297,9 @@ main { animation: pageFadeIn 0.24s ease; }
 /* ── ProductForm: size guide table ── */
 .pf-guide-table {
   width: 100%; border-collapse: collapse; font-size: 12px;
+  border: 1px solid var(--hairline);
 }
-.pf-guide-table--readonly { width: auto; min-width: 400px; }
+.pf-guide-table--readonly { min-width: 400px; }
 .pf-guide-table th {
   padding: 9px 14px; text-align: left; font-family: var(--mono); font-size: 10px;
   letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);

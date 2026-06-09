@@ -397,7 +397,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <div className="catalog-page__filters catalog-page__filters--smart">
             <button onClick={() => setFeaturedFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}>★ Featured</button>
             <button onClick={() => setSaleFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}>% Sale</button>
-            <button onClick={() => setInStockFilter(v => !v)} className={'catalog-page__filter' + (inStockFilter ? ' is-on' : '')}>
+            <button onClick={() => setInStockFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--instock' + (inStockFilter ? ' is-on' : '')}>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M5 8l2 2 4-4"/></svg>
               In stock
             </button>
