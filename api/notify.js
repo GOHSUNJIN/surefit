@@ -102,6 +102,12 @@ async function handleRestock(caller, sub, productId, res) {
   for (const notif of fulfilled) {
     await supabaseAdmin.from('stock_notifications').delete()
       .eq('user_id', notif.user_id).eq('product_id', productId).eq('size', notif.size)
+    await supabaseAdmin.from('notifications').insert({
+      user_id: notif.user_id,
+      type: 'restock',
+      title: `${product.name} is back in stock`,
+      body: `Size ${notif.size} is now available. Grab it before it's gone.`,
+    })
   }
 
   if (product.owner_id) {

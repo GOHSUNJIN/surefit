@@ -1956,6 +1956,9 @@ img, svg { max-width: 100%; }
 .catalog-page__filter--sale.is-on { color: #dc2626; border-bottom-color: #dc2626; }
 .catalog-page__filter--fit.is-on { color: var(--accent, #c8a96e); border-bottom-color: var(--accent, #c8a96e); }
 
+.catalog-page__filter-vdiv {
+  width: 1px; height: 16px; background: var(--hairline); flex-shrink: 0; align-self: center;
+}
 .catalog-page__sort-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .catalog-page__sort-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
 .catalog-page__sort {
@@ -2132,7 +2135,7 @@ img, svg { max-width: 100%; }
   border: 1px solid var(--hairline);
 }
 .plans-card {
-  padding: 52px 48px; display: flex; flex-direction: column;
+  padding: 44px 48px; display: flex; flex-direction: column;
   border: none;
 }
 .plans-card + .plans-card { border-left: 1px solid var(--hairline); }
@@ -2148,11 +2151,7 @@ img, svg { max-width: 100%; }
 .plans-card--member .plans-card__tier { color: rgba(255,255,255,0.38); }
 .plans-card--member .plans-card__amount { color: var(--surface); }
 .plans-card--member .plans-card__per { color: rgba(255,255,255,0.32); }
-.plans-card--member .plans-card__desc {
-  color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.08);
-}
-.plans-card--member .plans-card__features li { color: rgba(255,255,255,0.72); }
-.plans-card--member .plans-card__features li.is-soon { color: rgba(255,255,255,0.28); }
+.plans-card--member .plans-card__tagline { color: rgba(255,255,255,0.35); }
 .plans-card--member .plans-card__current {
   color: rgba(255,255,255,0.35); border-color: rgba(255,255,255,0.1);
 }
@@ -2173,14 +2172,9 @@ img, svg { max-width: 100%; }
   letter-spacing: -0.04em; color: var(--ink); line-height: 1;
 }
 .plans-card__per { font-family: var(--mono); font-size: 12px; color: var(--ink-3); letter-spacing: 0.06em; }
-.plans-card__desc {
-  font-size: 14px; color: var(--ink-2); line-height: 1.7; margin-bottom: 32px;
-  padding-bottom: 28px; border-bottom: 1px solid var(--hairline);
+.plans-card__tagline {
+  font-size: 13px; color: var(--ink-3); line-height: 1.6; margin: 4px 0 32px;
 }
-.plans-card__features { list-style: none; padding: 0; margin: 0 0 40px; display: flex; flex-direction: column; gap: 13px; flex: 1; }
-.plans-card__features li { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; color: var(--ink-2); }
-.plans-card__features li.is-soon { color: var(--ink-3); }
-.plans-card__features li.is-soon span::after { content: ' ·'; }
 
 .plans-card__cta { margin-top: auto; }
 .plans-card__current {
@@ -2188,6 +2182,34 @@ img, svg { max-width: 100%; }
   color: var(--ink-3); padding: 12px 0; border-top: 1px solid var(--hairline);
 }
 .plans-card__current--member { color: var(--accent); border-color: var(--accent); }
+
+/* Comparison table */
+.plans-compare {
+  border: 1px solid var(--hairline); border-top: none;
+}
+.plans-compare__head {
+  display: grid; grid-template-columns: 1fr 130px 130px;
+  padding: 10px 28px; background: var(--surface-2);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-3); border-bottom: 1px solid var(--hairline);
+}
+.plans-compare__head div:nth-child(2),
+.plans-compare__head div:nth-child(3) { text-align: center; }
+.plans-compare__row {
+  display: grid; grid-template-columns: 1fr 130px 130px;
+  padding: 13px 28px; border-bottom: 1px solid var(--hairline); align-items: center;
+}
+.plans-compare__row:last-child { border-bottom: none; }
+.plans-compare__feat { font-size: 13px; color: var(--ink-2); }
+.plans-compare__check,
+.plans-compare__dash,
+.plans-compare__text { display: flex; justify-content: center; align-items: center; }
+.plans-compare__check { color: var(--ink); }
+.plans-compare__dash { color: var(--ink-4, #ccc); font-size: 14px; line-height: 1; }
+.plans-compare__text {
+  font-size: 11px; color: var(--ink-2); font-family: var(--mono);
+  letter-spacing: 0.04em; text-align: center; justify-content: center;
+}
 
 /* Trust bar */
 .plans-trust {
@@ -2206,6 +2228,38 @@ img, svg { max-width: 100%; }
 
 .plans-note { text-align: center; margin-top: 44px; font-size: 13px; color: var(--ink-3); line-height: 2; }
 
+/* Business application strip */
+.plans-biz {
+  display: flex; gap: 64px; align-items: flex-start;
+  margin-top: 64px; padding-top: 48px; border-top: 1px solid var(--hairline);
+}
+.plans-biz__left { flex: 1; min-width: 0; }
+.plans-biz__title {
+  font-family: var(--display); font-size: clamp(28px, 3.5vw, 44px);
+  font-weight: 200; letter-spacing: -0.04em; line-height: 1.1; margin: 12px 0 14px;
+}
+.plans-biz__title em { font-style: italic; }
+.plans-biz__sub { font-size: 14px; color: var(--ink-2); line-height: 1.75; max-width: 340px; }
+.plans-biz__right { flex: 1; padding-top: 8px; }
+.plans-biz__closed {
+  display: flex; align-items: center; gap: 10;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3);
+  padding: 14px 0;
+}
+.plans-biz__closed-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--ink-4, #ccc); flex-shrink: 0;
+}
+.plans-biz__done {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 20px; background: var(--surface-2); border: 1px solid var(--hairline);
+}
+.plans-biz__form { display: flex; flex-direction: column; }
+
+@media (max-width: 720px) {
+  .plans-biz { flex-direction: column; gap: 28px; margin-top: 48px; padding-top: 40px; }
+  .plans-biz__sub { max-width: none; }
+}
+
 /* Inverted button (for dark card) */
 .btn--inverted {
   background: var(--surface); color: var(--ink);
@@ -2221,6 +2275,8 @@ img, svg { max-width: 100%; }
   .plans-card + .plans-card { border-left: none; border-top: 1px solid rgba(255,255,255,0.1); }
   .plans-card { padding: 40px 32px; }
   .plans-trust { padding: 20px 24px; gap: 14px; }
+  .plans-compare__head { grid-template-columns: 1fr 90px 90px; padding: 10px 20px; }
+  .plans-compare__row { grid-template-columns: 1fr 90px 90px; padding: 12px 20px; }
 }
 
 /* ─────────── Saved page ─────────── */

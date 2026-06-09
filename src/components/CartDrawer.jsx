@@ -99,7 +99,12 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const timerWarn = timerRemaining > 0 && timerRemaining < 5 * 60 * 1000 && !timerUrgent
 
   const subtotal = items.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
-  const hasOverstock = items.some(i => { const a = getItemAvailStock(i, liveStockMap); return a !== null && i.qty > a })
+  const isFreeMemberUser = user && plan !== 'business' && plan !== 'admin' && plan !== 'master'
+  const hasOverstock = items.some(i => {
+    const a = getItemAvailStock(i, liveStockMap)
+    const adj = a !== null && isFreeMemberUser ? a + i.qty : a
+    return adj !== null && i.qty > adj
+  })
   const hasDiscount = discountAmt > 0
   const applicableSubtotal = discountScope === 'global'
     ? subtotal
@@ -292,7 +297,11 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 const isApplicable = hasDiscount && (discountScope === 'global' || item.product.owner_id === discountOwner)
                 const lineDiscount = isApplicable && applicableSubtotal > 0 ? (discountAmt * lineOriginal / applicableSubtotal) : 0
                 const lineFinal = lineOriginal - lineDiscount
-                const avail = getItemAvailStock(item, liveStockMap)
+                const rawAvail = getItemAvailStock(item, liveStockMap)
+                // Free/member users soft-reserve stock on add, so DB shows post-reservation qty.
+                // Add back their held qty to get the true available pool for this user.
+                const isFreeMember = user && plan !== 'business' && plan !== 'admin' && plan !== 'master'
+                const avail = rawAvail !== null && isFreeMember ? rawAvail + item.qty : rawAvail
                 const atMax = avail !== null && item.qty >= avail
                 const overStock = avail !== null && item.qty > avail
                 const color = item.color ?? null

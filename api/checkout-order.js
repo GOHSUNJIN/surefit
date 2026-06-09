@@ -54,6 +54,11 @@ export default async function handler(req, res) {
   const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
   if (authError || !user) return res.status(403).json({ error: 'Unauthorized' })
 
+  // Fetch user plan — free/member users have already soft-reserved stock at cart-add time
+  const { data: subData } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
+  const userPlan = subData?.plan || 'free'
+  const hasSoftReserve = userPlan !== 'business' && userPlan !== 'admin' && userPlan !== 'master'
+
   const { items, discountCode } = req.body
   if (!Array.isArray(items) || items.length === 0)
     return res.status(400).json({ error: 'No items provided' })
@@ -75,6 +80,8 @@ export default async function handler(req, res) {
   }
 
   // ── Atomic stock reservation ───────────────────────────────
+  // Free/member users soft-reserved at cart-add time — their reservation IS the decrement.
+  // Business/admin/master users have no prior reservation, so hard-reserve here.
   const reserved = []
 
   const releaseAll = async () => {
@@ -83,7 +90,7 @@ export default async function handler(req, res) {
     }
   }
 
-  for (const item of items) {
+  if (!hasSoftReserve) for (const item of items) {
     const prod = prodMap[item.product.id]
     if (!prod) continue
 
@@ -123,7 +130,7 @@ export default async function handler(req, res) {
       const label = `${prod.name}${item.size ? ` (${item.size})` : ''}${rpcColor ? ` / ${rpcColor}` : ''}`
       return res.status(400).json({ error: `${label} is ${avail}` })
     }
-  }
+  } // end if (!hasSoftReserve) for loop
 
   // ── Discount code validation ───────────────────────────────
   let appliedDiscount = 0

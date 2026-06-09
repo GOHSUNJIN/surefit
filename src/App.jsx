@@ -148,6 +148,8 @@ export default function App() {
   const [maintenance, setMaintenance] = useState(false)
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [announcement, setAnnouncement] = useState({ enabled: false, text: '' })
+  const [freeSignupsOpen, setFreeSignupsOpen] = useState(true)
+  const [businessSignupsOpen, setBusinessSignupsOpen] = useState(true)
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const CART_EXPIRY_MS = 20 * 60 * 1000
   const CART_EXPIRY_KEY = 'sf_cart_expiry'
@@ -174,11 +176,13 @@ export default function App() {
   useEffect(() => { savedItemsRef.current = savedItems }, [savedItems])
 
   useEffect(() => {
-    supabase.from('settings').select('maintenance_mode, announcement_enabled, announcement_text').eq('id', 1).single()
+    supabase.from('settings').select('maintenance_mode, announcement_enabled, announcement_text, free_signups_open, business_signups_open').eq('id', 1).single()
       .then(({ data }) => {
         setMaintenance(data?.maintenance_mode ?? false)
         const announcementText = data?.announcement_text || ''
         setAnnouncement({ enabled: data?.announcement_enabled ?? false, text: announcementText })
+        setFreeSignupsOpen(data?.free_signups_open !== false)
+        setBusinessSignupsOpen(data?.business_signups_open !== false)
         setSettingsLoaded(true)
       })
   }, [])
@@ -431,8 +435,6 @@ export default function App() {
       })
       const json = await res.json()
       if (json.ok) {
-        // checkout-order already hard-reserved stock; release the soft cart reservations to avoid double-decrement
-        releaseCartStock(cartRef.current)
         setCart([]); setCartExpiresAt(null); localStorage.removeItem(CART_EXPIRY_KEY)
         return { ok: true, groupId: json.groupIds?.[0] || null }
       }
@@ -480,7 +482,7 @@ export default function App() {
         const [json, { data: pingData }] = await Promise.all([
           fetch('/api/orders', { headers: { Authorization: `Bearer ${session.access_token}` } })
             .then(r => r.json()).catch(() => ({ orders: [] })),
-          supabase.from('notifications').select('id, title, body, created_at, type').eq('user_id', user.id).in('type', ['admin_ping', 'low_stock', 'featured', 'order_message']).order('created_at', { ascending: false }).limit(20),
+          supabase.from('notifications').select('id, title, body, created_at, type').eq('user_id', user.id).in('type', ['admin_ping', 'low_stock', 'featured', 'order_message', 'business_application']).order('created_at', { ascending: false }).limit(20),
         ])
 
         const orderNotifs = (json.orders || []).filter(o =>
@@ -517,7 +519,7 @@ export default function App() {
         const { data } = await supabase.from('notifications')
           .select('id, title, body, created_at, type')
           .eq('user_id', user.id)
-          .in('type', ['report_reply', 'cart_expired'])
+          .in('type', ['report_reply', 'cart_expired', 'restock', 'business_application_sent'])
           .order('created_at', { ascending: false })
           .limit(10)
         const notifs = (data || []).filter(n =>
@@ -750,6 +752,7 @@ export default function App() {
           mode={authMode}
           onClose={() => setAuthOpen(false)}
           onSwitch={() => setAuthMode(authMode === 'signin' ? 'signup' : 'signin')}
+          freeSignupsOpen={freeSignupsOpen}
         />
       </>
     )
@@ -828,7 +831,7 @@ export default function App() {
         <Route path="/plans" element={
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
-            <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} />
+            <PlansPage user={user} plan={plan} onSignUp={openSignUp} onUpgrade={handleUpgrade} businessSignupsOpen={businessSignupsOpen} />
           </main>
         } />
         <Route path="/business" element={

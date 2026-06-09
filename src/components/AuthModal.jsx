@@ -47,7 +47,7 @@ const COUNTRY_CODES = [
   { dial: '+57',  code: 'CO', name: 'Colombia' },
 ]
 
-export default function AuthModal({ open, mode, onClose, onSwitch }) {
+export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOpen = true }) {
   const trapRef = useFocusTrap(open)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -176,7 +176,27 @@ export default function AuthModal({ open, mode, onClose, onSwitch }) {
         </aside>
 
         <div className="modal__main">
-          {forgotMode ? (
+          {mode === 'signup' && !freeSignupsOpen ? (
+            <div className="modal__success">
+              <div className="modal__success-glyph">
+                <svg viewBox="0 0 60 60" width="48" height="48">
+                  <circle cx="30" cy="30" r="28" fill="none" stroke="var(--hairline)" strokeWidth="1.5" />
+                  <path d="M20 20 L40 40 M40 20 L20 40" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </div>
+              <h2 className="modal__title">Sign-ups are <em>closed.</em></h2>
+              <p className="modal__sub">
+                New registrations are temporarily paused.<br />
+                Check back soon, or sign in if you already have an account.
+              </p>
+              <button className="btn btn--ghost btn--full btn--lg" onClick={() => onSwitch()}>
+                Sign in instead <span className="btn__arrow">→</span>
+              </button>
+              <div className="modal__switch" style={{ marginTop: 16 }}>
+                <button onClick={onClose} className="modal__switch-btn">Close</button>
+              </div>
+            </div>
+          ) : forgotMode ? (
             forgotSent ? (
               <div className="modal__success">
                 <div className="modal__success-glyph">

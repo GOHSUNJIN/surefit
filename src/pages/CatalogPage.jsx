@@ -429,6 +429,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               </button>
             )}
           </div>
+
+          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
+
           {availableBrands.length > 0 && (
             <div className="catalog-page__filters catalog-page__filters--brand">
               <span className="catalog-page__filter-label">Brand</span>
