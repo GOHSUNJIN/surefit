@@ -397,7 +397,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
   const displaySizes = readOnly ? nonEmpty(guide) : shownSizes
 
   return (
-    <div style={{ overflowX: 'auto' }}>
+    <div style={readOnly ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'top', overflowX: 'auto' } : { overflowX: 'auto' }}>
       <table className={`pf-guide-table${readOnly ? ' pf-guide-table--readonly' : ''}`}>
         <thead>
           <tr>
@@ -829,7 +829,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 )}
               </>
             : effectiveBrandGuide && Object.keys(effectiveBrandGuide).length > 0
-              ? <SizeGuideEditor key="default" guide={effectiveBrandGuide} readOnly category={form.category} />
+              ? <div style={{ display: 'inline-block', maxWidth: '100%' }}><SizeGuideEditor key="default" guide={effectiveBrandGuide} readOnly category={form.category} /></div>
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
                   No brand default set.{isBusiness && onEditBrandGuide && (
                     <> <button type="button" onClick={onEditBrandGuide} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--ink-2)', textDecoration: 'underline', font: 'inherit', fontSize: 12 }}>Set brand default →</button></>
