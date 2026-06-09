@@ -659,11 +659,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       {tab === 'details' && (
         <div className="pf__panel">
           <div className="pf__grid">
-            {!isBusiness && (
+            {!isBusiness && !initial.id && (
               <div className="pf__field">
                 <label className="pf__label">ID *</label>
                 <input className="pf__input" value={form.id} onChange={e => set('id', e.target.value)}
-                  placeholder="p19" required disabled={!!initial.id && initial.id !== ''} />
+                  placeholder="p19" required />
               </div>
             )}
             <div className="pf__field">
@@ -673,9 +673,10 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 placeholder="Product name" autoFocus={!form.name} />
               {nameError && <p className="pf__field-error">Product name is required</p>}
             </div>
+            {!isBusiness && (
             <div className="pf__field">
               <label className="pf__label">Brand *</label>
-              {!isBusiness && businesses.length > 0 ? (
+              {businesses.length > 0 ? (
                 <select
                   className="pf__input"
                   value={businesses.find(b => b.display_name === form.brand)?.user_id || ''}
@@ -692,9 +693,10 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 </select>
               ) : (
                 <input className="pf__input" value={form.brand} onChange={e => set('brand', e.target.value)}
-                  placeholder="Brand name" required disabled={isBusiness} />
+                  placeholder="Brand name" required />
               )}
             </div>
+            )}
             <div className="pf__field">
               <label className="pf__label">Price (S$) *</label>
               <div className={`pf__input-prefix-wrap${priceError ? ' pf__input-prefix-wrap--error' : ''}`}>
@@ -715,11 +717,13 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 <p className="pf__field-error">Sale price must be lower than the regular price</p>
               )}
             </div>
+            {!!form.sale_price && (
             <div className="pf__field">
               <label className="pf__label">Sale ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
               <input className="pf__input" type="datetime-local" value={form.sale_ends_at || ''}
                 onChange={e => set('sale_ends_at', e.target.value)} />
             </div>
+            )}
             <div className="pf__field">
               <label className="pf__label">Category</label>
               <select className="pf__input" value={form.category} onChange={e => {
