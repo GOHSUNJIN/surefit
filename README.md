@@ -151,7 +151,7 @@ Run these two SQL files in your Supabase SQL Editor (in order):
 - Browse all published products with live search (name, brand)
 - Filter by category (Outerwear, Knitwear, Dresses, Shirting, Denim, Suiting)
 - Filter by size — multi-select; only shows products with stock in that size
-- Filter by price range (Under S$50 / S$50–100 / S$100–200 / S$200+)
+- Filter by price range (<50 / 50–100 / 100–200 / 200+, in SGD)
 - Filter by colour — single hex colour picker, matches by HSL proximity so similar shades are included (e.g. picking burgundy surfaces all dark reds)
 - Filter by brand — dropdown of all brands currently in the catalog
 - In-stock toggle — hides products with zero stock across all sizes and variants
@@ -399,7 +399,7 @@ Access: `admin`, `master` plans only.
 - Generate a one-time login link to impersonate a user for support
 
 **Platform Settings** (tabbed: Platform / Catalog / Discounts)
-- **Platform tab:** `maintenance_mode`, `announcement_enabled` + `announcement_text`, `free_signups_open` / `business_signups_open`
+- **Platform tab:** `maintenance_mode`, `announcement_enabled` + `announcement_text` (displayed as a scrolling marquee banner), `free_signups_open` / `business_signups_open` (when closed, landing page CTAs grey out with "Registrations closed")
 - **Catalog tab:** `new_badge_days`, `category_images` (hero image per category), `tryon_limit_free` / `tryon_limit_member` (Phase 3 try-on rate limits)
 - **Discounts tab:** create and manage global and business-specific discount codes (percentage or fixed, usage limits, expiry)
 
@@ -547,8 +547,7 @@ All API functions live in `/api/`. Vercel Hobby limit is **12 serverless functio
 | `checkout-order.js` | POST | Create order from cart, reserve stock, send confirmation email |
 | `discount-codes.js` | GET, POST | Validate, list, create, and delete discount codes |
 | `admin-users.js` | GET, PUT, PATCH, POST | List users, create user, change plan, generate login link |
-| `admin-settings.js` | GET, PATCH | Read and update platform-wide settings |
-| `admin-broadcast.js` | POST | Send broadcast email to user segments |
+| `admin-settings.js` | GET, PATCH, POST | Read and update platform-wide settings (GET/PATCH); send broadcast email to user segments (POST) |
 | `activity-logs.js` | GET, POST | Read audit log (admin), write log entry |
 | `notify.js` | POST | Internal notification creation |
 | `blog.js` | GET, POST, PATCH | Public blog post read; admin create/edit |
@@ -561,7 +560,7 @@ All API functions live in `/api/`. Vercel Hobby limit is **12 serverless functio
 
 - **Any authenticated user:** POST to `orders.js` (create return request), PATCH cancel to `orders.js`
 - **Business / Admin / Master only (portal users):** GET `orders.js`, PATCH status `orders.js`, all `discount-codes.js`, all `activity-logs.js`
-- **Admin / Master only:** all `admin-users.js`, `admin-settings.js`, `admin-broadcast.js`, GET `activity-logs.js`
+- **Admin / Master only:** all `admin-users.js`, `admin-settings.js`, GET `activity-logs.js`
 - **Public (rate-limited):** GET `discount-codes.js?action=validate`, GET `blog.js`
 
 ---

@@ -606,12 +606,9 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
       {/* ── Step progress bar ── */}
       <div className="pf__steps" aria-label="Setup progress">
-        <div className="pf__steps-track" aria-hidden="true">
-          <div className="pf__steps-track-fill" style={{ width: `${stepProgress}%` }} />
-        </div>
         {STEPS.map((step, i) => {
-          const done = stepDone[i]
-          const state = tab === step.tab ? 'current' : done ? 'done' : 'upcoming'
+          const sequentialDone = stepDone[i] && stepDone.slice(0, i).every(Boolean)
+          const state = tab === step.tab ? 'current' : sequentialDone ? 'done' : 'upcoming'
           return (
             <button
               key={step.num}
@@ -621,7 +618,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               aria-current={state === 'current' ? 'step' : undefined}
             >
               <div className="pf__step-num">
-                {done
+                {sequentialDone
                   ? <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
                       <path d="M2 5l2.5 2.5L8 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
