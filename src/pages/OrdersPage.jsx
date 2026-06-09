@@ -738,127 +738,134 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             const itemCount = group.orders.reduce((s, o) => s + Number(o.quantity || 1), 0)
             const firstImg = group.orders.find(o => o.product_image_url)?.product_image_url
             return (
-              <div key={group.groupId} className={'order-row' + (group.status === 'cancelled' ? ' order-row--archived' : '')}>
-                <div className="order-row__img-wrap">
-                  {firstImg
-                    ? <img src={firstImg} alt="" className="order-row__img" />
-                    : <div className="order-row__img-placeholder">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-                          <rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/>
-                        </svg>
-                      </div>
-                  }
-                  {group.orders.length > 1 && (
-                    <div className="order-row__img-count">+{group.orders.length - 1}</div>
-                  )}
+              <div key={group.groupId} className={'order-card' + (group.status === 'cancelled' ? ' order-card--archived' : '')}>
+                <div className="order-card__header">
+                  <span className="order-card__ref">#{ref}</span>
+                  <span className="order-card__status-badge" style={{ color: statusMeta.color }}>
+                    <span className="order-card__status-dot" style={{ background: statusMeta.color }} />
+                    {statusMeta.label}
+                  </span>
+                  <span className="order-card__date">
+                    {new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </span>
                 </div>
-                <div className="order-row__body">
-                  <div className="order-row__name">
-                    <span className="order-row__ref">#{ref}</span>
+                <div className="order-card__body">
+                  <div className="order-card__imgs">
+                    {firstImg
+                      ? <img src={firstImg} alt="" className="order-card__img" />
+                      : <div className="order-card__img-ph">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/>
+                          </svg>
+                        </div>
+                    }
+                    {group.orders.length > 1 && (
+                      <div className="order-card__img-more">+{group.orders.length - 1}</div>
+                    )}
                   </div>
-                  <div className="order-row__meta">
-                    {brandsLabel && <span className="order-row__brand">{brandsLabel}</span>}
-                    <span className="order-row__detail">{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
+                  <div className="order-card__info">
+                    {brandsLabel && <div className="order-card__brands">{brandsLabel}</div>}
+                    <div className="order-card__products">
+                      {group.orders.map(o => (
+                        <Link key={o.id} to={`/product/${o.product_id}`} className="order-card__product-link">
+                          {o.product_name}
+                          {o.size && <span className="order-card__product-size">· {o.size}</span>}
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="order-card__item-count">{itemCount} {itemCount === 1 ? 'item' : 'items'}</div>
                   </div>
-                  <div className="order-row__product-links">
-                    {group.orders.map(o => (
-                      <Link key={o.id} to={`/product/${o.product_id}`} className="order-row__product-link">
-                        {o.product_name}
-                        {o.size && <span className="order-row__product-link-size">· {o.size}</span>}
-                      </Link>
-                    ))}
-                  </div>
+                </div>
+                <div className="order-card__timeline-wrap">
                   <OrderTimeline status={group.status} />
                   {group.status === 'shipped' && group.tracking_url && (
-                    <a href={group.tracking_url} target="_blank" rel="noreferrer" className="order-row__tracking-link">
+                    <a href={group.tracking_url} target="_blank" rel="noreferrer" className="order-card__tracking-link">
                       Track shipment →
                     </a>
                   )}
                 </div>
-                <div className="order-row__right">
-                  <div className="order-row__price">S${grandTotal.toFixed(2)}</div>
-                  <div className="order-row__status" style={{ color: statusMeta.color }}>{statusMeta.label}</div>
-                  <div className="order-row__date">
-                    {new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </div>
-                  <button className="order-row__receipt-btn" onClick={() => setReceipt(group)}>Receipt</button>
-                  {group.status === 'pending' && (
-                    confirmCancel === group.groupId ? (
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        <button
-                          className="order-row__cancel-btn order-row__cancel-btn--confirm"
-                          onClick={() => handleCancelOrder(group.groupId)}
-                          disabled={cancelling}
-                        >{cancelling ? '…' : 'Confirm?'}</button>
-                        <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(null)} aria-label="Dismiss">×</button>
-                      </div>
-                    ) : (
-                      <button className="order-row__cancel-btn" onClick={() => setConfirmCancel(group.groupId)}>
-                        Cancel order
-                      </button>
-                    )
-                  )}
-                  {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
-                    <button className="order-row__reorder-btn" onClick={() => handleReorder(group)}>
-                      Reorder
-                    </button>
-                  )}
-                  {group.status === 'delivered' && (() => {
-                    const rr = returnRequests[group.groupId]
-                    if (rr) {
-                      const RR_STATUS = {
-                        pending:  { label: 'Return pending review', color: '#f59e0b' },
-                        approved: { label: 'Return approved', color: '#16a34a' },
-                        rejected: { label: 'Return declined', color: '#dc2626' },
-                      }
-                      const s = RR_STATUS[rr.status] || RR_STATUS.pending
-                      return (
-                        <div style={{ marginTop: 6 }}>
-                          <span style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: s.color }}>{s.label}</span>
-                          {rr.business_response && (
-                            <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 3, lineHeight: 1.4 }}>
-                              {rr.business_response}
-                            </div>
-                          )}
+                <div className="order-card__footer">
+                  <span className="order-card__price">S${grandTotal.toFixed(2)}</span>
+                  <div className="order-card__actions">
+                    <button className="order-card__btn" onClick={() => setReceipt(group)}>Receipt</button>
+                    {group.status === 'pending' && (
+                      confirmCancel === group.groupId ? (
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          <button
+                            className="order-card__btn order-card__btn--danger order-card__btn--filled"
+                            onClick={() => handleCancelOrder(group.groupId)}
+                            disabled={cancelling}
+                          >{cancelling ? '…' : 'Confirm?'}</button>
+                          <button className="order-card__btn" onClick={() => setConfirmCancel(null)} aria-label="Dismiss">×</button>
                         </div>
+                      ) : (
+                        <button className="order-card__btn order-card__btn--danger" onClick={() => setConfirmCancel(group.groupId)}>
+                          Cancel order
+                        </button>
                       )
-                    }
-                    return (
-                      <button className="order-row__cancel-btn" onClick={() => setReturnModal(group.groupId)}>
-                        Request return
+                    )}
+                    {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
+                      <button className="order-card__btn order-card__btn--filled" onClick={() => handleReorder(group)}>
+                        Reorder
                       </button>
-                    )
-                  })()}
-                  {group.status === 'delivered' && group.orders.map(o => {
-                    const fb = fitFeedback[o.id]
-                    const isOpen = feedbackOpen === o.id
+                    )}
+                  </div>
+                </div>
+                {group.status === 'delivered' && (() => {
+                  const rr = returnRequests[group.groupId]
+                  if (rr) {
+                    const RR_STATUS = {
+                      pending:  { label: 'Return pending review', color: '#f59e0b' },
+                      approved: { label: 'Return approved', color: '#16a34a' },
+                      rejected: { label: 'Return declined', color: '#dc2626' },
+                    }
+                    const s = RR_STATUS[rr.status] || RR_STATUS.pending
                     return (
-                      <div key={o.id} className="order-row__fit-feedback">
-                        {fb && !isOpen ? (
-                          <div className="order-row__fit-fb-done">
-                            <span style={{ color: fb.rating === 'up' ? '#16a34a' : '#dc2626' }}>
-                              {fb.rating === 'up' ? '↑ Fits well' : '↓ Off fit'}
-                            </span>
-                            <button
-                              className="order-row__fit-fb-edit"
-                              onClick={() => setFeedbackOpen(o.id)}
-                              title="Edit fit feedback"
-                            >Edit</button>
-                          </div>
-                        ) : isOpen ? (
-                          <FitFeedbackPanel
-                            onSubmit={(rating) => { submitFitFeedback(o.id, rating); setFeedbackOpen(null) }}
-                            onClose={() => setFeedbackOpen(null)}
-                          />
-                        ) : (
-                          <button className="order-row__fit-fb-btn" onClick={() => setFeedbackOpen(o.id)}>
-                            Rate fit: {o.product_name}
-                          </button>
+                      <div className="order-card__return-section">
+                        <span className="order-card__return-status" style={{ color: s.color }}>{s.label}</span>
+                        {rr.business_response && (
+                          <div className="order-card__return-response">{rr.business_response}</div>
                         )}
                       </div>
                     )
-                  })}
-                </div>
+                  }
+                  return (
+                    <div className="order-card__return-section">
+                      <button className="order-card__btn order-card__btn--danger" onClick={() => setReturnModal(group.groupId)}>
+                        Request return
+                      </button>
+                    </div>
+                  )
+                })()}
+                {group.status === 'delivered' && group.orders.map(o => {
+                  const fb = fitFeedback[o.id]
+                  const isOpen = feedbackOpen === o.id
+                  return (
+                    <div key={o.id} className="order-card__fit-section">
+                      {fb && !isOpen ? (
+                        <div className="order-row__fit-fb-done">
+                          <span style={{ color: fb.rating === 'up' ? '#16a34a' : '#dc2626' }}>
+                            {fb.rating === 'up' ? '↑ Fits well' : '↓ Off fit'}
+                          </span>
+                          <button
+                            className="order-row__fit-fb-edit"
+                            onClick={() => setFeedbackOpen(o.id)}
+                            title="Edit fit feedback"
+                          >Edit</button>
+                        </div>
+                      ) : isOpen ? (
+                        <FitFeedbackPanel
+                          onSubmit={(rating) => { submitFitFeedback(o.id, rating); setFeedbackOpen(null) }}
+                          onClose={() => setFeedbackOpen(null)}
+                        />
+                      ) : (
+                        <button className="order-row__fit-fb-btn" onClick={() => setFeedbackOpen(o.id)}>
+                          Rate fit: {o.product_name}
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             )
           })}

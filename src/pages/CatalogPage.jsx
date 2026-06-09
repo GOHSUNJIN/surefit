@@ -397,12 +397,18 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <div className="catalog-page__filters catalog-page__filters--smart">
             <button onClick={() => setFeaturedFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}>★ Featured</button>
             <button onClick={() => setSaleFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}>% Sale</button>
-            <button onClick={() => setInStockFilter(v => !v)} className={'catalog-page__filter' + (inStockFilter ? ' is-on' : '')}>In stock</button>
+            <button onClick={() => setInStockFilter(v => !v)} className={'catalog-page__filter' + (inStockFilter ? ' is-on' : '')}>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M5 8l2 2 4-4"/></svg>
+              In stock
+            </button>
             {bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
               <button onClick={() => { const next = !fitFilter; setFitFilter(next); if (next && sort !== 'fit-score') setSort('fit-score') }} className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}>✦ Fits me</button>
             )}
             {plan === 'business' && (
-              <button onClick={() => setMyListings(v => !v)} className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}>My listings</button>
+              <button onClick={() => setMyListings(v => !v)} className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}>
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="0.5"/><rect x="9" y="2" width="5" height="5" rx="0.5"/><rect x="2" y="9" width="5" height="5" rx="0.5"/><rect x="9" y="9" width="5" height="5" rx="0.5"/></svg>
+                My listings
+              </button>
             )}
           </div>
 
