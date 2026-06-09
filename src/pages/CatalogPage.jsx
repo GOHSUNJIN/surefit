@@ -413,6 +413,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <span className="catalog-page__filter-vdiv" aria-hidden="true" />
 
           <div className="catalog-page__filters catalog-page__filters--price">
+            <span className="catalog-page__filter-label">Price</span>
             {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
               <button key={r.key} onClick={() => setPriceFilter(r.key === priceFilter ? 'all' : r.key)} className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}>{r.label}</button>
             ))}
@@ -422,6 +423,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             <>
               <span className="catalog-page__filter-vdiv" aria-hidden="true" />
               <div className="catalog-page__filters catalog-page__filters--sizes">
+                <span className="catalog-page__filter-label">Size</span>
                 {availableSizes.map(s => (
                   <button key={s} onClick={() => toggleSize(s)} className={'catalog-page__filter catalog-page__filter--size' + (sizeFilter.has(s) ? ' is-on' : '')}>{s}</button>
                 ))}
