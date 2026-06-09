@@ -1915,10 +1915,13 @@ img, svg { max-width: 100%; }
 .catalog-page__cat-btn.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 
 .catalog-page__toolbar-sub {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 10px 0 14px;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 0 14px; gap: 10px;
   border-top: 1px solid var(--hairline);
-  justify-content: center;
+}
+.catalog-page__filter-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  justify-content: center; width: 100%;
 }
 .catalog-page__filters--smart { gap: 0; }
 .catalog-page__filters--smart .catalog-page__filter {
