@@ -635,7 +635,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
               <button
                 className="catalog-page__filter--clear"
                 onClick={() => setActiveCategory('All')}
-              >× Clear</button>
+              >Clear</button>
             )}
           </div>
 
