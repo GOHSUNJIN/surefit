@@ -1920,18 +1920,20 @@ img, svg { max-width: 100%; }
   border-top: 1px solid var(--hairline);
   justify-content: center;
 }
-.catalog-page__filters--smart { gap: 18px; }
-.catalog-page__filters--price { gap: 12px; }
-.catalog-page__filters--sizes { gap: 8px; }
-.catalog-page__filters--colors { gap: 8px; align-items: center; }
+.catalog-page__filters--smart { gap: 28px; }
+.catalog-page__filters--price { gap: 20px; }
+.catalog-page__filters--sizes { gap: 16px; }
+.catalog-page__filters--colors { gap: 10px; align-items: center; }
 .catalog-page__filter-vdiv {
   width: 1px; height: 14px; background: var(--hairline);
-  flex-shrink: 0; align-self: center; margin: 0 20px;
+  flex-shrink: 0; align-self: center; margin: 0 28px;
 }
 .catalog-page__brand-select {
-  padding: 3px 22px 3px 0 !important; border: none !important;
-  background-color: transparent !important; font-size: 10px !important;
-  letter-spacing: 0.07em; color: var(--ink-3) !important;
+  padding: 3px 24px 3px 0 !important; border: none !important;
+  background-color: transparent !important;
+  font-family: var(--mono) !important; font-size: 11px !important;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--ink-3) !important; cursor: pointer;
 }
 .portal__goal {
   margin: 0 0 20px; padding: 16px 20px;
