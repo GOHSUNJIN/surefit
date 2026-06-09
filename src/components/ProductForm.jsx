@@ -593,7 +593,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
   const step4Done = blockers.length === 0
   const stepDone = [step1Done, step2Done, step3Done, step4Done]
   const firstIncomplete = stepDone.findIndex(d => !d)
-  const stepProgress = Math.min(100, stepDone.filter(Boolean).length / STEPS.length * 100)
+  const seqProgress = firstIncomplete === -1 ? 100 : Math.round(firstIncomplete / (STEPS.length - 1) * 100)
 
   return (
     <form onSubmit={handleSubmit} className="pf">
@@ -606,6 +606,9 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
       {/* ── Step progress bar ── */}
       <div className="pf__steps" aria-label="Setup progress">
+        <div className="pf__steps-track" aria-hidden="true">
+          <div className="pf__steps-track-fill" style={{ width: `${seqProgress}%` }} />
+        </div>
         {STEPS.map((step, i) => {
           const sequentialDone = stepDone[i] && stepDone.slice(0, i).every(Boolean)
           const state = tab === step.tab ? 'current' : sequentialDone ? 'done' : 'upcoming'

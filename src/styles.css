@@ -6557,6 +6557,21 @@ main { animation: pageFadeIn 0.24s ease; }
 .pf__tab.has-error { color: var(--accent); }
 
 /* Step progress bar */
+.pf__steps-track {
+  position: absolute;
+  top: 31px;
+  left: calc(100% / 8);
+  right: calc(100% / 8);
+  height: 1px;
+  background: var(--hairline);
+  pointer-events: none;
+}
+.pf__steps-track-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--accent, #c8a96e);
+  transition: width 0.4s ease;
+}
 .pf__steps {
   position: relative;
   display: flex;
