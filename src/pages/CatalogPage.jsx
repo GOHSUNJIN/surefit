@@ -26,11 +26,11 @@ const SORT_OPTIONS = [
 ]
 
 const PRICE_RANGES = [
-  { key: 'all',    label: 'Any',       min: 0,   max: Infinity },
-  { key: 'u50',    label: '<50',        min: 0,   max: 49.99 },
-  { key: '50-100', label: '50–100',     min: 50,  max: 100 },
-  { key: '100-200',label: '100–200',    min: 100, max: 200 },
-  { key: '200p',   label: '200+',       min: 200, max: Infinity },
+  { key: 'all',    label: 'Any',        min: 0,   max: Infinity },
+  { key: 'u50',    label: '<S$50',      min: 0,   max: 49.99 },
+  { key: '50-100', label: 'S$50–100',   min: 50,  max: 100 },
+  { key: '100-200',label: 'S$100–200',  min: 100, max: 200 },
+  { key: '200p',   label: 'S$200+',     min: 200, max: Infinity },
 ]
 
 const canEdit = (plan, product, user) =>
@@ -429,6 +429,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               </button>
             )}
           </div>
+
+          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
 
           {availableBrands.length > 0 && (
             <div className="catalog-page__filters catalog-page__filters--brand">

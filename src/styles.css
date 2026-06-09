@@ -1915,14 +1915,14 @@ img, svg { max-width: 100%; }
 .catalog-page__cat-btn.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 
 .catalog-page__toolbar-sub {
-  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
-  padding: 8px 0 12px;
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  padding: 9px 0 13px;
   border-top: 1px solid var(--hairline);
 }
-.catalog-page__filters--smart { gap: 14px; }
-.catalog-page__filters--price { gap: 10px; }
-.catalog-page__filters--sizes { gap: 8px; }
-.catalog-page__filters--colors { gap: 8px; align-items: center; }
+.catalog-page__filters--smart { gap: 18px; }
+.catalog-page__filters--price { gap: 14px; }
+.catalog-page__filters--sizes { gap: 12px; }
+.catalog-page__filters--colors { gap: 10px; align-items: center; }
 .catalog-page__filter-label {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--ink-3); margin-right: 0; align-self: center; white-space: nowrap;
@@ -1965,7 +1965,7 @@ img, svg { max-width: 100%; }
 
 .catalog-page__filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .catalog-page__filter {
-  padding: 3px 0; font-family: var(--mono); font-size: 10px; letter-spacing: 0.09em;
+  padding: 3px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
   text-transform: uppercase; border: none; border-bottom: 1.5px solid transparent;
   background: none; color: var(--ink-3); cursor: pointer;
   transition: color 140ms, border-bottom-color 140ms; white-space: nowrap;
