@@ -586,7 +586,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                             key={u.id}
                             onClick={() => handleSwitch(u.id)}
                             disabled={!!switchingId}
-                            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--hairline)', background: 'none', border: 'none', borderBottom: '1px solid var(--hairline)', cursor: switchingId ? 'default' : 'pointer', textAlign: 'left', opacity: switchingId && switchingId !== u.id ? 0.4 : 1, transition: 'background 120ms' }}
+                            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--hairline)', background: 'none', cursor: switchingId ? 'default' : 'pointer', textAlign: 'left', opacity: switchingId && switchingId !== u.id ? 0.4 : 1, transition: 'background 120ms' }}
                             onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
                             onMouseLeave={e => e.currentTarget.style.background = 'none'}
                           >

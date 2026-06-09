@@ -88,8 +88,7 @@ export function Pricing({ onSignUp, onUpgrade, plan, user, freeSignupsOpen = tru
                   className="btn btn--outline btn--full pricing__cta pricing__cta--biz">
                   {t.cta} <span className="btn__arrow">→</span>
                 </a>
-              ) : (
-                {(() => {
+              ) : (() => {
                   const signupsClosed = !freeSignupsOpen && !t.highlight
                   const disabled = isCurrent || signupsClosed
                   return (
@@ -104,7 +103,6 @@ export function Pricing({ onSignUp, onUpgrade, plan, user, freeSignupsOpen = tru
                     </button>
                   )
                 })()}
-              )}
             </div>
           )
         })}
