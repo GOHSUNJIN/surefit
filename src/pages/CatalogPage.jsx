@@ -404,13 +404,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <span className="catalog-page__filter-vdiv" aria-hidden="true" />
 
           {availableBrands.length > 0 && (
-            <select className="catalog-page__sort catalog-page__brand-select" value={brandFilter} onChange={e => setBrandFilter(e.target.value)}>
-              <option value="">Brand</option>
-              {availableBrands.map(b => <option key={b} value={b}>{b}</option>)}
-            </select>
+            <>
+              <select className="catalog-page__sort catalog-page__brand-select" value={brandFilter} onChange={e => setBrandFilter(e.target.value)}>
+                <option value="">Brand</option>
+                {availableBrands.map(b => <option key={b} value={b}>{b}</option>)}
+              </select>
+              <span className="catalog-page__filter-vdiv" aria-hidden="true" />
+            </>
           )}
-
-          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
 
           <div className="catalog-page__filters catalog-page__filters--price">
             <span className="catalog-page__filter-label">Price</span>

@@ -1918,7 +1918,9 @@ img, svg { max-width: 100%; }
   display: flex; align-items: center; gap: 0;
   padding: 10px 0 14px;
   border-top: 1px solid var(--hairline);
+  overflow-x: auto; scrollbar-width: none;
 }
+.catalog-page__toolbar-sub::-webkit-scrollbar { display: none; }
 .catalog-page__filters--smart { gap: 28px; }
 .catalog-page__filters--price { gap: 20px; }
 .catalog-page__filters--sizes { gap: 16px; }
