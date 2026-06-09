@@ -3992,7 +3992,7 @@ img, svg { max-width: 100%; }
   text-transform: uppercase; color: var(--ink-2); font-weight: 600;
   padding: 10px 14px; border-bottom: 1px solid var(--hairline); background: var(--surface-2);
 }
-.brand-guide__table-wrap { overflow-x: auto; padding: 0 14px; }
+.brand-guide__table-wrap { overflow-x: auto; padding: 0; }
 .brand-guide__table-wrap .pf-guide-table th { padding: 6px 10px; }
 .brand-guide__table-wrap .pf-guide-table td { padding: 5px 10px; }
 
