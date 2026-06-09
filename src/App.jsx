@@ -636,12 +636,15 @@ export default function App() {
       const names = allItems.map(i => i.product.name || 'item').slice(0, 2).join(', ') + (allItems.length > 2 ? ` +${allItems.length - 2}` : '')
       showToast(`${allItems.length} cart item${allItems.length > 1 ? 's' : ''} moved to Saved`)
       if (user) {
+        const title = `${allItems.length} item${allItems.length > 1 ? 's' : ''} moved to Saved`
+        const body = `Your cart items (${names}) were automatically moved to your Saved list after 20 minutes.`
         supabase.from('notifications').insert({
-          user_id: user.id,
-          type: 'cart_expired',
-          title: `${allItems.length} item${allItems.length > 1 ? 's' : ''} moved to Saved`,
-          body: `Your cart items (${names}) were automatically moved to your Saved list after 20 minutes.`,
-        }).then(() => {})
+          user_id: user.id, type: 'cart_expired', title, body,
+        }).select().single().then(({ data }) => {
+          const notif = data || { id: Date.now(), type: 'cart_expired', title, body, created_at: new Date().toISOString() }
+          setPendingOrdersList(prev => [notif, ...prev])
+          setPendingOrders(prev => prev + 1)
+        })
       }
     }
     const id = setInterval(check, 5000)
