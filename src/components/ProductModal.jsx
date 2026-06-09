@@ -288,7 +288,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                       return <>
                         <thead>
                           <tr>
-                            <th>Size</th>
+                            <th>{guideSchema.noFitScore ? 'EU' : 'Size'}</th>
                             {guideSchema.fields.map(f => <th key={f}>{guideSchema.labels[f]}</th>)}
                             {fitResult && <th>Fit</th>}
                           </tr>

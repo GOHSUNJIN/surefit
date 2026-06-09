@@ -401,7 +401,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
       <table className={`pf-guide-table${readOnly ? ' pf-guide-table--readonly' : ''}`}>
         <thead>
           <tr>
-            <th>Size</th>
+            <th>{schema.noFitScore ? 'EU' : 'Size'}</th>
             {fields.map(f => <th key={f}>{unit === 'in' ? labels[f].replace('(cm)', '(in)') : labels[f]}</th>)}
             {!readOnly && <th style={{ width: 28 }}></th>}
           </tr>
