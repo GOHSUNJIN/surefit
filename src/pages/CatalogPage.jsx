@@ -42,7 +42,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [searchParams, setSearchParams] = useSearchParams()
   const searchRef = useRef(null)
   const suggestRef = useRef(null)
-  const colorPickRef = useRef(null)
+  const dropRef = useRef(null)
 
   useMetaTags({ title: 'Catalog', description: 'Browse hundreds of curated garments from independent labels and major houses. Filter by category, price, and more.' })
   const [search, setSearch] = useState(() => searchParams.get('q') || '')
@@ -79,6 +79,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   })
   const [inStockFilter, setInStockFilter] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [openDrop, setOpenDrop] = useState(null)
   const [nudgeDismissed, setNudgeDismissed] = useState(() => {
     try { return localStorage.getItem(`sf_nudge_twin_${user?.id || 'guest'}`) === '1' } catch { return false }
   })
@@ -146,6 +147,16 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
+
+  // Close filter dropdowns on outside click
+  useEffect(() => {
+    if (!openDrop) return
+    const handler = (e) => {
+      if (!dropRef.current?.contains(e.target)) setOpenDrop(null)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [openDrop])
 
   const suggestions = useMemo(() => {
     if (!search.trim() || search.length < 2) return []
@@ -397,31 +408,83 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
           <span className="catalog-page__filter-vdiv" aria-hidden="true" />
 
-          <div className="catalog-page__filters catalog-page__filters--price">
-            <span className="catalog-page__filter-label">Price</span>
-            {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
-              <button key={r.key} onClick={() => setPriceFilter(r.key === priceFilter ? 'all' : r.key)} className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}>{r.label}</button>
-            ))}
-          </div>
+          <div className="catalog-filter-drops" ref={dropRef}>
+            {/* Price */}
+            <div className="catalog-filter-drop">
+              <button
+                className={'catalog-filter-drop__btn' + (priceFilter !== 'all' ? ' is-on' : '') + (openDrop === 'price' ? ' is-open' : '')}
+                onClick={() => setOpenDrop(openDrop === 'price' ? null : 'price')}
+              >
+                {priceFilter !== 'all' ? PRICE_RANGES.find(r => r.key === priceFilter)?.label : 'Price'}
+                <svg width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true" style={{ flexShrink: 0, transition: 'transform 150ms', transform: openDrop === 'price' ? 'rotate(180deg)' : 'none' }}>
+                  <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                </svg>
+              </button>
+              {openDrop === 'price' && (
+                <div className="catalog-filter-drop__panel">
+                  {PRICE_RANGES.map(r => (
+                    <button key={r.key}
+                      className={'catalog-filter-drop__opt' + (r.key === priceFilter ? ' is-on' : '')}
+                      onClick={() => { setPriceFilter(r.key); setOpenDrop(null) }}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          {availableSizes.length > 0 && (
-            <>
-              <span className="catalog-page__filter-vdiv" aria-hidden="true" />
-              <div className="catalog-page__filters catalog-page__filters--sizes">
-                <span className="catalog-page__filter-label">Size</span>
-                {availableSizes.map(s => (
-                  <button key={s} onClick={() => toggleSize(s)} className={'catalog-page__filter catalog-page__filter--size' + (sizeFilter.has(s) ? ' is-on' : '')}>{s}</button>
-                ))}
+            {/* Size */}
+            {availableSizes.length > 0 && (
+              <div className="catalog-filter-drop">
+                <button
+                  className={'catalog-filter-drop__btn' + (sizeFilter.size > 0 ? ' is-on' : '') + (openDrop === 'size' ? ' is-open' : '')}
+                  onClick={() => setOpenDrop(openDrop === 'size' ? null : 'size')}
+                >
+                  {sizeFilter.size > 0 ? `Size · ${sizeFilter.size}` : 'Size'}
+                  <svg width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true" style={{ flexShrink: 0, transition: 'transform 150ms', transform: openDrop === 'size' ? 'rotate(180deg)' : 'none' }}>
+                    <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                </button>
+                {openDrop === 'size' && (
+                  <div className="catalog-filter-drop__panel catalog-filter-drop__panel--sizes">
+                    {availableSizes.map(s => (
+                      <button key={s}
+                        className={'catalog-filter-drop__opt catalog-filter-drop__opt--size' + (sizeFilter.has(s) ? ' is-on' : '')}
+                        onClick={() => toggleSize(s)}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                    {sizeFilter.size > 0 && (
+                      <button className="catalog-filter-drop__clear" onClick={() => setSizeFilter(new Set())}>Clear</button>
+                    )}
+                  </div>
+                )}
               </div>
-            </>
-          )}
+            )}
 
-          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
-
-          <div className="catalog-page__filters catalog-page__filters--colors">
-            <button className={'catalog-color-pick' + (colorFilter ? ' is-on' : '')} style={colorFilter ? { background: colorFilter } : {}} onClick={() => colorPickRef.current?.click()} title={colorFilter ? `Colour: ${colorFilter}` : 'Filter by colour'} aria-label="Filter by colour" />
-            <input ref={colorPickRef} type="color" value={colorFilter || '#888888'} onChange={e => setColorFilter(e.target.value)} tabIndex={-1} style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }} />
-            {colorFilter && <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(null)}>×</button>}
+            {/* Colour */}
+            <div className="catalog-filter-drop">
+              <button
+                className={'catalog-filter-drop__btn' + (colorFilter ? ' is-on' : '') + (openDrop === 'colour' ? ' is-open' : '')}
+                onClick={() => setOpenDrop(openDrop === 'colour' ? null : 'colour')}
+              >
+                {colorFilter && <span className="catalog-filter-drop__swatch" style={{ background: colorFilter }} />}
+                Colour
+                <svg width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true" style={{ flexShrink: 0, transition: 'transform 150ms', transform: openDrop === 'colour' ? 'rotate(180deg)' : 'none' }}>
+                  <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+                </svg>
+              </button>
+              {openDrop === 'colour' && (
+                <div className="catalog-filter-drop__panel catalog-filter-drop__panel--colour">
+                  <input type="color" value={colorFilter || '#888888'} onChange={e => setColorFilter(e.target.value)} className="catalog-filter-drop__color-input" />
+                  {colorFilter && (
+                    <button className="catalog-filter-drop__clear" onClick={() => setColorFilter(null)}>Clear</button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {!loading && (
