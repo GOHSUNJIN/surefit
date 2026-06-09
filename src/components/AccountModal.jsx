@@ -307,72 +307,72 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
             {/* ── Profile tab ── */}
             {tab === 'profile' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                {/* Avatar upload row */}
-                <div className="acct-modal__avatar-row">
-                  <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => handleAvatarUpload(e.target.files[0])} />
-                  <div
-                    className="avatar-upload__wrap"
-                    role="button" tabIndex={0}
-                    onClick={() => !avatarUploading && avatarRef.current?.click()}
-                    onKeyDown={e => e.key === 'Enter' && !avatarUploading && avatarRef.current?.click()}
-                    style={{ cursor: avatarUploading ? 'default' : 'pointer' }}
-                  >
-                    {avatarPreview
-                      ? <img src={avatarPreview} alt="" className="avatar-upload__img" style={{ opacity: avatarUploading ? 0.35 : 1 }} />
-                      : <div className="avatar-upload__init" style={{ opacity: avatarUploading ? 0.35 : 1 }}>
-                          {name?.[0]?.toUpperCase() || (
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
-                              <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-                            </svg>
-                          )}
+                <div className="acct-profile-grid">
+                  {/* Left: avatar */}
+                  <div className="acct-profile-grid__avatar">
+                    <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => handleAvatarUpload(e.target.files[0])} />
+                    <div
+                      className="avatar-upload__wrap"
+                      role="button" tabIndex={0}
+                      onClick={() => !avatarUploading && avatarRef.current?.click()}
+                      onKeyDown={e => e.key === 'Enter' && !avatarUploading && avatarRef.current?.click()}
+                      style={{ cursor: avatarUploading ? 'default' : 'pointer' }}
+                    >
+                      {avatarPreview
+                        ? <img src={avatarPreview} alt="" className="avatar-upload__img" style={{ opacity: avatarUploading ? 0.35 : 1 }} />
+                        : <div className="avatar-upload__init" style={{ opacity: avatarUploading ? 0.35 : 1 }}>
+                            {name?.[0]?.toUpperCase() || (
+                              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+                                <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                              </svg>
+                            )}
+                          </div>
+                      }
+                      {!avatarUploading && (
+                        <div className="avatar-upload__overlay">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                            <circle cx="12" cy="13" r="4"/>
+                          </svg>
                         </div>
-                    }
-                    {!avatarUploading && (
-                      <div className="avatar-upload__overlay">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-                          <circle cx="12" cy="13" r="4"/>
-                        </svg>
-                      </div>
-                    )}
-                    {avatarUploading && <div className="avatar-upload__spinner" />}
-                  </div>
-                  <div className="acct-modal__avatar-row-meta">
-                    <div className="acct-modal__avatar-row-hint">
-                      {avatarUploading ? 'Uploading…' : 'Click to upload · JPG PNG WEBP'}
+                      )}
+                      {avatarUploading && <div className="avatar-upload__spinner" />}
+                    </div>
+                    <div className="acct-modal__avatar-row-hint" style={{ textAlign: 'center', marginTop: 8 }}>
+                      {avatarUploading ? 'Uploading…' : 'Click to change'}
                     </div>
                     {avatarPreview && !avatarUploading && (
-                      <button type="button" onClick={handleRemoveAvatar} className="acct-modal__avatar-remove">
+                      <button type="button" onClick={handleRemoveAvatar} className="acct-modal__avatar-remove" style={{ display: 'block', margin: '4px auto 0', textAlign: 'center' }}>
                         Remove photo
                       </button>
                     )}
                   </div>
-                </div>
 
-                {/* Name + email form */}
-                <form onSubmit={handleSaveName} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div className="acct-modal__section-label">Identity</div>
-                  <label className="field">
-                    <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
-                    <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" maxLength={40} />
-                    <span className="field__char-count">{name.length} / 40</span>
-                  </label>
-                  {plan === 'business' && (
-                    <div className="acct-modal__field-note">
-                      Updating your brand name will also rename it on all your existing products.
-                    </div>
-                  )}
-                  <label className="field">
-                    <span className="field__lbl">Email</span>
-                    <input type="email" value={user?.email} disabled style={{ opacity: 0.5, fontFamily: 'var(--mono)' }} />
-                  </label>
-                  {message && <div className="acct-modal__msg-ok">{message}</div>}
-                  {error && !confirmDelete && <div className="acct-modal__msg-err">{error}</div>}
-                  <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
-                    {loading ? 'Saving…' : 'Save changes'}
-                    {!loading && <span className="btn__arrow">→</span>}
-                  </button>
-                </form>
+                  {/* Right: identity form */}
+                  <form onSubmit={handleSaveName} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div className="acct-modal__section-label">Identity</div>
+                    <label className="field">
+                      <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
+                      <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" maxLength={40} />
+                      <span className="field__char-count">{name.length} / 40</span>
+                    </label>
+                    {plan === 'business' && (
+                      <div className="acct-modal__field-note">
+                        Updating your brand name will also rename it on all your existing products.
+                      </div>
+                    )}
+                    <label className="field">
+                      <span className="field__lbl">Email</span>
+                      <input type="email" value={user?.email} disabled style={{ opacity: 0.5, fontFamily: 'var(--mono)' }} />
+                    </label>
+                    {message && <div className="acct-modal__msg-ok">{message}</div>}
+                    {error && !confirmDelete && <div className="acct-modal__msg-err">{error}</div>}
+                    <button type="submit" className="btn btn--solid btn--lg" disabled={loading} style={{ alignSelf: 'flex-start', minWidth: 160 }}>
+                      {loading ? 'Saving…' : 'Save changes'}
+                      {!loading && <span className="btn__arrow">→</span>}
+                    </button>
+                  </form>
+                </div>
 
                 {/* Danger zone */}
                 <div className="acct-modal__danger">
@@ -448,7 +448,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 </label>
                 {addrMessage && <div className="acct-modal__msg-ok">{addrMessage}</div>}
                 {addrError && <div className="acct-modal__msg-err">{addrError}</div>}
-                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={addrLoading}>
+                <button type="submit" className="btn btn--solid btn--lg" disabled={addrLoading} style={{ alignSelf: 'flex-start', minWidth: 160 }}>
                   {addrLoading ? 'Saving…' : 'Save address'}
                   {!addrLoading && <span className="btn__arrow">→</span>}
                 </button>
@@ -471,7 +471,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 </label>
                 {message && <div className="acct-modal__msg-ok">{message}</div>}
                 {error && <div className="acct-modal__msg-err">{error}</div>}
-                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
+                <button type="submit" className="btn btn--solid btn--lg" disabled={loading} style={{ alignSelf: 'flex-start', minWidth: 160 }}>
                   {loading ? 'Saving…' : passwordReset ? 'Set new password' : 'Update password'}
                   {!loading && <span className="btn__arrow">→</span>}
                 </button>
