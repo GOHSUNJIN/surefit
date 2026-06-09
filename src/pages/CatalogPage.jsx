@@ -447,6 +447,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </div>
           )}
           <div className="catalog-page__filters catalog-page__filters--price">
+            <span className="catalog-page__filter-label">Price</span>
             {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
               <button
                 key={r.key}
@@ -459,6 +460,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           </div>
           {availableSizes.length > 0 && (
             <div className="catalog-page__filters catalog-page__filters--sizes">
+              <span className="catalog-page__filter-label">Size</span>
               {availableSizes.map(s => (
                 <button
                   key={s}
