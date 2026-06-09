@@ -139,7 +139,21 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
         </div>
       ) : (
         <>
-          {(categories.length > 1 || bodyTwin) && (
+          {(plan === 'free' || plan === 'member') ? (
+            bodyTwin && (
+              <div className="saved-page__toolbar">
+                <div className="saved-page__filters">
+                  <button
+                    onClick={() => setFitFilter(v => !v)}
+                    className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}
+                  >✦ Fits me</button>
+                </div>
+                <div className="saved-page__filter-count">
+                  {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
+                </div>
+              </div>
+            )
+          ) : (categories.length > 1 || bodyTwin) && (
             <div className="saved-page__toolbar">
               <div className="saved-page__filters">
                 {bodyTwin && (
