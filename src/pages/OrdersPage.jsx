@@ -464,31 +464,19 @@ function OrderTimeline({ status }) {
   )
 }
 
-function FitFeedbackPanel({ order, onSubmit, onClose }) {
-  const [note, setNote] = useState('')
+function FitFeedbackPanel({ onSubmit, onClose }) {
   return (
-    <div className="fit-fb-panel">
-      <div className="fit-fb-panel__label">How did {order.product_name} fit?</div>
-      <div className="fit-fb-panel__hint">Your rating shows as community fit stats on the product page.</div>
-      <div className="fit-fb-panel__btns">
-        <button className="fit-fb-panel__btn fit-fb-panel__btn--up" onClick={() => onSubmit('up', note)} title="Fits well">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v10M3 7l5-5 5 5"/></svg>
-          Fits well
-        </button>
-        <button className="fit-fb-panel__btn fit-fb-panel__btn--down" onClick={() => onSubmit('down', note)} title="Off fit">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 14V4M3 9l5 5 5-5"/></svg>
-          Off fit
-        </button>
-      </div>
-      <input
-        type="text"
-        className="fit-fb-panel__note"
-        placeholder="Optional note (e.g. runs small, too long…)"
-        value={note}
-        onChange={e => setNote(e.target.value)}
-        maxLength={80}
-      />
-      <button className="fit-fb-panel__cancel" onClick={onClose}>Cancel</button>
+    <div className="fit-fb-inline">
+      <span className="fit-fb-inline__q">How'd it fit?</span>
+      <button className="fit-fb-inline__btn fit-fb-inline__btn--up" onClick={() => onSubmit('up')}>
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v10M3 7l5-5 5 5"/></svg>
+        Fits well
+      </button>
+      <button className="fit-fb-inline__btn fit-fb-inline__btn--down" onClick={() => onSubmit('down')}>
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 14V4M3 9l5 5 5-5"/></svg>
+        Off fit
+      </button>
+      <button className="fit-fb-inline__x" onClick={onClose} aria-label="Cancel">×</button>
     </div>
   )
 }
@@ -507,9 +495,6 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [productGuideMap, setProductGuideMap] = useState({})
   const [fitFeedback, setFitFeedback] = useState({})
   const [feedbackOpen, setFeedbackOpen] = useState(null)
-  const [sizeChangeItem, setSizeChangeItem] = useState(null)
-  const [sizeChangeNewSize, setSizeChangeNewSize] = useState('')
-  const [sizeChanging, setSizeChanging] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
 
   useEffect(() => {
@@ -603,21 +588,6 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
       }
       onAddToCart?.(product, order.size, order.color, order.quantity || 1)
     }
-  }
-
-  const handleChangeSizeSubmit = async (orderId) => {
-    if (!sizeChangeNewSize.trim() || sizeChanging) return
-    setSizeChanging(true)
-    const { data: { session } } = await supabase.auth.getSession()
-    const res = await fetch('/api/orders', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ action: 'change_size', orderId, newSize: sizeChangeNewSize.trim() }),
-    })
-    if (res.ok) setOrders(prev => prev.map(o => o.id === orderId ? { ...o, size: sizeChangeNewSize.trim() } : o))
-    setSizeChanging(false)
-    setSizeChangeItem(null)
-    setSizeChangeNewSize('')
   }
 
   const active   = useMemo(() => orderGroups.filter(g => !['cancelled', 'returned'].includes(g.status)), [orderGroups])
@@ -828,34 +798,6 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       </button>
                     )
                   )}
-                  {group.status === 'pending' && group.orders.filter(o => o.size).map(o => (
-                    <div key={o.id} className="order-row__size-change">
-                      {sizeChangeItem?.orderId === o.id ? (
-                        <div className="order-row__size-change-form">
-                          <span className="order-row__size-change-label">{o.product_name} — size {o.size}</span>
-                          <input
-                            className="order-row__size-change-input"
-                            type="text"
-                            placeholder="New size (e.g. L)"
-                            value={sizeChangeNewSize}
-                            onChange={e => setSizeChangeNewSize(e.target.value)}
-                            maxLength={10}
-                            autoFocus
-                          />
-                          <button
-                            className="order-row__cancel-btn order-row__cancel-btn--confirm"
-                            onClick={() => handleChangeSizeSubmit(o.id)}
-                            disabled={!sizeChangeNewSize.trim() || sizeChanging}
-                          >{sizeChanging ? '…' : 'Confirm'}</button>
-                          <button className="order-row__cancel-btn" onClick={() => { setSizeChangeItem(null); setSizeChangeNewSize('') }}>×</button>
-                        </div>
-                      ) : (
-                        <button className="order-row__cancel-btn" onClick={() => { setSizeChangeItem({ orderId: o.id }); setSizeChangeNewSize('') }}>
-                          Change size
-                        </button>
-                      )}
-                    </div>
-                  ))}
                   {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
                     <button className="order-row__reorder-btn" onClick={() => handleReorder(group)}>
                       Reorder
@@ -897,7 +839,6 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                             <span style={{ color: fb.rating === 'up' ? '#16a34a' : '#dc2626' }}>
                               {fb.rating === 'up' ? '↑ Fits well' : '↓ Off fit'}
                             </span>
-                            {fb.note && <span className="order-row__fit-fb-note">— {fb.note}</span>}
                             <button
                               className="order-row__fit-fb-edit"
                               onClick={() => setFeedbackOpen(o.id)}
@@ -906,8 +847,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                           </div>
                         ) : isOpen ? (
                           <FitFeedbackPanel
-                            order={o}
-                            onSubmit={(rating, note) => { submitFitFeedback(o.id, rating, note); setFeedbackOpen(null) }}
+                            onSubmit={(rating) => { submitFitFeedback(o.id, rating); setFeedbackOpen(null) }}
                             onClose={() => setFeedbackOpen(null)}
                           />
                         ) : (

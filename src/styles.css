@@ -5603,36 +5603,32 @@ img, svg { max-width: 100%; }
 .order-row__fit-fb-done {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
 }
-.order-row__fit-fb-note { color: var(--ink-3); font-size: 10px; }
 .order-row__fit-fb-edit {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
   background: none; border: none; color: var(--ink-3); cursor: pointer; padding: 0; text-decoration: underline;
   transition: color 120ms;
 }
 .order-row__fit-fb-edit:hover { color: var(--ink-2); }
-.fit-fb-panel {
-  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
-  border: 1px solid var(--line); background: var(--surface); margin-top: 4px;
+.fit-fb-inline {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px;
 }
-.fit-fb-panel__label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ink-2); text-transform: uppercase; }
-.fit-fb-panel__hint { font-size: 11px; color: var(--ink-3); font-family: var(--mono); margin-top: 2px; }
-.fit-fb-panel__btns { display: flex; gap: 6px; }
-.fit-fb-panel__btn {
-  display: flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-  background: none; border: 1px solid var(--line); color: var(--ink-2);
-  padding: 4px 10px; cursor: pointer; transition: all 120ms;
-}
-.fit-fb-panel__btn--up:hover { border-color: #16a34a; color: #16a34a; }
-.fit-fb-panel__btn--down:hover { border-color: #dc2626; color: #dc2626; }
-.fit-fb-panel__note {
-  font-family: var(--mono); font-size: 11px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--ink); padding: 5px 8px; width: 100%;
-}
-.fit-fb-panel__cancel {
+.fit-fb-inline__q {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
-  background: none; border: none; color: var(--ink-3); cursor: pointer; text-align: left; padding: 0;
+  color: var(--ink-3); flex-shrink: 0;
 }
+.fit-fb-inline__btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  background: none; border: 1px solid var(--line); color: var(--ink-2);
+  padding: 3px 8px; cursor: pointer; transition: all 120ms;
+}
+.fit-fb-inline__btn--up:hover { border-color: #16a34a; color: #16a34a; background: #f0fdf4; }
+.fit-fb-inline__btn--down:hover { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+.fit-fb-inline__x {
+  background: none; border: none; color: var(--ink-3); cursor: pointer;
+  font-size: 14px; line-height: 1; padding: 0 2px; transition: color 120ms;
+}
+.fit-fb-inline__x:hover { color: var(--ink); }
 
 @media (max-width: 480px) {
   .receipt-overlay { padding: 0; align-items: flex-end; }
@@ -10127,6 +10123,19 @@ select.aom-sort-select {
   cursor: pointer; transition: all 140ms; border: none;
 }
 .btwin-unit-btn.is-on { background: var(--ink); color: var(--surface); }
+
+/* ── Body twin form compact layout ── */
+.btwin-form-top-row { display: flex; align-items: flex-end; gap: 10px; }
+.btwin-meas-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btwin-opt-section { display: flex; flex-direction: column; gap: 8px; }
+.btwin-opt-toggle {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  background: none; border: 1px dashed var(--line); padding: 6px 10px; cursor: pointer;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-3); transition: color 120ms, border-color 120ms;
+}
+.btwin-opt-toggle:hover { color: var(--ink-2); border-color: var(--ink-3); }
+.field__hint-sub { display: block; font-size: 10px; color: var(--ink-3); margin-top: -1px; margin-bottom: 3px; }
 
 /* ── Twin activated flash ── */
 .btwin-card.just-activated { animation: btwin-flash 1.6s ease; }

@@ -40,6 +40,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   const [justActivatedId, setJustActivatedId] = useState(null)
   const [listUnit,        setListUnit]        = useState('imperial')
   const [saveError,       setSaveError]       = useState('')
+  const [optionalOpen,    setOptionalOpen]    = useState(false)
 
   const [twinName, setTwinName] = useState('')
   const [unit,     setUnit]     = useState('imperial')
@@ -441,38 +442,28 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
             </div>
           )}
 
-          <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
 
-            {/* Twin name */}
-            <div className="field">
-              <span className="field__lbl">Name this twin</span>
-              <input
-                type="text"
-                placeholder={user?.user_metadata?.full_name?.split(' ')[0] ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin` : 'My Twin'}
-                value={twinName}
-                onChange={e => setTwinName(e.target.value)}
-                maxLength={40}
-                style={{ width: '100%' }}
-              />
-              <span className="field__char-count">{twinName.length} / 40</span>
-            </div>
-
-            {/* Unit toggle */}
-            <div style={{ display: 'flex', gap: 8 }}>
-              {['imperial', 'metric'].map(u => (
-                <button
-                  key={u} type="button" onClick={() => switchUnit(u)}
-                  style={{
-                    padding: '6px 14px', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.1em', textTransform: 'uppercase',
-                    border: '1px solid', borderColor: unit === u ? 'var(--ink)' : 'var(--line)',
-                    background: unit === u ? 'var(--ink)' : 'transparent',
-                    color: unit === u ? 'var(--surface)' : 'var(--ink-2)',
-                    cursor: 'pointer', transition: 'all 160ms',
-                  }}
-                >
-                  {u === 'imperial' ? 'in / ft' : 'cm'}
-                </button>
-              ))}
+            {/* Name + unit toggle row */}
+            <div className="btwin-form-top-row">
+              <div className="field" style={{ flex: 1 }}>
+                <span className="field__lbl">Name</span>
+                <input
+                  type="text"
+                  placeholder={user?.user_metadata?.full_name?.split(' ')[0] ? `${user.user_metadata.full_name.split(' ')[0]}'s Twin` : 'My Twin'}
+                  value={twinName}
+                  onChange={e => setTwinName(e.target.value)}
+                  maxLength={40}
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div className="btwin-unit-toggle" style={{ alignSelf: 'flex-end', marginBottom: 1 }}>
+                {['imperial', 'metric'].map(u => (
+                  <button key={u} type="button" className={'btwin-unit-btn' + (unit === u ? ' is-on' : '')} onClick={() => switchUnit(u)}>
+                    {u === 'imperial' ? 'in' : 'cm'}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Height */}
@@ -497,12 +488,29 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
               )}
             </div>
 
-            <MF label="Chest" hint="Fullest part of chest"  value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60}  max={unit === 'imperial' ? 72 : 180} guide="Wrap the tape around the fullest part of your chest, arms relaxed at your sides." />
-            <MF label="Waist" hint="Natural waist, not hips" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50}  max={unit === 'imperial' ? 60 : 150} guide="Measure your natural waist — the narrowest part of your torso, just above the belly button." />
-            <MF label="Hip"   hint="Fullest part of hips"   value={hip}   onChange={setHip}   unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70}  max={unit === 'imperial' ? 72 : 180} guide="Stand with feet together, wrap tape around the fullest part of your hips and seat." />
-            <MF label="Inseam" hint="Inside leg — optional, improves trouser fit" value={inseam} onChange={setInseam} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 40 : 100} guide="Measure from the crotch seam straight down to your ankle bone. Leave as 0 to skip." optional />
-            <MF label="Shoulder width" hint="Shoulder-to-shoulder — optional, improves outerwear fit" value={shoulder} onChange={setShoulder} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 28 : 70} guide="Measure across the back from the edge of one shoulder to the other. Leave as 0 to skip." optional />
-            <MF label="Shoe size" hint="EU sizing — optional" value={shoeSize} onChange={setShoeSize} unit="EU" min={0} max={52} guide="Enter your EU shoe size (e.g. 42 = UK 8 / US 9). Leave as 0 to skip." optional />
+            {/* Required measurements — 3-col grid */}
+            <div className="btwin-meas-row">
+              <MF label="Chest" hint="Fullest part of chest" value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60} max={unit === 'imperial' ? 72 : 180} guide="Wrap the tape around the fullest part of your chest, arms relaxed at your sides." compact />
+              <MF label="Waist" hint="Natural waist" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50} max={unit === 'imperial' ? 60 : 150} guide="Measure your natural waist — the narrowest part of your torso, just above the belly button." compact />
+              <MF label="Hip"   hint="Fullest part of hips" value={hip} onChange={setHip} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70} max={unit === 'imperial' ? 72 : 180} guide="Stand with feet together, wrap tape around the fullest part of your hips and seat." compact />
+            </div>
+
+            {/* Optional measurements — collapsible */}
+            <div className="btwin-opt-section">
+              <button type="button" className="btwin-opt-toggle" onClick={() => setOptionalOpen(v => !v)}>
+                <span>Optional measurements</span>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: optionalOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms' }}>
+                  <path d="M2 4l4 4 4-4"/>
+                </svg>
+              </button>
+              {optionalOpen && (
+                <div className="btwin-meas-row">
+                  <MF label="Inseam" hint="Inside leg" value={inseam} onChange={setInseam} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 40 : 100} guide="Measure from the crotch seam straight down to your ankle bone. Leave as 0 to skip." optional compact />
+                  <MF label="Shoulder" hint="Back width" value={shoulder} onChange={setShoulder} unit={unit === 'imperial' ? 'in' : 'cm'} min={0} max={unit === 'imperial' ? 28 : 70} guide="Measure across the back from the edge of one shoulder to the other. Leave as 0 to skip." optional compact />
+                  <MF label="Shoe" hint="EU size" value={shoeSize} onChange={setShoeSize} unit="EU" min={0} max={52} guide="Enter your EU shoe size (e.g. 42 = UK 8 / US 9). Leave as 0 to skip." optional compact />
+                </div>
+              )}
+            </div>
 
             {/* Fit preference */}
             <div className="btwin-pref">
@@ -558,20 +566,21 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   )
 }
 
-function MF({ label, hint, value, onChange, unit, min, max, guide, optional }) {
+function MF({ label, hint, value, onChange, unit, min, max, guide, optional, compact }) {
   const [showGuide, setShowGuide] = useState(false)
   return (
     <div className="field">
       <span className="field__lbl" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span>
           {label}
-          {optional && <span style={{ fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--ink-3)', fontSize: 9, marginLeft: 6 }}>optional</span>}
-          <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11, marginLeft: 4 }}>{hint}</span>
+          {!compact && optional && <span style={{ fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--ink-3)', fontSize: 9, marginLeft: 6 }}>optional</span>}
+          {!compact && <span style={{ fontFamily: 'var(--sans)', textTransform: 'none', letterSpacing: 0, color: 'var(--ink-3)', fontSize: 11, marginLeft: 4 }}>{hint}</span>}
         </span>
         {guide && (
           <button type="button" className={'mf-guide-btn' + (showGuide ? ' is-on' : '')} onClick={() => setShowGuide(v => !v)} aria-label={`How to measure ${label}`}>?</button>
         )}
       </span>
+      {compact && hint && <span className="field__hint-sub">{hint}</span>}
       <div style={{ position: 'relative' }}>
         <input type="number" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))} style={{ width: '100%', paddingRight: 40 }} />
         <span style={ulStyle}>{unit}</span>
