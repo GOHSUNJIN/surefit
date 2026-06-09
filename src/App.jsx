@@ -359,7 +359,28 @@ export default function App() {
     return () => clearInterval(pollRef.current)
   }, [user])
 
-  const handleAddToCart = (product, size, color = null, qty = 1) => {
+  const isFreeMemberPlan = plan !== 'business' && plan !== 'admin' && plan !== 'master'
+
+  const releaseCartStock = (items) => {
+    if (!user || !isFreeMemberPlan) return
+    items.forEach(item => {
+      supabase.rpc('release_stock', {
+        p_id: item.product.id, p_qty: item.qty,
+        p_size: item.size || null, p_color: item.color || null,
+      }).then(() => {})
+    })
+  }
+
+  const handleAddToCart = async (product, size, color = null, qty = 1) => {
+    if (isFreeMemberPlan && user) {
+      const { data } = await supabase.rpc('reserve_stock', {
+        p_id: product.id, p_qty: qty, p_size: size || null, p_color: color || null,
+      })
+      if (data && data.ok === false) {
+        showToast(data.available === 0 ? 'Out of stock' : `Only ${data.available} left in stock`, 'error')
+        return
+      }
+    }
     setCart(prev => {
       const existing = prev.find(i => i.product.id === product.id && i.size === size && (i.color ?? null) === color)
       if (existing) {
@@ -375,6 +396,8 @@ export default function App() {
   }
 
   const handleRemoveFromCart = (productId, size, color = null) => {
+    const item = cartRef.current.find(i => i.product.id === productId && i.size === size && (i.color ?? null) === color)
+    if (item) releaseCartStock([item])
     setCart(prev => {
       const next = prev.filter(i => !(i.product.id === productId && i.size === size && (i.color ?? null) === color))
       if (next.length === 0) { setCartExpiresAt(null); localStorage.removeItem(CART_EXPIRY_KEY) }
@@ -384,6 +407,15 @@ export default function App() {
 
   const handleUpdateCartQty = (productId, size, color = null, qty) => {
     if (qty < 1) { handleRemoveFromCart(productId, size, color); return }
+    const existing = cartRef.current.find(i => i.product.id === productId && i.size === size && (i.color ?? null) === color)
+    if (existing && isFreeMemberPlan && user) {
+      const delta = qty - existing.qty
+      if (delta > 0) {
+        supabase.rpc('reserve_stock', { p_id: productId, p_qty: delta, p_size: size || null, p_color: color || null }).then(() => {})
+      } else if (delta < 0) {
+        supabase.rpc('release_stock', { p_id: productId, p_qty: -delta, p_size: size || null, p_color: color || null }).then(() => {})
+      }
+    }
     setCart(prev => prev.map(i => i.product.id === productId && i.size === size && (i.color ?? null) === color ? { ...i, qty } : i))
   }
 
@@ -398,7 +430,12 @@ export default function App() {
         body: JSON.stringify({ items: cart, discountCode: discountCode || null }),
       })
       const json = await res.json()
-      if (json.ok) { setCart([]); setCartExpiresAt(null); localStorage.removeItem(CART_EXPIRY_KEY); return { ok: true, groupId: json.groupIds?.[0] || null } }
+      if (json.ok) {
+        // checkout-order already hard-reserved stock; release the soft cart reservations to avoid double-decrement
+        releaseCartStock(cartRef.current)
+        setCart([]); setCartExpiresAt(null); localStorage.removeItem(CART_EXPIRY_KEY)
+        return { ok: true, groupId: json.groupIds?.[0] || null }
+      }
       return { ok: false, error: json.error || 'Something went wrong. Please try again.' }
     } catch {
       return { ok: false, error: 'Something went wrong. Please try again.' }
@@ -567,6 +604,7 @@ export default function App() {
       if (!expiry || Date.now() < expiry) return
       const allItems = cartRef.current
       if (!allItems.length) { localStorage.removeItem(CART_EXPIRY_KEY); return }
+      releaseCartStock(allItems)
       setCart([])
       setCartExpiresAt(null)
       localStorage.removeItem(CART_EXPIRY_KEY)
@@ -617,6 +655,7 @@ export default function App() {
   const handleSignOut = () => {
     if (user) {
       supabase.from('profiles').update({ last_seen_at: null }).eq('user_id', user.id).then(() => {})
+      releaseCartStock(cartRef.current)
     }
     setUser(null)
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
