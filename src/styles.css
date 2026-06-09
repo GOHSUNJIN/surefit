@@ -10136,6 +10136,11 @@ select.aom-sort-select {
 }
 .btwin-opt-toggle:hover { color: var(--ink-2); border-color: var(--ink-3); }
 .field__hint-sub { display: block; font-size: 10px; color: var(--ink-3); margin-top: -1px; margin-bottom: 3px; }
+.mf-guide--float {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 60;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+}
 
 /* ── Twin activated flash ── */
 .btwin-card.just-activated { animation: btwin-flash 1.6s ease; }

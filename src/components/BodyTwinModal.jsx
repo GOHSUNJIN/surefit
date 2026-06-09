@@ -584,8 +584,18 @@ function MF({ label, hint, value, onChange, unit, min, max, guide, optional, com
       <div style={{ position: 'relative' }}>
         <input type="number" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))} style={{ width: '100%', paddingRight: 40 }} />
         <span style={ulStyle}>{unit}</span>
+        {guide && showGuide && compact && (
+          <div className="mf-guide mf-guide--float">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+              <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.2"/>
+              <path d="M7 5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+              <circle cx="7" cy="3.5" r="0.6" fill="currentColor"/>
+            </svg>
+            <span>{guide}</span>
+          </div>
+        )}
       </div>
-      {guide && showGuide && (
+      {guide && showGuide && !compact && (
         <div className="mf-guide">
           <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
             <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.2"/>
