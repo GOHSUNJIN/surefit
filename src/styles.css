@@ -3986,7 +3986,7 @@ img, svg { max-width: 100%; }
   display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;
 }
 .brand-guide__all-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start;
 }
 .brand-guide__section { border: 1px solid var(--hairline); margin-bottom: 0; overflow: hidden; }
 .brand-guide__section-title {
