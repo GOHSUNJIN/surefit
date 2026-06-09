@@ -1700,7 +1700,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       </div>
                     )}
                     {hasFilledGuide(brandShoeGuide) && (
-                      <div className="brand-guide__section brand-guide__section--fit" style={{ marginTop: (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide)) ? 20 : 0 }}>
+                      <div className="brand-guide__section" style={{ marginTop: (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide)) ? 20 : 0, display: 'inline-block', verticalAlign: 'top' }}>
                         <div className="brand-guide__section-title">Shoes</div>
                         <div className="brand-guide__table-wrap">
                           <SizeGuideEditor guide={dShoes} readOnly syncOnLoad category="Shoes" unit={u} />
