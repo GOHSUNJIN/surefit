@@ -1529,7 +1529,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   brandName={editProduct.brand}
                   isBusiness={plan === 'business'}
                   businesses={businesses}
-                  brandSizeGuide={brandDefaultGuide}
+                  brandRawGuide={brandDefaultGuide}
                 />
               )}
             </div>
