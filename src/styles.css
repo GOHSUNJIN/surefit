@@ -1915,38 +1915,23 @@ img, svg { max-width: 100%; }
 .catalog-page__cat-btn.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 
 .catalog-page__toolbar-sub {
-  display: flex; flex-direction: column; align-items: center;
-  padding: 10px 0 14px; gap: 10px;
+  display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+  padding: 10px 0 14px;
   border-top: 1px solid var(--hairline);
+  justify-content: center;
 }
-.catalog-page__filter-row {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  justify-content: center; width: 100%;
-}
-.catalog-page__filters--smart { gap: 0; }
-.catalog-page__filters--smart .catalog-page__filter {
-  padding-left: 10px; padding-right: 10px;
-  border-right: 1px solid var(--hairline);
-}
-.catalog-page__filters--smart .catalog-page__filter:last-child { border-right: none; }
-
-.catalog-page__filters--price { gap: 0; }
-.catalog-page__filters--price .catalog-page__filter {
-  padding-left: 8px; padding-right: 8px;
-  border-right: 1px solid var(--hairline);
-}
-.catalog-page__filters--price .catalog-page__filter:last-child { border-right: none; }
-
-.catalog-page__filters--sizes { gap: 0; }
-.catalog-page__filters--sizes .catalog-page__filter {
-  padding-left: 6px; padding-right: 6px;
-  border-right: 1px solid var(--hairline);
-}
-.catalog-page__filters--sizes .catalog-page__filter:last-child { border-right: none; }
+.catalog-page__filters--smart { gap: 18px; }
+.catalog-page__filters--price { gap: 12px; }
+.catalog-page__filters--sizes { gap: 8px; }
 .catalog-page__filters--colors { gap: 8px; align-items: center; }
-.catalog-page__filter-label {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ink-3); margin-right: 2px; align-self: center; white-space: nowrap;
+.catalog-page__filter-vdiv {
+  width: 1px; height: 14px; background: var(--hairline);
+  flex-shrink: 0; align-self: center; margin: 0 20px;
+}
+.catalog-page__brand-select {
+  padding: 3px 22px 3px 0 !important; border: none !important;
+  background-color: transparent !important; font-size: 10px !important;
+  letter-spacing: 0.07em; color: var(--ink-3) !important;
 }
 .portal__goal {
   margin: 0 0 20px; padding: 16px 20px;

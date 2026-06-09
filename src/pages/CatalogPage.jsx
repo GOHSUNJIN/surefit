@@ -387,122 +387,63 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           ))}
         </div>
 
-        {/* Filter rows */}
+        {/* Filter row */}
         <div className={`catalog-page__toolbar-sub${!filtersOpen ? ' mobile-hidden' : ''}`}>
-          {/* Row A: status toggles */}
-          <div className="catalog-page__filter-row">
-            <div className="catalog-page__filters catalog-page__filters--smart">
-              <button
-                onClick={() => setFeaturedFilter(v => !v)}
-                className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
-              >
-                ★ Featured
-              </button>
-              <button
-                onClick={() => setSaleFilter(v => !v)}
-                className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}
-              >
-                % Sale
-              </button>
-              <button
-                onClick={() => setInStockFilter(v => !v)}
-                className={'catalog-page__filter' + (inStockFilter ? ' is-on' : '')}
-              >
-                In stock
-              </button>
-              {bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-                <button
-                  onClick={() => {
-                    const next = !fitFilter
-                    setFitFilter(next)
-                    if (next && sort !== 'fit-score') setSort('fit-score')
-                  }}
-                  className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}
-                >
-                  ✦ Fits me
-                </button>
-              )}
-              {plan === 'business' && (
-                <button
-                  onClick={() => setMyListings(v => !v)}
-                  className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}
-                >
-                  My listings
-                </button>
-              )}
-            </div>
+          <div className="catalog-page__filters catalog-page__filters--smart">
+            <button onClick={() => setFeaturedFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}>★ Featured</button>
+            <button onClick={() => setSaleFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}>% Sale</button>
+            <button onClick={() => setInStockFilter(v => !v)} className={'catalog-page__filter' + (inStockFilter ? ' is-on' : '')}>In stock</button>
+            {bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+              <button onClick={() => { const next = !fitFilter; setFitFilter(next); if (next && sort !== 'fit-score') setSort('fit-score') }} className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}>✦ Fits me</button>
+            )}
+            {plan === 'business' && (
+              <button onClick={() => setMyListings(v => !v)} className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}>My listings</button>
+            )}
           </div>
 
-          {/* Row B: attribute filters */}
-          <div className="catalog-page__filter-row">
-            {availableBrands.length > 0 && (
-              <div className="catalog-page__filters catalog-page__filters--brand">
-                <select
-                  className="catalog-page__sort"
-                  value={brandFilter}
-                  onChange={e => setBrandFilter(e.target.value)}
-                >
-                  <option value="">Brand</option>
-                  {availableBrands.map(b => (
-                    <option key={b} value={b}>{b}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="catalog-page__filters catalog-page__filters--price">
-              {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
-                <button
-                  key={r.key}
-                  onClick={() => setPriceFilter(r.key === priceFilter ? 'all' : r.key)}
-                  className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-            {availableSizes.length > 0 && (
+          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
+
+          {availableBrands.length > 0 && (
+            <select className="catalog-page__sort catalog-page__brand-select" value={brandFilter} onChange={e => setBrandFilter(e.target.value)}>
+              <option value="">Brand</option>
+              {availableBrands.map(b => <option key={b} value={b}>{b}</option>)}
+            </select>
+          )}
+
+          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
+
+          <div className="catalog-page__filters catalog-page__filters--price">
+            {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
+              <button key={r.key} onClick={() => setPriceFilter(r.key === priceFilter ? 'all' : r.key)} className={'catalog-page__filter' + (r.key === priceFilter ? ' is-on' : '')}>{r.label}</button>
+            ))}
+          </div>
+
+          {availableSizes.length > 0 && (
+            <>
+              <span className="catalog-page__filter-vdiv" aria-hidden="true" />
               <div className="catalog-page__filters catalog-page__filters--sizes">
                 {availableSizes.map(s => (
-                  <button
-                    key={s}
-                    onClick={() => toggleSize(s)}
-                    className={'catalog-page__filter catalog-page__filter--size' + (sizeFilter.has(s) ? ' is-on' : '')}
-                  >
-                    {s}
-                  </button>
+                  <button key={s} onClick={() => toggleSize(s)} className={'catalog-page__filter catalog-page__filter--size' + (sizeFilter.has(s) ? ' is-on' : '')}>{s}</button>
                 ))}
               </div>
-            )}
-            <div className="catalog-page__filters catalog-page__filters--colors">
-              <button
-                className={'catalog-color-pick' + (colorFilter ? ' is-on' : '')}
-                style={colorFilter ? { background: colorFilter } : {}}
-                onClick={() => colorPickRef.current?.click()}
-                title={colorFilter ? `Colour: ${colorFilter}` : 'Filter by colour'}
-                aria-label="Filter by colour"
-              />
-              <input
-                ref={colorPickRef}
-                type="color"
-                value={colorFilter || '#888888'}
-                onChange={e => setColorFilter(e.target.value)}
-                tabIndex={-1}
-                style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}
-              />
-              {colorFilter && (
-                <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(null)}>
-                  ×
-                </button>
-              )}
-            </div>
-            {!loading && (
-              <div className="catalog-page__count">
-                {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
-                {activeCategory !== 'All' && <span> in {activeCategory}</span>}
-                {search && <span> · "{search}"</span>}
-              </div>
-            )}
+            </>
+          )}
+
+          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
+
+          <div className="catalog-page__filters catalog-page__filters--colors">
+            <button className={'catalog-color-pick' + (colorFilter ? ' is-on' : '')} style={colorFilter ? { background: colorFilter } : {}} onClick={() => colorPickRef.current?.click()} title={colorFilter ? `Colour: ${colorFilter}` : 'Filter by colour'} aria-label="Filter by colour" />
+            <input ref={colorPickRef} type="color" value={colorFilter || '#888888'} onChange={e => setColorFilter(e.target.value)} tabIndex={-1} style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }} />
+            {colorFilter && <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(null)}>×</button>}
           </div>
+
+          {!loading && (
+            <div className="catalog-page__count">
+              {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
+              {activeCategory !== 'All' && <span> in {activeCategory}</span>}
+              {search && <span> · "{search}"</span>}
+            </div>
+          )}
         </div>
         {bodyTwin && !loading && (
           <div className="catalog-score-legend">
