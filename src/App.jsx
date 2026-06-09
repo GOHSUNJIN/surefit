@@ -564,6 +564,13 @@ export default function App() {
             .filter(r => productMap[r.product_id])
             .map(r => ({ product: productMap[r.product_id], size: r.size, color: r.color || null, qty: r.qty }))
           setCart(supabaseCart)
+          // If no valid expiry exists (different device or missing key), start a fresh window
+          const existingExpiry = parseInt(localStorage.getItem(CART_EXPIRY_KEY), 10)
+          if (!existingExpiry || existingExpiry <= Date.now()) {
+            const newExpiry = Date.now() + CART_EXPIRY_MS
+            localStorage.setItem(CART_EXPIRY_KEY, String(newExpiry))
+            setCartExpiresAt(newExpiry)
+          }
         }
         cartSyncEnabled.current = true
       })
