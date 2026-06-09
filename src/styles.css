@@ -7086,7 +7086,7 @@ main { animation: pageFadeIn 0.24s ease; }
   width: 100%; border-collapse: collapse; font-size: 12px;
   border: 1px solid var(--hairline);
 }
-.pf-guide-table--readonly { width: max-content; min-width: min-content; }
+.pf-guide-table--readonly { width: 100%; }
 .pf-guide-table th {
   padding: 8px 10px; text-align: left; font-family: var(--mono); font-size: 10px;
   letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);

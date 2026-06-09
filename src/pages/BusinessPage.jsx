@@ -1678,34 +1678,36 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   const bothFilled = hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide)
                   const anyFilled = bothFilled || hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide) || hasFilledGuide(brandShoeGuide)
                   if (!anyFilled) return null
-                  return (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-                      {hasFilledGuide(brandSizeGuide) && (
-                        <div className="brand-guide__section" style={{ width: 'max-content' }}>
-                          <div className="brand-guide__section-title">Apparel</div>
-                          <div className="brand-guide__table-wrap">
-                            <SizeGuideEditor guide={dApparel} readOnly syncOnLoad category="Outerwear" unit={u} />
+                  return (<>
+                    {(hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide)) && (
+                      <div className={bothFilled ? 'brand-guide__grid-row' : ''} style={!bothFilled ? { marginBottom: 20 } : {}}>
+                        {hasFilledGuide(brandSizeGuide) && (
+                          <div className="brand-guide__section">
+                            <div className="brand-guide__section-title">Apparel</div>
+                            <div className="brand-guide__table-wrap">
+                              <SizeGuideEditor guide={dApparel} readOnly syncOnLoad category="Outerwear" unit={u} />
+                            </div>
                           </div>
-                        </div>
-                      )}
-                      {hasFilledGuide(brandPantsGuide) && (
-                        <div className="brand-guide__section" style={{ width: 'max-content' }}>
-                          <div className="brand-guide__section-title">Bottoms</div>
-                          <div className="brand-guide__table-wrap">
-                            <SizeGuideEditor guide={dPants} readOnly syncOnLoad category="Denim" unit={u} />
+                        )}
+                        {hasFilledGuide(brandPantsGuide) && (
+                          <div className="brand-guide__section">
+                            <div className="brand-guide__section-title">Bottoms</div>
+                            <div className="brand-guide__table-wrap">
+                              <SizeGuideEditor guide={dPants} readOnly syncOnLoad category="Denim" unit={u} />
+                            </div>
                           </div>
+                        )}
+                      </div>
+                    )}
+                    {hasFilledGuide(brandShoeGuide) && (
+                      <div className="brand-guide__section" style={{ marginTop: (hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide)) ? 20 : 0 }}>
+                        <div className="brand-guide__section-title">Shoes</div>
+                        <div className="brand-guide__table-wrap">
+                          <SizeGuideEditor guide={dShoes} readOnly syncOnLoad category="Shoes" unit={u} />
                         </div>
-                      )}
-                      {hasFilledGuide(brandShoeGuide) && (
-                        <div className="brand-guide__section" style={{ width: 'max-content' }}>
-                          <div className="brand-guide__section-title">Shoes</div>
-                          <div className="brand-guide__table-wrap">
-                            <SizeGuideEditor guide={dShoes} readOnly syncOnLoad category="Shoes" unit={u} />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )
+                      </div>
+                    )}
+                  </>)
                 })() : (<>
                   <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
                   <SizeGuideEditor
