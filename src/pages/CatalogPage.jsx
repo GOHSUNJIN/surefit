@@ -297,7 +297,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           </select>
         </div>
 
-        {/* Row 1: search + categories + sort */}
+        {/* Row 1: search + sort */}
         <div className="catalog-page__toolbar-main">
           <div className="catalog-page__search-wrap" style={{ position: 'relative' }}>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="catalog-page__search-icon">
@@ -360,7 +360,36 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             )}
           </div>
 
-          <div className={`catalog-page__filters${!filtersOpen ? ' mobile-hidden' : ''}`}>
+          <div className="catalog-page__sort-wrap">
+            <span className="catalog-page__sort-label">Sort</span>
+            <select
+              className="catalog-page__sort"
+              value={sort}
+              onChange={e => setSort(e.target.value)}
+            >
+              {SORT_OPTIONS.filter(o => o.value !== 'fit-score' || bodyTwin).map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Category strip */}
+        <div className={`catalog-page__cat-strip${!filtersOpen ? ' mobile-hidden' : ''}`}>
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
+              className={'catalog-page__cat-btn' + (cat === activeCategory ? ' is-on' : '')}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Row 2: smart toggles + brand + price + sizes + colour + count */}
+        <div className={`catalog-page__toolbar-sub${!filtersOpen ? ' mobile-hidden' : ''}`}>
+          <div className="catalog-page__filters catalog-page__filters--smart">
             <button
               onClick={() => setFeaturedFilter(v => !v)}
               className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}
@@ -371,7 +400,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               onClick={() => setSaleFilter(v => !v)}
               className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}
             >
-              % On Sale
+              % Sale
             </button>
             <button
               onClick={() => setInStockFilter(v => !v)}
@@ -400,36 +429,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               </button>
             )}
           </div>
-
-          <div className="catalog-page__sort-wrap">
-            <span className="catalog-page__sort-label">Sort</span>
-            <select
-              className="catalog-page__sort"
-              value={sort}
-              onChange={e => setSort(e.target.value)}
-            >
-              {SORT_OPTIONS.filter(o => o.value !== 'fit-score' || bodyTwin).map(o => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Category strip */}
-        <div className={`catalog-page__cat-strip${!filtersOpen ? ' mobile-hidden' : ''}`}>
-          {CATEGORIES.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
-              className={'catalog-page__cat-btn' + (cat === activeCategory ? ' is-on' : '')}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Row 2: brand + price + sizes + colors + count */}
-        <div className={`catalog-page__toolbar-sub${!filtersOpen ? ' mobile-hidden' : ''}`}>
           {availableBrands.length > 0 && (
             <div className="catalog-page__filters catalog-page__filters--brand">
               <span className="catalog-page__filter-label">Brand</span>
@@ -438,7 +437,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 value={brandFilter}
                 onChange={e => setBrandFilter(e.target.value)}
               >
-                <option value="">All brands</option>
+                <option value="">All</option>
                 {availableBrands.map(b => (
                   <option key={b} value={b}>{b}</option>
                 ))}
@@ -446,7 +445,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </div>
           )}
           <div className="catalog-page__filters catalog-page__filters--price">
-            {PRICE_RANGES.map(r => (
+            <span className="catalog-page__filter-label">Price</span>
+            {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
               <button
                 key={r.key}
                 onClick={() => setPriceFilter(r.key === priceFilter ? 'all' : r.key)}
@@ -489,7 +489,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             />
             {colorFilter && (
               <button className="catalog-page__filter catalog-page__filter--clear" onClick={() => setColorFilter(null)}>
-                Clear
+                ×
               </button>
             )}
           </div>
@@ -498,9 +498,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
               {activeCategory !== 'All' && <span> in {activeCategory}</span>}
               {search && <span> · "{search}"</span>}
-              {sizeFilter.size > 0 && <span> · {[...sizeFilter].join(', ')}</span>}
-              {colorFilter && <span> · <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: colorFilter, verticalAlign: 'middle', marginRight: 2 }} />Colour</span>}
-              {featuredFilter && <span> · Featured only</span>}
             </div>
           )}
         </div>
