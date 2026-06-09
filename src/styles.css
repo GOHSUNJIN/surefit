@@ -1919,7 +1919,7 @@ img, svg { max-width: 100%; }
   padding: 10px 0 14px;
   border-top: 1px solid var(--hairline);
 }
-.catalog-page__filters--smart { gap: 48px; }
+.catalog-page__filters--smart { gap: 64px; }
 .catalog-page__filter-vdiv {
   width: 1px; height: 14px; background: var(--hairline);
   flex-shrink: 0; align-self: center; margin: 0 24px;

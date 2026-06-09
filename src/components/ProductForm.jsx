@@ -726,20 +726,23 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 const newCat = e.target.value
                 const oldSizes = getSizes(form.category)
                 const newSizes = getSizes(newCat)
+                const fabricDefaults = { Knitwear: 'knit', Denim: 'woven', Suiting: 'woven', Shirting: 'woven', Trousers: 'woven', Shorts: 'woven', Outerwear: 'woven', Dresses: 'woven' }
+                const newFabric = fabricDefaults[newCat] ?? form.fabric_type ?? 'woven'
                 if (oldSizes[0] !== newSizes[0]) {
                   setSizeGuideMode('default')
                   setForm(f => ({
-                    ...f, category: newCat,
+                    ...f, category: newCat, fabric_type: newFabric,
                     variants: f.variants.map(v => ({ ...v, sizes: [...newSizes] })),
                     size_guide: {},
                   }))
                 } else {
-                  set('category', newCat)
+                  setForm(f => ({ ...f, category: newCat, fabric_type: newFabric }))
                 }
               }}>
                 {CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
             </div>
+            {form.category !== 'Shoes' && (
             <div className="pf__field">
               <label className="pf__label">Fabric type <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 11 }}>affects fit scoring</span></label>
               <select className="pf__input" value={form.fabric_type || 'woven'} onChange={e => set('fabric_type', e.target.value)}>
@@ -748,6 +751,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 <option value="knit">Knit (knitwear, ribbed)</option>
               </select>
             </div>
+            )}
             <div className="pf__field">
               <label className="pf__label">Gender</label>
               <select className="pf__input" value={form.gender} onChange={e => set('gender', e.target.value)}>
