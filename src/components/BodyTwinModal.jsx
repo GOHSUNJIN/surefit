@@ -458,7 +458,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                 />
               </div>
               <div className="btwin-unit-toggle" style={{ alignSelf: 'flex-end', marginBottom: 1 }}>
-                {['imperial', 'metric'].map(u => (
+                {['metric', 'imperial'].map(u => (
                   <button key={u} type="button" className={'btwin-unit-btn' + (unit === u ? ' is-on' : '')} onClick={() => switchUnit(u)}>
                     {u === 'imperial' ? 'in' : 'cm'}
                   </button>
