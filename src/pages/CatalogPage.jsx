@@ -62,7 +62,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const [colorFilter, setColorFilter] = useState(null)
   const [myListings, setMyListings] = useState(false)
   const [featuredFilter, setFeaturedFilter] = useState(false)
-  const [saleFilter, setSaleFilter] = useState(false)
+  const [saleFilter, setSaleFilter] = useState(() => searchParams.get('sale') === '1')
   const [fitFilter, setFitFilter] = useState(() => searchParams.get('fit') === '1')
   const [selected, setSelected] = useState(null)
   const [visibleCount, setVisibleCount] = useState(24)
@@ -78,7 +78,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     } catch { return false }
   })
   const [inStockFilter, setInStockFilter] = useState(false)
-  const [brandFilter, setBrandFilter] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [nudgeDismissed, setNudgeDismissed] = useState(() => {
     try { return localStorage.getItem(`sf_nudge_twin_${user?.id || 'guest'}`) === '1' } catch { return false }
@@ -86,7 +85,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
-  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, colorFilter, featuredFilter, fitFilter, inStockFilter, brandFilter])
+  useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, colorFilter, featuredFilter, saleFilter, fitFilter, inStockFilter])
 
   useEffect(() => {
     if (!products.length) return
@@ -97,11 +96,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     } catch {}
   }, [products])
 
-  const availableBrands = useMemo(() => {
-    const set = new Set()
-    products.forEach(p => { if (p.brand) set.add(p.brand) })
-    return [...set].sort()
-  }, [products])
 
   const availableSizes = useMemo(() => {
     const set = new Set()
@@ -138,8 +132,9 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sort !== 'featured') params.sort = sort
     if (priceFilter !== 'all') params.price = priceFilter
     if (fitFilter) params.fit = '1'
+    if (saleFilter) params.sale = '1'
     setSearchParams(params, { replace: true })
-  }, [search, activeCategory, sort, priceFilter, fitFilter])
+  }, [search, activeCategory, sort, priceFilter, fitFilter, saleFilter])
 
   // Close suggestions on outside click
   useEffect(() => {
@@ -206,7 +201,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     })
 
     if (inStockFilter) list = list.filter(p => productHasAnyStock(p))
-    if (brandFilter) list = list.filter(p => p.brand === brandFilter)
     if (plan === 'business' && myListings) list = list.filter(p => p.owner_id === user?.id)
     if (featuredFilter) list = list.filter(p => p.featured)
     if (saleFilter) list = list.filter(p => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()))
@@ -227,12 +221,12 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     if (sort === 'fit-score')  list = [...list].sort((a, b) => (fitScoreMap[b.id]?.score ?? -1) - (fitScoreMap[a.id]?.score ?? -1))
     return list
-  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, inStockFilter, brandFilter, user, bodyTwin, sizeGuideMap, fitScoreMap])
+  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, inStockFilter, user, bodyTwin, sizeGuideMap, fitScoreMap])
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
     setSizeFilter(new Set()); setColorFilter(null); setFeaturedFilter(false); setFitFilter(false)
-    setInStockFilter(false); setBrandFilter('')
+    setInStockFilter(false); setSaleFilter(false)
   }
 
   const activeFilterCount =
@@ -240,7 +234,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     (priceFilter !== 'all' ? 1 : 0) +
     sizeFilter.size + (colorFilter ? 1 : 0) +
     (featuredFilter ? 1 : 0) + (saleFilter ? 1 : 0) + (fitFilter ? 1 : 0) +
-    (inStockFilter ? 1 : 0) + (brandFilter ? 1 : 0)
+    (inStockFilter ? 1 : 0)
 
   return (
     <div className="catalog-page">
@@ -503,7 +497,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <div className="catalog-page__empty-sub">
             {fitFilter && !search ? 'Items scoring below 60 are hidden. Try a different category, or turn off the fit filter.' : search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
           </div>
-          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter.size > 0 || colorFilter || featuredFilter || fitFilter || inStockFilter || brandFilter) && (
+          {(search || activeCategory !== 'All' || priceFilter !== 'all' || sizeFilter.size > 0 || colorFilter || featuredFilter || saleFilter || fitFilter || inStockFilter) && (
             <div className="catalog-page__empty-chips">
               {search && (
                 <button className="catalog-page__empty-chip" onClick={() => setSearch('')}>
@@ -544,11 +538,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               {inStockFilter && (
                 <button className="catalog-page__empty-chip" onClick={() => setInStockFilter(false)}>
                   In stock only ×
-                </button>
-              )}
-              {brandFilter && (
-                <button className="catalog-page__empty-chip" onClick={() => setBrandFilter('')}>
-                  {brandFilter} ×
                 </button>
               )}
             </div>
