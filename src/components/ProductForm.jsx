@@ -618,7 +618,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               type="button"
               className={`pf__step pf__step--${state}`}
               onClick={() => setTab(step.tab)}
-              aria-current={current ? 'step' : undefined}
+              aria-current={state === 'current' ? 'step' : undefined}
             >
               <div className="pf__step-num">
                 {done
