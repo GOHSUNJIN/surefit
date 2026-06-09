@@ -4113,7 +4113,7 @@ img, svg { max-width: 100%; }
 .brand-guide__section-title {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em;
   text-transform: uppercase; color: var(--ink-3); font-weight: 600;
-  padding: 0 0 8px; border-bottom: 1px solid var(--hairline); margin-bottom: 2px;
+  padding: 0 0 8px;
 }
 .brand-guide__table-wrap { overflow-x: auto; padding: 0; }
 .brand-guide__table-wrap .pf-guide-table th { padding: 6px 10px; }
