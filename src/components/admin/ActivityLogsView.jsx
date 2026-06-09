@@ -219,6 +219,20 @@ export default function ActivityLogsView({ user, plan }) {
       {/* Toolbar */}
       <div className="admin-logs__toolbar">
 
+        <div className="admin-logs__search-wrap">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="admin-logs__search-icon">
+            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.4"/>
+            <path d="M10.5 10.5l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+          </svg>
+          <input className="admin-logs__search" type="search" placeholder="Search actor or target…"
+            value={search} onChange={e => setSearch(e.target.value)} />
+          {search && (
+            <button className="admin-logs__search-clear" onClick={() => setSearch('')} aria-label="Clear search">×</button>
+          )}
+        </div>
+
+        <div className="admin-logs__toolbar-divider" />
+
         <div className="admin-logs__filter-row">
           <span className="admin-logs__filter-label">Type</span>
           {ACTION_TYPE_OPTIONS.map(opt => (
@@ -250,23 +264,12 @@ export default function ActivityLogsView({ user, plan }) {
 
         <button className="admin-logs__sort-btn" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading} title="Refresh logs">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.8 0 3.4.87 4.4 2.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            <polyline points="12 1 12.5 4.7 9 4.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M2 8a6 6 0 1 0 1.2-3.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+            <path d="M3.2 1v3.4H6.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
           Refresh
         </button>
 
-        <div className="admin-logs__search-wrap">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="admin-logs__search-icon">
-            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.4"/>
-            <path d="M10.5 10.5l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-          </svg>
-          <input className="admin-logs__search" type="search" placeholder="Search actor or target…"
-            value={search} onChange={e => setSearch(e.target.value)} />
-          {search && (
-            <button className="admin-logs__search-clear" onClick={() => setSearch('')} aria-label="Clear search">×</button>
-          )}
-        </div>
       </div>
 
       {/* Content */}

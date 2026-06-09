@@ -1915,7 +1915,7 @@ img, svg { max-width: 100%; }
 .catalog-page__cat-btn.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 
 .catalog-page__toolbar-sub {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 10px 0 14px;
   border-top: 1px solid var(--hairline);
   justify-content: center;
@@ -10785,7 +10785,7 @@ select.aom-sort-select {
 
 /* Search */
 .admin-logs__search-wrap {
-  position: relative; display: flex; align-items: center; margin-left: auto;
+  position: relative; display: flex; align-items: center;
 }
 .admin-logs__search-icon {
   position: absolute; left: 9px; color: var(--ink-3); pointer-events: none;
