@@ -1915,10 +1915,9 @@ img, svg { max-width: 100%; }
 .catalog-page__cat-btn.is-on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 
 .catalog-page__toolbar-sub {
-  display: flex; align-items: center; gap: 0; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 0;
   padding: 10px 0 14px;
   border-top: 1px solid var(--hairline);
-  justify-content: center;
 }
 .catalog-page__filters--smart { gap: 28px; }
 .catalog-page__filters--price { gap: 20px; }
@@ -1935,6 +1934,7 @@ img, svg { max-width: 100%; }
   letter-spacing: 0.07em; text-transform: uppercase;
   color: var(--ink-3) !important; cursor: pointer;
 }
+.catalog-page__brand-select option { padding: 6px 10px; }
 .portal__goal {
   margin: 0 0 20px; padding: 16px 20px;
   background: var(--surface-2); border: 1px solid var(--hairline);
@@ -2000,7 +2000,7 @@ img, svg { max-width: 100%; }
 
 .catalog-page__count {
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ink-3); white-space: nowrap;
+  color: var(--ink-3); white-space: nowrap; margin-left: auto; padding-left: 24px;
 }
 
 .catalog-recently-viewed { margin-bottom: 36px; }
