@@ -1972,6 +1972,10 @@ img, svg { max-width: 100%; }
 .catalog-page__search-clear:hover { color: var(--ink); }
 
 .catalog-page__filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.catalog-page__filter-label {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3); margin-right: 4px; align-self: center; white-space: nowrap; pointer-events: none;
+}
 .catalog-page__filter {
   padding: 3px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em;
   text-transform: uppercase; border: none; border-bottom: 1.5px solid transparent;
