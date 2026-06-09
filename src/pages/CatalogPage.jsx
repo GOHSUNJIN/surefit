@@ -15,7 +15,7 @@ import { productHasSize, productHasAnyStock, getLowestStock } from '../lib/inven
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
 
-const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting']
+const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Dresses', 'Shirting', 'Denim', 'Suiting', 'Trousers', 'Shorts', 'Shoes']
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'One Size', 'Free Size']
 
 const SORT_OPTIONS = [
