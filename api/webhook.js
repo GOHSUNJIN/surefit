@@ -33,7 +33,7 @@ export default async function handler(req, res) {
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object
-    await supabase.from('subscriptions').upsert({
+    const { error } = await supabase.from('subscriptions').upsert({
       user_id: session.metadata.supabase_uid,
       stripe_customer_id: session.customer,
       stripe_subscription_id: session.subscription,
@@ -41,12 +41,20 @@ export default async function handler(req, res) {
       status: 'active',
       updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' })
+    if (error) {
+      console.error('[webhook] subscription upsert failed:', error)
+      return res.status(500).json({ error: 'Subscription sync failed' })
+    }
   }
 
   if (event.type === 'customer.subscription.deleted') {
-    await supabase.from('subscriptions')
+    const { error } = await supabase.from('subscriptions')
       .update({ plan: 'free', status: 'cancelled', updated_at: new Date().toISOString() })
       .eq('stripe_customer_id', event.data.object.customer)
+    if (error) {
+      console.error('[webhook] subscription update failed:', error)
+      return res.status(500).json({ error: 'Subscription sync failed' })
+    }
   }
 
   res.status(200).json({ received: true })

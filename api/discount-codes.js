@@ -43,7 +43,7 @@ export default async function handler(req, res) {
     if (data.max_uses !== null && data.used_count >= data.max_uses) return res.status(400).json({ error: 'This code has reached its usage limit' })
 
     const allItems = items || []
-    const scope = data.scope || 'business'
+    const scope = data.scope === 'global' ? 'global' : 'business'
 
     const applicableItems = scope === 'global'
       ? allItems
@@ -53,7 +53,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'This code is not valid for the items in your cart' })
     }
 
-    const applicableSubtotal = applicableItems.reduce((s, i) => s + i.product.price * i.qty, 0)
+    function effectivePrice(p) {
+      if (p.sale_price != null && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date())) return p.sale_price
+      return p.price
+    }
+    const applicableSubtotal = applicableItems.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
     const discountAmt = data.discount_type === 'percent'
       ? parseFloat((applicableSubtotal * data.discount_value / 100).toFixed(2))
       : Math.min(parseFloat(data.discount_value), applicableSubtotal)

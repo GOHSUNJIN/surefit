@@ -410,13 +410,17 @@ export default function App() {
     })
   }
 
-  const handleUpdateCartQty = (productId, size, color = null, qty) => {
+  const handleUpdateCartQty = async (productId, size, color = null, qty) => {
     if (qty < 1) { handleRemoveFromCart(productId, size, color); return }
     const existing = cartRef.current.find(i => i.product.id === productId && i.size === size && (i.color ?? null) === color)
     if (existing && isFreeMemberPlan && user) {
       const delta = qty - existing.qty
       if (delta > 0) {
-        supabase.rpc('reserve_stock', { p_id: productId, p_qty: delta, p_size: size || null, p_color: color || null }).then(() => {})
+        const { data } = await supabase.rpc('reserve_stock', { p_id: productId, p_qty: delta, p_size: size || null, p_color: color || null })
+        if (data && data.ok === false) {
+          showToast(data.available === 0 ? 'Out of stock' : `Only ${existing.qty + (data.available ?? 0)} available`, 'error')
+          return
+        }
       } else if (delta < 0) {
         supabase.rpc('release_stock', { p_id: productId, p_qty: -delta, p_size: size || null, p_color: color || null }).then(() => {})
       }
