@@ -1929,14 +1929,6 @@ img, svg { max-width: 100%; }
   width: 1px; height: 14px; background: var(--hairline);
   flex-shrink: 0; align-self: center; margin: 0 28px;
 }
-.catalog-page__brand-select {
-  padding: 3px 24px 3px 0 !important; border: none !important;
-  background-color: transparent !important;
-  font-family: var(--mono) !important; font-size: 11px !important;
-  letter-spacing: 0.07em; text-transform: uppercase;
-  color: var(--ink-3) !important; cursor: pointer;
-}
-.catalog-page__brand-select option { padding: 6px 10px; }
 .portal__goal {
   margin: 0 0 20px; padding: 16px 20px;
   background: var(--surface-2); border: 1px solid var(--hairline);
