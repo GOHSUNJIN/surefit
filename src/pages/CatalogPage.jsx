@@ -391,15 +391,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                 ✦ Fits me
               </button>
             )}
-            {CATEGORIES.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
-                className={'catalog-page__filter' + (cat === activeCategory ? ' is-on' : '')}
-              >
-                {cat}
-              </button>
-            ))}
             {plan === 'business' && (
               <button
                 onClick={() => setMyListings(v => !v)}
@@ -422,6 +413,19 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               ))}
             </select>
           </div>
+        </div>
+
+        {/* Category strip */}
+        <div className={`catalog-page__cat-strip${!filtersOpen ? ' mobile-hidden' : ''}`}>
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
+              className={'catalog-page__cat-btn' + (cat === activeCategory ? ' is-on' : '')}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
 
         {/* Row 2: brand + price + sizes + colors + count */}
