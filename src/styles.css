@@ -4354,6 +4354,12 @@ img, svg { max-width: 100%; }
   padding: 8px 12px; margin-bottom: 16px;
   animation: slideUp 180ms ease;
 }
+.pp-oos-error {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  color: #7f1d1d; background: #fef2f2; border: 1px solid #fecaca;
+  padding: 8px 12px; margin-bottom: 12px;
+  animation: slideUp 180ms ease;
+}
 .pp-link-btn {
   background: none; border: none; cursor: pointer;
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
@@ -9763,26 +9769,26 @@ select.aom-sort-select {
 
 /* ── Fit breakdown panel ─────────────────────────────────────────────────── */
 .pp-fit-details {
-  margin-top: 10px; padding: 14px 16px;
-  background: var(--surface-2, #f2ede6);
-  border: 1px solid var(--line);
-  display: flex; flex-direction: column; gap: 8px;
+  margin-top: 10px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 2px;
+  display: flex; flex-direction: column;
 }
 .pp-fit-row {
-  display: grid; grid-template-columns: 52px 60px 1fr;
-  align-items: center; gap: 8px; font-size: 13px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 0; border-bottom: 1px solid var(--hairline);
 }
-.pp-fit-row__name { font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: 0.06em; text-transform: uppercase; }
-.pp-fit-row__ease { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-.pp-fit-row__tag  { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; display: inline-block; }
-.pp-fit-row__tag--good    { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
-.pp-fit-row__tag--ok      { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
-.pp-fit-row__tag--warn    { background: color-mix(in srgb, #c47c5a 14%, transparent); color: #a05030; }
-.pp-fit-row__tag--poor    { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
-.pp-fit-row__tag--neutral { background: var(--line); color: var(--ink-3); }
+.pp-fit-row__name { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.08em; text-transform: uppercase; width: 48px; flex-shrink: 0; }
+.pp-fit-row__ease { font-family: var(--mono); font-size: 12px; color: var(--ink-2); flex: 1; }
+.pp-fit-row__tag  { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+.pp-fit-row__tag--good    { color: #3d7a52; }
+.pp-fit-row__tag--ok      { color: #9a7530; }
+.pp-fit-row__tag--warn    { color: #a05030; }
+.pp-fit-row__tag--poor    { color: #9a3530; }
+.pp-fit-row__tag--neutral { color: var(--ink-3); }
 .pp-fit-verdict {
-  font-size: 12px; color: var(--ink-3); font-style: italic;
-  padding-top: 4px; border-top: 1px solid var(--line);
+  font-size: 11px; color: var(--ink-3); font-style: italic;
+  padding: 7px 0 0;
 }
 
 /* ── Size comparison panel ───────────────────────────────────────────────── */
@@ -10226,8 +10232,7 @@ select.aom-sort-select {
 }
 
 @media (max-width: 600px) {
-  .pp-fit-details { padding: 12px; }
-  .pp-fit-row { grid-template-columns: 46px 52px 1fr; gap: 6px; }
+  .pp-fit-row { gap: 8px; }
 }
 
 /* ── Dashboard twin switcher tabs ───────────────────────────────────────── */
@@ -10252,19 +10257,8 @@ select.aom-sort-select {
 .cproduct__fit-overlay--ok   { background: color-mix(in srgb, #c4a05a 90%, transparent); color: #fff; }
 .cproduct__fit-overlay--poor { background: color-mix(in srgb, #c4635a 90%, transparent); color: #fff; }
 
-/* ── Product page score legend ───────────────────────────────────────────── */
-.pp-score-legend {
-  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-  padding-bottom: 8px; border-bottom: 1px solid var(--line);
-}
-.pp-score-legend__item {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
-  padding: 1px 5px;
-}
-.pp-score-legend__item--good { background: color-mix(in srgb, #5a9c6e 14%, transparent); color: #3d7a52; }
-.pp-score-legend__item--ok   { background: color-mix(in srgb, #c4a05a 14%, transparent); color: #9a7530; }
-.pp-score-legend__item--poor { background: color-mix(in srgb, #c4635a 14%, transparent); color: #9a3530; }
-.pp-score-legend__sep { font-family: var(--mono); font-size: 9px; color: var(--ink-3); }
+/* ── Product page score legend (hidden — labels are self-explanatory) ────── */
+.pp-score-legend { display: none; }
 
 /* ── Product page no-twin nudge ──────────────────────────────────────────── */
 .pp-no-twin-nudge {

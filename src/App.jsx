@@ -382,7 +382,7 @@ export default function App() {
       })
       if (data && data.ok === false) {
         showToast(data.available === 0 ? 'Out of stock' : `Only ${data.available} left in stock`, 'error')
-        return
+        return { ok: false, available: data.available ?? 0 }
       }
     }
     setCart(prev => {
@@ -397,6 +397,7 @@ export default function App() {
     })
     showToast('Added to bag')
     setCartOpen(true)
+    return { ok: true }
   }
 
   const handleRemoveFromCart = (productId, size, color = null) => {

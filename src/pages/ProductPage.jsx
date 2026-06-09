@@ -172,6 +172,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [showFitBreakdown, setShowFitBreakdown] = useState(true)
   const [pastOrderSize, setPastOrderSize] = useState(null)
   const [notifiedSizes, setNotifiedSizes] = useState(new Set())
+  const [oosError, setOosError] = useState(false)
   const [zoomOpen, setZoomOpen] = useState(false)
   const [flagOpen, setFlagOpen] = useState(false)
   const [flagReason, setFlagReason] = useState('')
@@ -404,13 +405,20 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
   const isSizeOos = (s) => noColours || getSizeStock(product, activeVariant, s) === 0
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!user) { onSignUp?.(); return }
     if (!size) { setSizeError(true); return }
     if (isSizeOos(size)) return
     setSizeError(false)
+    setOosError(false)
     const cartProduct = (!product.size_guide && sizeGuide) ? { ...product, size_guide: sizeGuide } : product
-    onAddToCart?.(cartProduct, size, activeVariant?.color || null)
+    const result = await onAddToCart?.(cartProduct, size, activeVariant?.color || null)
+    if (result?.ok === false) {
+      const { data: fresh } = await supabase.from('products').select('stock_qty, size_stock, variants').eq('id', product.id).single()
+      if (fresh) setProduct(prev => ({ ...prev, ...fresh }))
+      setOosError(true)
+      return
+    }
     setAddedToCart(true)
     setTimeout(() => setAddedToCart(false), 2000)
   }
@@ -633,7 +641,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <button
                     key={v.color} type="button"
                     className={'product-page__thumb' + (i === activeIdx ? ' is-on' : '')}
-                    onClick={() => { setActiveIdx(i); setSize(null) }}
+                    onClick={() => { setActiveIdx(i); setSize(null); setOosError(false) }}
                     aria-label={v.color}
                   >
                     {firstImg
@@ -731,7 +739,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       key={v.color} type="button"
                       className={'pmodal__swatch' + (i === activeIdx ? ' is-on' : '')}
                       style={{ background: v.color }}
-                      onClick={() => { setActiveIdx(i); setSize(null) }}
+                      onClick={() => { setActiveIdx(i); setSize(null); setOosError(false) }}
                       aria-label={v.color}
                     />
                   ))}
@@ -822,7 +830,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                       <button type="button"
                         className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '') + (fitResult?.allSizes?.[s] ? ' has-score' : '')}
-                        onClick={() => { if (!oos) { setSize(s); setSizeError(false) } }}
+                        onClick={() => { if (!oos) { setSize(s); setSizeError(false); setOosError(false) } }}
                         disabled={oos}
                         title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
                       >
@@ -1081,6 +1089,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             {/* CTAs */}
             <div className="product-page__cta-col">
+              {oosError && (
+                <div className="pp-oos-error">
+                  Just sold out — someone else got the last one. Page updated.
+                </div>
+              )}
               {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                 <div className="product-page__cta-row">
                   <button
