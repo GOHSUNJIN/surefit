@@ -1,6 +1,6 @@
 import TryOn from '../components/TryOn.jsx'
 
-export function Hero({ onSignUp }) {
+export function Hero({ onSignUp, freeSignupsOpen = true }) {
   return (
     <section className="hero" id="top">
       <div className="hero__topbar">
@@ -26,9 +26,9 @@ export function Hero({ onSignUp }) {
             See any garment draped on you — in seconds.
           </p>
           <div className="hero__cta">
-            <button className="btn btn--solid btn--lg" onClick={onSignUp}>
-              Try it free
-              <span className="btn__arrow">→</span>
+            <button className="btn btn--solid btn--lg" onClick={freeSignupsOpen ? onSignUp : undefined} disabled={!freeSignupsOpen} style={!freeSignupsOpen ? { opacity: 0.5, cursor: 'default' } : {}}>
+              {freeSignupsOpen ? 'Try it free' : 'Registrations closed'}
+              {freeSignupsOpen && <span className="btn__arrow">→</span>}
             </button>
             <a href="#how" className="btn btn--link btn--lg">How it works</a>
           </div>

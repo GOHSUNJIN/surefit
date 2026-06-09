@@ -611,8 +611,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
         </div>
         {STEPS.map((step, i) => {
           const done = stepDone[i]
-          const current = !done && firstIncomplete === i
-          const state = done ? 'done' : current ? 'current' : 'upcoming'
+          const state = tab === step.tab ? 'current' : done ? 'done' : 'upcoming'
           return (
             <button
               key={step.num}
@@ -630,7 +629,6 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 }
               </div>
               <span className="pf__step-label">{step.label}</span>
-              <span className="pf__step-hint">{step.hint}</span>
             </button>
           )
         })}

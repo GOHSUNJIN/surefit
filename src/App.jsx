@@ -769,7 +769,20 @@ export default function App() {
       <ScrollToTop />
       {showBanner && (
         <div className="announcement-banner">
-          <span className="announcement-banner__text">{announcement.text}</span>
+          <div className="announcement-banner__scroll">
+            <div className="announcement-banner__track">
+              {[0, 1].map(half => (
+                <div key={half} className="announcement-banner__half" aria-hidden={half > 0 ? 'true' : undefined}>
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <span key={i} className="announcement-banner__item">
+                      {announcement.text}
+                      <span className="announcement-banner__sep" aria-hidden="true">✦</span>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
           <button className="announcement-banner__close" onClick={handleDismissBanner} aria-label="Dismiss announcement">
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
@@ -975,13 +988,13 @@ export default function App() {
             </main>
           ) : (
             <main>
-              <Hero onSignUp={openSignUp} />
+              <Hero onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
               <HowItWorks />
               <Catalog />
               <Quote />
-              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} />
+              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} freeSignupsOpen={freeSignupsOpen} />
               <FAQ />
-              <CTA onSignUp={openSignUp} />
+              <CTA onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
             </main>
           )
         } />

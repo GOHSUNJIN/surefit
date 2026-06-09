@@ -1,4 +1,4 @@
-export function Pricing({ onSignUp, onUpgrade, plan, user }) {
+export function Pricing({ onSignUp, onUpgrade, plan, user, freeSignupsOpen = true }) {
   const CheckIco = ({ light }) => (
     <svg className="pricing__check-ico" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
       style={light ? { color: 'rgba(255,255,255,0.75)' } : {}}>
@@ -89,15 +89,21 @@ export function Pricing({ onSignUp, onUpgrade, plan, user }) {
                   {t.cta} <span className="btn__arrow">→</span>
                 </a>
               ) : (
-                <button
-                  className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full pricing__cta'}
-                  onClick={isCurrent ? undefined : (t.highlight ? onUpgrade : onSignUp)}
-                  disabled={isCurrent}
-                  style={isCurrent ? { opacity: 0.6, cursor: 'default' } : {}}
-                >
-                  {isCurrent ? 'Current plan ✓' : t.cta}
-                  {!isCurrent && <span className="btn__arrow">→</span>}
-                </button>
+                {(() => {
+                  const signupsClosed = !freeSignupsOpen && !t.highlight
+                  const disabled = isCurrent || signupsClosed
+                  return (
+                    <button
+                      className={'btn ' + (t.highlight ? 'btn--solid' : 'btn--outline') + ' btn--full pricing__cta'}
+                      onClick={disabled ? undefined : (t.highlight ? onUpgrade : onSignUp)}
+                      disabled={disabled}
+                      style={disabled ? { opacity: 0.5, cursor: 'default' } : {}}
+                    >
+                      {isCurrent ? 'Current plan ✓' : signupsClosed ? 'Registrations closed' : t.cta}
+                      {!disabled && <span className="btn__arrow">→</span>}
+                    </button>
+                  )
+                })()}
               )}
             </div>
           )

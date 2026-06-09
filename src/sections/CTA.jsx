@@ -1,4 +1,4 @@
-export function CTA({ onSignUp }) {
+export function CTA({ onSignUp, freeSignupsOpen = true }) {
   return (
     <section className="cta">
       <div className="cta__inner">
@@ -12,11 +12,12 @@ export function CTA({ onSignUp }) {
         </p>
         <button
           className="btn btn--solid btn--lg"
-          style={{ background: 'var(--accent)', color: 'var(--surface)' }}
-          onClick={onSignUp}
+          style={{ background: freeSignupsOpen ? 'var(--accent)' : undefined, color: 'var(--surface)', ...(freeSignupsOpen ? {} : { opacity: 0.5, cursor: 'default' }) }}
+          onClick={freeSignupsOpen ? onSignUp : undefined}
+          disabled={!freeSignupsOpen}
         >
-          Create your twin
-          <span className="btn__arrow">→</span>
+          {freeSignupsOpen ? 'Create your twin' : 'Registrations closed'}
+          {freeSignupsOpen && <span className="btn__arrow">→</span>}
         </button>
         <div className="cta__fine">NO CARD · WIPE YOUR DATA ANYTIME</div>
       </div>

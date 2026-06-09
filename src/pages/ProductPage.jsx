@@ -1091,7 +1091,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <div className="product-page__cta-col">
               {oosError && (
                 <div className="pp-oos-error">
-                  Just sold out — someone else got the last one. Page updated.
+                  This size just sold out. Stock updated.
                 </div>
               )}
               {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (

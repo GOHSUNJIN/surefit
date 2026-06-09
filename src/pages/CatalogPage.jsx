@@ -26,11 +26,11 @@ const SORT_OPTIONS = [
 ]
 
 const PRICE_RANGES = [
-  { key: 'all',    label: 'Any price',   min: 0,   max: Infinity },
-  { key: 'u50',    label: 'Under S$50',  min: 0,   max: 49.99 },
-  { key: '50-100', label: 'S$50–100',    min: 50,  max: 100 },
-  { key: '100-200',label: 'S$100–200',   min: 100, max: 200 },
-  { key: '200p',   label: 'S$200+',      min: 200, max: Infinity },
+  { key: 'all',    label: 'Any',       min: 0,   max: Infinity },
+  { key: 'u50',    label: '<50',        min: 0,   max: 49.99 },
+  { key: '50-100', label: '50–100',     min: 50,  max: 100 },
+  { key: '100-200',label: '100–200',    min: 100, max: 200 },
+  { key: '200p',   label: '200+',       min: 200, max: Infinity },
 ]
 
 const canEdit = (plan, product, user) =>
@@ -430,17 +430,14 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             )}
           </div>
 
-          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
-
           {availableBrands.length > 0 && (
             <div className="catalog-page__filters catalog-page__filters--brand">
-              <span className="catalog-page__filter-label">Brand</span>
               <select
                 className="catalog-page__sort"
                 value={brandFilter}
                 onChange={e => setBrandFilter(e.target.value)}
               >
-                <option value="">All</option>
+                <option value="">Brand</option>
                 {availableBrands.map(b => (
                   <option key={b} value={b}>{b}</option>
                 ))}
@@ -448,7 +445,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </div>
           )}
           <div className="catalog-page__filters catalog-page__filters--price">
-            <span className="catalog-page__filter-label">Price</span>
             {PRICE_RANGES.filter(r => r.key !== 'all').map(r => (
               <button
                 key={r.key}
@@ -461,7 +457,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           </div>
           {availableSizes.length > 0 && (
             <div className="catalog-page__filters catalog-page__filters--sizes">
-              <span className="catalog-page__filter-label">Size</span>
               {availableSizes.map(s => (
                 <button
                   key={s}
@@ -474,7 +469,6 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </div>
           )}
           <div className="catalog-page__filters catalog-page__filters--colors">
-            <span className="catalog-page__filter-label">Colour</span>
             <button
               className={'catalog-color-pick' + (colorFilter ? ' is-on' : '')}
               style={colorFilter ? { background: colorFilter } : {}}
