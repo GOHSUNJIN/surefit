@@ -1921,9 +1921,9 @@ img, svg { max-width: 100%; }
   overflow-x: auto; scrollbar-width: none;
 }
 .catalog-page__toolbar-sub::-webkit-scrollbar { display: none; }
-.catalog-page__filters--smart { gap: 28px; }
-.catalog-page__filters--price { gap: 20px; }
-.catalog-page__filters--sizes { gap: 16px; }
+.catalog-page__filters--smart { gap: 36px; }
+.catalog-page__filters--price { gap: 28px; }
+.catalog-page__filters--sizes { gap: 22px; }
 .catalog-page__filters--colors { gap: 10px; align-items: center; }
 .catalog-page__filter-vdiv {
   width: 1px; height: 14px; background: var(--hairline);
