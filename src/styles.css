@@ -7287,7 +7287,16 @@ main { animation: pageFadeIn 0.24s ease; }
   opacity: 0; transition: opacity 0.15s;
 }
 .pf-vrow__img-slot:hover .pf-vrow__img-remove { opacity: 1; }
-.pf-vrow__sizes { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.pf-vrow__sizes { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.pf-vrow__sizes-quick { display: flex; gap: 4px; }
+.pf-vrow__sizes-quick-btn {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em;
+  padding: 2px 7px; border: 1px solid var(--hairline); background: var(--surface-2);
+  color: var(--ink-3); cursor: pointer; border-radius: 2px; text-transform: uppercase;
+  transition: color 0.12s, border-color 0.12s;
+}
+.pf-vrow__sizes-quick-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+.pf-vrow__sizes-grid { display: flex; gap: 4px; flex-wrap: wrap; }
 .pf-vrow__remove {
   width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
   border: none; background: transparent; cursor: pointer; border-radius: 50%;

@@ -245,12 +245,18 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
       </div>
 
       <div className="pf-vrow__sizes">
-        {allSizes.map(s => (
-          <button key={s} type="button"
-            className={'pf-size-toggle' + (sizes.includes(s) ? ' is-on' : '')}
-            onClick={() => toggleSize(s)}
-          >{s}</button>
-        ))}
+        <div className="pf-vrow__sizes-quick">
+          <button type="button" className="pf-vrow__sizes-quick-btn" onClick={() => onUpdate({ ...variant, sizes: [...allSizes] })}>All</button>
+          <button type="button" className="pf-vrow__sizes-quick-btn" onClick={() => onUpdate({ ...variant, sizes: [] })}>None</button>
+        </div>
+        <div className="pf-vrow__sizes-grid">
+          {allSizes.map(s => (
+            <button key={s} type="button"
+              className={'pf-size-toggle' + (sizes.includes(s) ? ' is-on' : '')}
+              onClick={() => toggleSize(s)}
+            >{s}</button>
+          ))}
+        </div>
       </div>
 
       <button type="button" className="pf-vrow__remove" onClick={onRemove} aria-label="Remove colour">

@@ -84,7 +84,8 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
   const hasImageVariants = colorVariants.length > 1 && colorVariants.some(v => v.image_url)
   const noColours = !product.variants?.length && !product.swatches?.length
 
-  const isSizeOos = (s) => noColours || getSizeStock(product, activeVariant, s) === 0
+  const isOwnProduct = plan === 'business' && user?.id === product?.owner_id
+  const isSizeOos = (s) => isOwnProduct ? false : (noColours || getSizeStock(product, activeVariant, s) === 0)
 
   const handleNotifyOos = (s) => {
     if (!user) return
@@ -250,11 +251,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                         title={notifiedSizes.has(s) ? 'Cancel alert' : 'Alert me when back in stock'}
                       >
                         {notifiedSizes.has(s) ? (
-                          <>
-                            <svg width="8" height="8" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 6l3 3 5-5"/></svg>
-                            Alerted
-                            <svg width="7" height="7" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ marginLeft: 3, opacity: 0.6 }}><path d="M2 2l6 6M8 2l-6 6"/></svg>
-                          </>
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 6l3 3 5-5"/></svg>
                         ) : (
                           <svg width="8" height="8" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 1a4 4 0 014 4c0 4 1.5 5 1.5 5H1.5S3 9 3 5a4 4 0 014-4z"/><path d="M5.5 10a1.5 1.5 0 003 0"/></svg>
                         )}
