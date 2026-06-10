@@ -405,7 +405,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     })
   }
 
-  const isSizeOos = (s) => noColours || getSizeStock(product, activeVariant, s) === 0
+  const isSizeOos = (s) => (plan === 'business' && user?.id === product?.owner_id)
+    ? false
+    : (noColours || getSizeStock(product, activeVariant, s) === 0)
 
   const handleAddToCart = async () => {
     if (!user) { onSignUp?.(); return }
