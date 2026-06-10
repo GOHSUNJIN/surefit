@@ -737,12 +737,16 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 const oldSizes = getSizes(form.category)
                 const newSizes = getSizes(newCat)
                 if (oldSizes[0] !== newSizes[0]) {
-                  setSizeGuideMode('default')
+                  const newBrandGuide = extractDefaultGuide(brandRawGuide, newCat)
+                  const hasBrandGuide = newBrandGuide && Object.keys(newBrandGuide).length > 0
+                  const newMode = hasBrandGuide ? 'default' : 'custom'
+                  setSizeGuideMode(newMode)
                   setForm(f => {
                     let fabric = f.fabric_type || 'woven'
                     if (newCat === 'Knitwear') fabric = 'knit'
                     else if (['Denim', 'Shirting', 'Suiting', 'Trousers', 'Outerwear'].includes(newCat)) fabric = 'woven'
-                    return { ...f, category: newCat, fabric_type: fabric, variants: f.variants.map(v => ({ ...v, sizes: [...newSizes] })), size_guide: {} }
+                    const newGuide = hasBrandGuide ? {} : getSchema(newCat).template
+                    return { ...f, category: newCat, fabric_type: fabric, variants: f.variants.map(v => ({ ...v, sizes: [...newSizes] })), size_guide: newGuide }
                   })
                 } else {
                   setForm(f => {
