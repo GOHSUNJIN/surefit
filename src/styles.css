@@ -11309,13 +11309,14 @@ select.aom-sort-select {
 .plan-select {
   appearance: none; -webkit-appearance: none;
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  text-transform: uppercase; font-weight: 600;
+  text-transform: uppercase; font-weight: 400;
   padding: 4px 26px 4px 10px;
   background: var(--plan-bg, var(--surface-2));
   color: var(--plan-color, var(--ink));
   border: none; outline: none; cursor: pointer;
   transition: opacity 120ms;
 }
+.plan-select option { font-weight: 400; font-family: var(--mono); }
 .plan-select:disabled { cursor: default; }
 .plan-select__arrow {
   position: absolute; right: 8px; pointer-events: none;

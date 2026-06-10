@@ -148,7 +148,7 @@ Run these two SQL files in your Supabase SQL Editor (in order):
 ### Shopping & Catalog
 
 **Catalog page (`/catalog`)**
-- Browse all published products with live search (name, brand)
+- Browse all published products with live search (name, brand) — debounced at 150 ms to avoid recomputing on every keystroke
 - Filter by category (Outerwear, Knitwear, Dresses, Shirting, Denim, Suiting)
 - Filter by size — multi-select; only shows products with stock in that size
 - Filter by price range (<50 / 50–100 / 100–200 / 200+, in SGD)
@@ -157,33 +157,47 @@ Run these two SQL files in your Supabase SQL Editor (in order):
 - In-stock toggle — hides products with zero stock across all sizes and variants
 - "Fits Me" filter — members only; hides products that score below threshold for their active body twin
 - Sort: Featured / Price low–high / Price high–low / Newest / Best Fit (members only)
+- Active filters are persisted in the URL (`?q=`, `?category=`, `?sort=`, `?price=`, `?fit=1`, `?sale=1`) — shareable and survives refresh
+- **Clear all** button appears in the count row when any filter is active — resets everything in one click
 - Recently viewed strip at the top — dismissible, reappears after 10 min or next login
 - Fit score overlays on every card — "78 · M" pill showing score and recommended size
 - Quick view modal — opens product detail without navigating away
 - Fit score legend strip in the toolbar: 85+ Great · 68–84 Good · Under 68 Poor
+- **Scroll restoration** — navigating back from a product page returns to the exact scroll position
+- **Back-to-top button** — appears after 400 px of scroll
+- **Ctrl/Cmd+K** from anywhere in the app navigates to catalog and focuses the search input
 
 **Product page (`/product/:id`)**
-- High-res image gallery, all colour variants switchable
+- High-res image gallery, all colour variants switchable; ESC closes the zoom overlay
 - Price, sale price with end date, category, tags
 - "New" badge if listed within the platform's configured threshold
 - Size selector with per-size fit score badges (colour-coded: green ≥ 85, amber 68–84, red < 68)
+- **Size memory** — last selected size is remembered per product in localStorage and restored on revisit
 - Size guide table (chest / waist / hip per size) — collapsible
 - Size comparison toggle — view two sizes side-by-side
 - Fit score breakdown panel — per-measurement ease (chest, waist, hip) with plain-English description
 - Low stock nudge — "Only 2 left in size M" shown to non-business users
 - Stock-out per size — OOS sizes shown greyed out with "Alert me" option
-- Add to cart, Save (heart), and Try On buttons always on the same row
+- Add to cart, Save (heart), and Try On buttons always on the same row; add-to-cart is guarded against double-submit
+- **Sticky mobile cart bar** — fixed bar at the bottom on small screens shows product name, selected size, and Add to Cart button; hidden on desktop
 - **Past order callout** — "You ordered size M here before" shown to logged-in buyers who have a delivered order for this product, displayed directly above the size selector
 - Aggregate fit feedback — shown when 3+ buyers have rated the fit (thumbs up/down counts and top notes); hidden from business accounts
 - "You May Also Like" and "More from This Brand" sections
 - Report product — only shown to buyers with a confirmed, non-cancelled order for that product
 - Edit button shown to product owner and admin/master
+- **Back-to-top button** — appears after 400 px of scroll
 
 **Brand page (`/brand/:id`)**
 - Brand name, bio, cover image, logo, social links
 - Full product grid with search, category filter (reclicking the active category clears it; × Clear button appears when any category is active), sort
 - Size guide panel (collapsible) with Apparel / Bottoms / Shoes sections in a two-column card layout; cm / in toggle
 - Share link (copies URL to clipboard)
+
+**Image upload — crop & reposition**
+- Uploading a profile avatar or brand cover image opens a crop modal before the file is sent to storage
+- Drag to reposition, pinch/slider to zoom — the crop window shows a live preview
+- Avatar uploads are cropped to a 1:1 circle (512×512 output); brand cover banners crop to 3:1 (1200×400 output)
+- Crop is performed client-side via canvas — no intermediate upload of the raw file
 
 ---
 
@@ -242,6 +256,7 @@ The fit engine lives in `src/lib/fitScore.js`.
   - Groups items by seller, calculates per-seller delivery
   - Creates order records and sends confirmation email
   - Triggers low-stock notification to seller if any size drops to or below their configured threshold (default 3, adjustable per business in Settings)
+- **Shipping address gate** — buyers must have a saved delivery address before they can place an order; if missing, a prompt opens the ShippingModal with address auto-filled from their profile on return visits
 - Guest cart stored in localStorage; authenticated cart in Supabase
 
 ---
@@ -258,6 +273,8 @@ The fit engine lives in `src/lib/fitScore.js`.
 - Reorder any past purchase in one click
 - Search by reference number, product name, or brand
 - Rate fit after delivery — thumbs up/down + optional short note per item
+- **Click-to-copy order reference** — clicking the `#REF` chip copies the reference to clipboard with a brief "✓ Copied" confirmation flash
+- **Pagination** — 10 orders per page; page resets when switching tabs, status filter, or search
 
 **Status emails** are sent automatically on each status change: Confirmed, Shipped, Delivered, Cancelled.
 
@@ -312,12 +329,14 @@ A badge on the Returns tab shows the count of pending requests.
 - Filter by category, sort by price or fit score
 - "Fits Me" filter (members)
 - Fit score displayed per saved item
+- **Pagination** — 24 items per page; page resets when filters or sort change
 
 **History (`/history`)**
 - Auto-populated from browsing — every product page visit is recorded
 - Grouped by date
 - Quick-view any item, remove individual entries, or clear all
 - "Fits Me" filter (members)
+- **Pagination** — 24 items per page, sliced before date-grouping; page resets when fit filter changes
 
 ---
 
@@ -343,6 +362,7 @@ Access: `business`, `admin`, `master` plans. No body twin or shopper features.
 
 **Products tab**
 - List of all your products with live/draft status, view count, save count, revenue
+- **OOS and low-stock badges** — "OOS" (red) and "Low stock" (amber) chips shown directly on each product card based on the business's configured threshold
 - Search, filter by status (Live / Draft / Featured), filter by category, sort by views / saves / revenue / name / date
 - Bulk select → publish or unpublish multiple products at once (with undo toast)
 - Duplicate any product (creates a draft copy)
@@ -394,6 +414,8 @@ Access: `admin`, `master` plans only.
 
 **Users view**
 - All users with plan badges, signup date, email
+- **Click-to-copy email** — clicking a user's email address copies it to clipboard with a brief "✓ copied" confirmation
+- **Plan select dropdown** — colour-coded styled dropdown (matching each plan's badge colour) to change any user's plan; disabled on your own account
 - Change any user's plan (free ↔ member ↔ business ↔ admin; master can also manage admins)
 - Create a new user account manually (email + password + plan)
 - Generate a one-time login link to impersonate a user for support
@@ -668,6 +690,8 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] Receipt modal opens, print button opens print dialog
 - [ ] Search by ref, product name, brand works
 - [ ] Fit feedback (rate fit) appears on Delivered orders; submitting saves and shows confirmation
+- [ ] Clicking the `#REF` chip copies the reference to clipboard; chip briefly shows "✓ Copied"
+- [ ] Pagination controls appear when there are more than 10 orders; page resets on tab switch or filter change
 
 ### Return Requests (Buyer)
 - [ ] "Request return" button visible on Delivered orders only
@@ -703,6 +727,7 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] Filter by category and sort work
 - [ ] "Fits Me" filter works for members
 - [ ] Removing an item reflects immediately
+- [ ] Pagination controls appear when saved count exceeds 24; page resets on filter/sort change
 
 ### Stock Notifications
 - [ ] "Alert me" button on an OOS size saves a notification
@@ -710,6 +735,7 @@ Use this to manually verify the platform after any significant change. Accounts 
 - [ ] (Requires manual test) Updating stock to > 0 via the business portal triggers a back-in-stock email to subscribed users
 
 ### Business Portal
+- [ ] Products list shows OOS (red) or Low stock (amber) badge on cards that meet the threshold criteria
 - [ ] Onboarding checklist shows and dismisses when all three steps are done
 - [ ] Revenue goal can be edited inline from the dashboard overview (pencil icon)
 - [ ] Revenue sparkline appears on the overview tab when at least one order exists; hovering a day label shows the revenue for that day
@@ -733,6 +759,8 @@ Use this to manually verify the platform after any significant change. Accounts 
 
 ### Admin Portal
 - [ ] User list loads; plan change updates the user's access immediately
+- [ ] Plan select dropdown shows in the plan's colour; saving a change updates the user's access immediately
+- [ ] Clicking a user's email copies it to clipboard and shows "✓ copied" briefly
 - [ ] Create user: new account can sign in with the provided credentials
 - [ ] Generate login link: link is valid and signs in as that user
 - [ ] Platform settings: maintenance mode blocks non-admin access, announcement banner appears for regular users
@@ -805,6 +833,12 @@ Everything currently running in production.
 - [x] Past order size callout on product page ("You ordered size M here before")
 - [x] Fit score poor-fit cart warn links to product page to swap size
 - [x] Post-purchase fit nudge CTA in delivered order email
+- [x] URL-persisted filters — shareable catalog links that survive refresh
+- [x] Clear-all filters button in the count row
+- [x] Scroll restoration on back-navigation from product page
+- [x] Back-to-top button (catalog and product page)
+- [x] Ctrl/Cmd+K global shortcut — navigates to catalog and focuses search
+- [x] Pagination on Saved (24/page), History (24/page), and Orders (10/page) pages
 
 **Cart & Checkout**
 - [x] Persistent cart (localStorage for guests, Supabase for users)
@@ -824,6 +858,7 @@ Everything currently running in production.
 - [x] Return request flow — reason type + description + up to 3 photos
 - [x] Business reviews return requests (Approve / Decline) with response message
 - [x] Return decision emails to buyer
+- [x] Click-to-copy order reference on orders page
 
 **Reviews**
 - [x] Star rating + text review on purchased products
@@ -838,6 +873,7 @@ Everything currently running in production.
 
 **Business Portal**
 - [x] Brand profile (name, bio, cover, avatar, social links, delivery fee)
+- [x] OOS / low-stock badges on product cards in the Products tab
 - [x] Product CRUD with 4-step form, progress bar, draft enforcement
 - [x] Multiple colour variants per product with hex colour picker
 - [x] Per-colour photo gallery
@@ -860,6 +896,8 @@ Everything currently running in production.
 
 **Admin Portal**
 - [x] User management (create, change plan, generate login link)
+- [x] Click-to-copy user email on the users list
+- [x] Colour-coded plan select dropdown per user (matches plan badge colour)
 - [x] Platform settings (maintenance, announcements, signups, new badge threshold, category images)
 - [x] Broadcast emails (segmented by plan, respects opt-out)
 - [x] Reports inbox with resolution and reply
