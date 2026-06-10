@@ -164,7 +164,6 @@ export default function App() {
   const [pendingOrders, setPendingOrders] = useState(0)
   const [pendingOrdersList, setPendingOrdersList] = useState([])
   const [shippingOpen, setShippingOpen] = useState(false)
-  const [shippingProfile, setShippingProfile] = useState(null)
   const [shippingUser, setShippingUser] = useState(null)
   const pollRef = useRef(null)
   const justSignedInRef = useRef(false)
@@ -1049,10 +1048,9 @@ export default function App() {
         open={shippingOpen}
         user={shippingUser}
         onClose={() => { setShippingOpen(false); setShippingUser(null) }}
-        onSaved={(profile) => {
+        onSaved={() => {
           setShippingOpen(false)
           setShippingUser(null)
-          if (profile) setShippingProfile(profile)
         }}
       />
 

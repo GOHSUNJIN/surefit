@@ -327,7 +327,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             value={sort}
             onChange={e => setSort(e.target.value)}
           >
-            {SORT_OPTIONS.filter(o => o.value !== 'fit-score' || bodyTwin).map(o => (
+            {SORT_OPTIONS.map(o => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
@@ -403,7 +403,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               value={sort}
               onChange={e => setSort(e.target.value)}
             >
-              {SORT_OPTIONS.filter(o => o.value !== 'fit-score' || bodyTwin).map(o => (
+              {SORT_OPTIONS.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
