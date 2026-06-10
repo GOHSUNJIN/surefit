@@ -235,6 +235,60 @@ async function handleUnfeature(productId, res) {
   return res.status(200).json({ ok: true })
 }
 
+async function handlePriceDrop(caller, sub, productId, res) {
+  const { data: product } = await supabaseAdmin.from('products')
+    .select('id, name, brand, garment_image_url, price, sale_price, owner_id')
+    .eq('id', productId).single()
+  if (!product) return res.status(200).json({ ok: true })
+  if (sub.plan === 'business' && product.owner_id !== caller.id) {
+    return res.status(403).json({ error: 'Forbidden' })
+  }
+
+  const { data: savedBy } = await supabaseAdmin.from('saved_items')
+    .select('user_id').eq('product_id', productId)
+  if (!savedBy?.length) return res.status(200).json({ ok: true, sent: 0 })
+
+  const displayPrice = product.sale_price ? `S$${product.sale_price}` : `S$${product.price}`
+  const productUrl = `${process.env.VITE_APP_URL || 'https://surefit.co'}/product/${product.id}`
+  const imgTag = product.garment_image_url
+    ? `<img src="${product.garment_image_url}" alt="${product.name}" style="width:100%;max-width:280px;display:block;margin:0 auto 20px"/>`
+    : ''
+
+  let sent = 0
+  for (const s of savedBy) {
+    if (s.user_id === caller.id) continue
+    await supabaseAdmin.from('notifications').upsert({
+      user_id: s.user_id,
+      type: 'price_drop',
+      title: `Price drop: ${product.name}`,
+      body: `Now ${displayPrice} — this item in your saves just went on sale.`,
+    }, { ignoreDuplicates: true })
+    const { data: profile } = await supabaseAdmin.from('profiles')
+      .select('email_marketing').eq('user_id', s.user_id).maybeSingle()
+    if (profile?.email_marketing === false) continue
+    const { data: userData } = await supabaseAdmin.auth.admin.getUserById(s.user_id)
+    const email = userData?.user?.email
+    if (!email) continue
+    await sendEmail(
+      email,
+      `Price drop: ${product.name} — SureFit`,
+      `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;padding:32px 24px">
+        <p style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-bottom:24px">SureFit · Price drop</p>
+        ${imgTag}
+        <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">It just got cheaper</h2>
+        <p style="color:#555;margin-bottom:4px">
+          <strong>${product.name}</strong> by ${product.brand} is now <strong>${displayPrice}</strong>.
+        </p>
+        <p style="color:#888;font-size:13px;margin-bottom:24px">You saved this item — now's a great time to buy.</p>
+        <a href="${productUrl}" style="display:inline-block;padding:12px 28px;background:#1a1a1a;color:#fff;text-decoration:none;font-family:monospace;font-size:12px;letter-spacing:0.08em">SHOP NOW</a>
+        <p style="color:#aaa;font-size:11px;margin-top:32px">You're receiving this because you saved this item on SureFit.</p>
+      </div>`
+    )
+    sent++
+  }
+  return res.status(200).json({ ok: true, sent })
+}
+
 export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   if (!token) return res.status(403).json({ error: 'Forbidden' })
@@ -325,6 +379,11 @@ export default async function handler(req, res) {
   if (type === 'restock') {
     if (!['admin', 'master', 'business'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
     return handleRestock(caller, sub, productId, res)
+  }
+
+  if (type === 'price_drop') {
+    if (!['admin', 'master', 'business'].includes(sub?.plan)) return res.status(403).json({ error: 'Forbidden' })
+    return handlePriceDrop(caller, sub, productId, res)
   }
 
   if (type === 'feature') {

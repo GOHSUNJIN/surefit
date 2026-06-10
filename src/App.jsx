@@ -545,6 +545,10 @@ export default function App() {
 
   useEffect(() => {
     const handler = (e) => {
+      if (e.key === 'Escape' && cartOpen) {
+        setCartOpen(false)
+        return
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
         const delay = location.pathname !== '/catalog' ? 150 : 0
@@ -554,7 +558,7 @@ export default function App() {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [location.pathname, navigate])
+  }, [location.pathname, navigate, cartOpen])
 
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
@@ -716,7 +720,7 @@ export default function App() {
     setHistoryItems(h => [
       { ...product, addedAt: new Date().toISOString() },
       ...h.filter(p => p.id !== product.id)
-    ])
+    ].slice(0, 200))
   }
 
   const handleRemoveHistory = (id) => {

@@ -134,9 +134,10 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
 
       {saved.length === 0 ? (
         <div className="saved-page__empty">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M24 41L6 23a10.5 10.5 0 0114.84-14.87A10.5 10.5 0 0142 23L24 41z"
-              stroke="var(--ink-3)" strokeWidth="1.5" fill="none"/>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" stroke="var(--hairline)" strokeWidth="1"/>
+            <path d="M32 48L13 29a12 12 0 0117-17 3 3 0 001 1 3 3 0 001-1 12 12 0 0117 17L32 48z" stroke="var(--ink-3)" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>
+            <path d="M22 20c-3 1-5 4-5 7" stroke="var(--ink-4, var(--hairline))" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
           <div className="saved-page__empty-title">Nothing saved yet</div>
           <div className="saved-page__empty-sub">Heart pieces you love — they'll show fit scores once your body twin is set up.</div>

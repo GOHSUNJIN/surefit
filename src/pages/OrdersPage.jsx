@@ -496,6 +496,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [fitFeedback, setFitFeedback] = useState({})
   const [feedbackOpen, setFeedbackOpen] = useState(null)
   const [statusFilter, setStatusFilter] = useState('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 10
   const [copiedRef, setCopiedRef] = useState(null)
@@ -652,38 +653,56 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
       {/* Toolbar */}
       {!loading && orderGroups.length > 0 && (
         <div className="orders-page__toolbar">
-          <div className="orders-page__tabs">
-            <button
-              className={'orders-page__tab' + (tab === 'active' ? ' is-active' : '')}
-              onClick={() => { setTab('active'); setSearch(''); setStatusFilter('all') }}
-            >
-              Active
-              {active.length > 0 && <span className="orders-page__tab-count">{active.length}</span>}
-            </button>
-            <button
-              className={'orders-page__tab' + (tab === 'archived' ? ' is-active' : '')}
-              onClick={() => { setTab('archived'); setSearch(''); setStatusFilter('all') }}
-            >
-              Archived
-              {archived.length > 0 && <span className="orders-page__tab-count">{archived.length}</span>}
-            </button>
+          <div className="orders-page__toolbar-top">
+            <div className="orders-page__tabs">
+              <button
+                className={'orders-page__tab' + (tab === 'active' ? ' is-active' : '')}
+                onClick={() => { setTab('active'); setSearch(''); setStatusFilter('all'); setFiltersOpen(false) }}
+              >
+                Active
+                {active.length > 0 && <span className="orders-page__tab-count">{active.length}</span>}
+              </button>
+              <button
+                className={'orders-page__tab' + (tab === 'archived' ? ' is-active' : '')}
+                onClick={() => { setTab('archived'); setSearch(''); setStatusFilter('all'); setFiltersOpen(false) }}
+              >
+                Archived
+                {archived.length > 0 && <span className="orders-page__tab-count">{archived.length}</span>}
+              </button>
+            </div>
+            {tab === 'active' && active.length > 0 && (
+              <button
+                className={'orders-page__filter-toggle' + (filtersOpen ? ' is-open' : '') + (statusFilter !== 'all' ? ' has-active' : '')}
+                onClick={() => setFiltersOpen(v => !v)}
+                aria-expanded={filtersOpen}
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                Filter
+                {statusFilter !== 'all' && <span className="orders-page__filter-toggle-dot" />}
+              </button>
+            )}
           </div>
+
           {tab === 'active' && active.length > 0 && (
-            <div className="orders-page__status-filters">
-              {['all', 'pending', 'confirmed', 'shipped', 'delivered'].map(s => {
-                const count = s === 'all' ? null : active.filter(g => g.status === s).length
-                if (count === 0) return null
-                return (
-                  <button
-                    key={s}
-                    className={'orders-page__status-chip' + (statusFilter === s ? ' is-active' : '')}
-                    onClick={() => setStatusFilter(s)}
-                  >
-                    {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
-                    {count > 0 && <span className="orders-page__tab-count">{count}</span>}
-                  </button>
-                )
-              })}
+            <div className={'orders-page__collapsible' + (filtersOpen ? ' is-open' : '')}>
+              <div className="orders-page__status-filters">
+                {['all', 'pending', 'confirmed', 'shipped', 'delivered'].map(s => {
+                  const count = s === 'all' ? null : active.filter(g => g.status === s).length
+                  if (count === 0) return null
+                  return (
+                    <button
+                      key={s}
+                      className={'orders-page__status-chip' + (statusFilter === s ? ' is-active' : '')}
+                      onClick={() => setStatusFilter(s)}
+                    >
+                      {s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}
+                      {count > 0 && <span className="orders-page__tab-count">{count}</span>}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           )}
 
@@ -720,9 +739,11 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
         </div>
       ) : orderGroups.length === 0 ? (
         <div className="saved-page__empty">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <path d="M14 20c0-5.523 4.477-10 10-10s10 4.477 10 10" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round"/>
-            <path d="M8 20h32l-3.5 22H11.5L8 20z" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinejoin="round"/>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" stroke="var(--hairline)" strokeWidth="1"/>
+            <path d="M20 26c0-6.627 5.373-12 12-12s12 5.373 12 12" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M14 26h36l-4 26H18L14 26z" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinejoin="round"/>
+            <path d="M27 36h10M32 32v8" stroke="var(--hairline)" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
           <div className="saved-page__empty-title">No orders yet</div>
           <div className="saved-page__empty-sub">Find something you love, try it on with your body twin, then buy with confidence.</div>

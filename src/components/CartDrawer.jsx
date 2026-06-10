@@ -74,6 +74,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   const [applyingCode, setApplyingCode] = useState(false)
   const [discountScope, setDiscountScope] = useState('global')
   const [discountOwner, setDiscountOwner] = useState(null)
+  const [previouslyUsedCode, setPreviouslyUsedCode] = useState(false)
 
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -162,6 +163,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     setApplyingCode(true)
     setDiscountError(null)
     setDiscountMsg(null)
+    setPreviouslyUsedCode(false)
     try {
       const res = await fetch('/api/discount-codes', {
         method: 'POST',
@@ -175,11 +177,18 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
         setDiscountCode('')
       } else {
         setDiscountAmt(json.discountAmt)
-        setDiscountCode(discountInput.trim().toUpperCase())
+        const upperCode = discountInput.trim().toUpperCase()
+        setDiscountCode(upperCode)
         setDiscountScope(json.scope || 'global')
         setDiscountOwner(json.applicableOwnerId || null)
         const dc = json.code
         setDiscountMsg(dc?.discount_type === 'percent' ? `${dc.discount_value}% off` : dc ? `S$${dc.discount_value} off` : 'Discount applied')
+        if (user?.id) {
+          try {
+            const used = JSON.parse(localStorage.getItem(`sf_used_codes_${user.id}`) || '[]')
+            if (used.includes(upperCode)) setPreviouslyUsedCode(true)
+          } catch {}
+        }
       }
     } catch {
       setDiscountError('Could not apply code')
@@ -203,8 +212,20 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
     setPlacing(true)
     try {
       const { ok, error, groupId } = await onCheckout(discountCode || null)
-      if (ok) setSuccess(groupId || true)
-      else onShowToast?.(error || 'Something went wrong. Please try again.')
+      if (ok) {
+        if (discountCode && user?.id) {
+          try {
+            const key = `sf_used_codes_${user.id}`
+            const used = JSON.parse(localStorage.getItem(key) || '[]')
+            if (!used.includes(discountCode)) {
+              localStorage.setItem(key, JSON.stringify([...used, discountCode].slice(-50)))
+            }
+          } catch {}
+        }
+        setSuccess(groupId || true)
+      } else {
+        onShowToast?.(error || 'Something went wrong. Please try again.')
+      }
     } catch {
       onShowToast?.('Something went wrong. Please try again.')
     } finally {
@@ -407,6 +428,9 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               )}
               {discountError && (
                 <p className="cart-discount__err">{discountError}</p>
+              )}
+              {previouslyUsedCode && !discountError && (
+                <p className="cart-discount__warn">You've used this code before — it may be one-time use only.</p>
               )}
 
               {/* ── Price breakdown ── */}

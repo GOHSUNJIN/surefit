@@ -87,6 +87,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
   const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
   const [bizAnalyticsPeriod, setBizAnalyticsPeriod] = useState('all')
+  const [analyticsReturns, setAnalyticsReturns] = useState([])
+  const [newBadgeDays, setNewBadgeDays] = useState(30)
   const [quickStockId, setQuickStockId] = useState(null)
   const [quickStockVal, setQuickStockVal] = useState('')
   const [businesses, setBusinesses] = useState([])
@@ -309,6 +311,22 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(() => { if (view === 'settings') fetchDiscountCodes() }, [view, user])
+
+  useEffect(() => {
+    if (view !== 'analytics' || !user) return
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) return
+      fetch('/api/orders?type=returns', { headers: { Authorization: `Bearer ${session.access_token}` } })
+        .then(r => r.json())
+        .then(json => { if (json.returnRequests) setAnalyticsReturns(json.returnRequests) })
+        .catch(() => {})
+    })
+  }, [view, user])
+
+  useEffect(() => {
+    supabase.from('platform_settings').select('key, value').eq('key', 'new_badge_days').maybeSingle()
+      .then(({ data }) => { if (data?.value) setNewBadgeDays(parseInt(data.value, 10) || 30) })
+  }, [])
 
   const fetchReturnRequests = async () => {
     if (!user) return
@@ -853,6 +871,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
               body: JSON.stringify({ type: 'restock', productId: payload.id }),
             }).catch(() => {})
+            const prevPrice = mode.edit?.sale_price
+            const newPrice = form.sale_price
+            const hasPriceDrop = newPrice && (!prevPrice || parseFloat(newPrice) < parseFloat(prevPrice))
+            if (hasPriceDrop) {
+              fetch('/api/notify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+                body: JSON.stringify({ type: 'price_drop', productId: payload.id }),
+              }).catch(() => {})
+            }
           }).catch(() => {})
         }
         if (isEdit && form.featured && !mode.edit.featured) {
@@ -1357,11 +1385,34 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             productRevenue[o.product_id].revenue += parseFloat(o.total_price || 0)
           })
 
+          const sizeBreakdown = {}
+          periodOrders.forEach(o => {
+            if (!o.size || o.status === 'cancelled') return
+            sizeBreakdown[o.size] = (sizeBreakdown[o.size] || 0) + (o.quantity || 1)
+          })
+          const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL']
+          const sizeUnits = Object.entries(sizeBreakdown).sort((a, b) => {
+            const ai = sizeOrder.indexOf(a[0]); const bi = sizeOrder.indexOf(b[0])
+            if (ai !== -1 && bi !== -1) return ai - bi
+            if (ai !== -1) return -1; if (bi !== -1) return 1
+            return a[0].localeCompare(b[0])
+          })
+          const maxSizeCount = Math.max(...sizeUnits.map(([, v]) => v), 1)
+
+          const returnsByProduct = {}
+          analyticsReturns.forEach(rr => {
+            const order = rawOrders.find(o => o.group_id === rr.group_id)
+            if (!order?.product_id) return
+            if (!returnsByProduct[order.product_id]) returnsByProduct[order.product_id] = 0
+            returnsByProduct[order.product_id]++
+          })
+
           const enriched = products.map(p => ({
             ...p,
             saves: saveCounts[p.id] || 0,
             periodOrders: productRevenue[p.id]?.orders || 0,
             periodRevenue: productRevenue[p.id]?.revenue || 0,
+            periodReturns: returnsByProduct[p.id] || 0,
           }))
           const filtered = enriched
             .filter(p => aCatFilter === 'All' || p.category === aCatFilter)
@@ -1371,6 +1422,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               if (aSortBy === 'saves')   return b.saves - a.saves
               if (aSortBy === 'orders')  return b.periodOrders - a.periodOrders
               if (aSortBy === 'revenue') return b.periodRevenue - a.periodRevenue
+              if (aSortBy === 'returns') return b.periodReturns - a.periodReturns
               return 0
             })
             .slice(0, aTopN)
@@ -1432,6 +1484,27 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
 
+              {/* Units by size */}
+              {sizeUnits.length > 0 && (
+                <div className="biz-rev-chart" style={{ marginBottom: 20 }}>
+                  <div className="biz-rev-chart__title">Units sold by size</div>
+                  <div style={{ marginTop: 12 }}>
+                    {sizeUnits.map(([size, count]) => {
+                      const pct = Math.round((count / maxSizeCount) * 100)
+                      return (
+                        <div key={size} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                          <div style={{ width: 28, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textAlign: 'right', flexShrink: 0, letterSpacing: '0.06em' }}>{size}</div>
+                          <div style={{ flex: 1, height: 8, background: 'var(--hairline)', borderRadius: 4, overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${pct}%`, background: 'var(--ink)', borderRadius: 4, transition: 'width 400ms ease' }} />
+                          </div>
+                          <div style={{ width: 28, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', textAlign: 'right' }}>{count}</div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Monthly revenue chart */}
               <div className="biz-rev-chart">
                 <div className="biz-rev-chart__title">Monthly revenue (SGD) — last 6 months</div>
@@ -1452,7 +1525,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="portal__analytics-filters" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
-                  {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }, { v: 'orders', l: 'Orders' }, { v: 'revenue', l: 'Revenue' }].map(({ v, l }) => (
+                  {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }, { v: 'orders', l: 'Orders' }, { v: 'revenue', l: 'Revenue' }, { v: 'returns', l: 'Returns' }].map(({ v, l }) => (
                     <button key={v} onClick={() => setASortBy(v)} style={chip(aSortBy === v)}>{l}</button>
                   ))}
                 </div>
@@ -1495,12 +1568,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('saves')}>Saves {aSortBy === 'saves' && '↓'}</th>
                       <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('orders')}>Orders {aSortBy === 'orders' && '↓'}</th>
                       <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('revenue')}>Revenue {aSortBy === 'revenue' && '↓'}</th>
+                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('returns')}>Returns {aSortBy === 'returns' && '↓'}</th>
                       <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
+                      <tr><td colSpan={9} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
                     ) : filtered.map((p, i) => (
                       <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/analytics' } })}>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
@@ -1521,6 +1595,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '—'}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '—'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'returns' ? 600 : 400, color: p.periodReturns > 0 ? '#dc2626' : 'var(--ink-3)' }}>{p.periodReturns || '—'}</td>
                         <td>
                           <span className={`biz-status-chip${isProductLive(p) ? ' is-live' : ''}`}>
                             {isProductLive(p) ? 'Live' : 'Draft'}
@@ -2362,7 +2437,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               </div>
                             ) : <span className="prod-card__price">S${p.price}</span> })()}
                             <div className="prod-card__badges">
-                              {p.is_new && <span className="prod-card__new-badge">New</span>}
+                              {p.is_new && (() => {
+                                const createdAt = p.created_at ? new Date(p.created_at) : null
+                                const daysLeft = createdAt ? Math.ceil((createdAt.getTime() + newBadgeDays * 86400000 - Date.now()) / 86400000) : null
+                                return (
+                                  <span className="prod-card__new-badge" title={daysLeft !== null ? `New badge expires in ${Math.max(0, daysLeft)} day${daysLeft !== 1 ? 's' : ''}` : ''}>
+                                    New{daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? ` · ${daysLeft}d` : ''}
+                                  </span>
+                                )
+                              })()}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
                               {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge" style={{ background: '#dc2626' }}>Sale</span>}
                               {stockAlert === 'oos' && <span className="prod-card__new-badge prod-card__stock-badge--oos">OOS</span>}

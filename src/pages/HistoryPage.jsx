@@ -90,9 +90,11 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
 
       {historyItems.length === 0 ? (
         <div className="saved-page__empty">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <circle cx="24" cy="24" r="18" stroke="var(--hairline)" strokeWidth="1.5"/>
-            <path d="M24 14v11l7 4.5" stroke="var(--hairline)" strokeWidth="1.5" strokeLinecap="round"/>
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" stroke="var(--hairline)" strokeWidth="1"/>
+            <circle cx="32" cy="32" r="16" stroke="var(--ink-3)" strokeWidth="1.5"/>
+            <path d="M32 20v13l8 5" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M14 32a18 18 0 013-10" stroke="var(--hairline)" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
           <div className="saved-page__empty-title">No history yet</div>
           <div className="saved-page__empty-sub">Items you view will appear here.</div>
