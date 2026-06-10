@@ -636,8 +636,8 @@ export default function App() {
       const names = allItems.map(i => i.product.name || 'item').slice(0, 2).join(', ') + (allItems.length > 2 ? ` +${allItems.length - 2}` : '')
       showToast(`${allItems.length} cart item${allItems.length > 1 ? 's' : ''} moved to Saved`)
       if (user) {
-        const title = `${allItems.length} item${allItems.length > 1 ? 's' : ''} moved to Saved`
-        const body = `Your cart items (${names}) were automatically moved to your Saved list after 20 minutes.`
+        const title = `Your cart timed out`
+        const body = `We moved ${allItems.length > 1 ? `${allItems.length} items` : names} to your Saved list so you don't lose them.`
         const tempId = `exp_${Date.now()}`
         const tempNotif = { id: tempId, type: 'cart_expired', title, body, created_at: new Date().toISOString() }
         setPendingOrdersList(prev => [tempNotif, ...prev])

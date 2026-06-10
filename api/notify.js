@@ -72,13 +72,13 @@ async function handleRestock(caller, sub, productId, res) {
     const { data: staleNotifs } = await supabaseAdmin.from('notifications')
       .select('user_id')
       .eq('type', 'restock')
-      .eq('title', `${product.name} is back in stock`)
-      .like('body', `Size ${size} is now available%`)
+      .eq('title', `${product.name} just dropped back`)
+      .like('body', `Size ${size} is back%`)
     await supabaseAdmin.from('notifications')
       .delete()
       .eq('type', 'restock')
-      .eq('title', `${product.name} is back in stock`)
-      .like('body', `Size ${size} is now available%`)
+      .eq('title', `${product.name} just dropped back`)
+      .like('body', `Size ${size} is back%`)
     if (staleNotifs?.length) {
       for (const n of staleNotifs) {
         await supabaseAdmin.from('stock_notifications')
@@ -129,8 +129,8 @@ async function handleRestock(caller, sub, productId, res) {
     await supabaseAdmin.from('notifications').insert({
       user_id: notif.user_id,
       type: 'restock',
-      title: `${product.name} is back in stock`,
-      body: `Size ${notif.size} is now available. Grab it before it's gone.`,
+      title: `${product.name} just dropped back`,
+      body: `Size ${notif.size} is back — don't miss it again.`,
     })
   }
 
