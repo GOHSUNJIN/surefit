@@ -63,17 +63,28 @@ async function handleRestock(caller, sub, productId, res) {
     return res.status(403).json({ error: 'Forbidden' })
   }
 
-  // Remove stale restock notifications for sizes now OOS
+  // For sizes now OOS: remove stale restock notifications and re-subscribe those users to the bell
   const allSizes = product.variants?.length
     ? [...new Set(product.variants.flatMap(v => v.sizes || []))]
     : (product.sizes || Object.keys(product.size_stock || {}))
   const oosSizes = allSizes.filter(s => getSizeStock(product, s) === 0)
   for (const size of oosSizes) {
+    const { data: staleNotifs } = await supabaseAdmin.from('notifications')
+      .select('user_id')
+      .eq('type', 'restock')
+      .eq('title', `${product.name} is back in stock`)
+      .like('body', `Size ${size} is now available%`)
     await supabaseAdmin.from('notifications')
       .delete()
       .eq('type', 'restock')
       .eq('title', `${product.name} is back in stock`)
       .like('body', `Size ${size} is now available%`)
+    if (staleNotifs?.length) {
+      for (const n of staleNotifs) {
+        await supabaseAdmin.from('stock_notifications')
+          .upsert({ user_id: n.user_id, product_id: productId, size }, { ignoreDuplicates: true })
+      }
+    }
   }
 
   const { data: notifications } = await supabaseAdmin
