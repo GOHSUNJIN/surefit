@@ -53,7 +53,7 @@ function getSizeStock(product, size) {
 async function handleRestock(caller, sub, productId, res) {
   const { data: product } = await supabaseAdmin
     .from('products')
-    .select('id, name, brand, garment_image_url, variants, size_stock, owner_id')
+    .select('id, name, brand, garment_image_url, variants, size_stock, sizes, owner_id')
     .eq('id', productId)
     .single()
 
@@ -61,6 +61,19 @@ async function handleRestock(caller, sub, productId, res) {
 
   if (sub.plan === 'business' && product.owner_id !== caller.id) {
     return res.status(403).json({ error: 'Forbidden' })
+  }
+
+  // Remove stale restock notifications for sizes now OOS
+  const allSizes = product.variants?.length
+    ? [...new Set(product.variants.flatMap(v => v.sizes || []))]
+    : (product.sizes || Object.keys(product.size_stock || {}))
+  const oosSizes = allSizes.filter(s => getSizeStock(product, s) === 0)
+  for (const size of oosSizes) {
+    await supabaseAdmin.from('notifications')
+      .delete()
+      .eq('type', 'restock')
+      .eq('title', `${product.name} is back in stock`)
+      .like('body', `Size ${size} is now available%`)
   }
 
   const { data: notifications } = await supabaseAdmin

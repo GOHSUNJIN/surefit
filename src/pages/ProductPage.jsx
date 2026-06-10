@@ -476,6 +476,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       }
       const { error, data } = await supabase.from('products').update(payload).eq('id', payload.id).select().single()
       if (!error && data) {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (session?.access_token) {
+            fetch('/api/notify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ type: 'restock', productId: payload.id }),
+            }).catch(() => {})
+          }
+        })
         setProduct(data)
         setEditProduct(data)
         const pg = parseGuide(data.size_guide)
