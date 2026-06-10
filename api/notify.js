@@ -73,12 +73,12 @@ async function handleRestock(caller, sub, productId, res) {
       .select('user_id')
       .eq('type', 'restock')
       .eq('title', `${product.name} just dropped back`)
-      .like('body', `Size ${size} is back%`)
+      .like('body', `Size ${size} is back —%`)
     await supabaseAdmin.from('notifications')
       .delete()
       .eq('type', 'restock')
       .eq('title', `${product.name} just dropped back`)
-      .like('body', `Size ${size} is back%`)
+      .like('body', `Size ${size} is back —%`)
     if (staleNotifs?.length) {
       for (const n of staleNotifs) {
         await supabaseAdmin.from('stock_notifications')
