@@ -11296,6 +11296,30 @@ select.aom-sort-select {
 }
 
 
+/* ── Admin plan select ───────────────────────────────────── */
+.plan-select-wrap {
+  position: relative; display: inline-flex; align-items: center;
+}
+.plan-select {
+  appearance: none; -webkit-appearance: none;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; font-weight: 600;
+  padding: 4px 26px 4px 10px;
+  background: var(--plan-bg, var(--surface-2));
+  color: var(--plan-color, var(--ink));
+  border: none; outline: none; cursor: pointer;
+  transition: opacity 120ms;
+}
+.plan-select:disabled { cursor: default; }
+.plan-select__arrow {
+  position: absolute; right: 8px; pointer-events: none;
+  color: var(--plan-color, var(--ink)); opacity: 0.7;
+}
+.plan-select__spinner {
+  position: absolute; right: 7px; font-family: var(--mono);
+  font-size: 10px; color: var(--plan-color, var(--ink)); pointer-events: none;
+}
+
 /* ── Pagination ──────────────────────────────────────────── */
 .pagination {
   display: flex; align-items: center; justify-content: center;
