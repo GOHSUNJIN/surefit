@@ -11307,3 +11307,70 @@ select.aom-sort-select {
   color: var(--ink-2);
 }
 .back-to-top:hover { color: var(--ink); transform: translateY(-2px); }
+
+/* ── Image crop modal ────────────────────────────────────── */
+.modal--crop { z-index: 200; }
+.crop-modal {
+  position: relative; z-index: 1;
+  background: var(--paper);
+  border-radius: 4px;
+  width: min(480px, 95vw);
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.crop-modal__header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.crop-modal__title {
+  font-family: var(--mono); font-size: 11px;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2);
+}
+.crop-modal__stage { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.crop-modal__frame {
+  position: relative; overflow: hidden; cursor: grab;
+  background: #111; border-radius: 4px;
+  max-width: 100%; touch-action: none; flex-shrink: 0;
+}
+.crop-modal__frame:active { cursor: grabbing; }
+.crop-modal__frame--circle::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle, transparent 49.5%, rgba(0,0,0,0.55) 50%);
+  pointer-events: none; z-index: 1;
+}
+.crop-modal__hint { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.06em; margin: 0; }
+.crop-modal__controls { display: flex; align-items: center; gap: 10px; color: var(--ink-3); }
+.crop-modal__slider { flex: 1; accent-color: var(--ink); cursor: pointer; }
+.crop-modal__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ── Sticky mobile add-to-cart bar ───────────────────────── */
+.pp-sticky-cart {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  background: var(--paper); border-top: 1px solid var(--hairline);
+  padding: 10px 16px 10px; align-items: center; gap: 12px;
+}
+@media (max-width: 768px) {
+  .pp-sticky-cart { display: flex; }
+  .product-page { padding-bottom: 72px; }
+}
+.pp-sticky-cart__info { flex: 1; min-width: 0; }
+.pp-sticky-cart__name {
+  display: block; font-size: 12px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink);
+}
+.pp-sticky-cart__size { font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: 0.06em; }
+.pp-sticky-cart__btn { height: 42px; min-width: 130px; font-size: 12px; flex-shrink: 0; }
+.pp-sticky-cart__btn.is-added { background: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
+
+/* ── Catalog clear-all button ────────────────────────────── */
+.catalog-page__count-row {
+  display: flex; align-items: center; gap: 12px;
+}
+.catalog-page__clearall-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  color: var(--ink-3); background: none; border: none; cursor: pointer;
+  padding: 0; text-decoration: underline; text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.catalog-page__clearall-btn:hover { color: var(--ink); }

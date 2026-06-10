@@ -88,6 +88,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
 
+  // Debounced search for filtering/suggestions (avoids recomputing on every keystroke)
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 150)
+    return () => clearTimeout(t)
+  }, [search])
+
   // Back-to-top visibility
   useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 400)
@@ -183,8 +190,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   }, [openDrop])
 
   const suggestions = useMemo(() => {
-    if (!search.trim() || search.length < 2) return []
-    const q = search.toLowerCase()
+    if (!debouncedSearch.trim() || debouncedSearch.length < 2) return []
+    const q = debouncedSearch.toLowerCase()
     const names = products
       .filter(p => p.name.toLowerCase().includes(q))
       .slice(0, 4)
@@ -193,7 +200,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     products.forEach(p => { if (p.brand.toLowerCase().includes(q)) brandMap[p.brand] = p.owner_id })
     const brands = Object.keys(brandMap).slice(0, 2).map(b => ({ type: 'brand', label: b, owner_id: brandMap[b] }))
     return [...names, ...brands].slice(0, 6)
-  }, [products, search])
+  }, [products, debouncedSearch])
 
   const toggleSize = (s) => setSizeFilter(prev => {
     const next = new Set(prev); next.has(s) ? next.delete(s) : next.add(s); return next
@@ -217,8 +224,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const filtered = useMemo(() => {
     let list = products
     if (activeCategory !== 'All') list = list.filter(p => p.category === activeCategory)
-    if (search.trim()) {
-      const q = search.toLowerCase()
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.toLowerCase()
       list = list.filter(p =>
         p.name.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q) ||
@@ -256,7 +263,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     if (sort === 'newest')     list = [...list].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
     if (sort === 'fit-score')  list = [...list].sort((a, b) => (fitScoreMap[b.id]?.score ?? -1) - (fitScoreMap[a.id]?.score ?? -1))
     return list
-  }, [products, search, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, inStockFilter, user, bodyTwin, sizeGuideMap, fitScoreMap])
+  }, [products, debouncedSearch, activeCategory, sort, priceFilter, plan, myListings, featuredFilter, saleFilter, fitFilter, sizeFilter, colorFilter, inStockFilter, user, bodyTwin, sizeGuideMap, fitScoreMap])
 
   const clearAll = () => {
     setSearch(''); setActiveCategory('All'); setPriceFilter('all')
@@ -517,13 +524,18 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </div>
           </div>
 
-          {!loading && (
-            <div className="catalog-page__count">
-              {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
-              {activeCategory !== 'All' && <span> in {activeCategory}</span>}
-              {search && <span> · "{search}"</span>}
-            </div>
-          )}
+          <div className="catalog-page__count-row">
+            {!loading && (
+              <div className="catalog-page__count">
+                {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
+                {activeCategory !== 'All' && <span> in {activeCategory}</span>}
+                {search && <span> · "{search}"</span>}
+              </div>
+            )}
+            {activeFilterCount > 0 && (
+              <button className="catalog-page__clearall-btn" onClick={clearAll}>Clear all</button>
+            )}
+          </div>
         </div>
         {bodyTwin && !loading && (
           <div className="catalog-score-legend">

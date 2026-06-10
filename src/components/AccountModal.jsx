@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase, logActivity } from '../lib/supabase.js'
+import ImageCropModal from './ImageCropModal.jsx'
 import { useFocusTrap } from '../lib/useFocusTrap.js'
 import { PLAN_COLORS } from '../constants/plans.js'
 import { isPrivileged } from '../lib/planUtils.js'
@@ -25,6 +26,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const [addrError, setAddrError] = useState('')
   const [avatarPreview, setAvatarPreview] = useState(null)
   const [avatarUploading, setAvatarUploading] = useState(false)
+  const [avatarCropFile, setAvatarCropFile] = useState(null)
   const avatarRef = useRef(null)
   const [notifPrefs, setNotifPrefs] = useState({ email_order_updates: true, email_marketing: true })
   const [notifSaving, setNotifSaving] = useState(false)
@@ -183,13 +185,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     }
   }
 
-  async function handleAvatarUpload(file) {
-    if (!file || !file.type.startsWith('image/')) return
+  async function handleAvatarUpload(fileOrBlob, extOverride) {
+    if (!fileOrBlob) return
     setAvatarUploading(true); setError('')
-    const ext = file.name.split('.').pop()
+    const ext = extOverride || (fileOrBlob.name ? fileOrBlob.name.split('.').pop() : 'jpg')
+    const contentType = fileOrBlob.type || 'image/jpeg'
     const path = `${user.id}/avatar.${ext}`
     const { error: uploadError } = await supabase.storage
-      .from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+      .from('avatars').upload(path, fileOrBlob, { upsert: true, contentType })
     if (uploadError) { setError(uploadError.message); setAvatarUploading(false); return }
     const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
     const urlWithBuster = `${publicUrl}?t=${Date.now()}`
@@ -222,6 +225,15 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
   const planColors = PLAN_COLORS[plan] || PLAN_COLORS.free
 
   return (
+    <>
+    {avatarCropFile && (
+      <ImageCropModal
+        file={avatarCropFile}
+        aspectRatio={1}
+        onCancel={() => setAvatarCropFile(null)}
+        onConfirm={blob => { setAvatarCropFile(null); handleAvatarUpload(blob, 'jpg') }}
+      />
+    )}
     <div className="modal modal--acct" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
       <div className="acct-modal" ref={trapRef}>
@@ -310,7 +322,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 <div className="acct-profile-grid">
                   {/* Left: avatar */}
                   <div className="acct-profile-grid__avatar">
-                    <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => handleAvatarUpload(e.target.files[0])} />
+                    <input ref={avatarRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { if (e.target.files[0]) { setAvatarCropFile(e.target.files[0]); e.target.value = '' } }} />
                     <div
                       className="avatar-upload__wrap"
                       role="button" tabIndex={0}
@@ -646,5 +658,6 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
         </div>
       </div>
     </div>
+    </>
   )
 }

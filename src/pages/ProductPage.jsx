@@ -195,6 +195,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    if (!zoomOpen) return
+    const h = (e) => { if (e.key === 'Escape') setZoomOpen(false) }
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  }, [zoomOpen])
+
   useEffect(() => { setActiveImgIdx(0) }, [activeIdx])
   const [reviewSort, setReviewSort] = useState('newest')
   const [ratingFilter, setRatingFilter] = useState(null)
@@ -216,6 +223,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           .then(({ data }) => { if (data) setBusinesses(data) })
       })
   }, [plan])
+
+  // Restore last-used size for this product
+  useEffect(() => {
+    if (!product) return
+    try {
+      const saved = localStorage.getItem(`sf_size_${product.id}`)
+      if (!saved) return
+      const allSizes = product.variants?.length
+        ? [...new Set(product.variants.flatMap(v => v.sizes || []))]
+        : (product.sizes || [])
+      if (allSizes.includes(saved) && getSizeStock(product, null, saved) !== 0) setSize(saved)
+    } catch {}
+  }, [product?.id])
 
   useEffect(() => {
     setLoading(true)
@@ -410,6 +430,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
+  }
+
+  const selectSize = (s) => {
+    setSize(s)
+    setSizeError(false)
+    setOosError(false)
+    try { localStorage.setItem(`sf_size_${product.id}`, s) } catch {}
   }
 
   const isSizeOos = (s) => (plan === 'business' && user?.id === product?.owner_id)
@@ -850,7 +877,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <div key={s} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                       <button type="button"
                         className={'pmodal__size' + (s === size ? ' is-on' : '') + (sizeError && !size ? ' size-error' : '') + (oos ? ' is-oos' : '') + (s === fitSize ? ' is-fit' : '') + (fitResult?.allSizes?.[s] ? ' has-score' : '')}
-                        onClick={() => { if (!oos) { setSize(s); setSizeError(false); setOosError(false) } }}
+                        onClick={() => { if (!oos) selectSize(s) }}
                         disabled={oos}
                         title={oos ? 'Out of stock' : s === fitSize ? 'Recommended for your measurements' : undefined}
                       >
@@ -1563,6 +1590,21 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               )}
             </div>
           </div>
+        </div>
+      )}
+      {product && plan !== 'business' && plan !== 'admin' && plan !== 'master' && !noColours && product.stock_qty !== 0 && (
+        <div className="pp-sticky-cart">
+          <div className="pp-sticky-cart__info">
+            <span className="pp-sticky-cart__name">{product.name}</span>
+            {size && <span className="pp-sticky-cart__size">Size {size}</span>}
+          </div>
+          <button
+            className={'btn btn--solid pp-sticky-cart__btn' + (addedToCart ? ' is-added' : '')}
+            onClick={handleAddToCart}
+            disabled={addedToCart || (size && isSizeOos(size))}
+          >
+            {addedToCart ? 'Added ✓' : size && isSizeOos(size) ? 'Out of stock' : 'Add to cart'}
+          </button>
         </div>
       )}
       {showBackToTop && (

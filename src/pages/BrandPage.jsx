@@ -6,6 +6,7 @@ import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
+import ImageCropModal from '../components/ImageCropModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSchema, SHOE_SIZES, APPAREL_SIZES } from '../lib/guideSchema.js'
@@ -91,6 +92,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const [editAvatarUrl, setEditAvatarUrl] = useState(null)
   const [coverUploading, setCoverUploading] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
+  const [cropConfig, setCropConfig] = useState(null)
   const coverInputRef = useRef(null)
   const avatarInputRef = useRef(null)
 
@@ -199,12 +201,13 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       }, { onConflict: 'user_id' })
       .then(({ error }) => { if (error) console.error('persistProfile error:', error) })
 
-  const handleCoverUpload = async (file) => {
-    if (!file || !file.type.startsWith('image/')) return
+  const handleCoverUpload = async (fileOrBlob, extOverride) => {
+    if (!fileOrBlob) return
     setCoverUploading(true)
-    const ext = file.name.split('.').pop()
+    const ext = extOverride || (fileOrBlob.name ? fileOrBlob.name.split('.').pop() : 'jpg')
+    const contentType = fileOrBlob.type || 'image/jpeg'
     const path = `${user.id}/brand-cover.${ext}`
-    await supabase.storage.from(BUCKET).upload(path, file, { upsert: true, contentType: file.type })
+    await supabase.storage.from(BUCKET).upload(path, fileOrBlob, { upsert: true, contentType })
     const { data: { publicUrl } } = supabase.storage.from(BUCKET).getPublicUrl(path)
     const url = `${publicUrl}?t=${Date.now()}`
     setEditCoverUrl(url)
@@ -280,12 +283,13 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     }
   }
 
-  const handleAvatarUpload = async (file) => {
-    if (!file || !file.type.startsWith('image/')) return
+  const handleAvatarUpload = async (fileOrBlob, extOverride) => {
+    if (!fileOrBlob) return
     setAvatarUploading(true)
-    const ext = file.name.split('.').pop()
+    const ext = extOverride || (fileOrBlob.name ? fileOrBlob.name.split('.').pop() : 'jpg')
+    const contentType = fileOrBlob.type || 'image/jpeg'
     const path = `${user.id}/avatar.${ext}`
-    await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+    await supabase.storage.from('avatars').upload(path, fileOrBlob, { upsert: true, contentType })
     const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
     const url = `${publicUrl}?t=${Date.now()}`
     setEditAvatarUrl(url)
@@ -328,14 +332,23 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   const initial = brandName[0]?.toUpperCase()
 
   return (
+    <>
+    {cropConfig && (
+      <ImageCropModal
+        file={cropConfig.file}
+        aspectRatio={cropConfig.ratio}
+        onCancel={() => setCropConfig(null)}
+        onConfirm={blob => { cropConfig.onConfirm(blob); setCropConfig(null) }}
+      />
+    )}
     <div className="brand-page">
       {/* Hidden file inputs for owner uploads */}
       {isOwner && (
         <>
           <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }}
-            onChange={e => handleCoverUpload(e.target.files[0])} />
+            onChange={e => { if (e.target.files[0]) { setCropConfig({ file: e.target.files[0], ratio: 3, onConfirm: blob => handleCoverUpload(blob, 'jpg') }); e.target.value = '' } }} />
           <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: 'none' }}
-            onChange={e => handleAvatarUpload(e.target.files[0])} />
+            onChange={e => { if (e.target.files[0]) { setCropConfig({ file: e.target.files[0], ratio: 1, onConfirm: blob => handleAvatarUpload(blob, 'jpg') }); e.target.value = '' } }} />
         </>
       )}
 
@@ -906,5 +919,6 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
         </div>
       )}
     </div>
+    </>
   )
 }
