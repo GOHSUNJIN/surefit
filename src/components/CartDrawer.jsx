@@ -62,7 +62,7 @@ function SwipeItem({ children, onRemove }) {
   )
 }
 
-export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin, plan, cartExpiresAt }) {
+export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin, plan, cartExpiresAt, userHasAddress, onNeedAddress }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
   const [liveStockMap, setLiveStockMap] = useState({})
@@ -473,18 +473,31 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               </div>
 
               {user ? (
-                <button
-                  className={'btn btn--solid cart-checkout-btn' + (hasDiscount ? ' is-saving' : '')}
-                  onClick={handlePlaceOrder}
-                  disabled={placing || hasOverstock}
-                >
-                  {hasOverstock ? 'Reduce quantities above to continue' : placing ? 'Placing order…' : (
-                    <span>
-                      Place order · S${total.toFixed(2)}
-                      <span className="btn__arrow">→</span>
-                    </span>
-                  )}
-                </button>
+                userHasAddress === false ? (
+                  <div className="cart-address-gate">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                      <circle cx="12" cy="9" r="2.5"/>
+                    </svg>
+                    <span>Add a shipping address before placing your order.</span>
+                    <button className="btn btn--solid cart-address-gate__btn" onClick={onNeedAddress}>
+                      Add address →
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    className={'btn btn--solid cart-checkout-btn' + (hasDiscount ? ' is-saving' : '')}
+                    onClick={handlePlaceOrder}
+                    disabled={placing || hasOverstock}
+                  >
+                    {hasOverstock ? 'Reduce quantities above to continue' : placing ? 'Placing order…' : (
+                      <span>
+                        Place order · S${total.toFixed(2)}
+                        <span className="btn__arrow">→</span>
+                      </span>
+                    )}
+                  </button>
+                )
               ) : (
                 <button className="btn btn--solid cart-checkout-btn" disabled>
                   Sign in to checkout

@@ -165,6 +165,8 @@ export default function App() {
   const [pendingOrdersList, setPendingOrdersList] = useState([])
   const [shippingOpen, setShippingOpen] = useState(false)
   const [shippingUser, setShippingUser] = useState(null)
+  const [shippingFromCart, setShippingFromCart] = useState(false)
+  const [userHasAddress, setUserHasAddress] = useState(null)
   const pollRef = useRef(null)
   const justSignedInRef = useRef(false)
   const lastSeenRef = useRef(null)
@@ -278,7 +280,7 @@ export default function App() {
   useScrollLock(authOpen)
 
   useEffect(() => {
-    if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); return }
+    if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); setUserHasAddress(null); return }
     let cancelled = false
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => {
@@ -306,6 +308,7 @@ export default function App() {
           .then((result) => {
             if (cancelled || !result) return
             const { data: profile } = result
+            setUserHasAddress(!!profile?.address_line1)
             if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
           })
       })
@@ -1047,10 +1050,13 @@ export default function App() {
       <ShippingModal
         open={shippingOpen}
         user={shippingUser}
-        onClose={() => { setShippingOpen(false); setShippingUser(null) }}
+        required={shippingFromCart}
+        onClose={() => { setShippingOpen(false); setShippingUser(null); setShippingFromCart(false) }}
         onSaved={() => {
           setShippingOpen(false)
           setShippingUser(null)
+          setShippingFromCart(false)
+          setUserHasAddress(true)
         }}
       />
 
@@ -1081,6 +1087,8 @@ export default function App() {
         bodyTwin={bodyTwin}
         plan={plan}
         cartExpiresAt={cartExpiresAt}
+        userHasAddress={userHasAddress}
+        onNeedAddress={() => { setShippingUser(user); setShippingFromCart(true); setShippingOpen(true) }}
       />
 
       <TweaksPanel title="Tweaks">

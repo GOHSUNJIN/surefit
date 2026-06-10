@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase.js'
 import { EMPTY_ADDRESS } from '../constants/address.js'
 import Mark from './Mark.jsx'
 
-export default function ShippingModal({ open, user, onClose, onSaved }) {
+export default function ShippingModal({ open, user, required, onClose, onSaved }) {
   const [form,    setForm]    = useState(EMPTY_ADDRESS)
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState('')
@@ -67,7 +67,7 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
         </div>
         <div className="mcard__body">
           <h3 className="mcard__title">Where do we <em>send it?</em></h3>
-          <p className="mcard__sub">Saved once, auto-filled at every checkout.</p>
+          <p className="mcard__sub">{required ? 'Required to complete your purchase.' : 'Saved once, auto-filled at every checkout.'}</p>
 
           <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="modal__name-phone">
@@ -121,19 +121,21 @@ export default function ShippingModal({ open, user, onClose, onSaved }) {
               {!loading && <span className="btn__arrow">→</span>}
             </button>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-              <button type="button" className="btn btn--ghost" onClick={onClose} style={{ fontSize: 13, color: 'var(--ink-3)' }}>
-                Skip for now
-              </button>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
-                <input
-                  type="checkbox"
-                  onChange={e => { if (e.target.checked) localStorage.setItem(`surefit_skip_shipping_${user?.id}`, '1') }}
-                  style={{ width: 14, height: 14, cursor: 'pointer' }}
-                />
-                Don't remind me again
-              </label>
-            </div>
+            {!required && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
+                <button type="button" className="btn btn--ghost" onClick={onClose} style={{ fontSize: 13, color: 'var(--ink-3)' }}>
+                  Skip for now
+                </button>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
+                  <input
+                    type="checkbox"
+                    onChange={e => { if (e.target.checked) localStorage.setItem(`surefit_skip_shipping_${user?.id}`, '1') }}
+                    style={{ width: 14, height: 14, cursor: 'pointer' }}
+                  />
+                  Don't remind me again
+                </label>
+              </div>
+            )}
           </div>
         </div>
       </div>
