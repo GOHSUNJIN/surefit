@@ -230,3 +230,25 @@ CREATE POLICY "auth_upload_return_images" ON storage.objects
 
 -- ── profiles: configurable low-stock alert threshold ─────────
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS low_stock_threshold int DEFAULT 3;
+
+
+-- ── stock_notifications: bell alerts for OOS sizes ────────────
+CREATE TABLE IF NOT EXISTS public.stock_notifications (
+  id         bigserial PRIMARY KEY,
+  user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  product_id text NOT NULL,
+  size       text NOT NULL,
+  created_at timestamptz DEFAULT now(),
+  UNIQUE (user_id, product_id, size)
+);
+
+ALTER TABLE public.stock_notifications ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "users_select_own_stock_notifs" ON public.stock_notifications
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "users_insert_own_stock_notifs" ON public.stock_notifications
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "users_delete_own_stock_notifs" ON public.stock_notifications
+  FOR DELETE USING (auth.uid() = user_id);
