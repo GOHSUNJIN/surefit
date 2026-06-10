@@ -794,11 +794,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
                     {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
                   </div>
-                  {!fitResult && user && filteredSizeGuide && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
+                  {user && filteredSizeGuide && !getSchema(product?.category).noFitScore && !fitResult && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     <div className="pp-no-twin-nudge">
                       <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-                      No body twin set up
-                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(null)}>Set up →</button>}
+                      {!bodyTwin ? 'No body twin set up' : 'Add measurements to your twin'}
+                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(bodyTwin ? activeTwinId : null)}>{bodyTwin ? 'Edit →' : 'Set up →'}</button>}
                     </div>
                   )}
                   {fitResult && (
