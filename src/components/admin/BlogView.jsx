@@ -89,6 +89,8 @@ export default function BlogView() {
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState('list')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 15
   const [editing, setEditing] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [previewMode, setPreviewMode] = useState(false)
@@ -434,7 +436,7 @@ export default function BlogView() {
             </tr>
           </thead>
           <tbody>
-            {posts.map(post => (
+            {posts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(post => (
               <tr key={post.id} style={{ borderBottom: '1px solid var(--hairline)' }}>
                 <td style={{ padding: '12px 12px 12px 0', fontWeight: 500, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{post.title}</td>
                 <td style={{ padding: '12px 12px 12px 0', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{post.slug}</td>
@@ -476,6 +478,13 @@ export default function BlogView() {
             ))}
           </tbody>
         </table>
+        {Math.ceil(posts.length / PAGE_SIZE) > 1 && (
+          <div className="pagination" style={{ marginTop: 20 }}>
+            <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
+            <span className="pagination__info">{page} / {Math.ceil(posts.length / PAGE_SIZE)}</span>
+            <button className="pagination__btn" onClick={() => setPage(p => Math.min(Math.ceil(posts.length / PAGE_SIZE), p + 1))} disabled={page === Math.ceil(posts.length / PAGE_SIZE)}>Next →</button>
+          </div>
+        )}
         </div>
       )}
     </div>

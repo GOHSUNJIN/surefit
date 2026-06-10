@@ -105,6 +105,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [resolving, setResolving] = useState(null)
   const [resolveResponse, setResolveResponse] = useState({})
   const [returnsSearch, setReturnsSearch] = useState('')
+  const [returnsPage, setReturnsPage] = useState(1)
+  const RETURNS_PAGE_SIZE = 10
+  const [dcPage, setDcPage] = useState(1)
+  const DC_PAGE_SIZE = 15
   const [lowStockThreshold, setLowStockThreshold] = useState('3')
   const [lowStockSaving, setLowStockSaving] = useState(false)
   const [lowStockSaveMsg, setLowStockSaveMsg] = useState(null)
@@ -1994,7 +1998,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <tbody>
                           {dcLoading ? (
                             <tr><td colSpan={8} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
-                          ) : discountCodes.map(dc => {
+                          ) : discountCodes.slice((dcPage - 1) * DC_PAGE_SIZE, dcPage * DC_PAGE_SIZE).map(dc => {
                             const dcOrders = rawOrders.filter(o => o.discount_code?.toUpperCase() === dc.code?.toUpperCase() && o.status !== 'cancelled')
                             const dcRevenue = dcOrders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
                             return (
@@ -2013,6 +2017,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         </tbody>
                       </table>
                     </div>
+                    {Math.ceil(discountCodes.length / DC_PAGE_SIZE) > 1 && (
+                      <div className="pagination" style={{ marginTop: 16 }}>
+                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.max(1, p - 1))} disabled={dcPage === 1}>← Prev</button>
+                        <span className="pagination__info">{dcPage} / {Math.ceil(discountCodes.length / DC_PAGE_SIZE)}</span>
+                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.min(Math.ceil(discountCodes.length / DC_PAGE_SIZE), p + 1))} disabled={dcPage === Math.ceil(discountCodes.length / DC_PAGE_SIZE)}>Next →</button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -2064,7 +2075,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       type="search"
                       placeholder="Search by order ref or reason…"
                       value={returnsSearch}
-                      onChange={e => setReturnsSearch(e.target.value)}
+                      onChange={e => { setReturnsSearch(e.target.value); setReturnsPage(1) }}
                       style={{ width: '100%', maxWidth: 360 }}
                     />
                   </div>
@@ -2077,16 +2088,21 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <div className="biz-returns__empty-sub">When buyers request returns, they will appear here for your review.</div>
                   </div>
                 ) : (
-                  returnRequests.filter(rr => {
-                    if (!returnsSearch.trim()) return true
-                    const q = returnsSearch.toLowerCase()
-                    return (
-                      rr.group_id?.slice(-8).toLowerCase().includes(q) ||
-                      rr.reason_text?.toLowerCase().includes(q) ||
-                      rr.reason_type?.toLowerCase().includes(q) ||
-                      rr.orders?.some(o => o.product_name?.toLowerCase().includes(q))
-                    )
-                  }).map(rr => {
+                  (() => {
+                    const filteredReturns = returnRequests.filter(rr => {
+                      if (!returnsSearch.trim()) return true
+                      const q = returnsSearch.toLowerCase()
+                      return (
+                        rr.group_id?.slice(-8).toLowerCase().includes(q) ||
+                        rr.reason_text?.toLowerCase().includes(q) ||
+                        rr.reason_type?.toLowerCase().includes(q) ||
+                        rr.orders?.some(o => o.product_name?.toLowerCase().includes(q))
+                      )
+                    })
+                    const returnsPageCount = Math.ceil(filteredReturns.length / RETURNS_PAGE_SIZE)
+                    const pagedReturns = filteredReturns.slice((returnsPage - 1) * RETURNS_PAGE_SIZE, returnsPage * RETURNS_PAGE_SIZE)
+                    return (<>
+                    {pagedReturns.map(rr => {
                     const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
                     const STATUS_COLORS = { pending: '#f59e0b', approved: '#16a34a', rejected: '#dc2626' }
                     const ref = rr.group_id?.slice(-8).toUpperCase() || '—'
@@ -2178,7 +2194,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         )}
                       </div>
                     )
-                  })
+                  })}
+                  {returnsPageCount > 1 && (
+                    <div className="pagination" style={{ marginTop: 24 }}>
+                      <button className="pagination__btn" onClick={() => setReturnsPage(p => Math.max(1, p - 1))} disabled={returnsPage === 1}>← Prev</button>
+                      <span className="pagination__info">{returnsPage} / {returnsPageCount}</span>
+                      <button className="pagination__btn" onClick={() => setReturnsPage(p => Math.min(returnsPageCount, p + 1))} disabled={returnsPage === returnsPageCount}>Next →</button>
+                    </div>
+                  )}
+                  </>)
+                  })()
                 )}
               </div>
             )}
