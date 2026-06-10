@@ -570,10 +570,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const handleNotifyOos = (s) => {
     if (!user) return
     setNotifiedSizes(prev => new Set([...prev, s]))
-    supabase.from('stock_notifications').upsert(
-      { user_id: user.id, product_id: product.id, size: s },
-      { onConflict: 'user_id,product_id,size' }
-    ).then(() => {})
+    supabase.from('stock_notifications')
+      .upsert({ user_id: user.id, product_id: product.id, size: s }, { ignoreDuplicates: true })
+      .then(() => {})
   }
 
   const handleCancelNotify = (s) => {
