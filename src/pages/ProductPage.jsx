@@ -155,6 +155,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [brandRawGuide, setBrandRawGuide] = useState(null)
   const [copied, setCopied] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
+  const [showBackToTop, setShowBackToTop] = useState(false)
   const [editProduct, setEditProduct] = useState(null)
   const [productSaving, setProductSaving] = useState(false)
   const [saveResult, setSaveResult] = useState(null)
@@ -187,6 +188,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [guestHip, setGuestHip] = useState(97)
 
   useScrollLock(!!(editProduct || zoomOpen))
+
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 400)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => { setActiveImgIdx(0) }, [activeIdx])
   const [reviewSort, setReviewSort] = useState('newest')
@@ -1120,7 +1127,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
                     onClick={handleAddToCart}
                     style={{ flex: 1 }}
-                    disabled={noColours || product.stock_qty === 0 || (size && isSizeOos(size))}
+                    disabled={addedToCart || noColours || product.stock_qty === 0 || (size && isSizeOos(size))}
                   >
                     {noColours || product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of stock' : addedToCart ? (
                       <>
@@ -1557,6 +1564,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             </div>
           </div>
         </div>
+      )}
+      {showBackToTop && (
+        <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 12V4M4 8l4-4 4 4"/></svg>
+        </button>
       )}
     </div>
   )

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useNavigationType } from 'react-router-dom'
 import { useMetaTags } from '../lib/useMetaTags.js'
 import { TONE_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
@@ -39,8 +39,10 @@ const canEdit = (plan, product, user) =>
 export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, user, plan, onAddToCart, onAddToHistory, bodyTwin, onSetupTwin }) {
   const { products, loading, sizeGuideMap } = useProducts()
   const navigate = useNavigate()
+  const navType = useNavigationType()
   const [searchParams, setSearchParams] = useSearchParams()
   const searchRef = useRef(null)
+  const [showBackToTop, setShowBackToTop] = useState(false)
   const suggestRef = useRef(null)
   const dropRef = useRef(null)
 
@@ -85,6 +87,28 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   })
 
   const handleEdit = (product) => navigate(`/products?edit=${product.id}`)
+
+  // Back-to-top visibility
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 400)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // Save scroll position on unmount
+  useEffect(() => {
+    return () => { sessionStorage.setItem('sf_catalog_scroll', String(window.scrollY)) }
+  }, [])
+
+  // Restore scroll once products have loaded after a back navigation
+  const scrollRestored = useRef(false)
+  useEffect(() => {
+    if (scrollRestored.current || navType !== 'POP' || loading || !products.length) return
+    const saved = sessionStorage.getItem('sf_catalog_scroll')
+    if (!saved) return
+    scrollRestored.current = true
+    requestAnimationFrame(() => window.scrollTo({ top: Number(saved), behavior: 'instant' }))
+  }, [navType, loading, products.length])
 
   useEffect(() => { setVisibleCount(24) }, [search, activeCategory, sort, priceFilter, sizeFilter, colorFilter, featuredFilter, saleFilter, fitFilter, inStockFilter])
 
@@ -761,6 +785,11 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         bodyTwin={bodyTwin}
         sizeGuideMap={sizeGuideMap}
       />
+      {showBackToTop && (
+        <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 12V4M4 8l4-4 4 4"/></svg>
+        </button>
+      )}
     </div>
   )
 }

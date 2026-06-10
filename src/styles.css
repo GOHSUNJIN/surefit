@@ -11294,3 +11294,16 @@ select.aom-sort-select {
   font-family: var(--mono); font-size: 9px; color: var(--ink-3);
   letter-spacing: 0.06em; margin-top: 6px;
 }
+
+
+/* ── Back to top ─────────────────────────────────────────── */
+.back-to-top {
+  position: fixed; bottom: 28px; right: 24px; z-index: 90;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--paper); border: 1px solid var(--hairline);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  transition: opacity 150ms, transform 150ms;
+  color: var(--ink-2);
+}
+.back-to-top:hover { color: var(--ink); transform: translateY(-2px); }
