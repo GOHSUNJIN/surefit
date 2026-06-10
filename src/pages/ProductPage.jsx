@@ -152,6 +152,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [sizeGuide, setSizeGuide] = useState(null)
   const [brandDefaultGuide, setBrandDefaultGuide] = useState(null)
+  const [brandRawGuide, setBrandRawGuide] = useState(null)
   const [copied, setCopied] = useState(false)
   const [addedToCart, setAddedToCart] = useState(false)
   const [editProduct, setEditProduct] = useState(null)
@@ -237,6 +238,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         localBrandRaw = profile?.default_size_guide || null
         localBrandGuide = extractDefaultGuide(localBrandRaw, prod?.category)
         setBrandDefaultGuide(localBrandGuide || null)
+        setBrandRawGuide(localBrandRaw || null)
         if (!hasFilledGuide(productGuide) && hasFilledGuide(localBrandGuide)) setSizeGuide(localBrandGuide)
       }
       if (prod) {
@@ -475,14 +477,15 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setProduct(data)
         setEditProduct(data)
         const pg = parseGuide(data.size_guide)
+        const savedBrandGuide = extractDefaultGuide(brandRawGuide, form.category)
         if (hasFilledGuide(pg)) setSizeGuide(pg)
-        else if (hasFilledGuide(brandDefaultGuide)) setSizeGuide(brandDefaultGuide)
+        else if (hasFilledGuide(savedBrandGuide)) setSizeGuide(savedBrandGuide)
         else setSizeGuide(null)
 
         const reasons = []
         if (!(form.variants?.length > 0)) reasons.push('Add at least one colour with product photos')
         else if (!form.variants.some(v => v.image_url || v.image_urls?.length > 0)) reasons.push('Add photos to at least one colour variant')
-        if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(brandDefaultGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
+        if (!hasFilledGuide(form.size_guide) && !hasFilledGuide(savedBrandGuide)) reasons.push('Add a size guide (or set a brand default in Settings)')
         const readyButUnpublished = reasons.length === 0 && form.published === false
         setSaveResult({ name: form.name, published: form.published !== false, readyButUnpublished, reasons })
       }
@@ -1538,7 +1541,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   brandName={editProduct.brand}
                   isBusiness={plan === 'business'}
                   businesses={businesses}
-                  brandRawGuide={brandDefaultGuide}
+                  brandRawGuide={brandRawGuide}
                 />
               )}
             </div>

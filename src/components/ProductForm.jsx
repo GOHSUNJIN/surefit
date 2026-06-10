@@ -738,9 +738,8 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 const newSizes = getSizes(newCat)
                 if (oldSizes[0] !== newSizes[0]) {
                   const newBrandGuide = extractDefaultGuide(brandRawGuide, newCat)
-                  const hasBrandGuide = newBrandGuide && Object.keys(newBrandGuide).length > 0
-                  const newMode = hasBrandGuide ? 'default' : 'custom'
-                  setSizeGuideMode(newMode)
+                  const hasBrandGuide = !!(newBrandGuide && Object.keys(newBrandGuide).length > 0)
+                  setSizeGuideMode(hasBrandGuide ? 'default' : 'custom')
                   setForm(f => {
                     let fabric = f.fabric_type || 'woven'
                     if (newCat === 'Knitwear') fabric = 'knit'
