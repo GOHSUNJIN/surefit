@@ -11313,7 +11313,7 @@ select.aom-sort-select {
   padding: 4px 26px 4px 10px;
   background: var(--plan-bg, var(--surface-2));
   color: var(--plan-color, var(--ink));
-  border: none; outline: none; cursor: pointer;
+  border: 1px solid var(--hairline); outline: none; cursor: pointer;
   transition: opacity 120ms;
 }
 .plan-select option { font-weight: 400; font-family: var(--mono); }
