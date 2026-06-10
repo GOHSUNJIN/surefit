@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePageTitle } from '../lib/usePageTitle.js'
 import { TONE_MAP } from '../lib/products.js'
@@ -25,6 +25,8 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
   usePageTitle('History')
   const [selected, setSelected] = useState(null)
   const [fitFilter, setFitFilter] = useState(false)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 24
   const navigate = useNavigate()
   const { sizeGuideMap } = useProducts()
 
@@ -51,7 +53,11 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
     return historyItems.filter(item => (fitScoreMap[item.id]?.score ?? 0) >= 60)
   }, [historyItems, fitFilter, bodyTwin, fitScoreMap])
 
-  const groups = groupByDate(filteredItems)
+  useEffect(() => setPage(1), [fitFilter])
+
+  const pageCount = Math.ceil(filteredItems.length / PAGE_SIZE)
+  const pagedItems = filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const groups = groupByDate(pagedItems)
 
   return (
     <div className="history-page">
@@ -116,6 +122,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
               <button className="btn btn--ghost" onClick={() => setFitFilter(false)} style={{ fontSize: 13 }}>Show all history</button>
             </div>
           ) : (
+          <>
           <div className="history-page__groups">
             {groups.map(([date, items]) => (
             <div key={date} className="history-group">
@@ -217,6 +224,14 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
             </div>
           ))}
           </div>
+          {pageCount > 1 && (
+            <div className="pagination">
+              <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
+              <span className="pagination__info">{page} / {pageCount} · {filteredItems.length} items</span>
+              <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next →</button>
+            </div>
+          )}
+          </>
           )}
         </>
       )}

@@ -229,15 +229,30 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                 {isTargetMaster ? (
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>—</span>
                 ) : (
-                  <select
-                    className="biz-form__input"
-                    value={u.plan}
-                    onChange={e => handlePlanChange(u.id, e.target.value)}
-                    disabled={saving === u.id || isSelf}
-                    style={{ fontSize: 12, padding: '5px 8px', width: '100%', opacity: isSelf ? 0.4 : 1 }}
-                  >
-                    {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
+                  <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                    {PLANS.filter(p => p !== 'master').map(p => {
+                      const isActive = u.plan === p
+                      const s = PLAN_COLORS[p] || { bg: 'var(--surface-2)', color: 'var(--ink-3)' }
+                      return (
+                        <button
+                          key={p}
+                          onClick={() => { if (!isActive && !isSelf && saving !== u.id) handlePlanChange(u.id, p) }}
+                          disabled={saving === u.id || isSelf || isActive}
+                          style={{
+                            fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.1em',
+                            textTransform: 'uppercase', padding: '3px 8px', lineHeight: 1.4,
+                            background: isActive ? s.bg : 'transparent',
+                            color: isActive ? s.color : 'var(--ink-3)',
+                            border: '1px solid',
+                            borderColor: isActive ? 'transparent' : 'var(--hairline)',
+                            cursor: (isSelf || isActive || saving === u.id) ? 'default' : 'pointer',
+                            opacity: isSelf && !isActive ? 0.3 : saving === u.id && !isActive ? 0.4 : 1,
+                            transition: 'background 120ms, color 120ms, opacity 120ms',
+                          }}
+                        >{saving === u.id && isActive ? '…' : p}</button>
+                      )
+                    })}
+                  </div>
                 )}
               </div>
 

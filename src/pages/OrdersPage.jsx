@@ -496,6 +496,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [fitFeedback, setFitFeedback] = useState({})
   const [feedbackOpen, setFeedbackOpen] = useState(null)
   const [statusFilter, setStatusFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
 
   useEffect(() => {
     if (!user) return
@@ -606,6 +608,11 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
       )
     )
   }, [tab, active, archived, search, statusFilter])
+
+  useEffect(() => setPage(1), [tab, statusFilter, search])
+
+  const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   return (
     <div className="orders-page">
@@ -728,7 +735,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
         </div>
       ) : (
         <div className="orders-page__list">
-          {filtered.map(group => {
+          {paginated.map(group => {
             const statusMeta = STATUS_LABEL[group.status] || STATUS_LABEL.pending
             const ref = group.groupId.slice(-8).toUpperCase()
             const merchandiseTotal = group.orders.reduce((s, o) => s + Number(o.total_price), 0)
@@ -869,6 +876,13 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
               </div>
             )
           })}
+        </div>
+      )}
+      {pageCount > 1 && (
+        <div className="pagination">
+          <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
+          <span className="pagination__info">{page} / {pageCount} · {filtered.length} orders</span>
+          <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next →</button>
         </div>
       )}
       {receipt && <ReceiptModal group={receipt} onClose={() => setReceipt(null)} bodyTwin={bodyTwin} productGuideMap={productGuideMap} />}

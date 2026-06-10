@@ -11296,6 +11296,24 @@ select.aom-sort-select {
 }
 
 
+/* ── Pagination ──────────────────────────────────────────── */
+.pagination {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; margin: 36px 0 12px;
+}
+.pagination__btn {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  padding: 7px 16px; border: 1px solid var(--hairline);
+  background: none; cursor: pointer; color: var(--ink);
+  transition: background 120ms, color 120ms;
+}
+.pagination__btn:hover:not(:disabled) { background: var(--surface-2); }
+.pagination__btn:disabled { opacity: 0.35; cursor: default; }
+.pagination__info {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+
 /* ── Back to top ─────────────────────────────────────────── */
 .back-to-top {
   position: fixed; bottom: 28px; right: 24px; z-index: 90;
