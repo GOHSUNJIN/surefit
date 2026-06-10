@@ -498,6 +498,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   const [statusFilter, setStatusFilter] = useState('all')
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 10
+  const [copiedRef, setCopiedRef] = useState(null)
 
   useEffect(() => {
     if (!user) return
@@ -610,6 +611,12 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
   }, [tab, active, archived, search, statusFilter])
 
   useEffect(() => setPage(1), [tab, statusFilter, search])
+
+  const copyRef = (groupId, ref) => {
+    navigator.clipboard.writeText(ref).catch(() => {})
+    setCopiedRef(groupId)
+    setTimeout(() => setCopiedRef(null), 1800)
+  }
 
   const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -747,7 +754,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             return (
               <div key={group.groupId} className={'order-card' + (group.status === 'cancelled' ? ' order-card--archived' : '')}>
                 <div className="order-card__header">
-                  <span className="order-card__ref">#{ref}</span>
+                  <button className="order-card__ref order-card__ref--copy" onClick={() => copyRef(group.groupId, ref)} title="Copy order ref">
+                    {copiedRef === group.groupId ? '✓ Copied' : `#${ref}`}
+                  </button>
                   <span className="order-card__status-badge" style={{ color: statusMeta.color }}>
                     <span className="order-card__status-dot" style={{ background: statusMeta.color }} />
                     {statusMeta.label}

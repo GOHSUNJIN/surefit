@@ -543,6 +543,19 @@ export default function App() {
     return () => clearInterval(interval)
   }, [user?.id, plan])
 
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        const delay = location.pathname !== '/catalog' ? 150 : 0
+        if (location.pathname !== '/catalog') navigate('/catalog')
+        setTimeout(() => window.dispatchEvent(new CustomEvent('sf:focus-search')), delay)
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [location.pathname, navigate])
+
   const openSignIn = () => { setAuthMode('signin'); setAuthOpen(true) }
   const openSignUp = () => { setAuthMode('signup'); setAuthOpen(true) }
 

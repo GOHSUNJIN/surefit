@@ -16,6 +16,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
   const [planFilter, setPlanFilter] = useState('all')
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const [copiedEmail, setCopiedEmail] = useState(null)
   const [page, setPage] = useState(1)
   const isMaster = adminPlan === 'master'
   const PAGE_SIZE = 25
@@ -201,7 +202,11 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   }
                   {isSelf && <span className="users-self-tag">you</span>}
                 </div>
-                <div className="users-email">{u.email}</div>
+                <button
+                  className="users-email users-email--copy"
+                  onClick={() => { navigator.clipboard.writeText(u.email).catch(() => {}); setCopiedEmail(u.id); setTimeout(() => setCopiedEmail(null), 1800) }}
+                  title="Copy email"
+                >{copiedEmail === u.id ? '✓ copied' : u.email}</button>
                 <div className="users-presence">
                   {(() => {
                     const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 2 * 60 * 1000

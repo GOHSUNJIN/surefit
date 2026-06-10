@@ -3329,6 +3329,8 @@ img, svg { max-width: 100%; }
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
   padding: 3px 9px; background: #059669; color: #fff;
 }
+.prod-card__stock-badge--oos { background: #dc2626 !important; }
+.prod-card__stock-badge--low { background: #d97706 !important; }
 .prod-card__featured-badge {
   display: inline-block; flex-shrink: 0;
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
@@ -3841,6 +3843,8 @@ img, svg { max-width: 100%; }
 }
 .users-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
 .users-email { font-family: var(--mono); font-size: 10px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.users-email--copy { background: none; border: none; padding: 0; cursor: pointer; text-align: left; transition: color 150ms; }
+.users-email--copy:hover { color: var(--ink); }
 .users-self-tag {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--accent); margin-left: 8px;
@@ -5532,6 +5536,8 @@ img, svg { max-width: 100%; }
   background: var(--surface-2);
 }
 .order-card__ref { font-family: var(--mono); font-size: 12px; letter-spacing: 0.07em; font-weight: 600; color: var(--ink); }
+.order-card__ref--copy { background: none; border: none; padding: 0; cursor: pointer; transition: color 150ms; }
+.order-card__ref--copy:hover { color: var(--accent); }
 .order-card__status-badge {
   display: inline-flex; align-items: center; gap: 5px;
   font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em; text-transform: uppercase;

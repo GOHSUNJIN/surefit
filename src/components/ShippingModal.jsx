@@ -73,7 +73,7 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
             <div className="modal__name-phone">
               <label className="field">
                 <span className="field__lbl">Full name</span>
-                <input type="text" value={form.full_name} onChange={set('full_name')} placeholder="Jane Doe" />
+                <input type="text" value={form.full_name} onChange={set('full_name')} placeholder="Jane Doe" autoFocus />
               </label>
               <label className="field">
                 <span className="field__lbl">Phone</span>

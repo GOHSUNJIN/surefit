@@ -95,6 +95,13 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     return () => clearTimeout(t)
   }, [search])
 
+  // Ctrl/Cmd+K global shortcut focuses search
+  useEffect(() => {
+    const handler = () => { searchRef.current?.focus(); searchRef.current?.select() }
+    window.addEventListener('sf:focus-search', handler)
+    return () => window.removeEventListener('sf:focus-search', handler)
+  }, [])
+
   // Back-to-top visibility
   useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 400)

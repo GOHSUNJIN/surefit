@@ -2365,6 +2365,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               {p.is_new && <span className="prod-card__new-badge">New</span>}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
                               {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge" style={{ background: '#dc2626' }}>Sale</span>}
+                              {stockAlert === 'oos' && <span className="prod-card__new-badge prod-card__stock-badge--oos">OOS</span>}
+                              {stockAlert === 'low' && <span className="prod-card__new-badge prod-card__stock-badge--low">Low stock</span>}
                             </div>
                           </div>
 
