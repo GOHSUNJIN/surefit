@@ -240,7 +240,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                       value={u.plan}
                       onChange={e => handlePlanChange(u.id, e.target.value)}
                       disabled={saving === u.id || isSelf}
-                      style={{ '--plan-bg': pc.bg, '--plan-color': pc.color, opacity: isSelf ? 0.4 : 1 }}
+                      style={{ '--plan-bg': 'var(--surface)', '--plan-color': 'var(--ink)', opacity: isSelf ? 0.4 : 1 }}
                     >
                       {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
                     </select>
