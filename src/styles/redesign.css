@@ -2468,3 +2468,117 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .ftile { text-decoration: none; color: inherit; }
 .lcta__btn:disabled { opacity: .5; cursor: default; }
 .footer__social a { color: inherit; }
+
+/* ============================================================
+   Reskin layer: existing page components in the redesign's look.
+   These pages keep their markup and behaviour; only the surfaces,
+   shapes and type move to the prototype's system.
+   ============================================================ */
+
+/* page containers share the portal rhythm */
+.catalog-page, .saved-page, .history-page, .orders-page, .report-page, .plans-page,
+.fit-history, .brand-page, .info-page, .help-page, .blog-page, .demo-page {
+  max-width: var(--maxw) !important; margin-left: auto; margin-right: auto;
+  padding-left: var(--gutter) !important; padding-right: var(--gutter) !important;
+}
+
+/* page titles: one line weight, accent on the emphasised word */
+.saved-page__title, .orders-page__title, .history-page__title, .report-page__title,
+.plans-page__title, .fit-history__title, .info-page__title, .help-page__title, .brand-page__title {
+  font-family: var(--display); font-weight: 200; letter-spacing: -0.04em;
+  font-size: clamp(38px, 5.4vw, 64px) !important; line-height: 1;
+}
+.saved-page__title em, .orders-page__title em, .history-page__title em, .report-page__title em,
+.plans-page__title em, .fit-history__title em, .info-page__title em, .help-page__title em,
+.brand-page__title em, .catalog-page__title em { color: var(--accent); font-style: normal; }
+.saved-page__title br, .orders-page__title br, .history-page__title br, .fit-history__title br { display: none; }
+.saved-page__title em::before, .orders-page__title em::before, .history-page__title em::before, .fit-history__title em::before { content: ' '; }
+.section__kicker::before { background: var(--accent); }
+[class*="-page__breadcrumb"] { display: none; }
+
+/* buttons and fields: soft corners */
+.btn { border-radius: 8px; }
+.btn--solid:hover { background: var(--accent); border-color: var(--accent); }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"],
+input[type="url"], input[type="tel"], input[type="date"], select, textarea { border-radius: 9px; }
+.field input, .field select, .field textarea { background: var(--surface-3); }
+
+/* cards and panels */
+.order-card, .settings-card, .plans-compare, .report-page__form, .rcard, .history-card,
+[class*="-page__card"], [class*="__panel"]:not(.catalog-filter-drop__panel) { border-radius: 12px; }
+.order-card { background: var(--surface-3); }
+.order-card:hover { box-shadow: 0 16px 36px -24px rgba(26,24,21,.35); }
+
+/* ── catalog toolbar ── */
+.catalog-page__head { padding-top: clamp(30px, 5vw, 56px); }
+.catalog-page__title-row { border: none; padding-bottom: 0; }
+.catalog-page__toolbar { border: none; }
+.catalog-page__toolbar-main { gap: 10px; flex-wrap: wrap; }
+.catalog-page__search {
+  border-radius: 100px; background: var(--surface-3); border-color: var(--hairline);
+  padding: 11px 34px 11px 38px; font-size: 13.5px; min-width: min(420px, 100%);
+}
+.catalog-page__search:focus { border-color: var(--ink-3); outline: none; }
+.catalog-page__search-icon { left: 15px !important; }
+.catalog-page__sort-wrap { background: var(--surface-3); border: 1px solid var(--hairline); border-radius: 100px; padding: 3px 4px 3px 16px; }
+.catalog-page__sort-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+.catalog-page__sort { border: none; background-color: transparent; border-radius: 100px; font-weight: 500; }
+.catalog-page__cat-strip { gap: 4px; border: none; padding: 14px 0 4px; flex-wrap: wrap; }
+.catalog-page__cat-btn {
+  font-family: var(--sans); font-size: 13px; letter-spacing: 0; text-transform: none;
+  border: none; border-radius: 100px; padding: 7px 14px; color: var(--ink-2);
+}
+.catalog-page__cat-btn:hover { background: var(--surface-2); color: var(--ink); }
+.catalog-page__cat-btn.is-on { background: var(--ink); color: var(--surface); border: none; }
+.catalog-page__toolbar-sub { gap: 8px; border: none; padding: 10px 0 18px; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+.catalog-page__filter, .catalog-filter-drop__btn {
+  font-family: var(--sans); font-size: 12px; letter-spacing: 0; text-transform: none;
+  padding: 7px 13px; border: 1px solid var(--hairline); border-radius: 100px; background: var(--surface-3); color: var(--ink-2);
+}
+.catalog-page__filter:hover, .catalog-filter-drop__btn:hover { border-color: var(--ink-3); color: var(--ink); }
+.catalog-page__filter.is-on, .catalog-filter-drop__btn.is-on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.catalog-page__filter-vdiv { display: none; }
+.catalog-filter-drop__panel { border-radius: 12px; box-shadow: 0 22px 54px -18px rgba(0,0,0,0.35); }
+.catalog-page__count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.catalog-score-legend { font-family: var(--mono); font-size: 10px; margin-top: 10px; }
+.catalog-twin-nudge { border-radius: 12px; background: var(--ink); color: var(--surface); }
+.catalog-recently-viewed { border-radius: 14px; }
+
+/* ── product cards (catalog, saved, history, brand) ── */
+.catalog-page__grid, .saved-page__grid, .history-page__grid, .brand-page__grid { gap: 22px 16px !important; }
+.cproduct {
+  border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface-3);
+  padding: 9px 9px 13px; overflow: visible;
+  transition: border-color .25s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease);
+}
+.cproduct:hover { transform: none; border-color: var(--ink-3); box-shadow: 0 16px 36px -22px rgba(26,24,21,.35); }
+.cproduct__visual { border-radius: 7px; margin-bottom: 0; }
+.cproduct__visual-inner { display: none; }
+.cproduct__han { display: none; }
+.cproduct__meta { padding: 12px 5px 0; }
+.cproduct__brand { font-size: 9.5px; letter-spacing: 0.08em; }
+.cproduct__name { font-weight: 500; font-size: 14.5px; margin-bottom: 8px; }
+.cproduct__price { font-family: var(--sans); font-weight: 500; font-size: 14px; }
+.cproduct__price--sale { color: var(--accent); }
+.cproduct__tags { gap: 5px; margin-bottom: 6px; }
+.cproduct__tag { border-radius: 4px; }
+.cproduct__tag--new { background: var(--surface-2); color: var(--ink); }
+.cproduct__tag--sale { background: var(--accent); color: #fff; }
+.cproduct__featured-badge { border-radius: 4px; top: 12px !important; right: 12px !important; left: auto !important; width: auto !important; padding: 3px 8px !important; }
+.cproduct__fit-overlay { border-radius: 100px; padding: 4px 9px; left: 10px; bottom: 10px; backdrop-filter: blur(6px); }
+.cproduct__save { width: 32px; height: 32px; top: 10px; right: 10px; bottom: auto; background: rgba(255,255,255,0.9); color: var(--ink); }
+.cproduct__save.is-saved { color: var(--accent); }
+.cproduct__quickview { left: 10px; right: 10px; bottom: 10px; width: auto; border-radius: 100px; background: rgba(255,255,255,0.94); color: var(--ink); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 9px 12px; }
+.cproduct__swatch-dot { width: 10px; height: 10px; }
+.cproduct__oos-overlay { border-radius: 7px; }
+.pcard__han { pointer-events: none; }
+.cproduct__visual .pcard__han, .catalog-recently-viewed__img .pcard__han { font-size: 28px; }
+
+/* orders, saved, history toolbars */
+.orders-page__tabs button, .orders-page__status-filters button, [class*="__tab-btn"] { border-radius: 100px; }
+.orders-page__search, .saved-page__search, .history-page__search { border-radius: 100px !important; background: var(--surface-3) !important; }
+.cproduct__quickview { opacity: 0; transform: translateY(8px); transition: opacity .2s var(--ease), transform .25s var(--ease); }
+.cproduct__visual:hover .cproduct__quickview, .cproduct__quickview:focus-visible { opacity: 1; transform: none; }
+@media (hover: none) { .cproduct__quickview { display: none; } }
+.catalog-page__search-wrap { flex: 1 1 320px; max-width: 460px; }
+.catalog-page__search { min-width: 0; }

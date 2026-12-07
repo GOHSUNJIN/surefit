@@ -299,13 +299,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <span>Catalog</span>
         </div>
         <div className="catalog-page__title-row">
-          <div>
-            <div className="section__kicker"><span>CATALOG · SS/26</span></div>
-            <h1 className="catalog-page__title">Twelve hundred<br/><em>pieces.</em></h1>
+          <div className="phead">
+            <div className="phead__kicker">{bodyTwin ? 'Fitted for you' : user ? 'Browse' : 'Browse as guest'}</div>
+            <h1 className="phead__title">The <em>catalog.</em></h1>
           </div>
-          <p className="catalog-page__sub">
-            Curated from independent labels and major houses.<br/>New drops every Thursday.
-          </p>
         </div>
       </div>
 

@@ -81,6 +81,9 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signin')
   const [user, setUser] = useState(null)
+  // false until the stored session has been read, so protected routes don't
+  // redirect signed-in users to the home page on refresh.
+  const [authReady, setAuthReady] = useState(false)
   const [plan, setPlan] = useState(null)
   const isBusinessGate = location.pathname === '/business' && (!user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master'))
   const isPortalPlan = plan === 'business' || plan === 'admin' || plan === 'master'
@@ -142,6 +145,7 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       const u = session?.user ?? null
       setUser(u)
+      setAuthReady(true)
       if (u) {
         setDisplayName(
           u.user_metadata?.full_name ||
@@ -819,6 +823,7 @@ export default function App() {
           </main>
         } />
         <Route path="/saved" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
@@ -826,6 +831,7 @@ export default function App() {
           </main>
         } />
         <Route path="/history" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
           plan === 'business' ? <Navigate to="/business" replace /> :
           <main className="page-main">
@@ -833,6 +839,7 @@ export default function App() {
           </main>
         } />
         <Route path="/orders" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
           (plan === 'admin' || plan === 'master') ? (
             <main className="page-main">
@@ -849,6 +856,7 @@ export default function App() {
           </main>
         } />
         <Route path="/report" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
           plan === 'business' || plan === 'admin' || plan === 'master' ? <Navigate to="/" replace /> :
           <main className="page-main">
@@ -868,12 +876,14 @@ export default function App() {
           </main>
         } />
         <Route path="/products" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} />
           </main>
         } />
         <Route path="/analytics" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'business' && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           (plan === 'admin' || plan === 'master') ? (
             <main className="page-main">
@@ -886,52 +896,61 @@ export default function App() {
           )
         } />
         <Route path="/broadcast" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/users" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/settings" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master' && plan !== 'business') ? <Navigate to="/" replace /> :
           plan === 'business'
             ? <main className="page-main"><BusinessPage user={user} plan={plan} displayName={displayName} onShowToast={showToast} /></main>
             : <main className="page-main"><AdminPage user={user} plan={plan} displayName={displayName} /></main>
         } />
         <Route path="/profile" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
           <Navigate to={`/brand/${user.id}`} replace />
         } />
         <Route path="/admin" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/reports" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/flags" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/logs" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user || (plan !== null && plan !== 'admin' && plan !== 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
             <AdminPage user={user} plan={plan} displayName={displayName} />
           </main>
         } />
         <Route path="/fit-history" element={
+          !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
           (plan === 'business' || plan === 'admin' || plan === 'master') ? <Navigate to="/" replace /> :
           <main className="page-main">
