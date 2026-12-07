@@ -110,7 +110,7 @@ export function navItemsFor(plan, user) {
 function isActive(item, pathname) {
   if (!item.to) return false
   if (item.to === '/') return pathname === '/'
-  if (item.to === '/catalog') return pathname.startsWith('/catalog') || pathname.startsWith('/product')
+  if (item.to === '/catalog') return pathname.startsWith('/catalog') || pathname.startsWith('/product/')
   return pathname === item.to || pathname.startsWith(item.to + '/')
 }
 
