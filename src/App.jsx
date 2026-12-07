@@ -33,58 +33,10 @@ function ScrollToTop() {
 }
 
 
-function MobileNav({ user, plan }) {
-  const { pathname } = useLocation()
-  const isPortal = plan === 'business' || plan === 'admin' || plan === 'master'
-  const hide = plan === null || isPortal
-  useEffect(() => {
-    if (hide) return
-    document.documentElement.style.setProperty('--mobile-nav-h', '58px')
-    return () => document.documentElement.style.removeProperty('--mobile-nav-h')
-  }, [hide])
-  if (hide) return null
-  const tabs = [
-    {
-      to: '/',
-      label: 'Home',
-      icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10l9-8 9 8v10a1 1 0 01-1 1H14v-6h-4v6H4a1 1 0 01-1-1z"/></svg>,
-      active: pathname === '/',
-    },
-    {
-      to: '/catalog',
-      label: 'Catalog',
-      icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="7"/><path d="M15 15l5 5"/></svg>,
-      active: pathname.startsWith('/catalog') || pathname.startsWith('/product') || pathname.startsWith('/brand'),
-    },
-    ...(user ? [
-      {
-        to: '/saved',
-        label: 'Saved',
-        icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 18L3.5 10.5a5 5 0 017-7.07A5 5 0 0118.5 10.5L11 18z"/></svg>,
-        active: pathname === '/saved',
-      },
-      {
-        to: '/orders',
-        label: 'Orders',
-        icon: <svg width="18" height="18" viewBox="0 0 22 22" fill="none" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8H6a2 2 0 00-2 2v8a2 2 0 002 2h10a2 2 0 002-2v-8a2 2 0 00-2-2z"/><path d="M14 8V6a3 3 0 00-6 0v2"/></svg>,
-        active: pathname === '/orders',
-      },
-    ] : []),
-  ]
-  return (
-    <nav className="mobile-nav" aria-label="Navigation">
-      {tabs.map(tab => (
-        <Link key={tab.to} to={tab.to} className={'mobile-nav__tab' + (tab.active ? ' is-active' : '')}>
-          {tab.icon}
-          <span>{tab.label}</span>
-        </Link>
-      ))}
-    </nav>
-  )
-}
 import { supabase } from './lib/supabase.js'
 import { useScrollLock } from './lib/useScrollLock.js'
-import { useTweaks, TweaksPanel, TweakSection, TweakRadio, TweakColor, TweakButton } from './components/TweaksPanel.jsx'
+import { Topbar } from './sections/Nav.jsx'
+import CommandPalette from './components/CommandPalette.jsx'
 import { Nav, Hero, HowItWorks, Catalog, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import TryOn from './components/TryOn.jsx'
 import AuthModal from './components/AuthModal.jsx'
@@ -117,15 +69,12 @@ import FitHistoryPage from './pages/FitHistoryPage.jsx'
 import Toast from './components/Toast.jsx'
 import { STORAGE_KEYS, storageGet, storageSet, storageRemove } from './lib/storage.js'
 
-const TWEAK_DEFAULTS = {
-  theme: 'studio-k',
-  accent: '#b8765e',
-}
-
-const ACCENT_OPTIONS = ['#b8765e', '#7c8a6b', '#3a3a3a', '#9c6f8b']
-
 export default function App() {
-  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS)
+  // Light / dark theme, remembered on this device.
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('sf_theme') === 'onyx' ? 'onyx' : 'light' } catch { return 'light' }
+  })
+  const [cmdkOpen, setCmdkOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const [authOpen, setAuthOpen] = useState(false)
@@ -256,9 +205,9 @@ export default function App() {
   }, [twinOpen, shippingUser])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = tweaks.theme || 'studio-k'
-    document.documentElement.style.setProperty('--accent', tweaks.accent)
-  }, [tweaks.theme, tweaks.accent])
+    document.documentElement.dataset.theme = theme === 'onyx' ? 'onyx' : 'studio-k'
+    try { localStorage.setItem('sf_theme', theme) } catch { /* storage unavailable */ }
+  }, [theme])
 
   useEffect(() => {
     if (!announcement.text) { setBannerDismissed(false); return }
@@ -572,11 +521,9 @@ export default function App() {
         setCartOpen(false)
         return
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        const delay = location.pathname !== '/catalog' ? 150 : 0
-        if (location.pathname !== '/catalog') navigate('/catalog')
-        setTimeout(() => window.dispatchEvent(new CustomEvent('sf:focus-search')), delay)
+        setCmdkOpen(v => !v)
       }
     }
     document.addEventListener('keydown', handler)
@@ -850,8 +797,10 @@ export default function App() {
         </div>
       )}
       <Toast message={toast.message} visible={toast.visible} type={toast.type} />
-      <MobileNav user={user} plan={plan} />
-      {!isBusinessGate && <Nav onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
+      <div className={'app-shell' + (user ? ' is-authed' : ' is-guest')}>
+      {!isBusinessGate && <Nav theme={theme} onThemeChange={setTheme} onOpenSearch={() => setCmdkOpen(true)} onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
+      <div className="portal-main">
+      {user && plan && !isBusinessGate && <Topbar plan={plan} />}
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
@@ -1059,6 +1008,20 @@ export default function App() {
         } />
       </Routes>
       {!isBusinessGate && plan !== 'business' && plan !== 'admin' && plan !== 'master' && <Footer />}
+      </div>
+      </div>
+
+      <CommandPalette
+        open={cmdkOpen}
+        onClose={() => setCmdkOpen(false)}
+        user={user}
+        plan={plan}
+        theme={theme}
+        onThemeChange={setTheme}
+        onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }}
+        onOpenAccount={() => setAccountOpen(true)}
+        onOpenCart={() => setCartOpen(true)}
+      />
 
       <AuthModal
         open={authOpen}
@@ -1135,30 +1098,6 @@ export default function App() {
         onNeedAddress={() => { setShippingUser(user); setShippingFromCart(true); setShippingOpen(true) }}
       />
 
-      <TweaksPanel title="Tweaks">
-        <TweakSection label="Theme">
-          <TweakRadio
-            label="Palette"
-            value={tweaks.theme}
-            onChange={(v) => setTweak('theme', v)}
-            options={[
-              { value: 'studio-k', label: 'Bone' },
-              { value: 'onyx', label: 'Onyx' },
-              { value: 'cream', label: 'Cream' },
-            ]}
-          />
-          <TweakColor
-            label="Accent"
-            value={tweaks.accent}
-            onChange={(v) => setTweak('accent', v)}
-            options={ACCENT_OPTIONS}
-          />
-        </TweakSection>
-        <TweakSection label="Demo">
-          <TweakButton onClick={openSignUp}>Open sign-up modal</TweakButton>
-          <TweakButton onClick={openSignIn}>Open sign-in modal</TweakButton>
-        </TweakSection>
-      </TweaksPanel>
     </>
   )
 }

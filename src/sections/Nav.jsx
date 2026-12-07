@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { PLAN_COLORS } from '../constants/plans.js'
 
@@ -14,14 +14,159 @@ function timeAgo(dateStr) {
   return `${Math.floor(h / 24)}d ago`
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt }) {
-  const [scrolled, setScrolled] = useState(false)
-  const [showScrollTop, setShowScrollTop] = useState(false)
-  const [drawerOpen, setDrawerOpen] = useState(false)
+const PLAN_LABEL = { master: 'Master', admin: 'Admin', business: 'Business', member: 'Member', free: 'Free' }
+
+// ── Icons (from the redesign's sidebar set) ─────────────────────
+const ICONS = {
+  Home: <path d="M2 7l6-5 6 5v7H10v-4H6v4H2z" />,
+  Dashboard: <><rect x="2" y="2" width="5" height="5" /><rect x="9" y="2" width="5" height="5" /><rect x="2" y="9" width="5" height="5" /><rect x="9" y="9" width="5" height="5" /></>,
+  Catalog: <path d="M8 2.5a1.3 1.3 0 011.1 2L14 8.8c.7.5.4 1.6-.5 1.6h-11c-.9 0-1.2-1.1-.5-1.6L7 6.4" strokeLinejoin="round" />,
+  Studio: <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
+  Saved: <path d="M8 14L2 8a3.2 3.2 0 014.5-4.5L8 5l1.5-1.5A3.2 3.2 0 0114 8z" />,
+  History: <><circle cx="8" cy="8" r="6" /><path d="M8 5v3l2 1.5" /></>,
+  'Fit history': <polyline points="1 13 5 7 8 10 11 5 15 2" />,
+  Orders: <><rect x="1" y="4" width="14" height="11" rx="0.5" /><path d="M5 4V3a3 3 0 016 0v1" /></>,
+  Plans: <path d="M8 2l1.8 3.8 4.2.6-3 3 .7 4.2L8 11.6 4.3 13.6l.7-4.2-3-3 4.2-.6z" />,
+  Feedback: <path d="M2 2h12v10H9l-3 3v-3H2z" />,
+  Journal: <><rect x="1" y="2" width="14" height="12" rx="1" /><line x1="4" y1="6" x2="12" y2="6" /><line x1="4" y1="9" x2="10" y2="9" /></>,
+  'Live demo': <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
+  'How it works': <><circle cx="3" cy="4" r="1.4" /><line x1="7" y1="4" x2="14" y2="4" /><circle cx="3" cy="8" r="1.4" /><line x1="7" y1="8" x2="14" y2="8" /><circle cx="3" cy="12" r="1.4" /><line x1="7" y1="12" x2="14" y2="12" /></>,
+  Listings: <><line x1="3" y1="4" x2="13" y2="4" /><line x1="3" y1="8" x2="13" y2="8" /><line x1="3" y1="12" x2="9" y2="12" /></>,
+  Products: <><line x1="3" y1="4" x2="13" y2="4" /><line x1="3" y1="8" x2="13" y2="8" /><line x1="3" y1="12" x2="9" y2="12" /></>,
+  Analytics: <polyline points="1 13 5 7 8 10 11 5 15 2" />,
+  Storefront: <path d="M2 6l1-3h10l1 3M2 6v8h12V6M2 6h12" />,
+  Settings: <><circle cx="8" cy="8" r="2.5" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2" /></>,
+  Users: <><circle cx="6" cy="5" r="2.5" /><path d="M1 14c0-2.8 2.2-5 5-5s5 2.2 5 5" /></>,
+  Reports: <path d="M2 2h12v10H9l-3 3v-3H2z" />,
+  Flags: <path d="M3 2v12M3 2l9 4-9 4" />,
+  Blog: <><rect x="1" y="2" width="14" height="12" rx="1" /><line x1="4" y1="6" x2="12" y2="6" /><line x1="4" y1="9" x2="10" y2="9" /></>,
+  Broadcast: <><circle cx="8" cy="8" r="3" /><path d="M1 8h2M13 8h2" /></>,
+  Logs: <><rect x="2" y="1" width="12" height="14" rx="1" /><line x1="5" y1="5" x2="11" y2="5" /><line x1="5" y1="8" x2="11" y2="8" /></>,
+}
+const Ico = ({ name }) => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {ICONS[name] || ICONS.Dashboard}
+  </svg>
+)
+const BELL = <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6a4 4 0 018 0c0 3 1.5 4 1.5 4h-11S4 9 4 6z" /><path d="M6.5 13a1.5 1.5 0 003 0" /></svg>
+const BAG = <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M4 6h10l-1 9a1 1 0 01-1 1H6a1 1 0 01-1-1z" /><path d="M6.5 6V4.5a2.5 2.5 0 015 0V6" strokeLinecap="round" /></svg>
+const SEARCH = <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" /><path d="M12 12l4 4" strokeLinecap="round" /></svg>
+const SUN = <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" /></svg>
+const MOON = <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z" /></svg>
+
+// Home route for each plan.
+export function homeFor(plan) {
+  if (plan === 'admin' || plan === 'master') return '/admin'
+  if (plan === 'business') return '/business'
+  return '/'
+}
+
+// Sidebar items per plan. Only real routes.
+export function navItemsFor(plan, user) {
+  if (!user) return [
+    { label: 'Home', to: '/' },
+    { label: 'Catalog', to: '/catalog' },
+    { label: 'Plans', to: '/plans' },
+    { label: 'Journal', to: '/blog' },
+    { label: 'Live demo', to: '/demo' },
+    { label: 'How it works', hash: 'how' },
+  ]
+  if (plan === 'business') return [
+    { label: 'Dashboard', to: '/business' },
+    { label: 'Listings', to: '/products' },
+    { label: 'Orders', to: '/orders' },
+    { label: 'Analytics', to: '/analytics' },
+    { label: 'Storefront', to: `/brand/${user.id}` },
+    { label: 'Catalog', to: '/catalog' },
+    { label: 'Settings', to: '/settings' },
+  ]
+  if (plan === 'admin' || plan === 'master') return [
+    { label: 'Overview', icon: 'Dashboard', to: '/admin' },
+    { label: 'Users', to: '/users' },
+    { label: 'Orders', to: '/orders' },
+    { label: 'Reports', to: '/reports' },
+    { label: 'Flags', to: '/flags' },
+    { label: 'Products', to: '/products' },
+    { label: 'Analytics', to: '/analytics' },
+    { label: 'Blog', to: '/blog' },
+    { label: 'Broadcast', to: '/broadcast' },
+    { label: 'Logs', to: '/logs' },
+    { label: 'Settings', to: '/settings' },
+    { label: 'Catalog', to: '/catalog' },
+  ]
+  return [
+    { label: 'Dashboard', to: '/' },
+    { label: 'Catalog', to: '/catalog' },
+    { label: 'Studio', to: '/demo' },
+    { label: 'Saved', to: '/saved' },
+    { label: 'History', to: '/history' },
+    { label: 'Fit history', to: '/fit-history' },
+    { label: 'Orders', to: '/orders' },
+    { label: 'Plans', to: '/plans' },
+    { label: 'Feedback', to: '/report' },
+  ]
+}
+
+function isActive(item, pathname) {
+  if (!item.to) return false
+  if (item.to === '/') return pathname === '/'
+  if (item.to === '/catalog') return pathname.startsWith('/catalog') || pathname.startsWith('/product')
+  return pathname === item.to || pathname.startsWith(item.to + '/')
+}
+
+// Positions a fixed popover next to the button that opened it.
+function usePopoverPos(anchorRef, open) {
+  const [pos, setPos] = useState(null)
+  useLayoutEffect(() => {
+    if (!open || !anchorRef.current) return
+    const place = () => {
+      const r = anchorRef.current.getBoundingClientRect()
+      const mobile = window.innerWidth <= 860
+      if (mobile) setPos({ top: r.bottom + 8, right: 12 })
+      else setPos({ left: r.right + 10, top: Math.min(r.top, window.innerHeight - 380) })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open, anchorRef])
+  return pos
+}
+
+function Popover({ anchorRef, open, onClose, children, label, wide }) {
+  const pos = usePopoverPos(anchorRef, open)
+  const ref = useRef(null)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!open) { setShown(false); return }
+    const id = requestAnimationFrame(() => setShown(true))
+    const onDown = (e) => {
+      if (ref.current?.contains(e.target) || anchorRef.current?.contains(e.target)) return
+      onClose()
+    }
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { cancelAnimationFrame(id); document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open, onClose, anchorRef])
+  if (!open || !pos) return null
+  return createPortal(
+    <div ref={ref} role="dialog" aria-label={label} className={'popover' + (shown ? ' in' : '')} style={{ ...pos, ...(wide ? { width: 340 } : {}) }}>
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt, theme = 'light', onThemeChange, onOpenSearch }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('sf_sb') === '1' } catch { return false } })
   const [userOpen, setUserOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
-  const navNavigate = useNavigate()
-  const notifRef = useRef(null)
+  const [showScrollTop, setShowScrollTop] = useState(false)
+  const bellRef = useRef(null)
+  const userRef = useRef(null)
+
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [switcherUsers, setSwitcherUsers] = useState([])
   const [switcherSearch, setSwitcherSearch] = useState('')
@@ -31,24 +176,38 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const [switchPassword, setSwitchPassword] = useState('')
   const [switchError, setSwitchError] = useState('')
   const [switchingCreds, setSwitchingCreds] = useState(false)
-  const switcherRef = useRef(null)
 
   const isAdminOrMaster = plan === 'admin' || plan === 'master'
-  const isFreeMember = plan !== 'business' && !isAdminOrMaster
+  const isPortal = plan === 'business' || isAdminOrMaster
+  const isShopper = !!user && !isPortal
+
+  useEffect(() => {
+    try { localStorage.setItem('sf_sb', collapsed ? '1' : '0') } catch { /* storage unavailable */ }
+    document.documentElement.style.setProperty('--sb-w', collapsed ? '66px' : '236px')
+  }, [collapsed])
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 600)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // Cart countdown shown in the shopper's notifications.
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
-    if (!notifOpen && !(isFreeMember && cartExpiresAt)) return
+    if (!notifOpen || !(isShopper && cartExpiresAt)) return
     setNow(Date.now())
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
-  }, [notifOpen, isFreeMember, cartExpiresAt])
-  const timerRemaining = isFreeMember && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
-  const cartWithTimer = isFreeMember && timerRemaining > 0 ? cart : []
+  }, [notifOpen, isShopper, cartExpiresAt])
+  const timerRemaining = isShopper && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
+  const cartWithTimer = isShopper && timerRemaining > 0 ? cart : []
   const formatTimer = (ms) => {
     const s = Math.ceil(ms / 1000)
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
   }
 
+  // ── Account switcher (unchanged behaviour) ──
   async function openSwitcher() {
     setUserOpen(false)
     setSwitcherOpen(true)
@@ -62,21 +221,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       setSwitcherLoading(false)
     }
   }
-
   function closeSwitcher() {
-    setSwitcherOpen(false)
-    setSwitcherSearch('')
-    setSwitchEmail('')
-    setSwitchPassword('')
-    setSwitchError('')
+    setSwitcherOpen(false); setSwitcherSearch(''); setSwitchEmail(''); setSwitchPassword(''); setSwitchError('')
   }
-
-  function homeForPlan(p, uid) {
-    if (p === 'admin' || p === 'master') return '/admin'
-    if (p === 'business') return '/business'
-    return '/'
-  }
-
   async function handleSwitch(userId) {
     setSwitchingId(userId)
     const targetUser = switcherUsers.find(u => u.id === userId)
@@ -89,11 +236,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     const json = await res.json()
     setSwitchingId(null)
     if (json.link) {
-      sessionStorage.setItem('sf_switch_redirect', homeForPlan(targetUser?.plan, userId))
+      sessionStorage.setItem('sf_switch_redirect', homeFor(targetUser?.plan))
       window.location.href = json.link
     }
   }
-
   async function handleSwitchWithCreds(e) {
     e.preventDefault()
     setSwitchingCreds(true)
@@ -102,626 +248,268 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
     setSwitchingCreds(false)
     if (error) { setSwitchError('Incorrect email or password.'); return }
     closeSwitcher()
-    const userId = data.user?.id
-    const { data: sub } = await supabase.from('subscriptions').select('plan').eq('user_id', userId).single()
-    window.location.href = window.location.origin + homeForPlan(sub?.plan, userId)
+    const { data: sub } = await supabase.from('subscriptions').select('plan').eq('user_id', data.user?.id).single()
+    window.location.href = window.location.origin + homeFor(sub?.plan)
   }
-
   const filteredSwitcher = switcherUsers.filter(u =>
     !switcherSearch.trim() ||
     u.email?.toLowerCase().includes(switcherSearch.toLowerCase()) ||
     u.display_name?.toLowerCase().includes(switcherSearch.toLowerCase())
   )
 
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 12)
-      setShowScrollTop(window.scrollY > 600)
+  // ── Notifications, normalised into one list ──
+  const notifEntries = (() => {
+    const go = (to) => () => { setNotifOpen(false); navigate(to) }
+    const dismiss = (ids) => () => onDismissNotification?.(ids)
+    if (plan === 'business') {
+      const out = []
+      for (const n of pendingOrdersList) {
+        if (n.type === 'admin_ping') out.push({ key: n.id, title: 'SureFit Admin', body: n.title, when: n.created_at, onClick: go('/orders'), onDismiss: dismiss(n.id), tone: 'accent' })
+        else if (n.type === 'low_stock') out.push({ key: n.id, title: 'Stock alert', body: n.body, when: n.created_at, onClick: go('/products'), onDismiss: dismiss(n.id), tone: 'warn' })
+        else if (n.type === 'order_message') out.push({ key: n.id, title: 'Buyer message', body: n.body, when: n.created_at, onClick: go('/orders'), onDismiss: dismiss(n.id) })
+        else if (n.type === 'featured') out.push({ key: n.id, title: 'Product featured', body: n.title, when: n.created_at, onClick: go('/products'), onDismiss: dismiss(n.id), tone: 'accent' })
+      }
+      const groups = []
+      pendingOrdersList.filter(n => !['featured', 'admin_ping', 'low_stock', 'order_message'].includes(n.type)).forEach(order => {
+        const key = order.group_id || order.id
+        const g = groups.find(x => x.key === key)
+        if (g) { g.ids.push(order.id); g.items.push(order) }
+        else groups.push({ key, ids: [order.id], items: [order], buyer_email: order.buyer_email, created_at: order.created_at })
+      })
+      for (const g of groups) {
+        const buyer = g.buyer_email?.split('@')[0] || g.buyer_email
+        const summary = g.items.map(o => `${o.product_name}${o.size ? ` · ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`).join(', ')
+        out.push({ key: g.key, title: `Order from ${buyer}`, sub: `#${String(g.key).slice(0, 8).toUpperCase()}`, body: summary, when: g.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(g.ids) })
+      }
+      return out
     }
-    window.addEventListener('scroll', onScroll)
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    if (isAdminOrMaster) {
+      return pendingOrdersList.map(r => ({ key: r.id, title: r.title, body: [r.category, r.user_name].filter(Boolean).join(' · '), when: r.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(r.id) }))
+    }
+    return pendingOrdersList.map(n => ({
+      key: n.id, title: n.type === 'cart_expired' ? 'Cart expired' : 'SureFit', body: n.title, when: n.created_at,
+      onClick: go(n.type === 'cart_expired' ? '/saved' : '/report'), onDismiss: dismiss(n.id),
+    }))
+  })()
+  const notifCount = pendingOrdersList.length
 
-  useEffect(() => {
-    if (!userOpen) return
-    const close = (e) => { if (!e.target.closest('.nav__avatar-wrap')) setUserOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [userOpen])
+  const items = navItemsFor(plan, user)
+  const name = displayName || user?.email?.split('@')[0] || 'You'
 
-  useEffect(() => {
-    if (!drawerOpen) return
-    const close = (e) => { if (e.key === 'Escape') setDrawerOpen(false) }
-    document.addEventListener('keydown', close)
-    return () => document.removeEventListener('keydown', close)
-  }, [drawerOpen])
-
-  useEffect(() => {
-    if (!notifOpen) return
-    const close = (e) => { if (!notifRef.current?.contains(e.target)) setNotifOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [notifOpen])
-
-  const featuredNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'featured') : []
-  const pingNotifs      = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'admin_ping') : []
-  const lowStockNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'low_stock') : []
-  const orderMsgNotifs  = plan === 'business' ? pendingOrdersList.filter(n => n.type === 'order_message') : []
-  const orderList = plan === 'business' ? pendingOrdersList.filter(n => n.type !== 'featured' && n.type !== 'admin_ping' && n.type !== 'low_stock' && n.type !== 'order_message') : pendingOrdersList
-  const notifGroups = plan === 'business' ? (() => {
-    const groups = []
-    orderList.forEach(order => {
-      const key = order.group_id || order.id
-      const g = groups.find(g => g.key === key)
-      if (g) { g.ids.push(order.id); g.items.push(order) }
-      else groups.push({ key, ids: [order.id], items: [order], buyer_email: order.buyer_email, created_at: order.created_at })
-    })
-    return groups
-  })() : []
-
-  const navLinks = user
-    ? plan === 'business'
-      ? [
-          { section: 'Portal' },
-          { label: 'Dashboard', to: '/business' },
-          { label: 'Orders', to: '/orders' },
-          { label: 'Products', to: '/products' },
-          { label: 'Analytics', to: '/analytics' },
-          { label: 'Settings', to: '/settings' },
-          { section: 'Explore' },
-          { label: 'Storefront', to: user?.id ? `/brand/${user.id}` : '/business' },
-          { label: 'Catalog', to: '/catalog' },
-        ]
-      : (plan === 'admin' || plan === 'master')
-      ? [
-          { section: 'Admin' },
-          { label: 'Dashboard', to: '/admin' },
-          { label: 'Orders', to: '/orders' },
-          { label: 'Reports', to: '/reports' },
-          { label: 'Product Flags', to: '/flags' },
-          { label: 'Users', to: '/users' },
-          { label: 'Broadcast', to: '/broadcast' },
-          { label: 'Blog', to: '/blog' },
-          { section: 'Platform' },
-          { label: 'Products', to: '/products' },
-          { label: 'Analytics', to: '/analytics' },
-          { label: 'Settings', to: '/settings' },
-          { label: 'Catalog', to: '/catalog' },
-          { label: 'Activity Logs', to: '/logs' },
-        ]
-      : [
-          { section: 'Explore' },
-          { label: 'Home', to: '/' },
-          { label: 'Catalog', to: '/catalog' },
-          { label: 'Saved', to: '/saved' },
-          { label: 'Virtual Fit', soon: true },
-          { section: 'Shopping' },
-          { label: 'Orders', to: '/orders' },
-          { label: 'History', to: '/history' },
-          { section: 'Account' },
-          { label: 'Plans', to: '/plans' },
-          { label: 'Feedback', to: '/report' },
-          { label: 'Settings', action: () => { setDrawerOpen(false); onOpenAccount?.() } },
-        ]
-    : [
-          { label: 'Home', to: '/' },
-          { label: 'Catalog', to: '/catalog' },
-          { label: 'How it works', hash: 'how' },
-          { label: 'Plans & Pricing', hash: 'pricing' },
-          { label: 'FAQ', hash: 'faq' },
-          { label: 'Virtual Fit', soon: true },
-        ]
+  const goHash = (hash) => {
+    if (pathname === '/') document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
+    else { navigate('/'); setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' }), 300) }
+  }
 
   return (
     <>
-      <nav className={'nav' + (scrolled ? ' is-scrolled' : '')}>
-        {/* Left — hamburger + inline links */}
-        <div className="nav__left">
-          <button
-            className={'nav__hamburger' + (drawerOpen ? ' is-open' : '')}
-            onClick={() => setDrawerOpen(v => !v)}
-            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
-          >
-            <span /><span /><span />
+      <aside className={'psidebar' + (collapsed ? ' is-collapsed' : '')} aria-label="Main">
+        <div className="psidebar__top">
+          <Link to={homeFor(user ? plan : null)} className="psidebar__brand"><span className="dot" /><span className="psidebar__lbl">SureFit</span></Link>
+          <button className="psidebar__collapse" onClick={() => setCollapsed(v => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}>{collapsed ? '»' : '«'}</button>
+        </div>
+
+        {user && (
+          <button ref={bellRef} className="psidebar__bell" onClick={() => setNotifOpen(v => !v)} title="Notifications" aria-haspopup="dialog" aria-expanded={notifOpen}>
+            <span className="psidebar__ico">{BELL}</span><span className="psidebar__lbl">Notifications</span>
+            {notifCount > 0 && <span className="psidebar__badge" aria-label={`${notifCount} new`}>{notifCount}</span>}
           </button>
-          {user && plan === 'business' && (
-            <div className="nav__inline-links">
-              <Link to="/business" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Dashboard</Link>
-              <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
-              <Link to="/products" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Products</Link>
-            </div>
-          )}
-          {user && (plan === 'admin' || plan === 'master') && (
-            <div className="nav__inline-links">
-              <Link to="/admin" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Dashboard</Link>
-              <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
-              <Link to="/reports" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Reports</Link>
-              <Link to="/flags" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Flags</Link>
-              <Link to="/users" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Users</Link>
-            </div>
-          )}
-          {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-            <div className="nav__inline-links">
-              <Link to="/catalog" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Catalog</Link>
-              <Link to="/saved" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Saved</Link>
-              <Link to="/orders" className="nav__inline-link" onClick={() => setDrawerOpen(false)}>Orders</Link>
-            </div>
-          )}
-        </div>
+        )}
+        {isShopper && (
+          <button className="psidebar__bell" onClick={onCartOpen} title="Bag">
+            <span className="psidebar__ico">{BAG}</span><span className="psidebar__lbl">Bag</span>
+            {cartCount > 0 && <span className="psidebar__badge" aria-label={`${cartCount} items`}>{cartCount}</span>}
+          </button>
+        )}
 
-        {/* Centre — logo */}
-        <Link to="/" className="nav__brand" style={{ textDecoration: 'none' }} onClick={() => { setDrawerOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-          <svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true">
-            <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            <circle cx="11" cy="11" r="3" fill="currentColor" />
-          </svg>
-          <span>SureFit</span>
-        </Link>
-
-        {/* Right — cart + user */}
-        <div className="nav__right">
-          {user && (plan === 'business' || plan === 'admin' || plan === 'master') && (
-            <Link to="/settings" className="nav__settings-btn" aria-label="Settings">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/>
-                <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
-              </svg>
-            </Link>
-          )}
-          {user && (
-            <div className="nav__bell-wrap" ref={notifRef}>
-              <button
-                className={'nav__bell-btn' + (notifOpen ? ' is-open' : '')}
-                onClick={() => setNotifOpen(v => !v)}
-                aria-label="Notifications"
-              >
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M10 2a6 6 0 0 0-6 6v3l-1.5 2.5h15L16 11V8a6 6 0 0 0-6-6z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-                  <path d="M8.5 16.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-                </svg>
-                {(() => {
-                  const count = pendingOrdersList.length
-                  return count > 0 ? <span key={count} className="nav__bell-badge">{count}</span> : null
-                })()}
-              </button>
-
-              {notifOpen && (
-                <div className="nav__notif-panel">
-                  <div className="nav__notif-head">
-                    <span className="nav__notif-title">
-                      {plan === 'business' ? 'Pending orders' : (plan === 'admin' || plan === 'master') ? 'Reports' : 'Notifications'}
-                      {pendingOrders > 0 && <span style={{ fontFamily: 'var(--mono)', fontSize: 9, marginLeft: 8, opacity: 0.5 }}>{pendingOrders}</span>}
-                    </span>
-                    <button className="nav__notif-clear" onClick={() => onNotificationsRead?.()}>
-                      Clear all
-                    </button>
-                  </div>
-                  {pendingOrdersList.length === 0 ? (
-                    <div className="nav__notif-empty">
-                      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ opacity: 0.3, marginBottom: 8 }}>
-                        <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.2"/>
-                        <path d="M10 14l3 3 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                      All caught up
-                    </div>
-                  ) : plan === 'business' ? (
-                    <div className="nav__notif-list">
-                      {pingNotifs.map(n => (
-                        <div key={n.id} className="nav__notif-item" style={{ borderLeft: '2px solid var(--accent)' }}>
-                          <button
-                            className="nav__notif-item-body"
-                            onClick={() => { setNotifOpen(false); navNavigate('/orders') }}
-                          >
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name" style={{ color: 'var(--accent)' }}>SureFit Admin</span>
-                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
-                            </div>
-                            <div className="nav__notif-buyer">{n.title}</div>
-                          </button>
-                          <button
-                            className="nav__notif-dismiss"
-                            onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }}
-                            aria-label="Dismiss"
-                          >×</button>
-                        </div>
-                      ))}
-                      {lowStockNotifs.map(n => (
-                        <div key={n.id} className="nav__notif-item" style={{ borderLeft: '2px solid #d97706' }}>
-                          <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); navNavigate('/products') }}>
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name" style={{ color: '#d97706' }}>Stock alert</span>
-                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
-                            </div>
-                            <div className="nav__notif-buyer">{n.body}</div>
-                          </button>
-                          <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
-                        </div>
-                      ))}
-                      {orderMsgNotifs.map(n => (
-                        <div key={n.id} className="nav__notif-item">
-                          <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); navNavigate('/orders') }}>
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name">Buyer message</span>
-                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
-                            </div>
-                            <div className="nav__notif-buyer">{n.body}</div>
-                          </button>
-                          <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
-                        </div>
-                      ))}
-                      {featuredNotifs.map(n => (
-                        <div key={n.id} className="nav__notif-item nav__notif-item--featured">
-                          <button
-                            className="nav__notif-item-body"
-                            onClick={() => { setNotifOpen(false); navNavigate('/products') }}
-                          >
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name">Product featured ★</span>
-                              <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
-                            </div>
-                            <div className="nav__notif-buyer">{n.title}</div>
-                          </button>
-                          <button
-                            className="nav__notif-dismiss"
-                            onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }}
-                            aria-label="Dismiss"
-                          >×</button>
-                        </div>
-                      ))}
-                      {notifGroups.slice(0, Math.max(0, 6 - featuredNotifs.length)).map(group => {
-                        const buyer = group.buyer_email?.split('@')[0] || group.buyer_email
-                        const shortId = group.key.slice(0, 8).toUpperCase()
-                        const summary = group.items.map(o =>
-                          `${o.product_name}${o.size ? ` · ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`
-                        ).join(', ')
-                        return (
-                          <div key={group.key} className="nav__notif-item">
-                            <button
-                              className="nav__notif-item-body"
-                              onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
-                            >
-                              <div className="nav__notif-row1">
-                                <span className="nav__notif-name">Order from {buyer}</span>
-                                <span className="nav__notif-time">{timeAgo(group.created_at)}</span>
-                              </div>
-                              <div className="nav__notif-orderid">#{shortId}</div>
-                              <div className="nav__notif-buyer">{summary}</div>
-                            </button>
-                            <button
-                              className="nav__notif-dismiss"
-                              onClick={(e) => { e.stopPropagation(); onDismissNotification?.(group.ids) }}
-                              aria-label="Dismiss"
-                            >×</button>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ) : (plan === 'admin' || plan === 'master') ? (
-                    <div className="nav__notif-list">
-                      {pendingOrdersList.slice(0, 6).map(report => (
-                        <div key={report.id} className="nav__notif-item">
-                          <button
-                            className="nav__notif-item-body"
-                            onClick={() => { setNotifOpen(false); onNotificationClick?.() }}
-                          >
-                            <div className="nav__notif-row1">
-                              <span className="nav__notif-name">{report.title}</span>
-                              <span className="nav__notif-time">{timeAgo(report.created_at)}</span>
-                            </div>
-                            <div className="nav__notif-buyer">
-                              {report.category} · {report.user_name}
-                            </div>
-                          </button>
-                          <button
-                            className="nav__notif-dismiss"
-                            onClick={(e) => { e.stopPropagation(); onDismissNotification?.(report.id) }}
-                            aria-label="Dismiss"
-                          >×</button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="nav__notif-list">
-                      {cartWithTimer.length === 0 && pendingOrdersList.length === 0 && (
-                        <div className="nav__notif-empty">
-                          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ opacity: 0.3, marginBottom: 8 }}>
-                            <circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.2"/>
-                            <path d="M10 14l3 3 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                          All caught up
-                        </div>
-                      )}
-                      {cartWithTimer.length > 0 && (
-                        <>
-                          <div className="nav__notif-section-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span>In your cart</span>
-                            <span className={`nav__cart-timer${timerRemaining < 2 * 60 * 1000 ? ' is-urgent' : timerRemaining < 5 * 60 * 1000 ? ' is-warn' : ''}`} style={{ fontFamily: 'var(--mono)', fontSize: 10 }}>
-                              {formatTimer(timerRemaining)} left
-                            </span>
-                          </div>
-                          {cartWithTimer.slice(0, 5).map((item, idx) => {
-                            const colorStr = item.color ? item.color.replace('#', '') : null
-                            return (
-                              <div key={idx} className="nav__notif-item nav__notif-item--cart-active">
-                                <button className="nav__notif-item-body" onClick={() => { setNotifOpen(false); onCartOpen?.() }}>
-                                  <div className="nav__notif-row1">
-                                    <span className="nav__notif-name">{item.product?.name || 'Cart item'}</span>
-                                  </div>
-                                  <div className="nav__notif-buyer">
-                                    {[item.size && `Size ${item.size}`, colorStr && `#${colorStr}`].filter(Boolean).join(' · ')}
-                                    {' — moves to Saved when expired'}
-                                  </div>
-                                </button>
-                              </div>
-                            )
-                          })}
-                        </>
-                      )}
-                      {pendingOrdersList.length > 0 && (
-                        <>
-                          {cartWithTimer.length > 0 && <div className="nav__notif-section-head">Notifications</div>}
-                          {pendingOrdersList.slice(0, 6).map(n => (
-                            <div key={n.id} className={'nav__notif-item' + (n.type === 'cart_expired' ? ' nav__notif-item--cart' : '')}>
-                              <button
-                                className="nav__notif-item-body"
-                                onClick={() => { setNotifOpen(false); navNavigate(n.type === 'cart_expired' ? '/saved' : '/report') }}
-                              >
-                                <div className="nav__notif-row1">
-                                  <span className="nav__notif-name">{n.type === 'cart_expired' ? 'Cart expired' : 'SureFit'}</span>
-                                  <span className="nav__notif-time">{timeAgo(n.created_at)}</span>
-                                </div>
-                                <div className="nav__notif-buyer">{n.title}</div>
-                              </button>
-                              <button className="nav__notif-dismiss" onClick={e => { e.stopPropagation(); onDismissNotification?.(n.id) }} aria-label="Dismiss">×</button>
-                            </div>
-                          ))}
-                        </>
-                      )}
-                    </div>
-                  )}
-                  {(plan === 'business' || plan === 'admin' || plan === 'master') && (
-                    <Link
-                      to={plan === 'business' ? '/orders' : '/reports'}
-                      className="nav__notif-footer"
-                      onClick={() => setNotifOpen(false)}
-                    >
-                      {plan === 'business' ? 'View all orders →' : 'View all reports →'}
-                    </Link>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          {user && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-            <button className="nav__cart-btn" onClick={onCartOpen} aria-label="Open cart">
-              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M4 5h13l-1.5 8H5.5L4 5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
-                <circle cx="7.5" cy="16" r="1.5" fill="currentColor"/>
-                <circle cx="13.5" cy="16" r="1.5" fill="currentColor"/>
-                <path d="M2 3h2l1.5 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-              </svg>
-              {cartCount > 0 && <span key={cartCount} className="nav__cart-badge">{cartCount}</span>}
+        <nav className="psidebar__nav">
+          <button className="psidebar__item psidebar__search" onClick={onOpenSearch} title="Search">
+            <span className="psidebar__ico">{SEARCH}</span><span className="psidebar__lbl">Search</span><kbd className="psidebar__kbd">⌘K</kbd>
+          </button>
+          {items.map(item => item.hash ? (
+            <button key={item.label} className="psidebar__item" onClick={() => goHash(item.hash)} title={item.label}>
+              <span className="psidebar__ico"><Ico name={item.icon || item.label} /></span><span className="psidebar__lbl">{item.label}</span>
             </button>
-          )}
-
-          {user ? (
-            <>
-            <div className="nav__avatar-wrap">
-              <button className="nav__user-btn" onClick={() => setUserOpen(v => !v)} aria-label="Account">
-                {avatarUrl
-                  ? <img src={avatarUrl} alt="" className="nav__avatar" style={{ objectFit: 'cover' }} />
-                  : <span className="nav__avatar">{displayName?.[0]?.toUpperCase()}</span>
-                }
-                <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
-                  {plan === 'master' ? 'Master' : plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
-                </span>
-              </button>
-              {userOpen && (
-                <div className="nav__user-dropdown">
-                  <div className="nav__user-email">{user.email}</div>
-                  {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-                    <button className="nav__user-item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>
-                      <span>⟳</span>
-                      <div>
-                        <div>Edit body twin</div>
-                        <div className="nav__user-sub">Update your measurements</div>
-                      </div>
-                    </button>
-                  )}
-                  <button className="nav__user-item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>
-                    <span>⚙</span>
-                    <div>
-                      <div>Account settings</div>
-                      <div className="nav__user-sub">
-                        {plan === 'master' ? 'Master profile & permissions' : plan === 'admin' ? 'Admin profile & permissions' : plan === 'business' ? 'Business profile & plan' : 'Profile, password & billing'}
-                      </div>
-                    </div>
-                  </button>
-                  <button className="nav__user-item" onClick={openSwitcher}>
-                    <span>⇄</span>
-                    <div>
-                      <div>Switch account</div>
-                      <div className="nav__user-sub">Sign in as another user</div>
-                    </div>
-                  </button>
-                  <button className="nav__user-item nav__user-item--out" onClick={() => { setUserOpen(false); onSignOut() }}>
-                    <span>→</span>
-                    <div>Sign out</div>
-                  </button>
-                </div>
-              )}
-            </div>
-            {/* Account switcher modal */}
-            {switcherOpen && createPortal(
-              <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} onClick={closeSwitcher} />
-                <div ref={switcherRef} style={{ position: 'relative', background: 'var(--surface)', width: '100%', maxWidth: 420, maxHeight: '70vh', display: 'flex', flexDirection: 'column', border: '1px solid var(--hairline)' }}>
-                  <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <div style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 4 }}>Switch account</div>
-                      <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--ink)' }}>Sign in as another user</div>
-                    </div>
-                    <button onClick={closeSwitcher} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: 'var(--ink-3)', lineHeight: 1 }}>×</button>
-                  </div>
-
-                  {isAdminOrMaster ? (
-                    <>
-                      <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--hairline)' }}>
-                        <input
-                          autoFocus
-                          type="search"
-                          placeholder="Search name or email…"
-                          value={switcherSearch}
-                          onChange={e => setSwitcherSearch(e.target.value)}
-                          style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: 12, padding: '8px 10px', border: '1px solid var(--hairline)', background: 'var(--surface-2)', color: 'var(--ink)', outline: 'none', boxSizing: 'border-box' }}
-                        />
-                      </div>
-                      <div style={{ overflowY: 'auto', flex: 1 }}>
-                        {switcherLoading ? (
-                          <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>Loading…</div>
-                        ) : filteredSwitcher.length === 0 ? (
-                          <div style={{ padding: '32px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>No users found</div>
-                        ) : filteredSwitcher.map(u => (
-                          <button
-                            key={u.id}
-                            onClick={() => handleSwitch(u.id)}
-                            disabled={!!switchingId}
-                            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--hairline)', background: 'none', cursor: switchingId ? 'default' : 'pointer', textAlign: 'left', opacity: switchingId && switchingId !== u.id ? 0.4 : 1, transition: 'background 120ms' }}
-                            onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
-                            onMouseLeave={e => e.currentTarget.style.background = 'none'}
-                          >
-                            <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 13, fontWeight: 600, flexShrink: 0, color: 'var(--ink)', overflow: 'hidden' }}>
-                              {u.avatar_url
-                                ? <img src={u.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                : (u.display_name || u.email || '?')[0].toUpperCase()
-                              }
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>}</div>
-                              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
-                            </div>
-                            {switchingId === u.id ? (
-                              <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', flexShrink: 0 }}>…</span>
-                            ) : (() => {
-                              const p = u.plan || 'free'
-                              const s = PLAN_COLORS[p] || PLAN_COLORS.free
-                              return (
-                                <span style={{ fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', padding: '3px 0', background: s.bg, color: s.color, display: 'inline-block', width: 64, textAlign: 'center', flexShrink: 0 }}>
-                                  {p}
-                                </span>
-                              )
-                            })()}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <form onSubmit={handleSwitchWithCreds} style={{ padding: '24px 24px 28px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <label className="field">
-                        <span className="field__lbl">Email</span>
-                        <input autoFocus type="email" value={switchEmail} onChange={e => setSwitchEmail(e.target.value)} placeholder="account@email.com" required />
-                      </label>
-                      <label className="field">
-                        <span className="field__lbl">Password</span>
-                        <input type="password" value={switchPassword} onChange={e => setSwitchPassword(e.target.value)} placeholder="••••••••" required />
-                      </label>
-                      {switchError && <div style={{ fontSize: 12, color: '#b83232' }}>{switchError}</div>}
-                      <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={switchingCreds}>
-                        {switchingCreds ? 'Switching…' : 'Switch account'}{!switchingCreds && <span className="btn__arrow">→</span>}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </div>
-            , document.body)}
-            </>
           ) : (
-            <div className="nav__auth-btns">
-              <button className="btn btn--ghost nav__auth-ghost" onClick={onSignIn}>Sign in</button>
-              <button className="btn btn--solid nav__auth-solid" onClick={onSignUp}>Join</button>
-            </div>
-          )}
-        </div>
-      </nav>
+            <Link key={item.label} to={item.to} className={'psidebar__item' + (isActive(item, pathname) ? ' is-on' : '')} title={item.label} aria-current={isActive(item, pathname) ? 'page' : undefined}>
+              <span className="psidebar__ico"><Ico name={item.icon || item.label} /></span><span className="psidebar__lbl">{item.label}</span>
+            </Link>
+          ))}
+        </nav>
 
-      {/* Nav drawer */}
-      {drawerOpen && <div className="nav__drawer-scrim" onClick={() => setDrawerOpen(false)} />}
-      <div className={'nav__drawer' + (drawerOpen ? ' is-open' : '') + ((plan === 'business' || plan === 'admin' || plan === 'master') ? ' nav__drawer--dark' : '')} aria-hidden={!drawerOpen}>
-        <div className="nav__drawer-inner">
-          <div className="nav__drawer-links">
-            {navLinks.map((l, i) =>
-              l.section
-                ? <div key={i} className="nav__drawer-section">{l.section}</div>
-                : l.header
-                ? <div key={i} className="nav__drawer-section">{l.header}</div>
-                : l.divider
-                ? <hr key={i} className="nav__drawer-divider" />
-                : l.to
-                ? <Link key={l.label} to={l.to} className="nav__drawer-link" onClick={() => setDrawerOpen(false)}>{l.label}</Link>
-                : l.hash
-                ? <button key={l.label} className="nav__drawer-link nav__drawer-link--btn" onClick={() => {
-                    setDrawerOpen(false)
-                    if (window.location.pathname === '/') {
-                      document.getElementById(l.hash)?.scrollIntoView({ behavior: 'smooth' })
-                    } else {
-                      navNavigate('/')
-                      setTimeout(() => document.getElementById(l.hash)?.scrollIntoView({ behavior: 'smooth' }), 300)
-                    }
-                  }}>{l.label}</button>
-                : l.action
-                ? <button key={l.label} className="nav__drawer-link nav__drawer-link--btn" onClick={l.action}>{l.label}</button>
-                : <span key={l.label} className="nav__drawer-link nav__drawer-link--soon">{l.label} <span className="pmodal__soon">· soon</span></span>
+        <div className="psidebar__theme" role="group" aria-label="Theme">
+          <button className={'psidebar__theme-opt' + (theme !== 'onyx' ? ' is-on' : '')} onClick={() => onThemeChange?.('light')} title="Light mode" aria-label="Light mode" aria-pressed={theme !== 'onyx'}>{SUN}</button>
+          <button className={'psidebar__theme-opt' + (theme === 'onyx' ? ' is-on' : '')} onClick={() => onThemeChange?.('onyx')} title="Dark mode" aria-label="Dark mode" aria-pressed={theme === 'onyx'}>{MOON}</button>
+        </div>
+
+        {user ? (
+          <button ref={userRef} className="psidebar__user" onClick={() => setUserOpen(v => !v)} title={name} aria-haspopup="dialog" aria-expanded={userOpen}>
+            {avatarUrl
+              ? <img src={avatarUrl} alt="" className="appnav__avatar" style={{ objectFit: 'cover' }} />
+              : <span className="appnav__avatar">{name[0]?.toUpperCase()}</span>}
+            <span className="psidebar__uinfo">
+              <span className="psidebar__uname">{name}</span>
+              <span className={`pbadge pbadge--${plan ?? 'free'}`}>{PLAN_LABEL[plan] || 'Free'}</span>
+            </span>
+          </button>
+        ) : (
+          <div className="psidebar__auth">
+            <button className="sbtn sbtn--primary" onClick={onSignUp} title="Try it free">
+              <span className="psidebar__ico"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M2 8h11M9 3.5L13.5 8 9 12.5" /></svg></span>
+              <span className="psidebar__lbl">Try it free</span>
+            </button>
+            <button className="sbtn sbtn--ghost" onClick={onSignIn} title="Sign in">
+              <span className="psidebar__ico"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.6" /><path d="M2.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5" /></svg></span>
+              <span className="psidebar__lbl">Sign in</span>
+            </button>
+          </div>
+        )}
+      </aside>
+
+      {/* Notifications */}
+      <Popover anchorRef={bellRef} open={notifOpen} onClose={() => setNotifOpen(false)} label="Notifications" wide>
+        <div className="npop__head">
+          <span className="npop__title">
+            {plan === 'business' ? 'Pending orders' : isAdminOrMaster ? 'Reports' : 'Notifications'}
+            {pendingOrders > 0 && <span className="npop__count">{pendingOrders}</span>}
+          </span>
+          {notifCount > 0 && <button className="npop__clear" onClick={() => onNotificationsRead?.()}>Clear all</button>}
+        </div>
+        <div className="npop__list">
+          {cartWithTimer.length > 0 && (
+            <>
+              <div className="npop__section">
+                <span>In your bag</span>
+                <span className={'npop__timer' + (timerRemaining < 120000 ? ' is-urgent' : '')}>{formatTimer(timerRemaining)} left</span>
+              </div>
+              {cartWithTimer.slice(0, 5).map((item, i) => (
+                <button key={i} className="npop__item npop__item--link" onClick={() => { setNotifOpen(false); onCartOpen?.() }}>
+                  <span className="npop__dot" style={{ background: 'var(--ink-3)' }} />
+                  <span className="npop__txt">
+                    <span className="npop__t">{item.product?.name || 'Bag item'}</span>
+                    <span className="npop__b">{[item.size && `Size ${item.size}`, 'moves to Saved when the timer ends'].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
+          {notifEntries.length === 0 && cartWithTimer.length === 0 ? (
+            <div className="npop__empty">
+              <div className="npop__empty-ico"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.2" /><path d="M10 14l3 3 5-5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+              All caught up
+            </div>
+          ) : notifEntries.slice(0, 8).map(n => (
+            <div key={n.key} className="npop__row">
+              <button className="npop__item npop__item--link" onClick={n.onClick}>
+                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#d97706' } : undefined} />
+                <span className="npop__txt">
+                  <span className="npop__t">{n.title}</span>
+                  {n.sub && <span className="npop__sub">{n.sub}</span>}
+                  {n.body && <span className="npop__b">{n.body}</span>}
+                </span>
+                <span className="npop__w">{timeAgo(n.when)}</span>
+              </button>
+              <button className="npop__dismiss" onClick={n.onDismiss} aria-label="Dismiss">×</button>
+            </div>
+          ))}
+        </div>
+        {isPortal && (
+          <Link to={plan === 'business' ? '/orders' : '/reports'} className="npop__foot" onClick={() => setNotifOpen(false)}>
+            {plan === 'business' ? 'View all orders →' : 'View all reports →'}
+          </Link>
+        )}
+      </Popover>
+
+      {/* Account */}
+      {user && (
+        <Popover anchorRef={userRef} open={userOpen} onClose={() => setUserOpen(false)} label="Account">
+          <div className="apop__head">
+            <span className="apop__name">{name}</span>
+            <span className="apop__email">{user.email}</span>
+          </div>
+          <div className="apop__list">
+            {isShopper && <button className="apop__item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>Edit body twin</button>}
+            <button className="apop__item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>Account settings</button>
+            <button className="apop__item" onClick={openSwitcher}>Switch account</button>
+            <button className="apop__item apop__item--out" onClick={() => { setUserOpen(false); onSignOut() }}>Sign out</button>
+          </div>
+        </Popover>
+      )}
+
+      {/* Account switcher */}
+      {switcherOpen && createPortal(
+        <div className="swmodal" role="dialog" aria-label="Switch account">
+          <div className="swmodal__scrim" onClick={closeSwitcher} />
+          <div className="swmodal__panel">
+            <div className="swmodal__head">
+              <div>
+                <div className="rd-kicker">Switch account</div>
+                <div className="swmodal__title">Sign in as another user</div>
+              </div>
+              <button className="swmodal__close" onClick={closeSwitcher} aria-label="Close">×</button>
+            </div>
+            {isAdminOrMaster ? (
+              <>
+                <div className="swmodal__search">
+                  <input autoFocus type="search" placeholder="Search name or email…" value={switcherSearch} onChange={e => setSwitcherSearch(e.target.value)} />
+                </div>
+                <div className="swmodal__list">
+                  {switcherLoading ? <div className="swmodal__empty">Loading…</div>
+                    : filteredSwitcher.length === 0 ? <div className="swmodal__empty">No users found</div>
+                    : filteredSwitcher.map(u => {
+                      const p = u.plan || 'free'
+                      const s = PLAN_COLORS[p] || PLAN_COLORS.free
+                      return (
+                        <button key={u.id} className="swmodal__user" onClick={() => handleSwitch(u.id)} disabled={!!switchingId} style={{ opacity: switchingId && switchingId !== u.id ? 0.4 : 1 }}>
+                          <span className="appnav__avatar">{u.avatar_url ? <img src={u.avatar_url} alt="" /> : (u.display_name || u.email || '?')[0].toUpperCase()}</span>
+                          <span className="swmodal__uinfo">
+                            <span className="swmodal__uname">{u.display_name || 'No name'}</span>
+                            <span className="swmodal__uemail">{u.email}</span>
+                          </span>
+                          {switchingId === u.id ? <span className="swmodal__uemail">…</span> : <span className="pbadge" style={{ background: s.bg, color: s.color }}>{p}</span>}
+                        </button>
+                      )
+                    })}
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleSwitchWithCreds} className="swmodal__form">
+                <label className="field">
+                  <span className="field__lbl">Email</span>
+                  <input autoFocus type="email" value={switchEmail} onChange={e => setSwitchEmail(e.target.value)} placeholder="account@email.com" required />
+                </label>
+                <label className="field">
+                  <span className="field__lbl">Password</span>
+                  <input type="password" value={switchPassword} onChange={e => setSwitchPassword(e.target.value)} placeholder="••••••••" required />
+                </label>
+                {switchError && <div className="swmodal__err">{switchError}</div>}
+                <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={switchingCreds}>
+                  {switchingCreds ? 'Switching…' : 'Switch account'}{!switchingCreds && <span className="btn__arrow">→</span>}
+                </button>
+              </form>
             )}
           </div>
-          {user && (
-            <div className="nav__drawer-foot">
-              <div className="nav__drawer-foot-top">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {avatarUrl
-                    ? <img src={avatarUrl} alt="" className="nav__drawer-avatar" />
-                    : <div className="nav__drawer-avatar nav__drawer-avatar--init">{displayName?.[0]?.toUpperCase()}</div>
-                  }
-                  <div>
-                    <div className="nav__drawer-name">{displayName}</div>
-                    <div className="nav__drawer-email">{user?.email}</div>
-                    <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`} style={{ marginTop: 6, display: 'inline-block' }}>
-                      {plan === 'master' ? 'Master' : plan === 'member' ? 'Member' : plan === 'business' ? 'Business' : plan === 'admin' ? 'Admin' : 'Free'}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  className="nav__drawer-settings"
-                  onClick={() => { setDrawerOpen(false); onOpenAccount?.() }}
-                  aria-label="Account settings"
-                  title="Account settings"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke="currentColor" strokeWidth="1.5"/>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" strokeWidth="1.5"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          )}
-          {!user && (
-            <div className="nav__drawer-foot">
-              <button className="btn btn--solid" style={{ width: '100%' }} onClick={() => { setDrawerOpen(false); onSignUp() }}>
-                Get started <span className="btn__arrow">→</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+        </div>,
+        document.body,
+      )}
 
-      <button
-        className={'nav__scroll-top' + (showScrollTop ? ' is-visible' : '')}
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        aria-label="Back to top"
-      >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 12V4M4 8l4-4 4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+      <button className={'nav__scroll-top' + (showScrollTop ? ' is-visible' : '')} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 12V4M4 8l4-4 4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
     </>
+  )
+}
+
+// Sticky bar at the top of the main column for signed-in users.
+export function Topbar({ plan }) {
+  const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  return (
+    <div className="portal-topbar">
+      <Link to={homeFor(plan)} className="portal-logo"><span className="dot" />SureFit</Link>
+      <div className="portal-topbar__right">
+        <span className="portal-topbar__date">{date}</span>
+        <span className={`pbadge pbadge--${plan ?? 'free'}`}>{PLAN_LABEL[plan] || 'Free'}</span>
+      </div>
+    </div>
   )
 }
