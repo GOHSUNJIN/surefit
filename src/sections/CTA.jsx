@@ -1,26 +1,20 @@
 export function CTA({ onSignUp, freeSignupsOpen = true }) {
+  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
   return (
-    <section className="cta">
-      <div className="cta__inner">
-        <div className="cta__kicker">FINAL FITTING</div>
-        <h2 className="cta__title">
-          <span>Stop guessing.</span>
-          <span className="cta__title-italic">Start wearing.</span>
-        </h2>
-        <p className="cta__lede">
-          Build your body twin in 90 seconds. First ten try-ons on the house.
-        </p>
-        <button
-          className="btn btn--solid btn--lg"
-          style={{ background: freeSignupsOpen ? 'var(--accent)' : undefined, color: 'var(--surface)', ...(freeSignupsOpen ? {} : { opacity: 0.5, cursor: 'default' }) }}
-          onClick={freeSignupsOpen ? onSignUp : undefined}
-          disabled={!freeSignupsOpen}
-        >
-          {freeSignupsOpen ? 'Create your twin' : 'Registrations closed'}
-          {freeSignupsOpen && <span className="btn__arrow">→</span>}
-        </button>
-        <div className="cta__fine">NO CARD · WIPE YOUR DATA ANYTIME</div>
+    <div className="lcta">
+      <div className="lcta__panel">
+        <span className="lcta__dots" />
+        <span className="lcta__kicker">Final fitting</span>
+        <h2 className="lcta__title">Stop guessing.<br /><em>Start wearing.</em></h2>
+        <p className="lcta__lede">Build your body twin in 90 seconds. First ten try-ons on the house.</p>
+        <div className="lcta__row">
+          <button className="lcta__btn" onClick={freeSignupsOpen ? onSignUp : undefined} disabled={!freeSignupsOpen}>
+            {freeSignupsOpen ? 'Create your twin →' : 'Registrations closed'}
+          </button>
+          <button className="lcta__demo" onClick={() => scrollTo('tryon')}>Try the live demo</button>
+        </div>
+        <div className="lcta__assure"><span>No card needed</span><span className="d" /><span>Wipe your data anytime</span></div>
       </div>
-    </section>
+    </div>
   )
 }

@@ -1,7 +1,6 @@
 export { Nav } from '../sections/Nav.jsx'
 export { Hero } from '../sections/Hero.jsx'
 export { HowItWorks } from '../sections/HowItWorks.jsx'
-export { Catalog } from '../sections/HomeCatalog.jsx'
 export { FeaturedProducts } from '../sections/FeaturedProducts.jsx'
 export { Quote } from '../sections/Quote.jsx'
 export { Pricing } from '../sections/Pricing.jsx'

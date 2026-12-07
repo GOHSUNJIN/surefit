@@ -37,7 +37,8 @@ import { supabase } from './lib/supabase.js'
 import { useScrollLock } from './lib/useScrollLock.js'
 import { Topbar } from './sections/Nav.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
-import { Nav, Hero, HowItWorks, Catalog, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
+import { LiveDemo, StickyCta } from './sections/Hero.jsx'
+import { Nav, Hero, HowItWorks, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
 import TryOn from './components/TryOn.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
@@ -997,17 +998,19 @@ export default function App() {
           ) : (
             <main>
               <Hero onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
+              <LiveDemo onSignUp={openSignUp} />
               <HowItWorks />
-              <Catalog />
+              <FeaturedProducts onSignUp={openSignUp} />
               <Quote />
               <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} freeSignupsOpen={freeSignupsOpen} />
               <FAQ />
               <CTA onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
+              <StickyCta onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
             </main>
           )
         } />
       </Routes>
-      {!isBusinessGate && plan !== 'business' && plan !== 'admin' && plan !== 'master' && <Footer />}
+      {!isBusinessGate && plan !== 'business' && plan !== 'admin' && plan !== 'master' && <Footer user={user} />}
       </div>
       </div>
 

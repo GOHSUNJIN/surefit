@@ -1,11 +1,13 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useProducts } from '../lib/useProducts.js'
 import { fitScore } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-import { CM_TO_IN, fmtHeight } from '../lib/units.js'
+import { CM_TO_IN } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
+import { effectivePrice } from '../lib/products.js'
+import ProductThumb from '../components/ProductThumb.jsx'
 
 function greeting() {
   const h = new Date().getHours()
@@ -14,237 +16,238 @@ function greeting() {
   return 'Good evening'
 }
 
-function formatDate() {
-  return new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
+const STRIP_ICONS = {
+  Catalog: <><rect x="3" y="3" width="7" height="7" /><rect x="12" y="3" width="7" height="7" /><rect x="3" y="12" width="7" height="7" /><rect x="12" y="12" width="7" height="7" /></>,
+  Saved: <path d="M11 18L3.5 10.5a5 5 0 017-7.1 5 5 0 017 7.1L11 18z" />,
+  History: <><circle cx="11" cy="11" r="8" /><path d="M11 7v4l3 2" /></>,
+  Plans: <path d="M11 3l2.4 5.2 5.6.8-4 4 .9 5.7L11 16l-4.9 2.7.9-5.7-4-4 5.6-.8z" />,
 }
+const LOCK = <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><rect x="2" y="5" width="8" height="6" rx="1" /><path d="M4 5V3.5a2 2 0 014 0V5" /></svg>
 
-export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, onOpenAccount, displayName, onUpdateTwin }) {
-  const [useCm, setUseCm] = useState(() => storageGet(STORAGE_KEYS.unit(user?.id)) === 'metric')
-  const { products, sizeGuideMap } = useProducts()
-  const fitCount = useMemo(() => {
-    if (!bodyTwin || !products.length) return null
-    let count = 0
+// Scores every product with a size guide against the active twin and
+// returns { best score per product, great/decent/risky counts }.
+function useFitSummary(bodyTwin, products, sizeGuideMap) {
+  return useMemo(() => {
+    const byId = {}
+    const counts = { great: 0, decent: 0, risky: 0, scored: 0 }
+    if (!bodyTwin) return { byId, counts }
     for (const p of products) {
       const guide = parseGuide(p.size_guide) || extractDefaultGuide(sizeGuideMap[p.owner_id], p.category)
       if (!guide) continue
       const pSizes = p.variants?.length ? [...new Set(p.variants.flatMap(v => v.sizes || []))] : (p.sizes || [])
       const fg = Object.fromEntries(Object.entries(guide).filter(([s]) => pSizes.includes(s)))
       if (!Object.keys(fg).length) continue
-      const result = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-      if (result && result.score >= 68) count++
+      const r = fitScore(bodyTwin, fg, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (!r) continue
+      byId[p.id] = r.score
+      counts.scored++
+      if (r.score >= 85) counts.great++
+      else if (r.score >= 68) counts.decent++
+      else counts.risky++
     }
-    return count
+    return { byId, counts }
   }, [bodyTwin, products, sizeGuideMap])
+}
+
+export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, displayName, onUpdateTwin }) {
+  const navigate = useNavigate()
+  const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
+  const [useCm, setUseCm] = useState(() => storageGet(STORAGE_KEYS.unit(user?.id)) !== 'imperial')
+  const { products, sizeGuideMap } = useProducts()
+  const { byId: fitById, counts } = useFitSummary(bodyTwin, products, sizeGuideMap)
+  const fitCount = counts.great + counts.decent
+
+  const [savedCount, setSavedCount] = useState(null)
+  useEffect(() => {
+    if (!user) return
+    supabase.from('saved_items').select('product_id', { count: 'exact', head: true }).eq('user_id', user.id)
+      .then(({ count }) => setSavedCount(count ?? null))
+  }, [user])
 
   const [recentlyViewed, setRecentlyViewed] = useState([])
   useEffect(() => {
     if (!products.length) return
-    const ids = JSON.parse(storageGet(STORAGE_KEYS.recentlyViewed(user?.id), '[]'))
+    let ids = []
+    try { ids = JSON.parse(storageGet(STORAGE_KEYS.recentlyViewed(user?.id), '[]')) } catch { ids = [] }
     setRecentlyViewed(ids.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 8))
   }, [products, user?.id])
 
   const isTwinIncomplete = bodyTwin && (!bodyTwin.chest_cm || !bodyTwin.waist_cm || !bodyTwin.hip_cm || !bodyTwin.height_cm)
+  const maxTwins = isMember ? 3 : 1
 
   const handlePrefChange = (pref) => {
     if (!bodyTwin || pref === bodyTwin.fit_preference) return
     onUpdateTwin?.({ fit_preference: pref })
     supabase.from('body_twins').update({ fit_preference: pref }).eq('id', bodyTwin.id).then(() => {})
   }
-
   const toggleUnit = (e) => {
     e.stopPropagation()
     setUseCm(v => {
-      const next = !v
-      storageSet(STORAGE_KEYS.unit(user?.id), next ? 'metric' : 'imperial')
-      return next
+      storageSet(STORAGE_KEYS.unit(user?.id), v ? 'imperial' : 'metric')
+      return !v
     })
   }
+  const len = (cm) => {
+    if (!cm) return { v: '—', u: '' }
+    return useCm ? { v: Math.round(cm), u: 'cm' } : { v: Math.round(cm * CM_TO_IN), u: 'in' }
+  }
+
+  const strip = [
+    { l: 'Catalog', s: bodyTwin && counts.scored ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog' },
+    { l: 'Saved', s: savedCount != null ? `${savedCount} piece${savedCount === 1 ? '' : 's'}` : 'Your wishlist', to: '/saved' },
+    { l: 'History', s: 'Recently viewed', to: '/history' },
+    { l: 'Plans', s: isMember ? 'Your plan' : 'Upgrade', to: '/plans', hi: !isMember },
+  ]
+  const pct = (n) => counts.scored ? `${Math.max(2, Math.round((n / counts.scored) * 100))}%` : '0%'
 
   return (
-    <div className="dash">
+    <div className="portal">
+      <div className="dash">
+        <h1 className="dash__greeting">{greeting()}, <span className="nm">{displayName || 'there'}.</span></h1>
 
-      {/* Hero header */}
-      <header className="dash__hero">
-        <div className="dash__hero-meta">
-          <span className="dash__date">{formatDate()}</span>
-          <span className={`nav__plan-badge nav__plan-badge--${plan ?? 'free'}`}>
-            {plan === 'master' ? 'Master' : plan === 'member' ? 'Member' : plan === 'admin' ? 'Admin' : 'Free'}
-          </span>
-        </div>
-        <h1 className="dash__greeting">
-          {greeting()},<br />
-          <span className="dash__name">{displayName}</span><span className="dash__dot">.</span>
-        </h1>
-        {plan === 'free' && (
-          <div className="dash__upgrade-nudge">
-            <span>Unlock unlimited try-ons, 3 body twins, and paste-any-link import.</span>
-            <button className="btn btn--solid" onClick={onUpgrade}>Upgrade to Member →</button>
+        {!isMember && (
+          <div className="dash__nudge">
+            <span>Unlock unlimited try-ons, 3 body twins and paste-any-link import.</span>
+            <button className="btn-solid" style={{ flex: 'none', padding: '12px 20px', borderRadius: 8 }} onClick={onUpgrade}>Upgrade to Member →</button>
           </div>
         )}
-      </header>
 
-      {/* Quick nav strip */}
-      <nav className="dash__strip">
-        {[
-          { label: 'Catalog', sub: fitCount ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog', icon: (
-            <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><rect x="3" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/><rect x="12" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/><rect x="3" y="12" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/><rect x="12" y="12" width="7" height="7" stroke="currentColor" strokeWidth="1.3"/></svg>
-          )},
-          { label: 'Saved', sub: 'Your wishlist', to: '/saved', icon: (
-            <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M11 18L3.5 10.5a5 5 0 017-7.1 5 5 0 017 7.1L11 18z" stroke="currentColor" strokeWidth="1.3"/></svg>
-          )},
-          { label: 'History', sub: 'Past try-ons', to: '/history', icon: (
-            <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="1.3"/><path d="M11 7v4l3 2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-          )},
-          { label: 'Plans', sub: plan === 'free' ? 'Upgrade' : 'Your plan', to: '/plans', icon: (
-            <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M11 3l2.4 5.2 5.6.8-4 4 .9 5.7L11 16l-4.9 2.7.9-5.7-4-4 5.6-.8z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/></svg>
-          ), highlight: plan === 'free' },
-        ].map(item => (
-          <Link key={item.label} to={item.to} className={'dash__strip-item' + (item.highlight ? ' is-highlight' : '')}>
-            <span className="dash__strip-icon">{item.icon}</span>
-            <span className="dash__strip-label">{item.label}</span>
-            <span className="dash__strip-sub">{item.sub}</span>
-          </Link>
-        ))}
-      </nav>
+        <nav className="dash__strip" aria-label="Shortcuts">
+          {strip.map(i => (
+            <Link key={i.l} to={i.to} className={'dstrip' + (i.hi ? ' hi' : '')}>
+              <span className="dstrip__icon"><svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">{STRIP_ICONS[i.l]}</svg></span>
+              <span className="dstrip__txt"><span className="dstrip__label">{i.l}</span><span className="dstrip__sub">{i.s}</span></span>
+            </Link>
+          ))}
+        </nav>
 
-      {/* Main cards */}
-      <div className="dash__cards">
-        {/* Try-on card */}
-        <div className="dash__card dash__card--dark dash__card--standby">
-          <div className="dash__card-kicker">Try-on Studio</div>
-          <div className="dash__card-title">Your fit.<br />Before you buy.</div>
-          <div className="dash__card-body">
-            <p className="dash__standby-desc">
-              Drop any garment, get a real-time fit score against your body twin. We're building it now.
-            </p>
-            <div className="dash__standby-bar">
-              <div className="dash__standby-bar__fill" />
-            </div>
-            <div className="dash__standby-eta">In development</div>
-          </div>
-          <Link to="/demo" className="dash__card-foot dash__card-foot--accent" style={{ textDecoration: 'none' }}>
-            Preview the demo →
-          </Link>
-        </div>
-
-        {/* Body twin card */}
-        <div className="dash__card dash__card--light" onClick={onEditTwin} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onEditTwin()}>
-          <div className="dash__card-kicker">Body twin</div>
-          {bodyTwin ? (
-            <>
-              <div className="dash__twin-header">
-                <div className="dash__twin-name">{bodyTwin.name || 'My Twin'}</div>
-                <button className="dash__twin-unit-toggle" onClick={toggleUnit}>
-                  <span className={useCm ? 'is-on' : ''}>cm</span>
-                  <span className="dash__twin-unit-sep">/</span>
-                  <span className={!useCm ? 'is-on' : ''}>in</span>
-                </button>
+        <div className="dash__cards">
+          {/* Try-on Studio */}
+          <div className="dcard dcard--dark">
+            <div className="dcard__kicker">Try-on Studio</div>
+            <div className="dstudio">
+              <div className="dstudio__title">See it on you.</div>
+              <p className="dstudio__sub">Drop any garment and watch it drape on your body twin, with a live fit score.</p>
+              <div className="dstudio__prog">
+                <div className="dstudio__prog-row"><span>In development</span></div>
               </div>
-              {bodyTwins.length > 1 && (
-                <div className="dash__twin-tabs">
-                  {bodyTwins.map((t, i) => (
-                    <button
-                      key={t.id}
-                      className={'dash__twin-tab' + (t.id === bodyTwin.id ? ' is-on' : '')}
-                      onClick={e => { e.stopPropagation(); if (t.id !== bodyTwin.id) onSwitchTwin?.(t) }}
-                    >
+              <Link to="/demo" className="dstudio__cta">Preview the demo <span>→</span></Link>
+            </div>
+          </div>
+
+          {/* Body twin */}
+          <div className="dcard dcard--light" onClick={onEditTwin} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onEditTwin?.() }}>
+            <div className="dtwin__hd2">
+              <span className="dcard__kicker">Body twin</span>
+              <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {bodyTwin && (
+                  <button className="dtwin__unit" onClick={toggleUnit} aria-label="Switch units">
+                    <span className={useCm ? 'is-on' : ''}>cm</span>/<span className={!useCm ? 'is-on' : ''}>in</span>
+                  </button>
+                )}
+                <span className="dtwin__count">{Math.max(bodyTwins.length, bodyTwin ? 1 : 0)} of {maxTwins}</span>
+              </span>
+            </div>
+            {bodyTwin ? (
+              <>
+                <div className="dtwin__tabs">
+                  {(bodyTwins.length ? bodyTwins : [bodyTwin]).slice(0, maxTwins).map((t, i) => (
+                    <button key={t.id} className={'dtwin__tab' + (t.id === bodyTwin.id ? ' is-on' : '')}
+                      onClick={e => { e.stopPropagation(); if (t.id !== bodyTwin.id) onSwitchTwin?.(t) }}>
                       {t.name || `Twin ${i + 1}`}
                     </button>
                   ))}
+                  {!isMember && (
+                    <button className="dtwin__tab dtwin__tab--lock" title="Members get 3 body twins" onClick={e => { e.stopPropagation(); onUpgrade?.() }}>+ {LOCK}</button>
+                  )}
                 </div>
-              )}
-              <div className="dash__twin-grid">
-                {[
-                  { label: 'Height', value: !bodyTwin.height_cm ? '—' : useCm ? `${Math.round(bodyTwin.height_cm)} cm` : fmtHeight(bodyTwin.height_cm) },
-                  { label: 'Chest',  value: useCm ? `${Math.round(bodyTwin.chest_cm)} cm`  : `${Math.round(bodyTwin.chest_cm  * CM_TO_IN)}"` },
-                  { label: 'Waist',  value: useCm ? `${Math.round(bodyTwin.waist_cm)} cm`  : `${Math.round(bodyTwin.waist_cm  * CM_TO_IN)}"` },
-                  { label: 'Hip',    value: useCm ? `${Math.round(bodyTwin.hip_cm)} cm`    : `${Math.round(bodyTwin.hip_cm    * CM_TO_IN)}"` },
-                ].map(m => (
-                  <div key={m.label} className="dash__twin-stat">
-                    <div className="dash__twin-lbl">{m.label}</div>
-                    <div className="dash__twin-val">{m.value}</div>
+                <div className="dtwin__specs">
+                  {[
+                    ['Height', len(bodyTwin.height_cm)], ['Chest', len(bodyTwin.chest_cm)],
+                    ['Waist', len(bodyTwin.waist_cm)], ['Hip', len(bodyTwin.hip_cm)],
+                    ['Shoe', bodyTwin.shoe_size_eu ? { v: bodyTwin.shoe_size_eu, u: 'EU' } : { v: '—', u: '' }],
+                    ['Inseam', len(bodyTwin.inseam_cm)],
+                  ].map(([k, m]) => (
+                    <div key={k} className="dtwin__spec"><span className="dtwin__spec-k">{k}</span><span className="dtwin__spec-v">{m.v}{m.u && <i>{m.u}</i>}</span></div>
+                  ))}
+                </div>
+                <div className="dtwin__prefrow">
+                  <span className="dtwin__rowlbl">Fit</span>
+                  <div className="dtwin__pref">
+                    {['relaxed', 'regular', 'fitted'].map(p => (
+                      <button key={p} className={bodyTwin.fit_preference === p ? 'is-on' : ''} onClick={e => { e.stopPropagation(); handlePrefChange(p) }}>{p}</button>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="dash__twin-pref-row">
-                {['relaxed', 'regular', 'fitted'].map(pref => (
-                  <button
-                    key={pref}
-                    className={'dash__twin-pref-btn' + (bodyTwin.fit_preference === pref ? ' is-on' : '')}
-                    onClick={e => { e.stopPropagation(); handlePrefChange(pref) }}
-                  >
-                    {pref}
-                  </button>
-                ))}
-              </div>
-              {isTwinIncomplete && (
-                <div className="dash__twin-incomplete" onClick={e => { e.stopPropagation(); onEditTwin() }}>
-                  <svg width="10" height="10" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1l6 11H1L7 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/><path d="M7 6v2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/><circle cx="7" cy="10.5" r="0.6" fill="currentColor"/></svg>
-                  Measurements incomplete — tap to complete
                 </div>
-              )}
-              <div className="dash__card-foot dash__card-foot--accent">Edit twin →</div>
-            </>
-          ) : (
-            <>
-              <div className="dash__card-title">Your measurements.<br />Always ready.</div>
-              <p className="dash__card-desc">Set up your body twin once — get accurate fit scores on every garment.</p>
-              <div className="dash__card-foot dash__card-foot--accent">Set up twin →</div>
-            </>
-          )}
-        </div>
+                {isTwinIncomplete && <div className="dtwin__warn">Some measurements are missing. Tap to finish your twin.</div>}
+                <span className="dcard__foot dcard__foot--accent" style={{ marginTop: 'auto', paddingTop: 16 }}>Edit twin →</span>
+              </>
+            ) : (
+              <>
+                <div className="dcard__title" style={{ marginTop: 14 }}>Your measurements.<br />Always ready.</div>
+                <p className="dcard__desc">Set up your body twin once and get a fit score on every piece.</p>
+                <span className="dcard__foot dcard__foot--accent" style={{ marginTop: 'auto', paddingTop: 16 }}>Set up twin →</span>
+              </>
+            )}
+          </div>
 
-        {/* Fit score card */}
-        <div className="dash__card dash__card--accent">
-          <div className="dash__card-kicker">Fit score</div>
-          <div className="dash__card-title">Know before<br />you buy.</div>
-          <div className="dash__card-body">
-            <div className="dash__card-stat">
-              {fitCount !== null ? (
+          {/* Fit score */}
+          <div className="dcard dcard--accent">
+            <div className="dcard__kicker">Fit score{bodyTwin ? ` · scored for ${bodyTwin.name || 'My Twin'}` : ''}</div>
+            <div className="dcard__body">
+              {bodyTwin && counts.scored ? (
                 <>
-                  <span className="dash__card-stat-num">{fitCount}</span>
-                  <span className="dash__card-stat-lbl">pieces fit you</span>
+                  <div className="dfit__row"><span className="dfit__num">{fitCount}</span><span className="dfit__of">of {counts.scored} pieces<br />fit you right now</span></div>
+                  <div className="dfit__seg" aria-hidden="true">
+                    <i style={{ width: pct(counts.great) }} /><i style={{ width: pct(counts.decent), opacity: 0.55 }} /><i style={{ width: pct(counts.risky), opacity: 0.22 }} />
+                  </div>
+                  <div className="dfit__legend">
+                    <span><i /><b>{counts.great}</b> great</span>
+                    <span><i style={{ opacity: 0.55 }} /><b>{counts.decent}</b> decent</span>
+                    <span><i style={{ opacity: 0.22 }} /><b>{counts.risky}</b> risky</span>
+                  </div>
                 </>
               ) : (
-                <>
-                  <span className="dash__card-stat-num">92<span style={{ fontSize: '0.5em', fontWeight: 400 }}>%</span></span>
-                  <span className="dash__card-stat-lbl">prediction accuracy</span>
-                </>
+                <div className="dcard__title">{bodyTwin ? 'Scores appear as brands add size guides.' : 'Add your twin to see what fits.'}</div>
               )}
             </div>
+            <button className="dcard__foot dfit__cta" onClick={() => (bodyTwin ? navigate('/catalog?fit=1') : onEditTwin?.())}>
+              {bodyTwin && counts.scored ? `Browse the ${fitCount} that fit →` : bodyTwin ? 'Browse the catalog →' : 'Set up twin →'}
+            </button>
           </div>
-          <div className="dash__card-foot dash__card-foot--muted">Powered by your body twin</div>
+        </div>
+
+        <div className="dshelf">
+          <div className="dshelf__hd">
+            <span className="dshelf__title">Recently viewed</span>
+            <Link to="/catalog" className="dshelf__more">Browse all →</Link>
+          </div>
+          {recentlyViewed.length > 0 ? (
+            <div className="dshelf__scroll">
+              {recentlyViewed.map(p => {
+                const f = fitById[p.id]
+                const fc = f >= 85 ? '#5a9c6e' : f >= 68 ? '#c4a05a' : '#c4635a'
+                return (
+                  <Link key={p.id} to={`/product/${p.id}`} className="dshelf__item">
+                    <ProductThumb product={p} className="dshelf__img" hanClass="dshelf__han">
+                      {Number.isFinite(f) && <span className="dshelf__fit" style={{ '--fc': fc }}>{f}</span>}
+                    </ProductThumb>
+                    <div className="dshelf__brand">{p.brand}</div>
+                    <div className="dshelf__name">{p.name}</div>
+                    <div className="dshelf__price">S${effectivePrice(p)}</div>
+                  </Link>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="rd-empty dshelf__empty">
+              <div className="rd-empty__title">Nothing viewed yet</div>
+              <p className="rd-empty__sub">Pieces you open show up here.</p>
+              <Link to="/catalog" className="btn-ghost">Browse the catalog →</Link>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Recently viewed shelf */}
-      <div className="dash__shelf">
-        <div className="dash__shelf-head">
-          <span className="dash__shelf-title">Recently viewed</span>
-          <Link to="/catalog" className="dash__shelf-more">Browse all →</Link>
-        </div>
-        {recentlyViewed.length > 0 ? (
-          <div className="dash__rv-scroll">
-            {recentlyViewed.map(p => (
-              <Link key={p.id} to={`/product/${p.id}`} className="dash__rv-item">
-                {p.garment_image_url
-                  ? <img src={p.garment_image_url} alt={p.name} className="dash__rv-img" />
-                  : <div className="dash__rv-img dash__rv-img--empty" />
-                }
-                <div className="dash__rv-name">{p.name}</div>
-                <div className="dash__rv-price">S${p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price}</div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="dash__shelf-empty">
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="1.2"/><path d="M16 10v6l4 2.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-            <span>Nothing viewed yet — browse the catalog to get started.</span>
-            <Link to="/catalog" className="btn btn--ghost" style={{ fontSize: 13 }}>Browse catalog →</Link>
-          </div>
-        )}
-      </div>
-
     </div>
   )
 }
