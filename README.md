@@ -100,9 +100,10 @@ npm run dev   # http://localhost:5173
 
 ### Database
 
-Run these two SQL files in your Supabase SQL Editor (in order):
-1. `supabase_migrations.sql` — all tables and RLS policies
-2. `supabase_stock_functions.sql` — RPCs, all schema additions, and storage policies
+Run these SQL files in your Supabase SQL Editor (in order):
+1. `supabase_migrations.sql` (all tables and RLS policies; not in this repo, keep your own copy)
+2. `supabase_stock_functions.sql` (RPCs, schema additions and storage policies)
+3. `supabase_migration_2026_12_security.sql` (locks the stock and discount functions to the API, adds `cart_reservations`, fixes the activity log policies). Required by the current API code.
 
 **Supabase Storage buckets required:**
 - `product-images` — product photos, avatars, garment images
@@ -566,7 +567,8 @@ All API functions live in `/api/`. Vercel Hobby limit is **12 serverless functio
 |------|---------|---------|
 | `orders.js` | GET, POST, PATCH | List orders (GET); create return request (POST); update order status or resolve return (PATCH) |
 | `checkout.js` | POST | Stripe subscription checkout + cancellation |
-| `checkout-order.js` | POST | Create order from cart, reserve stock, send confirmation email |
+| `checkout-order.js` | POST | Create order from cart, reserve stock, send confirmation email. Also `action: reserve / release / release_all` for cart stock holds |
+| `business-apply.js` | POST | Business account application |
 | `discount-codes.js` | GET, POST | Validate, list, create, and delete discount codes |
 | `admin-users.js` | GET, PUT, PATCH, POST | List users, create user, change plan, generate login link |
 | `admin-settings.js` | GET, PATCH, POST | Read and update platform-wide settings (GET/PATCH); send broadcast email to user segments (POST) |
@@ -576,7 +578,7 @@ All API functions live in `/api/`. Vercel Hobby limit is **12 serverless functio
 | `delete-account.js` | POST | Delete a user's account and all associated data |
 | `webhook.js` | POST | Stripe webhook: subscription completed / cancelled |
 
-`_deleteUser.js` is a private helper (prefixed `_`, not a route).
+`_deleteUser.js` and `_stock.js` are private helpers (prefixed `_`, not routes).
 
 ### Auth model per endpoint
 

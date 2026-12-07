@@ -2625,3 +2625,11 @@ input[type="url"], input[type="tel"], input[type="date"], select, textarea { bor
 /* portal tab and chip rows */
 .biz-orders-tabs button, .users-toolbar button, .rpt-tab { border-radius: 100px; }
 .prod-card .pcard__han { top: auto; bottom: 14px; }
+
+/* dark-mode: keep "dark" cards dark */
+[data-theme="onyx"] .dcard--dark, [data-theme="onyx"] .quoteband, [data-theme="onyx"] .catalog-twin-nudge, [data-theme="onyx"] .dash__nudge { background: #27241f; color: #f1ece1; }
+[data-theme="onyx"] .dstudio__cta { background: #f1ece1; color: #1a1815; }
+[data-theme="onyx"] .cproduct__save, [data-theme="onyx"] .cproduct__quickview { background: rgba(20,18,16,0.85); color: var(--ink); }
+
+/* phones: the sidebar rail already carries the logo */
+@media (max-width: 860px) { .portal-topbar { display: none; } }
