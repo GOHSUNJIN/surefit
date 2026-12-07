@@ -367,25 +367,50 @@ export default function App() {
 
   const isFreeMemberPlan = plan !== 'business' && plan !== 'admin' && plan !== 'master'
 
+  // Stock holds go through the API so the server can track exactly what each
+  // shopper is holding. Browsers can no longer change stock directly.
+  const MAX_LINE_QTY = 10
+  const cartStockApi = async (body, token) => {
+    const accessToken = token || (await supabase.auth.getSession()).data.session?.access_token
+    if (!accessToken) return null
+    try {
+      const res = await fetch('/api/checkout-order', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify(body),
+      })
+      return await res.json()
+    } catch { return null }
+  }
+
   const releaseCartStock = (items) => {
     if (!user || !isFreeMemberPlan) return
     items.forEach(item => {
-      supabase.rpc('release_stock', {
-        p_id: item.product.id, p_qty: item.qty,
-        p_size: item.size || null, p_color: item.color || null,
-      }).then(() => {})
+      cartStockApi({ action: 'release', productId: item.product.id, qty: item.qty, size: item.size || null, color: item.color || null })
     })
+  }
+
+  const releaseAllCartStock = (token) => {
+    if (!user || !isFreeMemberPlan) return
+    cartStockApi({ action: 'release_all' }, token)
+  }
+
+  const reserveFailed = (data, alreadyHeld = 0) => {
+    if (!data) { showToast('Could not check stock. Please try again.', 'error'); return true }
+    if (data.limit) { showToast(`You can add up to ${MAX_LINE_QTY} of this item`, 'error'); return true }
+    if (data.ok === false) {
+      const left = alreadyHeld + (data.available ?? 0)
+      showToast(left === 0 ? 'Out of stock' : `Only ${left} available`, 'error')
+      return true
+    }
+    return false
   }
 
   const handleAddToCart = async (product, size, color = null, qty = 1) => {
     if (isFreeMemberPlan && user) {
-      const { data } = await supabase.rpc('reserve_stock', {
-        p_id: product.id, p_qty: qty, p_size: size || null, p_color: color || null,
-      })
-      if (data && data.ok === false) {
-        showToast(data.available === 0 ? 'Out of stock' : `Only ${data.available} left in stock`, 'error')
-        return { ok: false, available: data.available ?? 0 }
-      }
+      const data = await cartStockApi({ action: 'reserve', productId: product.id, qty, size: size || null, color: color || null })
+      if (reserveFailed(data)) return { ok: false, available: data?.available ?? 0 }
     }
     setCart(prev => {
       const existing = prev.find(i => i.product.id === product.id && i.size === size && (i.color ?? null) === color)
@@ -414,17 +439,15 @@ export default function App() {
 
   const handleUpdateCartQty = async (productId, size, color = null, qty) => {
     if (qty < 1) { handleRemoveFromCart(productId, size, color); return }
+    if (qty > MAX_LINE_QTY) { showToast(`You can add up to ${MAX_LINE_QTY} of this item`, 'error'); return }
     const existing = cartRef.current.find(i => i.product.id === productId && i.size === size && (i.color ?? null) === color)
     if (existing && isFreeMemberPlan && user) {
       const delta = qty - existing.qty
       if (delta > 0) {
-        const { data } = await supabase.rpc('reserve_stock', { p_id: productId, p_qty: delta, p_size: size || null, p_color: color || null })
-        if (data && data.ok === false) {
-          showToast(data.available === 0 ? 'Out of stock' : `Only ${existing.qty + (data.available ?? 0)} available`, 'error')
-          return
-        }
+        const data = await cartStockApi({ action: 'reserve', productId, qty: delta, size: size || null, color: color || null })
+        if (reserveFailed(data, existing.qty)) return
       } else if (delta < 0) {
-        supabase.rpc('release_stock', { p_id: productId, p_qty: -delta, p_size: size || null, p_color: color || null }).then(() => {})
+        cartStockApi({ action: 'release', productId, qty: -delta, size: size || null, color: color || null })
       }
     }
     setCart(prev => prev.map(i => i.product.id === productId && i.size === size && (i.color ?? null) === color ? { ...i, qty } : i))
@@ -637,7 +660,7 @@ export default function App() {
       if (!expiry || Date.now() < expiry) return
       const allItems = cartRef.current
       if (!allItems.length) { localStorage.removeItem(CART_EXPIRY_KEY); return }
-      releaseCartStock(allItems)
+      releaseAllCartStock()
       setCart([])
       setCartExpiresAt(null)
       localStorage.removeItem(CART_EXPIRY_KEY)
@@ -692,12 +715,16 @@ export default function App() {
   }
 
   const handleSignOut = () => {
-    if (user) {
-      supabase.from('profiles').update({ last_seen_at: null }).eq('user_id', user.id).then(() => {})
-      releaseCartStock(cartRef.current)
+    const wasUser = user
+    if (wasUser) {
+      supabase.from('profiles').update({ last_seen_at: null }).eq('user_id', wasUser.id).then(() => {})
     }
+    // Grab the token before signing out so the hold release is still authorised.
+    supabase.auth.getSession().then(({ data }) => {
+      if (wasUser && cartRef.current.length) releaseAllCartStock(data.session?.access_token)
+      return supabase.auth.signOut({ scope: 'local' })
+    }).catch(() => {})
     setUser(null)
-    supabase.auth.signOut({ scope: 'local' }).catch(() => {})
     navigate('/')
   }
 
