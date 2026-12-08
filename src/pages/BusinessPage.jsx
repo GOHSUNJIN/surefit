@@ -1315,7 +1315,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const now = new Date()
           const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {
             const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1)
-            const label = d.toLocaleDateString('en-SG', { month: 'short' })
+            const label = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]
             const total = periodOrders
               .filter(o => o.status !== 'cancelled' && o.created_at)
               .filter(o => {
@@ -1428,7 +1428,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
               <div className="ui-stats" style={{ marginBottom: 16 }}>
                 <Stat label="Revenue" value={`S$${periodRevenueTotal.toFixed(0)}`} sub={rangeLabel} />
-                <Stat label="Orders" value={periodGroups} sub={`${liveOrders.reduce((t, o) => t + (o.quantity || 1), 0)} units`} />
+                <Stat label="Orders" value={periodGroups} sub={(() => { const u = liveOrders.reduce((t, o) => t + (o.quantity || 1), 0); return `${u} unit${u !== 1 ? 's' : ''}` })()} />
                 <Stat label="Return Rate" value={`${returnRate}%`} sub={`${periodReturnGroups} return${periodReturnGroups !== 1 ? 's' : ''}`} />
                 <Stat label="True to Size" value={trueToSize == null ? '–' : `${trueToSize}%`} sub={fb.length ? `From ${fb.length} fit rating${fb.length !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={trueToSize != null && trueToSize >= 80 ? 'accent' : undefined} />
               </div>

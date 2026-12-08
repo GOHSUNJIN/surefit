@@ -72,6 +72,15 @@ function buildVerdict(score, order, productGuideMap, bodyTwin) {
   return `size ${result.recommendedSize} would fit better`
 }
 
+function betterSize(order, productGuideMap, bodyTwin) {
+  if (!bodyTwin || !order.size || !order.product_id) return null
+  const prod = productGuideMap[order.product_id]
+  const guide = prod && parseGuide(prod.size_guide)
+  if (!guide || !guide[order.size]) return null
+  const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+  return result?.recommendedSize && result.recommendedSize !== order.size ? result.recommendedSize : null
+}
+
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
 function FitScoreBadge({ score }) {
@@ -437,6 +446,11 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                             : null
                           }
                         </div>
+                      )}
+                      {bodyTwin && (bucket === 'ok' || bucket === 'poor') && betterSize(order, productGuideMap, bodyTwin) && (
+                        <Link to={`/product/${order.product_id}?size=${betterSize(order, productGuideMap, bodyTwin)}`} className="fit-history__shop">
+                          Shop Size {betterSize(order, productGuideMap, bodyTwin)}
+                        </Link>
                       )}
                     </div>
 

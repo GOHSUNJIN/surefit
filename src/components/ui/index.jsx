@@ -142,7 +142,7 @@ export function BarList({ rows, format = v => v, empty = 'No data yet.' }) {
       {rows.map(r => (
         <li key={r.label}>
           <span className="ui-barlist__k">{r.label}</span>
-          <span className="ui-barlist__bar" aria-hidden="true"><i style={{ width: `${(r.value / max) * 100}%` }} /></span>
+          <span className="ui-barlist__bar" aria-hidden="true">{r.value > 0 && <i style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} />}</span>
           <span className="ui-barlist__v">{format(r.value)}</span>
         </li>
       ))}

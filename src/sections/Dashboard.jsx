@@ -64,6 +64,40 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
       .then(({ count }) => setSavedCount(count ?? null))
   }, [user])
 
+  const [pastOrders, setPastOrders] = useState([])
+  useEffect(() => {
+    if (!user) return
+    supabase.from('orders').select('id, product_id, product_name, size, status, fit_feedback, created_at').eq('user_id', user.id)
+      .then(({ data }) => setPastOrders(Array.isArray(data) ? data.filter(o => o.status !== 'cancelled') : []))
+  }, [user])
+
+  // Fit insights: what past orders say about this body twin
+  const insights = useMemo(() => {
+    if (!bodyTwin || !pastOrders.length || !products.length) return null
+    const rank = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+    let checked = 0, smaller = 0, larger = 0, right = 0
+    let suggestion = null
+    const catHits = {}
+    for (const o of pastOrders) {
+      const p = products.find(x => x.id === o.product_id)
+      if (!p || !o.size) continue
+      const guide = parseGuide(p.size_guide) || extractDefaultGuide(sizeGuideMap[p.owner_id], p.category)
+      if (!guide) continue
+      const r = fitScore(bodyTwin, guide, p.category, p.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+      if (!r?.recommendedSize) continue
+      checked++
+      const diff = rank.indexOf(r.recommendedSize) - rank.indexOf(o.size)
+      if (diff === 0) { right++; catHits[p.category] = (catHits[p.category] || 0) + 1 }
+      else if (diff < 0) smaller++
+      else larger++
+      if (diff !== 0 && !suggestion) suggestion = { product: p, size: r.recommendedSize }
+    }
+    if (!checked) return null
+    const bestCat = Object.entries(catHits).sort((a, b) => b[1] - a[1])[0]?.[0]
+    const ratings = pastOrders.filter(o => o.fit_feedback)
+    return { checked, right, smaller, larger, bestCat, suggestion, rated: ratings.length, ratedUp: ratings.filter(o => o.fit_feedback === 'up').length }
+  }, [bodyTwin, pastOrders, products, sizeGuideMap])
+
   const [recentlyViewed, setRecentlyViewed] = useState([])
   useEffect(() => {
     if (!products.length) return
@@ -88,7 +122,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
     })
   }
   const len = (cm) => {
-    if (!cm) return { v: 'Not Set', u: '' }
+    if (!cm) return { v: 'Not Set', u: '', empty: true }
     return useCm ? { v: Math.round(cm), u: 'cm' } : { v: Math.round(cm * CM_TO_IN), u: 'in' }
   }
 
@@ -127,7 +161,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
           {/* Body twin */}
           <section className="dcard dcard--twin" aria-label="Body Twin">
             <div className="dtwin__hd2">
-              <span className="dcard__kicker">Body Twin<span className="dcard__kicker-sub" lang="ko">내 치수</span></span>
+              <span className="dcard__kicker"><span className="dcard__ko" lang="ko">내 치수</span>Body Twin</span>
               <span className="dtwin__tools">
                 {bodyTwin && (
                   <button className="dtwin__unit" onClick={toggleUnit} aria-label="Switch Units">
@@ -159,7 +193,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                     ['Waist', len(bodyTwin.waist_cm)], ['Hip', len(bodyTwin.hip_cm)],
                     ['Shoulder', len(bodyTwin.shoulder_cm)], ['Inseam', len(bodyTwin.inseam_cm)],
                   ].map(([k, m]) => (
-                    <div key={k} className="dtwin__spec"><span className="dtwin__spec-k">{k}</span><span className="dtwin__spec-v">{m.v}{m.u && <i>{m.u}</i>}</span></div>
+                    <div key={k} className="dtwin__spec"><span className="dtwin__spec-k">{k}</span><span className={'dtwin__spec-v' + (m.empty ? ' is-empty' : '')}>{m.v}{m.u && <i>{m.u}</i>}</span></div>
                   ))}
                 </div>
                 <div className="dtwin__prefrow">
@@ -188,7 +222,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
 
           {/* Fit score */}
           <section className="dcard dcard--fit" aria-label="Fit Score">
-            <div className="dcard__kicker">Fit Score<span className="dcard__kicker-sub">{bodyTwin ? `Scored for ${bodyTwin.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}${isMember ? ', advanced scoring' : ''}` : 'Needs a body twin'}</span></div>
+            <div className="dcard__kicker"><span className="dcard__ko" lang="ko">핏 점수</span>Fit Score<span className="dcard__kicker-sub">{bodyTwin ? `Scored for ${bodyTwin.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}${isMember ? ', advanced scoring' : ''}` : 'Needs a body twin'}</span></div>
             {bodyTwin && counts.scored ? (
               <>
                 <div className="dfit__row"><span className="dfit__num">{fitCount}</span><span className="dfit__of">of {counts.scored} catalog pieces fit you now</span></div>
@@ -211,21 +245,54 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
             </div>
           </section>
 
-          {/* Plan */}
-          <section className={'dcard dcard--plan' + (isMember ? '' : ' is-free')} aria-label="Your Plan">
-            <div className="dcard__kicker">{isMember ? 'Member Perks' : 'Go Further With Member'}<span className="dcard__kicker-sub" lang="ko">멤버십</span></div>
-            <ul className="dplan__list">
-              <li><span>Saved Pieces</span><b>{isMember ? 'Unlimited' : 'Up to 10'}</b></li>
-              <li><span>Fit Score</span><b>{isMember ? 'Advanced' : 'Basic'}</b></li>
-              <li><span>Body Twins</span><b>{isMember ? '3' : '1'}</b></li>
-              <li><span>Early Access</span><b>{isMember ? 'Included' : 'Member Only'}</b></li>
-            </ul>
-            <div className="dcard__actions">
-              {isMember
-                ? <Link to="/plans" className="dbtn dbtn--line">Manage Plan</Link>
-                : <button className="dbtn dbtn--solid" onClick={onUpgrade}>See Member Plan</button>}
-            </div>
-          </section>
+          {isMember ? (
+            <section className="dcard dcard--insight" aria-label="Fit Insights">
+              <div className="dcard__kicker"><span className="dcard__ko" lang="ko">핏 인사이트</span>Fit Insights<span className="dcard__kicker-sub">From your past orders, with advanced scoring</span></div>
+              {insights ? (
+                <>
+                  <p className="dins__lead">
+                    {insights.right === insights.checked
+                      ? <>You picked the best size on <b>all {insights.checked}</b> orders.</>
+                      : insights.smaller >= insights.larger
+                        ? <>On <b>{insights.smaller} of {insights.checked}</b> orders, one size smaller would have fit better.</>
+                        : <>On <b>{insights.larger} of {insights.checked}</b> orders, one size larger would have fit better.</>}
+                  </p>
+                  <dl className="dins__facts">
+                    <div><dt>Best Size Picked</dt><dd>{insights.right} of {insights.checked}</dd></div>
+                    {insights.bestCat && <div><dt>Fits You Best</dt><dd>{insights.bestCat}</dd></div>}
+                    <div><dt>Your Fit Ratings</dt><dd>{insights.rated ? `${insights.ratedUp} of ${insights.rated} true to size` : 'None yet'}</dd></div>
+                  </dl>
+                  <div className="dcard__actions">
+                    {insights.suggestion && <Link to={`/product/${insights.suggestion.product.id}?size=${insights.suggestion.size}`} className="dbtn dbtn--solid">Shop Size {insights.suggestion.size}</Link>}
+                    <Link to="/fit-history" className="dbtn dbtn--line">Open Fit History</Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="dcard__desc">After your first order, this shows which sizes fit you best and where to size up or down.</p>
+                  <div className="dcard__actions"><Link to="/catalog" className="dbtn dbtn--line">Browse the Catalog</Link></div>
+                </>
+              )}
+            </section>
+          ) : (
+            <section className="dcard dcard--plan is-free" aria-label="Free and Member">
+              <div className="dcard__kicker"><span className="dcard__ko" lang="ko">멤버십</span>Free and Member</div>
+              <p className="dins__lead">Member adds Fit Insights from your past orders, advanced scoring and up to 3 body twins for S$9 a month.</p>
+              <table className="dcompare">
+                <thead><tr><th><span className="sr-only">Feature</span></th><th>Free</th><th>Member</th></tr></thead>
+                <tbody>
+                  <tr><th>Saved Pieces</th><td>10</td><td>Unlimited</td></tr>
+                  <tr><th>Fit Score</th><td>Basic</td><td>Advanced</td></tr>
+                  <tr><th>Body Twins</th><td>1</td><td>3</td></tr>
+                  <tr><th>Fit Insights</th><td>No</td><td>Yes</td></tr>
+                  <tr><th>Early Access</th><td>No</td><td>Yes</td></tr>
+                </tbody>
+              </table>
+              <div className="dcard__actions">
+                <button className="dbtn dbtn--solid" onClick={onUpgrade}>See Member Plan</button>
+              </div>
+            </section>
+          )}
         </div>
 
         <div className="dstudio-bar">

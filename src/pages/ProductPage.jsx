@@ -230,7 +230,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     if (!product) return
     try {
-      const saved = localStorage.getItem(`sf_size_${product.id}`)
+      // A size in the link (from Fit Insights or Fit History) wins over the remembered one
+      const fromLink = new URLSearchParams(location.search).get('size')
+      const saved = fromLink || localStorage.getItem(`sf_size_${product.id}`)
       if (!saved) return
       const allSizes = product.variants?.length
         ? [...new Set(product.variants.flatMap(v => v.sizes || []))]

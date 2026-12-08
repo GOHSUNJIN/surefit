@@ -8,6 +8,7 @@ const COMPARE = [
   { label: 'Body Twin Profile',   free: true,       member: true },
   { label: 'Saved Pieces',        free: 'Up to 10', member: 'Unlimited' },
   { label: 'Fit Score',           free: 'Basic',    member: 'Advanced' },
+  { label: 'Fit Insights',        free: false,      member: true },
   { label: 'AI Try-On',           free: false,      member: 'Soon' },
   { label: 'Priority New Drops',  free: false,      member: true },
   { label: 'Early Access',        free: false,      member: true },

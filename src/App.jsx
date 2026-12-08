@@ -959,7 +959,8 @@ export default function App() {
           !user ? <Navigate to="/" replace /> :
           (plan === 'business' || plan === 'admin' || plan === 'master') ? <Navigate to={`/brand/${user.id}`} replace /> :
           <main className="page-main">
-              <ProfilePage user={user} plan={plan} displayName={displayName} avatarUrl={avatarUrl} bodyTwin={bodyTwin}
+              <ProfilePage user={user} plan={plan} displayName={displayName} avatarUrl={avatarUrl} bodyTwin={bodyTwin} bodyTwins={bodyTwins}
+                onManageTwins={() => { setTwinUser(user); setTwinOpenId(null); setTwinOpen(true) }}
                 onOpenAccount={() => setAccountOpen(true)}
                 onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }}
                 onSignOut={handleSignOut} />

@@ -3,7 +3,7 @@ import { CM_TO_IN } from '../lib/units.js'
 
 // Shopper profile: who you are, your plan and your body twin, with the
 // three things people come here to do.
-export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTwin, onOpenAccount, onEditTwin, onSignOut }) {
+export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTwin, bodyTwins = [], onManageTwins, onOpenAccount, onEditTwin, onSignOut }) {
   const isMember = plan === 'member'
   const name = displayName || user?.email?.split('@')[0] || 'You'
   const initials = name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -39,7 +39,15 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
         </section>
 
         <section className="pcard" aria-label="Body Twin">
-          <p className="pcard__kicker">Body Twin<span lang="ko">내 치수</span></p>
+          <p className="pcard__kicker"><span lang="ko">내 치수</span>Body Twin</p>
+          {bodyTwin && (
+            <div className="pcard__twins">
+              {(bodyTwins.length ? bodyTwins : [bodyTwin]).map((t, i) => (
+                <span key={t.id} className={'pcard__twin' + (t.id === bodyTwin.id ? ' is-on' : '')}>{t.name || `Twin ${i + 1}`}</span>
+              ))}
+              {isMember && (bodyTwins.length || 1) < 3 && <button type="button" className="pcard__twin pcard__twin--add" onClick={onManageTwins}>+ Add Twin</button>}
+            </div>
+          )}
           {bodyTwin ? (
             <dl className="pcard__rows pcard__rows--two">
               {[['Height', bodyTwin.height_cm], ['Chest', bodyTwin.chest_cm], ['Waist', bodyTwin.waist_cm], ['Hip', bodyTwin.hip_cm], ['Shoulder', bodyTwin.shoulder_cm], ['Inseam', bodyTwin.inseam_cm]].map(([k, v]) => (
@@ -55,7 +63,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
         </section>
 
         <section className="pcard pcard--links" aria-label="Shortcuts">
-          <p className="pcard__kicker">Your Activity<span lang="ko">활동</span></p>
+          <p className="pcard__kicker"><span lang="ko">활동</span>Your Activity</p>
           <nav className="pcard__links">
             <Link to="/orders">My Orders</Link>
             <Link to="/saved">Saved Pieces</Link>

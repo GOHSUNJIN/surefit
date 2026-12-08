@@ -644,12 +644,6 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             <p className="orders-page__han" lang="ko">주문 내역</p>
             <h1 className="orders-page__title">My Orders</h1>
           </div>
-          {!loading && orderGroups.length > 0 && (
-            <div className="orders-page__hero-right">
-              <div className="orders-page__big-num">{active.filter(g => g.status !== 'delivered').length}</div>
-              <div className="orders-page__num-label">{active.filter(g => g.status !== 'delivered').length === 1 ? 'Order in Progress' : 'Orders in Progress'}</div>
-            </div>
-          )}
         </div>
       </div>
 
