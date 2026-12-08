@@ -269,7 +269,7 @@ export default function AdminPage({ user, plan, displayName }) {
                 <ul className="admin-plans">
                   {['free', 'member', 'business', 'admin', 'master'].map(p => {
                     const n = stats.planCounts?.[p] || 0
-                    const max = Math.max(1, ...['free', 'member', 'business', 'admin', 'master'].map(k => stats.planCounts?.[k] || 0))
+                    const max = Math.max(1, ['free', 'member', 'business', 'admin', 'master'].reduce((t, k) => t + (stats.planCounts?.[k] || 0), 0))
                     return (
                       <li key={p}>
                         <span className="admin-plans__k">{p[0].toUpperCase() + p.slice(1)}</span>

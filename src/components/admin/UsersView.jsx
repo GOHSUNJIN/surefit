@@ -134,24 +134,11 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           style={{ maxWidth: 260 }}
         />
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          {['all', ...PLANS].map(p => {
-            const s = PLAN_COLORS[p] || { bg: 'var(--surface-2)', color: 'var(--ink-3)' }
-            const active = planFilter === p
-            return (
-              <button
-                key={p}
-                onClick={() => setPlanFilter(p)}
-                style={{
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
-                  padding: '4px 10px', border: '1px solid',
-                  borderColor: active ? 'transparent' : 'var(--hairline)',
-                  background: active ? s.bg : 'transparent',
-                  color: active ? s.color : 'var(--ink-3)',
-                  cursor: 'pointer', transition: 'all 120ms',
-                }}
-              >{p ? p[0].toUpperCase() + p.slice(1) : ''}</button>
-            )
-          })}
+          {['all', ...PLANS].map(p => (
+            <button key={p} type="button" className={'ui-chip ui-chip--sm' + (planFilter === p ? ' is-on' : '')} aria-pressed={planFilter === p} onClick={() => setPlanFilter(p)}>
+              {p[0].toUpperCase() + p.slice(1)}
+            </button>
+          ))}
         </div>
         <span className="users-count" style={{ whiteSpace: 'nowrap' }}>
           {filtered.length} user{filtered.length !== 1 ? 's' : ''}

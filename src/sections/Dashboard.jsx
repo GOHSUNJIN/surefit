@@ -49,7 +49,7 @@ function useFitSummary(bodyTwin, products, sizeGuideMap) {
   }, [bodyTwin, products, sizeGuideMap])
 }
 
-export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, displayName, onUpdateTwin }) {
+export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bodyTwin, bodyTwins = [], onSwitchTwin, displayName, onUpdateTwin }) {
   const navigate = useNavigate()
   const isMember = plan === 'member' || plan === 'admin' || plan === 'master'
   const [useCm, setUseCm] = useState(() => storageGet(STORAGE_KEYS.unit(user?.id)) !== 'imperial')
@@ -149,6 +149,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   {!isMember && (
                     <button className="dtwin__tab dtwin__tab--lock" title="Members get 3 body twins" onClick={e => { e.stopPropagation(); onUpgrade?.() }}>{LOCK} More Twins on Member</button>
                   )}
+                  {isMember && (bodyTwins.length || 1) < maxTwins && (
+                    <button className="dtwin__tab dtwin__tab--lock" onClick={e => { e.stopPropagation(); onManageTwins?.() }}>+ Add Twin</button>
+                  )}
                 </div>
                 <div className="dtwin__specs">
                   {[
@@ -188,9 +191,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
             <div className="dcard__kicker">Fit Score<span className="dcard__kicker-sub">{bodyTwin ? `Scored for ${bodyTwin.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}${isMember ? ', advanced scoring' : ''}` : 'Needs a body twin'}</span></div>
             {bodyTwin && counts.scored ? (
               <>
-                <div className="dfit__row"><span className="dfit__num">{fitCount}</span><span className="dfit__of">of {counts.scored} pieces fit you right now</span></div>
+                <div className="dfit__row"><span className="dfit__num">{fitCount}</span><span className="dfit__of">of {counts.scored} catalog pieces fit you now</span></div>
                 <div className="dfit__seg" aria-hidden="true">
-                  <i style={{ width: pct(counts.great) }} /><i style={{ width: pct(counts.decent), opacity: 0.55 }} /><i style={{ width: pct(counts.risky), opacity: 0.22 }} />
+                  {counts.great > 0 && <i style={{ width: pct(counts.great) }} />}{counts.decent > 0 && <i style={{ width: pct(counts.decent), opacity: 0.55 }} />}{counts.risky > 0 && <i style={{ width: pct(counts.risky), opacity: 0.22 }} />}
                 </div>
                 <div className="dfit__legend">
                   <span><i /><b>{counts.great}</b> Great</span>

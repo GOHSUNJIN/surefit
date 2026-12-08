@@ -65,11 +65,16 @@ function Hero({ onSignUp, freeSignupsOpen }) {
           <p className="sf-hero__lede">Save four measurements once. Every piece then shows the size that fits you, checked against its own label's chart.</p>
         </div>
         <div className="sf-actions">
-          <button className="sf-btn sf-btn--ink" onClick={freeSignupsOpen ? onSignUp : undefined} disabled={!freeSignupsOpen}>
-            {freeSignupsOpen ? 'Build Your Body Twin' : 'Sign-Ups Are Paused'}
-          </button>
-          <a className="sf-btn sf-btn--line" href="#try">Try It First</a>
+          {freeSignupsOpen ? (
+            <>
+              <button className="sf-btn sf-btn--ink" onClick={onSignUp}>Build Your Body Twin</button>
+              <a className="sf-btn sf-btn--line" href="#try">Try It First</a>
+            </>
+          ) : (
+            <a className="sf-btn sf-btn--ink" href="#try">Try It First</a>
+          )}
         </div>
+        {!freeSignupsOpen && <p className="sf-hero__note">New sign-ups are paused for now. You can still try the fit engine below.</p>}
       </div>
       <div className="sf-hero__photo">
         <img src="/img/home/hero.jpg" width="800" height="1000" fetchPriority="high" decoding="async" alt="A woman in a cream ribbed sweater and charcoal wide-leg trousers against a burnt orange backdrop" />

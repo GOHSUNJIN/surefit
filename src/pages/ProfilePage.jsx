@@ -63,7 +63,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
             <Link to="/history">Recently Viewed</Link>
           </nav>
           <div className="pcard__actions">
-            <button className="dbtn dbtn--line" onClick={onSignOut}>Sign Out</button>
+            <button className="pcard__signout" onClick={onSignOut}>Sign Out</button>
           </div>
         </section>
       </div>

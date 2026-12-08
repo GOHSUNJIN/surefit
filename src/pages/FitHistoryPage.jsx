@@ -263,7 +263,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
         <div className="fit-history__hero">
           <div>
             <p className="page-han" lang="ko">핏 기록</p>
-            <h1 className="fit-history__title">My Fit Record</h1>
+            <h1 className="fit-history__title">Fit History</h1>
           </div>
           {!loading && totalOrders > 0 && (
             <div className="fit-history__hero-right">

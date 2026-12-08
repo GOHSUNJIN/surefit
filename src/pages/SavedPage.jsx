@@ -126,7 +126,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
               {savedFitCount !== null && (
                 <div className="saved-page__fit-count">{savedFitCount} fit you</div>
               )}
-              <Link to="/catalog" className="saved-page__browse-link">Browse Catalog</Link>
+              <Link to="/catalog" className="saved-page__browse-link">Browse the Catalog</Link>
             </div>
           )}
         </div>
@@ -140,9 +140,9 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
             <path d="M22 20c-3 1-5 4-5 7" stroke="var(--ink-4, var(--hairline))" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
           <div className="saved-page__empty-title">Nothing Saved Yet</div>
-          <div className="saved-page__empty-sub">Heart pieces you love. They'll show fit scores once your body twin is set up.</div>
+          <div className="saved-page__empty-sub">Tap the heart on any piece to keep it here with its fit score.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            Browse Catalog
+            Browse the Catalog
           </Link>
         </div>
       ) : (
