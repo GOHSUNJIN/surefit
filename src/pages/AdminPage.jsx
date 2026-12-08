@@ -254,16 +254,16 @@ export default function AdminPage({ user, plan, displayName }) {
               <TodoList
                 loading={loading}
                 items={[
-                  { key: 'stuck', count: stats.stuckOrders || 0, label: 'Orders Waiting Over 48 Hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
-                  { key: 'reports', count: stats.openReports || 0, label: 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
-                  { key: 'flags', count: stats.openFlags || 0, label: 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
-                  { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders Pending Confirmation', action: 'View Orders', onClick: () => nav('orders') },
+                  { key: 'stuck', count: stats.stuckOrders || 0, label: stats.stuckOrders === 1 ? 'Order Waiting Over 48 Hours' : 'Orders Waiting Over 48 Hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
+                  { key: 'reports', count: stats.openReports || 0, label: stats.openReports === 1 ? 'Open Report' : 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
+                  { key: 'flags', count: stats.openFlags || 0, label: stats.openFlags === 1 ? 'Flagged Product' : 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
+                  { key: 'pending', count: stats.pendingOrders || 0, label: stats.pendingOrders === 1 ? 'Order Waiting for a Seller' : 'Orders Waiting for Sellers', hint: 'Sellers confirm these before they ship.', action: 'View Orders', onClick: () => nav('orders'), urgent: true },
                 ]}
               />
             <div className="admin-home-body">
               <div className="ui-stats">
                 <Stat label="Sales" value={loading ? '–' : `S$${(stats.gmv || 0).toFixed(0)}`} sub={`${stats.orderGroups || 0} order${stats.orderGroups !== 1 ? 's' : ''}, ${stats.pendingOrders || 0} pending`} onClick={() => nav('orders')} />
-                <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered order${stats.deliveredGroups !== 1 ? 's' : ''}` : 'Shows after the first delivery'} onClick={() => nav('orders')} />
+                <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups >= 5 ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups >= 5 ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered orders` : `Too few deliveries to judge (${stats.deliveredGroups || 0})`} tone={stats.deliveredGroups >= 5 && (stats.returns / stats.deliveredGroups) > 0.2 ? 'accent' : undefined} onClick={() => nav('orders')} />
                 <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}${stats.trueToSize < 70 ? ', below the 70% target' : ''}` : 'No fit ratings yet'} tone={stats.trueToSize != null && stats.trueToSize < 70 ? 'accent' : undefined} />
                 <Stat label="Customers" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.planCounts?.free || 0} free, ${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
               </div>

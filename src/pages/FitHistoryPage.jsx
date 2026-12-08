@@ -110,23 +110,23 @@ function FitScoreBadge({ score }) {
 function FeedbackIcon({ feedback }) {
   if (feedback === 'up') {
     return (
-      <span className="fit-history__feedback fit-history__feedback--up" title="Felt true / good">
+      <span className="fit-history__feedback fit-history__feedback--up" title="You said it fits as scored">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M10 14H4.5A1.5 1.5 0 013 12.5V8a1.5 1.5 0 011.5-1.5H6L8 2l.5.5c.5.5.5 1.5.5 2.5v1.5H13a1 1 0 011 1l-1 5a1 1 0 01-1 .5H10z"
             stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="none"/>
         </svg>
-        True Fit
+        Fits as Scored
       </span>
     )
   }
   if (feedback === 'down') {
     return (
-      <span className="fit-history__feedback fit-history__feedback--down" title="Off fit">
+      <span className="fit-history__feedback fit-history__feedback--down" title="You said it didn't fit">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M6 2H11.5A1.5 1.5 0 0113 3.5V8a1.5 1.5 0 01-1.5 1.5H10L8 14l-.5-.5C7 13 7 12 7 11V9.5H3a1 1 0 01-1-1l1-5a1 1 0 011-.5H6z"
             stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="none"/>
         </svg>
-        Off Fit
+        Didn't Fit
       </span>
     )
   }
@@ -222,14 +222,14 @@ export default function FitHistoryPage({ user, bodyTwin }) {
   }, [orders, productGuideMap])
 
   // ── Summary stats ─────────────────────────────────────────────────────────
-  const { totalOrders, goodFitPct } = useMemo(() => {
+  const { totalOrders, goodFitPct, greatCount } = useMemo(() => {
     const total = orderGroups.length
-    if (!total) return { totalOrders: 0, goodFitPct: 0 }
+    if (!total) return { totalOrders: 0, goodFitPct: 0, greatCount: 0 }
     const scoredOrders = orderGroups.filter(g => {
       const scores = g.orders.map(o => scoreMap[o.id]).filter(s => s != null)
       return scores.length > 0 && scores.some(s => s >= 85)
     })
-    return { totalOrders: total, goodFitPct: Math.round((scoredOrders.length / total) * 100) }
+    return { totalOrders: total, goodFitPct: Math.round((scoredOrders.length / total) * 100), greatCount: scoredOrders.length }
   }, [orderGroups, scoreMap])
 
   // ── Filtered groups ───────────────────────────────────────────────────────
@@ -294,13 +294,13 @@ export default function FitHistoryPage({ user, bodyTwin }) {
       {!loading && totalOrders > 0 && (
         <div className="fit-history__stats">
           <span className="fit-history__stats-text">
-            <strong>{totalOrders}</strong> {totalOrders === 1 ? 'Order' : 'Orders'}
+            <strong>{totalOrders}</strong> {totalOrders === 1 ? 'order' : 'orders'}
           </span>
           {bodyTwin && (
             <>
               <span className="fit-history__stats-sep">·</span>
               <span className="fit-history__stats-text">
-                <strong style={{ color: SCORE_COLORS.good }}>{goodFitPct}%</strong> good fit
+                <strong>{greatCount} of {totalOrders}</strong> Great
               </span>
             </>
           )}

@@ -118,6 +118,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
           <div>
             <p className="page-han" lang="ko">찜한 상품</p>
             <h1 className="saved-page__title">Saved</h1>
+            {plan !== 'member' && plan !== 'admin' && plan !== 'master' && <p className="saved-page__limit">{saved.length} of 10 saved on the Free plan</p>}
           </div>
           {saved.length > 0 && (
             <div className="saved-page__hero-right">

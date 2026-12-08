@@ -107,7 +107,7 @@ export const GUIDE_SCHEMAS = {
       '43': { uk: '9',   us: '11',  foot_length: '27.5' },
     },
     sizes:         SHOE_SIZES,
-    templateLabel: 'Load standard shoe sizes',
+    templateLabel: 'Load Standard Shoe Sizes',
   },
 }
 

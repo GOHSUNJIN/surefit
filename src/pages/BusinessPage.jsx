@@ -1155,7 +1155,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     ))}
                   </div>
                   <div className="biz-onboarding__foot">
-                    <button type="button" className="ui-btn ui-btn--primary ui-btn--sm"
+                    <button type="button" className="ui-btn ui-btn--outline ui-btn--sm"
                       onClick={!brandProfileDone ? navProfile : !(hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide)) ? navSizeGuide : navProducts}>
                       Continue Setup
                     </button>
@@ -1186,7 +1186,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               {/* ── Numbers ── */}
               <div className="biz-home-body">
                 <div className="ui-stats">
-                  <Stat label="Revenue" value={`S$${totalProjectedRevenue.toFixed(0)}`} sub={`S$${totalCurrentRevenue.toFixed(0)} delivered, the rest on its way`} />
+                  <Stat label="Revenue" value={`S$${totalProjectedRevenue.toFixed(0)}`} sub={totalProjectedRevenue > totalCurrentRevenue ? `S$${totalCurrentRevenue.toFixed(0)} delivered, S$${(totalProjectedRevenue - totalCurrentRevenue).toFixed(0)} in progress` : 'All delivered'} />
                   <Stat label="Units Sold" value={totalUnits} sub={`${totalOrders} order${totalOrders !== 1 ? 's' : ''}`} onClick={navOrders} />
                   <Stat label="Live Products" value={loading ? '–' : liveCount} sub={`${products.length - liveCount} not live yet`} onClick={navProducts} />
                   <Stat label="Views" value={totalViews.toLocaleString()} sub={`${totalSaves} save${totalSaves !== 1 ? 's' : ''}`} onClick={navAnalytics} />
@@ -1428,7 +1428,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="ui-stats" style={{ marginBottom: 16 }}>
                 <Stat label="Revenue" value={`S$${periodRevenueTotal.toFixed(0)}`} sub={rangeLabel} />
                 <Stat label="Orders" value={periodGroups} sub={(() => { const u = liveOrders.reduce((t, o) => t + (o.quantity || 1), 0); return `${u} unit${u !== 1 ? 's' : ''}` })()} />
-                <Stat label="Return Rate" value={returnRate == null ? '–' : `${returnRate}%`} sub={returnRate == null ? 'Shows after your first delivery' : `${periodReturnGroups} of ${deliveredGroups} delivered order${deliveredGroups !== 1 ? 's' : ''}`} />
+                <Stat label="Return Rate" value={deliveredGroups >= 5 ? `${returnRate}%` : '–'} sub={deliveredGroups >= 5 ? `${periodReturnGroups} of ${deliveredGroups} delivered orders` : `Too few deliveries to judge (${deliveredGroups})`} tone={deliveredGroups >= 5 && returnRate > 20 ? 'accent' : undefined} />
                 <Stat label="True to Size" value={trueToSize == null ? '–' : `${trueToSize}%`} sub={fb.length ? `From ${fb.length} fit rating${fb.length !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={trueToSize != null && trueToSize >= 80 ? 'accent' : undefined} />
               </div>
 
@@ -1500,11 +1500,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                   <span className="ptable__name"><span>{p.name}</span><small>{p.category}</small></span>
                                 </button>
                               </td>
-                              <td className="ptable__num">{p.view_count ? p.view_count.toLocaleString() : '–'}</td>
-                              <td className="ptable__num">{p.saves || '–'}</td>
-                              <td className="ptable__num">{p.periodOrders || '–'}</td>
-                              <td className="ptable__num">{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
-                              <td className="ptable__num">{p.periodReturns || '–'}</td>
+                              <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
+                              <td className="ptable__num">{p.saves || 0}</td>
+                              <td className="ptable__num">{p.periodOrders || 0}</td>
+                              <td className="ptable__num">S${(p.periodRevenue || 0).toFixed(0)}</td>
+                              <td className="ptable__num">{p.periodReturns || 0}</td>
                               <td className="ptable__num">{f ? `${Math.round((f.up / f.n) * 100)}%` : '–'}</td>
                               <td><StatusBadge status={isProductLive(p) ? 'live' : 'draft'}>{isProductLive(p) ? 'Live' : 'Draft'}</StatusBadge></td>
                             </tr>
@@ -1694,19 +1694,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     )}
                   </>)
                 })() : (<>
-                  <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
+                  <p className="sge-intro">Enter the body measurement each size is cut for, in centimetres. Fit scores compare these with each shopper's body. Leave a row blank to hide it.</p>
+                  <div className="sge-title">Apparel<small>Tops, dresses, outerwear and knitwear</small></div>
                   <SizeGuideEditor
                     guide={brandSizeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad category="Outerwear" unit="cm"
                   />
-                  <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Bottoms</div>
+                  <div className="sge-title">Bottoms<small>Trousers, shorts and denim</small></div>
                   <SizeGuideEditor
                     guide={brandPantsGuide}
                     onChange={v => { setBrandSizeError(null); setBrandPantsGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad category="Denim" unit="cm"
                   />
-                  <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
+                  <div className="sge-title">Shoes (Optional)<small>Only needed if you sell shoes</small></div>
                   <SizeGuideEditor
                     guide={brandShoeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
@@ -1721,7 +1722,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </p>
                 )}
                 {(sizeGuideEditing || !anyFilled) && (
-                  <div className="settings-footer">
+                  <div className="settings-footer settings-footer--sticky">
                     <button
                       type="button"
                       className="btn btn--solid"
@@ -2372,8 +2373,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 <StatusBadge status={live ? 'live' : 'draft'}>{live ? 'Live' : 'Draft'}</StatusBadge>
                               </button>
                             </td>
-                            <td className="ptable__num">{p.view_count ? p.view_count.toLocaleString() : '–'}</td>
-                            <td className="ptable__num">{oc?.orders || '–'}</td>
+                            <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
+                            <td className="ptable__num">{oc?.orders || 0}</td>
                             <td className="ptable__act">
                               <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setMode({ edit: p }); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>Edit</button>
                               <details className="ptable__more">

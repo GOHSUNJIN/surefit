@@ -104,7 +104,7 @@ export default function AnalyticsView() {
       <div className="ui-stats" style={{ marginBottom: 16 }}>
         <Stat label="Sales" value={`S$${view.gmv.toFixed(0)}`} sub={rangeLabel} />
         <Stat label="Orders" value={view.groups} sub={`${view.units} unit${view.units !== 1 ? 's' : ''}`} />
-        <Stat label="Return Rate" value={view.returnRate == null ? '–' : `${view.returnRate}%`} sub={view.delivered ? `${view.returns} of ${view.delivered} delivered order${view.delivered !== 1 ? 's' : ''}` : 'Shows after the first delivery'} />
+        <Stat label="Return Rate" value={view.delivered >= 5 ? `${view.returnRate}%` : '–'} sub={view.delivered >= 5 ? `${view.returns} of ${view.delivered} delivered orders` : `Too few deliveries to judge (${view.delivered})`} tone={view.delivered >= 5 && view.returnRate > 20 ? 'accent' : undefined} />
         <Stat label="True to Size" value={view.trueToSize == null ? '–' : `${view.trueToSize}%`} sub={view.fitRatings ? `From ${view.fitRatings} fit rating${view.fitRatings !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={view.trueToSize != null && view.trueToSize < 70 ? 'accent' : undefined} />
       </div>
 
@@ -171,8 +171,8 @@ export default function AnalyticsView() {
                     <td>{p.brand}</td>
                     <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
                     <td className="ptable__num">{p.saves}</td>
-                    <td className="ptable__num">{p.orders || '–'}</td>
-                    <td className="ptable__num">{p.revenue ? `S$${p.revenue.toFixed(0)}` : '–'}</td>
+                    <td className="ptable__num">{p.orders || 0}</td>
+                    <td className="ptable__num">S${(p.revenue || 0).toFixed(0)}</td>
                     <td><StatusBadge status={p.published !== false ? 'live' : 'draft'}>{p.published !== false ? 'Live' : 'Draft'}</StatusBadge></td>
                   </tr>
                 ))}

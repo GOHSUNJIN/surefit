@@ -873,7 +873,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       {fb && !isOpen ? (
                         <div className="order-row__fit-fb-done">
                           <span style={{ color: fb.rating === 'up' ? 'var(--ink)' : '#A23A2A' }}>
-                            {fb.rating === 'up' ? 'You said it fits well' : "You said it doesn't fit"}
+                            {fb.rating === 'up' ? 'You said it fits as scored' : "You said it didn't fit"}
                           </span>
                           <button
                             className="order-row__fit-fb-edit"

@@ -1,4 +1,4 @@
-import { EmptyState, Toolbar, SearchInput } from '../ui/index.jsx'
+import { EmptyState, Toolbar, SearchInput, Tabs } from '../ui/index.jsx'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
@@ -54,9 +54,9 @@ const PLAN_BADGE_COLORS = {
 }
 
 const DATE_RANGE_OPTIONS = [
-  { key: '24h', label: 'Last 24h' },
-  { key: '7d',  label: 'Last 7 Days' },
-  { key: '30d', label: 'Last 30 Days' },
+  { key: '24h', label: '24 Hours' },
+  { key: '7d',  label: '7 Days' },
+  { key: '30d', label: '30 Days' },
   { key: 'all', label: 'All Time' },
 ]
 
@@ -238,13 +238,7 @@ export default function ActivityLogsView({ user, plan }) {
             </button>
           ))}
         </div>
-        <div className="admin-logs__chips" role="group" aria-label="Period">
-          {DATE_RANGE_OPTIONS.map(opt => (
-            <button key={opt.key} className={'ui-chip ui-chip--sm' + ((dateRange === opt.key) ? ' is-on' : '')} aria-pressed={dateRange === opt.key} onClick={() => setDateRange(opt.key)}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <Tabs label="Period" value={dateRange} onChange={setDateRange} className="admin-logs__period" items={DATE_RANGE_OPTIONS.map(o => ({ key: o.key, label: o.label }))} />
       </div>
 
       {/* Content */}

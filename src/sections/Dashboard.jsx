@@ -177,7 +177,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                     <div><dt>Best Size Picked</dt><dd>{insights.right} of {insights.checked} orders</dd></div>
                     {(insights.smaller > 0 || insights.larger > 0) && <div><dt>Better a Size {insights.smaller >= insights.larger ? 'Down' : 'Up'}</dt><dd>{Math.max(insights.smaller, insights.larger)} of {insights.checked} orders</dd></div>}
                     {insights.bestCat && <div><dt>Fits You Best</dt><dd>{insights.bestCat}</dd></div>}
-                    <div><dt>Your Fit Ratings</dt><dd>{insights.rated ? `${insights.ratedUp} of ${insights.rated} true to size` : 'None yet'}</dd></div>
+                    <div><dt>Your Fit Ratings</dt><dd>{insights.rated ? `${insights.ratedUp} of ${insights.rated} fit as scored` : 'None yet'}</dd></div>
                   </dl>
                   <div className="dcard__actions">
                     {insights.suggestion && <Link to={`/product/${insights.suggestion.product.id}?size=${insights.suggestion.size}`} className="dbtn dbtn--solid">Shop Size {insights.suggestion.size}</Link>}
@@ -228,7 +228,9 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                     ['Waist', len(bodyTwin.waist_cm)], ['Hip', len(bodyTwin.hip_cm)],
                     ['Shoulder', len(bodyTwin.shoulder_cm)], ['Inseam', len(bodyTwin.inseam_cm)],
                   ].map(([k, m]) => (
-                    <div key={k} className="dtwin__spec"><span className="dtwin__spec-k">{k}</span><span className={'dtwin__spec-v' + (m.empty ? ' is-empty' : '')}>{m.v}{m.u && <i>{m.u}</i>}</span></div>
+                    <div key={k} className="dtwin__spec"><span className="dtwin__spec-k">{k}</span>{m.empty
+                      ? <button type="button" className="dtwin__spec-add" onClick={onEditTwin}>Add</button>
+                      : <span className="dtwin__spec-v">{m.v}{m.u && <i>{m.u}</i>}</span>}</div>
                   ))}
                 </div>
                 <div className="dtwin__prefrow">
@@ -319,11 +321,10 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
             <div className="dshelf__scroll">
               {recentlyViewed.map(p => {
                 const f = fitById[p.id]
-                const fc = f >= 85 ? 'var(--accent-btn)' : f >= 68 ? 'var(--accent-text)' : 'var(--ink-3)'
                 return (
                   <Link key={p.id} to={`/product/${p.id}`} className="dshelf__item">
                     <ProductThumb product={p} className="dshelf__img" hanClass="dshelf__han">
-                      {Number.isFinite(f) && <span className="dshelf__fit" style={{ '--fc': fc }}>{f}</span>}
+                      {Number.isFinite(f) && <span className={'dshelf__fit ' + (f >= 85 ? 'is-great' : f >= 68 ? 'is-decent' : 'is-risky')}>{f} {f >= 85 ? 'Great' : f >= 68 ? 'Decent' : 'Risky'}</span>}
                     </ProductThumb>
                     <div className="dshelf__brand">{p.brand}</div>
                     <div className="dshelf__name">{p.name}</div>
@@ -337,7 +338,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
               {topFits.map(({ p, f }) => (
                 <Link key={p.id} to={`/product/${p.id}`} className="dshelf__item">
                   <ProductThumb product={p} className="dshelf__img" hanClass="dshelf__han">
-                    <span className="dshelf__fit" style={{ '--fc': f >= 85 ? 'var(--accent-btn)' : 'var(--accent-text)' }}>{f}</span>
+                    <span className={'dshelf__fit ' + (f >= 85 ? 'is-great' : f >= 68 ? 'is-decent' : 'is-risky')}>{f} {f >= 85 ? 'Great' : f >= 68 ? 'Decent' : 'Risky'}</span>
                   </ProductThumb>
                   <div className="dshelf__brand">{p.brand}</div>
                   <div className="dshelf__name">{p.name}</div>

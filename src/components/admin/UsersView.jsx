@@ -138,7 +138,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {['all', ...PLANS].map(p => (
             <button key={p} type="button" className={'ui-chip ui-chip--sm' + (planFilter === p ? ' is-on' : '')} aria-pressed={planFilter === p} onClick={() => setPlanFilter(p)}>
-              {p[0].toUpperCase() + p.slice(1)}
+              {p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}
             </button>
           ))}
         </div>
@@ -230,7 +230,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                       disabled={saving === u.id || isSelf}
                       style={{ '--plan-bg': 'var(--surface)', '--plan-color': 'var(--ink)', opacity: isSelf ? 0.4 : 1 }}
                     >
-                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p ? p[0].toUpperCase() + p.slice(1) : ''}</option>)}
+                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}</option>)}
                     </select>
                     {saving === u.id
                       ? <span className="plan-select__spinner">…</span>
@@ -240,7 +240,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                 )}
                 {pendingPlan?.id === u.id && pendingPlan.plan !== u.plan && (
                   <div className="users-confirm" role="group" aria-label="Confirm plan change">
-                    <span>Change to {pendingPlan.plan[0].toUpperCase() + pendingPlan.plan.slice(1)}?</span>
+                    <span>Change to {pendingPlan.plan === 'business' ? 'Seller' : pendingPlan.plan[0].toUpperCase() + pendingPlan.plan.slice(1)}?</span>
                     <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => { handlePlanChange(u.id, pendingPlan.plan); setPendingPlan(null) }}>Confirm</button>
                     <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setPendingPlan(null)}>Cancel</button>
                   </div>
