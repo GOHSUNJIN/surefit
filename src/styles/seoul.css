@@ -1230,3 +1230,27 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .bnav__tab span { font-size: 11px !important; letter-spacing: 0 !important; text-transform: none !important; }
 @media (max-width: 640px) { .cart-drawer__han { display: block !important; font-size: 12px; } .cart-drawer__title { flex-direction: column; align-items: flex-start !important; gap: 2px !important; } }
 .product-page__review-note { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
+
+/* 12px floor for small text, size scores in brand colours */
+.product-page :is(.pp-fit-row__delta, .pp-fit-row__label, .pp-fit-row__tag, .pp-fit-row span, .pp-measure, .pp-size-score, .pp-quick-edit, .pp-past-order-note, .pp-fit-badge__label, .pp-score-legend__item) { font-size: max(12px, 1em) !important; }
+.pp-fit-row span, .pp-fit-row small { font-size: 12px !important; }
+.plans-compare :is(th, td, span) { font-size: 14px !important; }
+.plans-trust__item { font-size: 14px !important; }
+.aom-biz :is(button, a, span), .om-row__sub, .om-row__buyer-email, .order-card__date { font-size: max(12px, 1em) !important; }
+.pp-size-score { font-weight: 600 !important; }
+.pp-size-score--good { color: var(--accent-text) !important; }
+.pp-size-score--ok { color: #9A6A2E !important; }
+.pp-size-score--poor { color: var(--ink-3) !important; }
+[data-theme="onyx"] .pp-size-score--ok { color: #D9A066 !important; }
+.pmodal__size.is-fit { box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* Phone catalog: ring only on the photo, so faces and garments stay visible */
+@media (max-width: 640px) {
+  .sfc .cproduct__fit-overlay { padding: 4px !important; gap: 0; }
+  .sfc .cproduct__fit-overlay .cproduct__fit-txt { display: none; }
+  .sfc .cproduct__fit-overlay .ui-ring { width: 32px !important; height: 32px !important; }
+  .sfc .cproduct__fit-overlay .ui-ring svg { width: 32px; height: 32px; }
+  .sfc .cproduct__save { width: 36px !important; height: 36px !important; }
+}
+.pp-fit-row .pp-fit-row__name { font-size: 14px !important; } .pp-fit-row .pp-fit-row__ease { font-size: 14px !important; }
+.pp-fit-row__tag { font-size: 13px !important; font-weight: 600; } .pp-fit-row__tag--good { color: var(--accent-text) !important; } .pp-fit-row__tag--ok { color: #9A6A2E !important; } .pp-fit-row__tag--poor, .pp-fit-row__tag--bad { color: #A23A2A !important; } [data-theme="onyx"] .pp-fit-row__tag--ok { color: #D9A066 !important; } [data-theme="onyx"] :is(.pp-fit-row__tag--poor, .pp-fit-row__tag--bad) { color: #E8907F !important; }

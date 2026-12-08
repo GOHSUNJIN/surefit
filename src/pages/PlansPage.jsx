@@ -134,7 +134,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
       <div className="plans-trust">
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          No Credit Card Required
+          No Card Needed
         </div>
         <div className="plans-trust__sep" />
         <div className="plans-trust__item">
@@ -144,7 +144,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
         <div className="plans-trust__sep" />
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          Instant Access
+          Nothing Is Charged in the App Yet
         </div>
       </div>
 

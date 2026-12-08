@@ -14,9 +14,9 @@ const HERO_LINES = [
 // Example labels for the demo. Each cuts its sizes differently.
 const DEMO_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 const DEMO_LABELS = [
-  { brand: 'Mowa', cut: 'Runs small', name: 'Belted Trench', img: '/img/home/trench.jpg', chest: [80, 86, 92, 98, 104], waist: [66, 72, 78, 84, 90], hip: [86, 92, 98, 104, 110] },
-  { brand: 'Hanok Atelier', cut: 'True to size', name: 'Double-Breasted Coat', img: '/img/home/coat.jpg', chest: [84, 90, 96, 102, 108], waist: [70, 76, 82, 88, 94], hip: [90, 96, 102, 108, 114] },
-  { brand: 'Baek Studio', cut: 'Runs large', name: 'Unstructured Blazer', img: '/img/home/blazer.jpg', chest: [88, 94, 100, 106, 112], waist: [74, 80, 86, 92, 98], hip: [94, 100, 106, 112, 118] },
+  { brand: 'Mowa', cut: 'Runs Small', name: 'Belted Trench', img: '/img/home/trench.jpg', chest: [80, 86, 92, 98, 104], waist: [66, 72, 78, 84, 90], hip: [86, 92, 98, 104, 110] },
+  { brand: 'Hanok Atelier', cut: 'True to Size', name: 'Double-Breasted Coat', img: '/img/home/coat.jpg', chest: [84, 90, 96, 102, 108], waist: [70, 76, 82, 88, 94], hip: [90, 96, 102, 108, 114] },
+  { brand: 'Baek Studio', cut: 'Runs Large', name: 'Unstructured Blazer', img: '/img/home/blazer.jpg', chest: [88, 94, 100, 106, 112], waist: [74, 80, 86, 92, 98], hip: [94, 100, 106, 112, 118] },
 ]
 const SLIDERS = [
   { key: 'chest', en: 'Chest', ko: '가슴', min: 76, max: 112 },
@@ -80,7 +80,7 @@ function Hero({ onSignUp, freeSignupsOpen }) {
         ))}
         <div className="sf-hero__badge sf-chip" style={{ animationDelay: '0.8s' }}>
           <Ring score={98} size={58} r={25} />
-          <span><small>Ribbed sweater for you</small><strong>Size S</strong></span>
+          <span><small>Ribbed Sweater for You</small><strong>Size S</strong></span>
         </div>
       </div>
       <div className="sf-fitdef">

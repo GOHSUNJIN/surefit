@@ -411,7 +411,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     }
 
     supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(12)
-      .then(async ({ data }) => setRecs((await liveFilter(data)).slice(0, 4)))
+      .then(async ({ data }) => setRecs((await liveFilter(data)).filter(p => String(p.id) !== String(id)).slice(0, 4)))
 
     const recentIds = user ? getRecentlyViewedIds(id, user.id) : []
     if (recentIds.length) {
@@ -1379,7 +1379,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             )}
             {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
-                Purchase to review
+                Buy This Piece to Review It
               </span>
             )}
           </div>

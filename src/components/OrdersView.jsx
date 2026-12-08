@@ -622,7 +622,7 @@ export default function OrdersView({ plan, userId }) {
             const dateStr = new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
             const thumbs  = group.orders.slice(0, 3)
             const extra   = group.orders.length - thumbs.length
-            const itemSummary = group.orders.map(o => o.product_name).join(', ')
+            const itemSummary = group.orders.map(o => `${o.product_name}${o.size ? ` in ${o.size}` : ''}${o.quantity > 1 ? ` x${o.quantity}` : ''}`).join(', ')
 
             return (
               <div key={group.groupId} className="om-row">

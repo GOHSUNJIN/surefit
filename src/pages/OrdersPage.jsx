@@ -203,7 +203,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
 
     const w = window.open('', '_blank')
     w.document.write(`<!DOCTYPE html><html lang="en"><head>
-<meta charset="UTF-8"><title>Receipt, SureFit #${ref}</title>
+<meta charset="UTF-8"><title>Order Summary, SureFit #${ref}</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#f2efe8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px 80px}
@@ -647,7 +647,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
           {!loading && orderGroups.length > 0 && (
             <div className="orders-page__hero-right">
               <div className="orders-page__big-num">{active.filter(g => g.status !== 'delivered').length}</div>
-              <div className="orders-page__num-label">{active.filter(g => g.status !== 'delivered').length === 1 ? 'order in progress' : 'orders in progress'}</div>
+              <div className="orders-page__num-label">{active.filter(g => g.status !== 'delivered').length === 1 ? 'Order in Progress' : 'Orders in Progress'}</div>
             </div>
           )}
         </div>
@@ -827,7 +827,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                 <div className="order-card__footer">
                   <span className="order-card__price">S${grandTotal.toFixed(2)}</span>
                   <div className="order-card__actions">
-                    <button className="order-card__btn" onClick={() => setReceipt(group)}>Receipt</button>
+                    <button className="order-card__btn" onClick={() => setReceipt(group)}>Order Summary</button>
                     {group.status === 'pending' && (
                       confirmCancel === group.groupId ? (
                         <div style={{ display: 'flex', gap: 4 }}>
