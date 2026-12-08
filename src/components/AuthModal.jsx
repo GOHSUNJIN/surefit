@@ -102,7 +102,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
     } catch (err) {
       setLoading(false)
       setError(err.message === 'timeout'
-        ? 'Request timed out — check your connection and try again.'
+        ? 'Request timed out. Check your connection and try again.'
         : 'Something went wrong. Please try again.')
       return
     }
@@ -154,8 +154,8 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
 
           <div className="modal__aside-body">
             <div className="modal__aside-quote">
-              <span className="modal__aside-italic">Wear it<br/>before you buy it.</span>
-              <span className="modal__aside-by">— Four measurements. Every piece scored.</span>
+              <span className="modal__aside-italic">Know your fit before you buy.</span>
+              <span className="modal__aside-by">Four measurements. Every piece scored.</span>
             </div>
           </div>
 
@@ -184,13 +184,13 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                   <path d="M20 20 L40 40 M40 20 L20 40" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               </div>
-              <h2 className="modal__title">Sign-ups are <em>closed.</em></h2>
+              <h2 className="modal__title">Sign-Ups Are Closed</h2>
               <p className="modal__sub">
                 New registrations are temporarily paused.<br />
                 Check back soon, or sign in if you already have an account.
               </p>
               <button className="btn btn--ghost btn--full btn--lg" onClick={() => onSwitch()}>
-                Sign in instead <span className="btn__arrow">→</span>
+                Sign In Instead
               </button>
               <div className="modal__switch" style={{ marginTop: 16 }}>
                 <button onClick={onClose} className="modal__switch-btn">Close</button>
@@ -206,13 +206,13 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                       stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </div>
-                <h2 className="modal__title">Check your <em>email.</em></h2>
+                <h2 className="modal__title">Check Your Email</h2>
                 <p className="modal__sub">
                   We sent a reset link to <strong>{email}</strong>.<br />
                   Click it to set a new password.
                 </p>
                 <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
-                  Got it <span className="btn__arrow">→</span>
+                  Got It
                 </button>
                 <div className="modal__resend">
                   Didn't get it?{' '}
@@ -221,8 +221,8 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
               </div>
             ) : (
               <>
-                <div className="section__kicker" style={{ marginBottom: 14 }}><span>RESET PASSWORD</span></div>
-                <h2 className="modal__title">Forgot your <em>password?</em></h2>
+                <p className="page-han" lang="ko">비밀번호 재설정</p>
+                <h2 className="modal__title">Forgot Your Password?</h2>
                 <p className="modal__sub" style={{ margin: '0 0 24px', textAlign: 'left' }}>
                   Enter your email and we'll send a link to set a new one.
                 </p>
@@ -242,7 +242,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                   {error && <div className="modal__error">{error}</div>}
                   <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
                     {loading ? 'Sending…' : 'Send reset link'}
-                    {!loading && <span className="btn__arrow">→</span>}
                   </button>
                 </form>
                 <div className="modal__switch">
@@ -263,7 +262,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                         stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
                     </svg>
                   </div>
-                  <h2 className="modal__title">Check your <em>email.</em></h2>
+                  <h2 className="modal__title">Check Your Email</h2>
                   <p className="modal__sub">
                     Confirmation sent to <strong>{email}</strong>.<br />
                     Click the link to activate your account.
@@ -283,7 +282,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                     </div>
                   </div>
                   <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
-                    Got it <span className="btn__arrow">→</span>
+                    Got It
                   </button>
                   <div className="modal__resend">
                     Didn't get it? Check spam or{' '}
@@ -298,23 +297,21 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                       <path d="M 18 31 L 27 39 L 43 22" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
-                  <h2 className="modal__title">Signed <em>in.</em></h2>
+                  <h2 className="modal__title">Signed In</h2>
                   <p className="modal__sub">Your closet is loading.</p>
                   <button className="btn btn--solid btn--full btn--lg" onClick={onClose}>
-                    Continue <span className="btn__arrow">→</span>
+                    Continue
                   </button>
                 </>
               )}
             </div>
           ) : (
             <>
-              <div className="section__kicker" style={{ marginBottom: 14 }}>
-                <span>{isSignup ? 'CREATE ACCOUNT' : 'WELCOME BACK'}</span>
-              </div>
+              <p className="page-han" lang="ko">{isSignup ? '회원가입' : '로그인'}</p>
               <h2 className="modal__title">
                 {isSignup
-                  ? <>Start your <em>closet.</em></>
-                  : <>Sign <em>in.</em></>
+                  ? 'Create Your Account'
+                  : 'Sign In'
                 }
               </h2>
 
@@ -399,7 +396,6 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
 
                 <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
                   {loading ? 'One moment…' : (isSignup ? 'Create account' : 'Sign in')}
-                  {!loading && <span className="btn__arrow">→</span>}
                 </button>
               </form>
 

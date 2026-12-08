@@ -2,19 +2,20 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
-import { TONE_MAP } from '../lib/products.js'
+import { TONE_MAP, HAN_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductModal from '../components/ProductModal.jsx'
 import { useMetaTags } from '../lib/useMetaTags.js'
 import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
-import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
+import { fitScore, fitCoverage, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSizeStock } from '../lib/inventory.js'
-import { getSchema, getSizes } from '../lib/guideSchema.js'
+import { getSchema, getSizes, visibleFields } from '../lib/guideSchema.js'
 import { fmtGuide, fmtGuideIn } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
+import { FitRing } from '../components/ui/index.jsx'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -115,7 +116,7 @@ function RecCard({ product, onClick }) {
         <div className="pp-rec-card__name">{product.name}</div>
         {isActiveSale ? (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-            <span className="pp-rec-card__price" style={{ color: '#dc2626' }}>S${product.sale_price}</span>
+            <span className="pp-rec-card__price" style={{ color: 'var(--accent-text)' }}>S${product.sale_price}</span>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${product.price}</span>
           </div>
         ) : (
@@ -147,6 +148,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [reviewProfiles, setReviewProfiles] = useState({})
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [recs, setRecs] = useState([])
+  const [sellerFee, setSellerFee] = useState(null)
   const [moreBrand, setMoreBrand] = useState([])
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
@@ -208,7 +210,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [businesses, setBusinesses] = useState([])
   useMetaTags({
     title: product ? `${product.name} by ${product.brand}` : null,
-    description: product ? (product.description || `${product.name} by ${product.brand} — shop on SureFit`) : null,
+    description: product ? (product.description || `${product.name} by ${product.brand}, sized for you on SureFit`) : null,
     image: product?.garment_image_url || null,
     type: 'product',
     price: product ? (product.sale_price && product.sale_ends_at && new Date(product.sale_ends_at) > new Date() ? product.sale_price : product.price) : undefined,
@@ -291,11 +293,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   }, [id])
 
   useEffect(() => {
+    if (!product?.owner_id) return
+    let cancelled = false
+    supabase.from('profiles').select('delivery_fee').eq('user_id', product.owner_id).limit(1)
+      .then(({ data }) => { if (!cancelled) setSellerFee(data?.[0]?.delivery_fee ?? 4.99) })
+    return () => { cancelled = true }
+  }, [product?.owner_id])
+
+  useEffect(() => {
     if (!user || !product) return
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
     let cancelled = false
-    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,height_cm,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
+    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,height_cm,shoulder_cm,inseam_cm,shoe_size_eu,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
       .then(({ data }) => {
         if (cancelled) return
         const twins = data || []
@@ -410,7 +420,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     }
 
     supabase.from('products').select('*').eq('category', product.category).neq('id', id).neq('published', false).limit(12)
-      .then(async ({ data }) => setRecs((await liveFilter(data)).slice(0, 4)))
+      .then(async ({ data }) => setRecs((await liveFilter(data)).filter(p => String(p.id) !== String(id)).slice(0, 4)))
 
     const recentIds = user ? getRecentlyViewedIds(id, user.id) : []
     if (recentIds.length) {
@@ -547,12 +557,22 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     navigate('/catalog')
   }
 
+  // The sticky bar only shows while the page's own Add to Cart button is off screen
+  const [inlineCartEl, inlineCartRef] = useState(null)
+  const [inlineCartVisible, setInlineCartVisible] = useState(false)
+  useEffect(() => {
+    if (!inlineCartEl || typeof IntersectionObserver === 'undefined') { setInlineCartVisible(false); return }
+    const io = new IntersectionObserver(([e]) => setInlineCartVisible(e.isIntersecting), { rootMargin: '0px 0px -60px 0px' })
+    io.observe(inlineCartEl)
+    return () => io.disconnect()
+  }, [inlineCartEl])
+
   if (loading) return <ProductPageSkeleton />
 
   if (!product) return (
     <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <div style={{ fontSize: 14, color: 'var(--ink-3)' }}>Product not found.</div>
-      <Link to="/catalog" className="btn btn--ghost">← Back to catalog</Link>
+      <Link to="/catalog" className="btn btn--ghost">Back to catalog</Link>
     </div>
   )
 
@@ -583,6 +603,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const filteredSizeGuide = sizeGuide
     ? Object.fromEntries(Object.entries(sizeGuide).filter(([s]) => sizes.includes(s)))
     : null
+
   const fitResult = fitScore(bodyTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
   const fitSize = fitResult?.recommendedSize ?? null
 
@@ -600,6 +621,23 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     ? { chest_cm: guestChest, waist_cm: guestWaist, hip_cm: guestHip, fit_preference: 'regular' }
     : null
   const guestResult = guestTwin ? fitScore(guestTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular') : null
+  // Guests see a score straight away, worked out for a sample body (the same defaults as the Try Your Measurements panel)
+  const sampleResult = showGuestPanel && !guestTwin && !getSchema(product?.category).noFitScore
+    ? fitScore({ chest_cm: 91, waist_cm: 71, hip_cm: 97, fit_preference: 'regular' }, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular')
+    : null
+  const joinWords = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`
+  const coverage = fitResult ? fitCoverage(bodyTwin, filteredSizeGuide, product?.category) : null
+  const heroFit = fitResult
+    ? {
+        score: fitResult.score, size: bestInStockSize || fitSize,
+        note: coverage?.used?.length ? `Based on your ${joinWords(coverage.used)}` : `Scored against ${bodyTwin?.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}`,
+        add: coverage?.addToTwin?.length ? coverage.addToTwin : null,
+      }
+    : guestResult
+      ? { score: guestResult.score, size: guestResult.recommendedSize, note: 'Scored against the measurements you entered' }
+      : sampleResult
+        ? { score: sampleResult.score, size: sampleResult.recommendedSize, note: 'Sample body: chest 91, waist 71, hip 97 cm', sample: true }
+        : null
 
   const handleNotifyOos = (s) => {
     if (!user) return
@@ -707,10 +745,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <div className="product-page__info-inner">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
               <div className="product-page__kicker">
-                {product.category} · {product.owner_id
+                {product.owner_id
                   ? <Link to={`/brand/${product.owner_id}`} className="pp-brand-link">{product.brand}</Link>
-                  : product.brand
+                  : <span className="pp-brand-link">{product.brand}</span>
                 }
+                <span className="pp-cat">{product.category}{HAN_MAP[product.category] && <span lang="ko"> {HAN_MAP[product.category]}</span>}</span>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {canEdit && (
@@ -769,16 +808,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             </div>
 
             {product.description && (
-              <p className="product-page__desc" style={{ marginBottom: 22 }}>{product.description}</p>
+              <p className="product-page__desc" style={{ marginBottom: 18 }}>{product.description}</p>
             )}
 
             {!noColours && colorVariants.length > 0 && (
               <div className="product-page__section">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                   <div className="product-page__label" style={{ marginBottom: 0 }}>Colourway</div>
-                  {activeVariant?.color && (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-2)' }}>{activeVariant.color}</span>
-                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {colorVariants.map((v, i) => (
@@ -801,7 +837,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </svg>
                 <span>No colourways yet.</span>
                 <button type="button" className="pp-no-colours-prompt__btn" onClick={() => setEditProduct(product)}>
-                  Add one →
+                  Add One
                 </button>
               </div>
             )}
@@ -836,16 +872,33 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   You ordered size {pastOrderSize} here before
                 </div>
               )}
+              {heroFit && (
+                <div className={'pp-fit-hero' + (heroFit.sample ? ' is-sample' : '')}>
+                  <FitRing score={heroFit.score} size={72} animate label={`Fit score ${heroFit.score} out of 100 in size ${heroFit.size}`} />
+                  <div className="pp-fit-hero__txt">
+                    <div className="pp-fit-hero__title">{heroFit.sample ? `A Typical Body Fits Best in ${heroFit.size}` : `Fits You Best in ${heroFit.size}`}</div>
+                    <div className="pp-fit-hero__note">{heroFit.note}</div>
+                    {heroFit.sample && (
+                      <button type="button" className="pp-fit-hero__cta" onClick={() => setShowGuestPreview(true)}>Use My Measurements</button>
+                    )}
+                    {heroFit.add && onEditTwin && (
+                      <button type="button" className="pp-fit-hero__cta" onClick={() => onEditTwin(activeTwinId)}>
+                        Add Your {heroFit.add.map(m => m[0].toUpperCase() + m.slice(1)).join(' and ')} for a Closer Score
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
-                    {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
+                    {sizeError ? 'Select a size to continue' : (size ? `Size ${size}` : 'Size')}
                   </div>
                   {user && filteredSizeGuide && !getSchema(product?.category).noFitScore && !fitResult && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     <div className="pp-no-twin-nudge">
                       <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                       {!bodyTwin ? 'No body twin set up' : 'Add measurements to your twin'}
-                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(bodyTwin ? activeTwinId : null)}>{bodyTwin ? 'Edit →' : 'Set up →'}</button>}
+                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(bodyTwin ? activeTwinId : null)}>{bodyTwin ? 'Edit' : 'Set Up'}</button>}
                     </div>
                   )}
                   {fitResult && (
@@ -857,7 +910,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       <span className={`pp-fit-badge__score pp-fit-badge__score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
                       {bestInStockSize && bestInStockSize !== fitSize ? (
                         <span className="pp-fit-badge__label">
-                          {fitSize} OOS · best in stock: <strong>{bestInStockSize}</strong>
+                          {fitSize} is sold out, best in stock: <strong>{bestInStockSize}</strong>
                         </span>
                       ) : (
                         <span className="pp-fit-badge__label">Fits {fitSize ?? bestInStockSize}</span>
@@ -867,7 +920,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )}
                 </div>
                 <button onClick={() => setSizeGuideOpen(v => !v)} className="pp-link-btn">
-                  {sizeGuideOpen ? 'Hide guide' : 'Size guide'}
+                  {sizeGuideOpen ? 'Hide Size Guide' : 'Size Guide'}
                 </button>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
@@ -905,6 +958,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )
                 })}
               </div>
+              {(() => {
+                const cur = size && fitResult?.allSizes?.[size]?.overall
+                const best = bestInStockSize || fitSize
+                const bestScore = best && fitResult?.allSizes?.[best]?.overall
+                if (!cur || !best || best === size || bestScore - cur < 10) return null
+                return (
+                  <div className="pp-size-nudge" role="status">
+                    <span>Size {size} scores {cur} for you. Size {best} scores {bestScore}.</span>
+                    <button type="button" onClick={() => selectSize(best)}>Switch to {best}</button>
+                  </div>
+                )
+              })()}
 
               {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && (
                 <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--surface-2)', border: '1px solid var(--hairline)' }}>
@@ -913,10 +978,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {fitFeedbackStats.total} buyer{fitFeedbackStats.total !== 1 ? 's' : ''} rated fit
                     </span>
                     <div style={{ flex: 1, height: 4, background: 'var(--hairline)', position: 'relative', minWidth: 40, borderRadius: 2 }}>
-                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: '#16a34a' }} />
+                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: '#33663D' }} />
                     </div>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#16a34a', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#dc2626', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#33663D', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
                   </div>
                   {fitFeedbackStats.topNotes.length > 0 && (
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -938,7 +1003,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   onClick={() => setShowGuestPreview(v => !v)}
                 >
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3.5" stroke="currentColor" strokeWidth="1.2"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                  Try fit with your measurements
+                  Try Your Measurements
                   <svg width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true" style={{ marginLeft: 'auto', transition: 'transform 160ms', transform: showGuestPreview ? 'rotate(180deg)' : 'none' }}><path d="M1 1l3 3.5L7 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                 </button>
                 {showGuestPreview && !getSchema(product?.category).noFitScore && (
@@ -963,9 +1028,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           Best fit: <strong>{guestResult.recommendedSize}</strong>
                         </span>
                         {user ? (
-                          <button type="button" className="pp-guest-preview__cta" onClick={onEditTwin}>Save measurements →</button>
+                          <button type="button" className="pp-guest-preview__cta" onClick={onEditTwin}>Save Measurements</button>
                         ) : (
-                          <button type="button" className="pp-guest-preview__cta" onClick={onSignUp}>Sign up to save →</button>
+                          <button type="button" className="pp-guest-preview__cta" onClick={onSignUp}>Sign Up to Save</button>
                         )}
                       </div>
                     )}
@@ -977,18 +1042,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {showFitBreakdown && fitResult && (
                 <div className="pp-fit-details">
                   <div className="pp-score-legend">
-                    <span className="pp-score-legend__item pp-score-legend__item--good">85+ Great</span>
-                    <span className="pp-score-legend__sep">·</span>
-                    <span className="pp-score-legend__item pp-score-legend__item--ok">68–84 Good</span>
-                    <span className="pp-score-legend__sep">·</span>
-                    <span className="pp-score-legend__item pp-score-legend__item--poor">&lt;68 Poor</span>
+                    <span className="pp-score-legend__item pp-score-legend__item--good">85+ Great Fit</span>
+                                        <span className="pp-score-legend__item pp-score-legend__item--ok">68 to 84 Good Fit</span>
+                                        <span className="pp-score-legend__item pp-score-legend__item--poor">Under 68 May Not Fit</span>
                   </div>
                   {getSchema(product?.category).scoreFields.map(m => {
                     const row = fitResult.breakdown[m]
                     if (!row) return null
                     return (
                       <div key={m} className="pp-fit-row">
-                        <span className="pp-fit-row__name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                        <span className="pp-fit-row__name">{m === 'height' ? 'Length' : m.charAt(0).toUpperCase() + m.slice(1)}</span>
                         <span className="pp-fit-row__ease">{row.ease >= 0 ? '+' : ''}{row.ease} cm</span>
                         <span className={`pp-fit-row__tag pp-fit-row__tag--${labelColor(row.label)}`}>{row.label}</span>
                       </div>
@@ -1001,16 +1064,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                         {getSchema(product?.category).scoreFields
                           .filter(f => bodyTwin[`${f}_cm`])
                           .map(f => `${f[0].toUpperCase()} ${bodyTwin[`${f}_cm`]}cm`)
-                          .join(' · ')}
+                          .join(', ')}
                       </span>
                       {onEditTwin && (
-                        <button type="button" className="pp-quick-edit__btn" onClick={() => onEditTwin(activeTwinId)}>Edit →</button>
+                        <button type="button" className="pp-quick-edit__btn" onClick={() => onEditTwin(activeTwinId)}>Edit</button>
                       )}
                     </div>
                   )}
                   {size && size !== fitResult.recommendedSize && fitResult.allSizes[size] && (
                     <div className="pp-fit-compare">
-                      <div className="pp-fit-compare__label">Comparing sizes</div>
+                      <div className="pp-fit-compare__label">Comparing Sizes</div>
                       <div className="pp-fit-compare__cards">
                         {[
                           { sizeKey: fitResult.recommendedSize, data: fitResult.breakdown, isRec: true },
@@ -1027,7 +1090,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                                 <div key={m} className="pp-fit-compare__card-row">
                                   <span className="pp-fit-compare__card-name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
                                   <div className={`pp-fit-compare__card-val pp-fit-compare__card-val--${labelColor(row?.label)}`}>
-                                    <span className="pp-fit-compare__card-ease">{row ? `${row.ease >= 0 ? '+' : ''}${row.ease} cm` : '—'}</span>
+                                    <span className="pp-fit-compare__card-ease">{row ? `${row.ease >= 0 ? '+' : ''}${row.ease} cm` : '–'}</span>
                                     <span className="pp-fit-compare__card-lbl">{row?.label || ''}</span>
                                   </div>
                                 </div>
@@ -1070,7 +1133,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           <thead>
                             <tr>
                               <th>Size</th>
-                              {guideSchema.fields.map(f => <th key={f}>{lbl(f, guideSchema.labels[f])}</th>)}
+                              {visibleFields(guideSchema, sizeGuide).map(f => <th key={f}>{lbl(f, guideSchema.labels[f])}</th>)}
                               {fitResult && <th>Fit</th>}
                             </tr>
                           </thead>
@@ -1092,10 +1155,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                                 return (
                                   <tr key={s} className={s === size ? 'is-active' : ''}>
                                     <td><strong>{s}</strong></td>
-                                    {guideSchema.fields.map(f => <td key={f}>{cvt(sizeGuide[s][f], f)}</td>)}
+                                    {visibleFields(guideSchema, sizeGuide).map(f => <td key={f}>{cvt(sizeGuide[s][f], f)}</td>)}
                                     {fitResult && (
                                       <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
-                                        {sizeScore ? sizeScore.overall : '—'}
+                                        {sizeScore ? sizeScore.overall : '–'}
                                       </td>
                                     )}
                                   </tr>
@@ -1125,7 +1188,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <div className="pp-stock-nudge">
                   {qty === 0
                     ? `Size ${size} is out of stock`
-                    : `Only ${qty} left in size ${size} — order soon`}
+                    : `Only ${qty} left in size ${size}`}
                 </div>
               )
             })()}
@@ -1151,17 +1214,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     </svg>
                   </button>
                   <button
+                    ref={inlineCartRef}
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
                     onClick={handleAddToCart}
                     style={{ flex: 1 }}
                     disabled={addedToCart || noColours || product.stock_qty === 0 || (size && isSizeOos(size))}
                   >
-                    {noColours || product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of stock' : addedToCart ? (
+                    {noColours || product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of Stock' : addedToCart ? (
                       <>
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                           <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
-                        Added to cart
+                        Added to Bag
                       </>
                     ) : (
                       <>
@@ -1171,7 +1235,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           <circle cx="10.5" cy="13" r="1" fill="currentColor"/>
                           <path d="M1.5 2h1.5l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
                         </svg>
-                        Add to cart
+                        Add to Bag
                       </>
                     )}
                   </button>
@@ -1182,8 +1246,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <path d="M9 3C6.5 3 4.5 5 4.5 7.5c0 3.5 4.5 8 4.5 8s4.5-4.5 4.5-8C13.5 5 11.5 3 9 3z" stroke="currentColor" strokeWidth="1.2"/>
                   <circle cx="9" cy="7.5" r="1.5" fill="currentColor"/>
                 </svg>
-                Try on
-                <span className="pmodal__soon">· soon</span>
+                Try On
+                <span className="pmodal__soon">Coming Soon</span>
               </button>
 
               {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && hasPurchased && (
@@ -1236,13 +1300,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <button
                       onClick={() => setFlagOpen(true)}
                       style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em', textDecoration: 'underline' }}
-                    >Report product</button>
+                    >Report Product</button>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Inventory — visible to owner / admin / master */}
+            {/* Inventory. Visible to owner / admin / master */}
             {canEdit && (
               <div className="pp-inventory">
                 <div className="pp-inventory__head">
@@ -1276,12 +1340,36 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             )}
 
+            {/* Seller, delivery, returns and payment */}
+            {!['admin', 'master', 'business'].includes(plan) && (
+              <dl className="pp-facts">
+                <div className="pp-facts__row">
+                  <dt>Sold By</dt>
+                  <dd>{product.owner_id ? <Link to={`/brand/${product.owner_id}`}>{product.brand}</Link> : product.brand}</dd>
+                </div>
+                <div className="pp-facts__row">
+                  <dt>Delivery</dt>
+                  <dd>{sellerFee == null ? 'Set by the seller' : Number(sellerFee) === 0 ? 'Free from this seller' : `S$${Number(sellerFee).toFixed(2)} from this seller`}, Singapore only</dd>
+                </div>
+                <div className="pp-facts__row">
+                  <dt>Returns</dt>
+                  <dd>Within 14 days of delivery, unworn with tags on. <Link to="/refund-policy">Return policy</Link></dd>
+                </div>
+                <div className="pp-facts__row">
+                  <dt>Payment</dt>
+                  <dd>Request to buy. Nothing is charged in SureFit. The seller confirms, then sends you a payment link.</dd>
+                </div>
+              </dl>
+            )}
+
             {/* Product details */}
             <div className="product-page__details">
-              <div className="product-page__detail-row">
-                <span className="product-page__detail-key">Product ID</span>
-                <span className="product-page__detail-val">{product.id}</span>
-              </div>
+              {['admin', 'master', 'business'].includes(plan) && (
+                <div className="product-page__detail-row">
+                  <span className="product-page__detail-key">Product ID</span>
+                  <span className="product-page__detail-val">{product.id}</span>
+                </div>
+              )}
               <div className="product-page__detail-row">
                 <span className="product-page__detail-key">Category</span>
                 <span className="product-page__detail-val">{product.category}</span>
@@ -1311,29 +1399,30 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Reviews */}
       <div className="product-page__reviews">
         <div className="product-page__section-head">
-          <h2 className="product-page__section-title">Reviews</h2>
+          <div><p lang="ko" className="sf-ko">구매 후기</p><h2 className="product-page__section-title">Reviews</h2></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {reviews.length > 1 && (
               <select
                 className="pp-review-sort"
+                aria-label="Sort reviews"
                 value={reviewSort}
                 onChange={e => setReviewSort(e.target.value)}
               >
                 <option value="newest">Newest</option>
                 <option value="oldest">Oldest</option>
-                <option value="highest">Highest rated</option>
-                <option value="lowest">Lowest rated</option>
+                <option value="highest">Highest Rated</option>
+                <option value="lowest">Lowest Rated</option>
               </select>
             )}
             {canReview && !myReview && !showReviewForm && !editingMyReview && (
-              <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a review</button>
+              <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a Review</button>
             )}
             {canReview && myReview && !editingMyReview && (
               <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit your review</button>
             )}
             {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
-                Purchase to review
+                Buy This Piece to Review It
               </span>
             )}
           </div>
@@ -1345,13 +1434,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <div style={{ fontFamily: 'var(--display)', fontSize: 64, fontWeight: 200, lineHeight: 1, color: 'var(--ink)' }}>{avgRating}</div>
               <Stars rating={Math.round(avgRating)} />
               <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', marginTop: 8 }}>
-                {reviews.length} REVIEW{reviews.length !== 1 ? 'S' : ''}
+                {reviews.length} Review{reviews.length !== 1 ? 's' : ''}
               </div>
             </div>
             <div className="product-page__rating-bars" style={{ cursor: 'pointer' }}>
               {ratingFilter !== null && (
                 <button className="pp-review-filter-clear" onClick={() => setRatingFilter(null)}>
-                  Showing {ratingFilter}★ only · clear ×
+                  Showing {ratingFilter}★ only, clear ×
                 </button>
               )}
               {ratingCounts.map(({ n, count }) => (
@@ -1386,8 +1475,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           </div>
         )}
 
+        {sortedReviews.some(r => !r.body?.trim()) && (
+          <p className="product-page__review-note">
+            {sortedReviews.filter(r => !r.body?.trim()).length} rating{sortedReviews.filter(r => !r.body?.trim()).length !== 1 ? 's' : ''} without a written review {sortedReviews.filter(r => !r.body?.trim()).length !== 1 ? 'are' : 'is'} counted in the score above.
+          </p>
+        )}
         <div className="product-page__review-list">
-          {sortedReviews.map(r => (
+          {sortedReviews.filter(r => r.body?.trim() || r.user_id === user?.id || plan === 'admin' || plan === 'master').map(r => (
             <div key={r.id} className="product-page__review">
               <div className="product-page__review-head">
                 <Avatar name={reviewProfiles[r.user_id]?.display_name || 'A'} avatarUrl={reviewProfiles[r.user_id]?.avatar_url} />
@@ -1403,11 +1497,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {reviewProfiles[r.user_id]?.display_name || 'Anonymous'}
                     </span>
                     {r.user_id === user?.id && (
-                      <span className="biz-badge" style={{ fontSize: 9 }}>you</span>
+                      <span className="biz-badge" style={{ fontSize: 11 }}>You</span>
                     )}
-                    <span className="pp-review-date">
-                      {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </span>
+                    {r.created_at && !Number.isNaN(new Date(r.created_at).getTime()) && (
+                      <span className="pp-review-date">
+                        {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                    )}
                     {(plan === 'admin' || plan === 'master') && (
                       confirmDeleteReview === r.id ? (
                         <>
@@ -1473,8 +1569,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recommendations */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recs.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You may also like</h2>
-          <div className="pp-recs-row">
+          <p lang="ko" className="sf-ko">함께 보면 좋은 상품</p>
+          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You May Also Like</h2>
+          <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recs.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
@@ -1485,11 +1582,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* More from this brand */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && moreBrand.length > 0 && (
         <div className="product-page__recs">
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div className="product-page__section-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
             <h2 className="product-page__section-title">More from {product.brand}</h2>
-            <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View brand →</Link>
+            <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View Label</Link>
           </div>
-          <div className="pp-recs-row">
+          <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {moreBrand.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
@@ -1500,8 +1597,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recently viewed */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently viewed</h2>
-          <div className="pp-recs-row">
+          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently Viewed</h2>
+          <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recentlyViewed.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
@@ -1593,7 +1690,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         </div>
       )}
       {product && plan !== 'business' && plan !== 'admin' && plan !== 'master' && !noColours && product.stock_qty !== 0 && (
-        <div className="pp-sticky-cart">
+        <div className={'pp-sticky-cart' + (inlineCartVisible ? ' is-hidden' : '')} aria-hidden={inlineCartVisible || undefined}>
           <div className="pp-sticky-cart__info">
             <span className="pp-sticky-cart__name">{product.name}</span>
             {size && <span className="pp-sticky-cart__size">Size {size}</span>}
@@ -1603,7 +1700,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             onClick={handleAddToCart}
             disabled={addedToCart || (size && isSizeOos(size))}
           >
-            {addedToCart ? 'Added ✓' : size && isSizeOos(size) ? 'Out of stock' : 'Add to cart'}
+            {addedToCart ? 'Added to Bag' : size && isSizeOos(size) ? 'Out of Stock' : 'Add to Bag'}
           </button>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
+import Logo from '../components/Logo.jsx'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { PLAN_COLORS } from '../constants/plans.js'
@@ -28,6 +29,10 @@ const ICONS = {
   Orders: <><rect x="1" y="4" width="14" height="11" rx="0.5" /><path d="M5 4V3a3 3 0 016 0v1" /></>,
   Plans: <path d="M8 2l1.8 3.8 4.2.6-3 3 .7 4.2L8 11.6 4.3 13.6l.7-4.2-3-3 4.2-.6z" />,
   Feedback: <path d="M2 2h12v10H9l-3 3v-3H2z" />,
+  More: <><circle cx="3" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="13" cy="8" r="1" /></>,
+  Menu: <><line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" /></>,
+  'Live demo': <><rect x="1.5" y="3" width="13" height="10" rx="1" /><path d="M6.5 6v4l3.5-2z" /></>,
+  'Fit history': <polyline points="1 12 5 8 8 10 14 4" />,
   Journal: <><rect x="1" y="2" width="14" height="12" rx="1" /><line x1="4" y1="6" x2="12" y2="6" /><line x1="4" y1="9" x2="10" y2="9" /></>,
   'Live demo': <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
   'How it works': <><circle cx="3" cy="4" r="1.4" /><line x1="7" y1="4" x2="14" y2="4" /><circle cx="3" cy="8" r="1.4" /><line x1="7" y1="8" x2="14" y2="8" /><circle cx="3" cy="12" r="1.4" /><line x1="7" y1="12" x2="14" y2="12" /></>,
@@ -73,7 +78,7 @@ export function navItemsFor(plan, user) {
   ]
   if (plan === 'business') return [
     { label: 'Dashboard', to: '/business' },
-    { label: 'Listings', to: '/products' },
+    { label: 'Products', to: '/products' },
     { label: 'Orders', to: '/orders' },
     { label: 'Analytics', to: '/analytics' },
     { label: 'Storefront', to: `/brand/${user.id}` },
@@ -107,6 +112,38 @@ export function navItemsFor(plan, user) {
   ]
 }
 
+const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'at', 'to', 'by', 'for'])
+const titleCase = (t) => t.split(' ').map((w, i) => i > 0 && SMALL_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+
+// Desktop store header categories. Category links use the catalog's own filter.
+const STORE_CATS = [
+  { label: 'New In', to: '/catalog?sort=newest' },
+  { label: 'Outerwear', to: '/catalog?category=Outerwear', cat: 'Outerwear' },
+  { label: 'Knitwear', to: '/catalog?category=Knitwear', cat: 'Knitwear' },
+  { label: 'Shirting', to: '/catalog?category=Shirting', cat: 'Shirting' },
+  { label: 'Denim', to: '/catalog?category=Denim', cat: 'Denim' },
+  { label: 'Suiting', to: '/catalog?category=Suiting', cat: 'Suiting' },
+  { label: 'Plans', to: '/plans' },
+  { label: 'How It Works', hash: 'how' },
+]
+
+// Phone bottom bar: four primary destinations, the rest go in the More sheet.
+const BOTTOM_GUEST = ['Home', 'Catalog', 'Plans', 'Live demo']
+const BOTTOM_SHOPPER = ['Dashboard', 'Catalog', 'Saved', 'Orders']
+
+// The phone layout below 860 px swaps the sidebar for a top bar and a bottom bar.
+function usePhone() {
+  const q = '(max-width: 860px)'
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const on = () => setPhone(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
 function isActive(item, pathname) {
   if (!item.to) return false
   if (item.to === '/') return pathname === '/'
@@ -122,7 +159,8 @@ function usePopoverPos(anchorRef, open) {
     const place = () => {
       const r = anchorRef.current.getBoundingClientRect()
       const mobile = window.innerWidth <= 860
-      if (mobile) setPos({ top: r.bottom + 8, right: 12 })
+      if (anchorRef.current.closest('.shdr')) setPos({ top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right) })
+      else if (mobile) setPos({ top: r.bottom + 8, right: 12 })
       else setPos({ left: r.right + 10, top: Math.min(r.top, window.innerHeight - 380) })
     }
     place()
@@ -159,13 +197,17 @@ function Popover({ anchorRef, open, onClose, children, label, wide }) {
 
 export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt, theme = 'light', onThemeChange, onOpenSearch }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('sf_sb') === '1' } catch { return false } })
   const [userOpen, setUserOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
   const bellRef = useRef(null)
   const userRef = useRef(null)
+  const mBellRef = useRef(null)
+  const mUserRef = useRef(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const phone = usePhone()
 
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [switcherUsers, setSwitcherUsers] = useState([])
@@ -202,10 +244,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   }, [notifOpen, isShopper, cartExpiresAt])
   const timerRemaining = isShopper && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
   const cartWithTimer = isShopper && timerRemaining > 0 ? cart : []
-  const formatTimer = (ms) => {
-    const s = Math.ceil(ms / 1000)
-    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-  }
+
 
   // ── Account switcher (unchanged behaviour) ──
   async function openSwitcher() {
@@ -278,13 +317,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       })
       for (const g of groups) {
         const buyer = g.buyer_email?.split('@')[0] || g.buyer_email
-        const summary = g.items.map(o => `${o.product_name}${o.size ? ` · ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`).join(', ')
+        const summary = g.items.map(o => `${o.product_name}${o.size ? `, ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`).join(', ')
         out.push({ key: g.key, title: `Order from ${buyer}`, sub: `#${String(g.key).slice(0, 8).toUpperCase()}`, body: summary, when: g.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(g.ids) })
       }
       return out
     }
     if (isAdminOrMaster) {
-      return pendingOrdersList.map(r => ({ key: r.id, title: r.title, body: [r.category, r.user_name].filter(Boolean).join(' · '), when: r.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(r.id) }))
+      return pendingOrdersList.map(r => ({ key: r.id, title: r.title, body: [r.category, r.user_name].filter(Boolean).join(', '), when: r.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(r.id) }))
     }
     return pendingOrdersList.map(n => ({
       key: n.id, title: n.type === 'cart_expired' ? 'Cart expired' : 'SureFit', body: n.title, when: n.created_at,
@@ -295,6 +334,16 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   const items = navItemsFor(plan, user)
   const name = displayName || user?.email?.split('@')[0] || 'You'
+  const bottomLabels = !user ? BOTTOM_GUEST : isShopper ? BOTTOM_SHOPPER : null
+  const bottomItems = bottomLabels ? bottomLabels.map(l => items.find(i => i.label === l)).filter(Boolean) : []
+  const moreItems = items.filter(i => !bottomItems.includes(i))
+
+  // Business and admin portals have their own bottom tabs, so only shoppers and guests get this one
+  useEffect(() => {
+    document.documentElement.classList.toggle('has-bnav', !!bottomLabels)
+    return () => document.documentElement.classList.remove('has-bnav')
+  }, [!!bottomLabels])
+  useEffect(() => { setMoreOpen(false) }, [pathname])
 
   const goHash = (hash) => {
     if (pathname === '/') document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
@@ -303,9 +352,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   return (
     <>
-      <aside className={'psidebar' + (collapsed ? ' is-collapsed' : '')} aria-label="Main">
+      {isPortal && <aside className={'psidebar' + (collapsed ? ' is-collapsed' : '')} aria-label="Main">
         <div className="psidebar__top">
-          <Link to={homeFor(user ? plan : null)} className="psidebar__brand"><span className="dot" /><span className="psidebar__lbl">SureFit</span></Link>
+          <Link to={homeFor(user ? plan : null)} className="psidebar__brand" aria-label="SureFit home"><Logo size={26} /></Link>
           <button className="psidebar__collapse" onClick={() => setCollapsed(v => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}>{collapsed ? '»' : '«'}</button>
         </div>
 
@@ -364,30 +413,150 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             </button>
           </div>
         )}
-      </aside>
+      </aside>}
+
+      {/* ── Desktop store header (guests and shoppers) ── */}
+      {!isPortal && (
+        <header className="shdr" aria-label="Store">
+          <div className="shdr__top">
+            <Link to="/" className="shdr__brand" aria-label="SureFit home"><Logo size={30} /></Link>
+            <button className="shdr__search" onClick={onOpenSearch}>
+              {SEARCH}<span>Search coats, labels or your size</span><kbd>⌘K</kbd>
+            </button>
+            <div className="shdr__actions">
+              {user ? (
+                <>
+                  <Link to="/saved" className="shdr__link">Saved</Link>
+                  <button ref={bellRef} className="shdr__link" onClick={() => setNotifOpen(v => !v)} aria-haspopup="dialog" aria-expanded={notifOpen}>
+                    Alerts{notifCount > 0 && <span className="shdr__count" aria-label={`${notifCount} new`}>{notifCount}</span>}
+                  </button>
+                  <button ref={userRef} className="shdr__link" onClick={() => setUserOpen(v => !v)} aria-haspopup="dialog" aria-expanded={userOpen}>Account</button>
+                </>
+              ) : (
+                <>
+                  <button className="shdr__link" onClick={onSignIn}>Sign In</button>
+                  <button className="shdr__link shdr__link--strong" onClick={onSignUp}>Try It Free</button>
+                </>
+              )}
+              <button className="shdr__link" onClick={onCartOpen} aria-label={`Bag${cartCount ? `, ${cartCount} items` : ''}`}>
+                Bag{cartCount > 0 && <span className="shdr__count">{cartCount}</span>}
+              </button>
+            </div>
+          </div>
+          <nav className="shdr__cats" aria-label="Categories">
+            {STORE_CATS.map(c => {
+              const on = c.cat ? pathname === '/catalog' && new URLSearchParams(search).get('category') === c.cat
+                : c.to ? pathname === c.to.split('?')[0] && (!c.to.includes('?') || search === '?' + c.to.split('?')[1]) : false
+              return c.hash
+                ? <button key={c.label} className="shdr__cat" onClick={() => goHash(c.hash)}>{c.label}</button>
+                : <Link key={c.label} to={c.to} className={'shdr__cat' + (on ? ' is-on' : '')} aria-current={on ? 'page' : undefined}>{c.label}</Link>
+            })}
+          </nav>
+        </header>
+      )}
+
+      {/* ── Phone: top bar ── */}
+      <header className="mnav" aria-label="Main">
+        <Link to={homeFor(user ? plan : null)} className="mnav__brand" aria-label="SureFit home"><Logo size={26} /></Link>
+        <div className="mnav__actions">
+          <button className="mnav__icon" onClick={onOpenSearch} aria-label="Search">{SEARCH}</button>
+          {user && (
+            <button ref={mBellRef} className="mnav__icon" onClick={() => setNotifOpen(v => !v)} aria-label="Notifications" aria-haspopup="dialog" aria-expanded={notifOpen}>
+              {BELL}{notifCount > 0 && <span className="mnav__badge" aria-label={`${notifCount} new`}>{notifCount}</span>}
+            </button>
+          )}
+          {(!user || isShopper) && (
+            <button className="mnav__icon" onClick={onCartOpen} aria-label={`Bag${cartCount ? `, ${cartCount} items` : ''}`}>
+              {BAG}{cartCount > 0 && <span className="mnav__badge">{cartCount}</span>}
+            </button>
+          )}
+          {user ? (
+            <button ref={mUserRef} className="mnav__user" onClick={() => setUserOpen(v => !v)} aria-label={`Account menu for ${name}`} aria-haspopup="dialog" aria-expanded={userOpen}>
+              {avatarUrl
+                ? <img src={avatarUrl} alt="" className="appnav__avatar" style={{ objectFit: 'cover' }} />
+                : <span className="appnav__avatar">{name[0]?.toUpperCase()}</span>}
+            </button>
+          ) : (
+            <button className="mnav__signin" onClick={onSignIn}>Sign In</button>
+          )}
+          {isPortal && (
+            <button className="mnav__icon" onClick={() => setMoreOpen(true)} aria-label="Menu" aria-haspopup="dialog" aria-expanded={moreOpen}><Ico name="Menu" /></button>
+          )}
+        </div>
+      </header>
+
+      {/* ── Phone: bottom bar (shoppers and guests) ── */}
+      {bottomLabels && (
+        <nav className="bnav" aria-label="Sections">
+          {bottomItems.map(item => (
+            <Link key={item.label} to={item.to} className={'bnav__tab' + (isActive(item, pathname) ? ' is-on' : '')} aria-current={isActive(item, pathname) ? 'page' : undefined}>
+              <Ico name={item.icon || item.label} />
+              <span>{item.label === 'Dashboard' ? 'Home' : item.label === 'Live demo' ? 'Demo' : item.label}</span>
+            </Link>
+          ))}
+          <button className={'bnav__tab' + (moreOpen ? ' is-on' : '')} onClick={() => setMoreOpen(true)} aria-haspopup="dialog" aria-expanded={moreOpen}>
+            <Ico name="More" /><span>More</span>
+          </button>
+        </nav>
+      )}
+
+      {/* ── Phone: More sheet ── */}
+      {moreOpen && createPortal(
+        <div className="msheet" role="dialog" aria-modal="true" aria-label="More">
+          <div className="msheet__scrim" onClick={() => setMoreOpen(false)} />
+          <div className="msheet__panel">
+            <div className="msheet__head">
+              <span className="msheet__title">{isPortal ? 'Menu' : 'More'}</span>
+              <button className="msheet__x" onClick={() => setMoreOpen(false)} aria-label="Close">×</button>
+            </div>
+            <div className="msheet__list">
+              {(isPortal ? items : moreItems).map(item => item.hash ? (
+                <button key={item.label} className="msheet__item" onClick={() => { setMoreOpen(false); goHash(item.hash) }}>
+                  <Ico name={item.icon || item.label} /><span>{titleCase(item.label)}</span>
+                </button>
+              ) : (
+                <Link key={item.label} to={item.to} className={'msheet__item' + (isActive(item, pathname) ? ' is-on' : '')}>
+                  <Ico name={item.icon || item.label} /><span>{titleCase(item.label)}</span>
+                </Link>
+              ))}
+            </div>
+            <div className="msheet__theme" role="group" aria-label="Theme">
+              <button className={theme !== 'onyx' ? 'is-on' : ''} onClick={() => onThemeChange?.('light')} aria-pressed={theme !== 'onyx'}>{SUN}<span>Light</span></button>
+              <button className={theme === 'onyx' ? 'is-on' : ''} onClick={() => onThemeChange?.('onyx')} aria-pressed={theme === 'onyx'}>{MOON}<span>Dark</span></button>
+            </div>
+            {!user && (
+              <div className="msheet__auth">
+                <button className="btn btn--solid btn--full" onClick={() => { setMoreOpen(false); onSignUp() }}>Try It Free</button>
+                <button className="btn btn--ghost btn--full" onClick={() => { setMoreOpen(false); onSignIn() }}>Sign In</button>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
 
       {/* Notifications */}
-      <Popover anchorRef={bellRef} open={notifOpen} onClose={() => setNotifOpen(false)} label="Notifications" wide>
+      <Popover anchorRef={phone ? mBellRef : bellRef} open={notifOpen} onClose={() => setNotifOpen(false)} label="Notifications" wide>
         <div className="npop__head">
           <span className="npop__title">
             {plan === 'business' ? 'Pending orders' : isAdminOrMaster ? 'Reports' : 'Notifications'}
             {pendingOrders > 0 && <span className="npop__count">{pendingOrders}</span>}
           </span>
-          {notifCount > 0 && <button className="npop__clear" onClick={() => onNotificationsRead?.()}>Clear all</button>}
+          {notifCount > 0 && <button className="npop__clear" onClick={() => onNotificationsRead?.()}>Clear All</button>}
         </div>
         <div className="npop__list">
           {cartWithTimer.length > 0 && (
             <>
               <div className="npop__section">
-                <span>In your bag</span>
-                <span className={'npop__timer' + (timerRemaining < 120000 ? ' is-urgent' : '')}>{formatTimer(timerRemaining)} left</span>
+                <span>In Your Bag</span>
+                <span className="npop__timer">Held until {new Date(cartExpiresAt).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}</span>
               </div>
               {cartWithTimer.slice(0, 5).map((item, i) => (
                 <button key={i} className="npop__item npop__item--link" onClick={() => { setNotifOpen(false); onCartOpen?.() }}>
                   <span className="npop__dot" style={{ background: 'var(--ink-3)' }} />
                   <span className="npop__txt">
                     <span className="npop__t">{item.product?.name || 'Bag item'}</span>
-                    <span className="npop__b">{[item.size && `Size ${item.size}`, 'moves to Saved when the timer ends'].filter(Boolean).join(' · ')}</span>
+                    <span className="npop__b">{[item.size && `Size ${item.size}`, 'moves to Saved when the timer ends'].filter(Boolean).join(', ')}</span>
                   </span>
                 </button>
               ))}
@@ -401,7 +570,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           ) : notifEntries.slice(0, 8).map(n => (
             <div key={n.key} className="npop__row">
               <button className="npop__item npop__item--link" onClick={n.onClick}>
-                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#d97706' } : undefined} />
+                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#7D541D' } : undefined} />
                 <span className="npop__txt">
                   <span className="npop__t">{n.title}</span>
                   {n.sub && <span className="npop__sub">{n.sub}</span>}
@@ -415,23 +584,23 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         </div>
         {isPortal && (
           <Link to={plan === 'business' ? '/orders' : '/reports'} className="npop__foot" onClick={() => setNotifOpen(false)}>
-            {plan === 'business' ? 'View all orders →' : 'View all reports →'}
+            {plan === 'business' ? 'View all orders' : 'View all reports'}
           </Link>
         )}
       </Popover>
 
       {/* Account */}
       {user && (
-        <Popover anchorRef={userRef} open={userOpen} onClose={() => setUserOpen(false)} label="Account">
+        <Popover anchorRef={phone ? mUserRef : userRef} open={userOpen} onClose={() => setUserOpen(false)} label="Account">
           <div className="apop__head">
             <span className="apop__name">{name}</span>
             <span className="apop__email">{user.email}</span>
           </div>
           <div className="apop__list">
-            {isShopper && <button className="apop__item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>Edit body twin</button>}
-            <button className="apop__item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>Account settings</button>
-            <button className="apop__item" onClick={openSwitcher}>Switch account</button>
-            <button className="apop__item apop__item--out" onClick={() => { setUserOpen(false); onSignOut() }}>Sign out</button>
+            {isShopper && <button className="apop__item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>Edit Body Twin</button>}
+            <button className="apop__item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>Account Settings</button>
+            <button className="apop__item" onClick={openSwitcher}>Switch Account</button>
+            <button className="apop__item apop__item--out" onClick={() => { setUserOpen(false); onSignOut() }}>Sign Out</button>
           </div>
         </Popover>
       )}
@@ -484,7 +653,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 </label>
                 {switchError && <div className="swmodal__err">{switchError}</div>}
                 <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={switchingCreds}>
-                  {switchingCreds ? 'Switching…' : 'Switch account'}{!switchingCreds && <span className="btn__arrow">→</span>}
+                  {switchingCreds ? 'Switching…' : 'Switch Account'}
                 </button>
               </form>
             )}
@@ -505,7 +674,10 @@ export function Topbar({ plan }) {
   const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <div className="portal-topbar">
-      <Link to={homeFor(plan)} className="portal-logo"><span className="dot" />SureFit</Link>
+      <Link to={homeFor(plan)} className="portal-logo" aria-label="SureFit home"><Logo size={24} /></Link>
+      <span className="portal-topbar__ctx">
+        {plan === 'business' ? 'Business Portal' : 'Admin Portal'}
+      </span>
       <div className="portal-topbar__right">
         <span className="portal-topbar__date">{date}</span>
         <span className={`pbadge pbadge--${plan ?? 'free'}`}>{PLAN_LABEL[plan] || 'Free'}</span>

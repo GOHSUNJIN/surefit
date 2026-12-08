@@ -56,13 +56,13 @@ function formatTwinLabel(twin) {
   const c = Math.round((twin.chest_cm || 88) / 2.54)
   const w = Math.round((twin.waist_cm || 70) / 2.54)
   const h = Math.round((twin.hip_cm || 94) / 2.54)
-  return `${ft}'${inches}" · ${c}C · ${w}W · ${h}H`
+  return `${ft}'${inches}", ${c}C, ${w}W, ${h}H`
 }
 
 function getVerdict(score, sel, rec) {
-  if (sel === rec) return score >= 90 ? 'Fits as expected · perfect for your twin' : 'Best available fit for your twin'
+  if (sel === rec) return score >= 90 ? 'Fits as expected for your twin' : 'Best available fit for your twin'
   const si = SIZES.indexOf(sel), ri = SIZES.indexOf(rec)
-  return si < ri ? `Running small · size up to ${rec} for the ideal fit` : `Running large · size down to ${rec} for the ideal fit`
+  return si < ri ? `Runs small. Size up to ${rec}.` : `Runs large. Size down to ${rec}.`
 }
 
 function scoreColor(s) {
@@ -187,7 +187,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
     const results = {}
     for (const g of GARMENTS) {
       const guide = DEMO_SIZE_GUIDES[g.id]
-      const result = fitScore(bodyTwin, guide, DEMO_CATS[g.id], DEMO_FABRICS[g.id], bodyTwin.fit_preference || 'regular')
+      const result = fitScore(bodyTwin, guide, DEMO_CATS[g.id], DEMO_FABRICS[g.id], bodyTwin.fit_preference || 'regular', 'garment')
       if (result) results[g.id] = result
     }
     return results
@@ -200,7 +200,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
   const verdict  = getVerdict(score, size, rec)
   const sc       = scoreColor(score)
   const fitLabel = score >= 88 ? 'GREAT FIT' : score >= 78 ? 'GOOD FIT' : 'CHECK SIZE'
-  const twinLabel = bodyTwin ? formatTwinLabel(bodyTwin) : "5'7\" · 34C · 27W · 37H"
+  const twinLabel = bodyTwin ? formatTwinLabel(bodyTwin) : "5'7\", 34C, 27W, 37H"
 
   const liveBreakdown = liveResults?.[g.id]?.allSizes?.[size]?.breakdown
   const easeRows = liveBreakdown
@@ -239,7 +239,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
         <div className="tryon2__stage-top">
           <div className="tryon2__live">
             <span className="tryon2__dot" />
-            <span>{bodyTwin ? `LIVE · ${bodyTwin.name || 'Your Twin'}` : 'LIVE DEMO'}</span>
+            <span>{bodyTwin ? `Live, ${bodyTwin.name || 'Your Twin'}` : 'Live Demo'}</span>
           </div>
           <div className="tryon2__twin-label">{twinLabel}</div>
         </div>
@@ -272,7 +272,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
 
         {/* Size selector */}
         <div className="tryon2__section">
-          <div className="tryon2__section-label">Try a size · see how the fit changes</div>
+          <div className="tryon2__section-label">Try a Size</div>
           <div className="tryon2__sizes">
             {SIZES.map(s => (
               <button
@@ -290,7 +290,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
 
         {/* Fit breakdown */}
         <div className="tryon2__section">
-          <div className="tryon2__section-label">Fit breakdown · size {size}</div>
+          <div className="tryon2__section-label">Fit Breakdown, Size {size}</div>
           <div className="tryon2__fit-rows">
             {easeRows.map(r => (
               <div key={r.label} className="tryon2__fit-row">
@@ -307,7 +307,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
 
         {/* Colour picker */}
         <div className="tryon2__section">
-          <div className="tryon2__section-label">Colour — {g.colors[colorIdx].name}</div>
+          <div className="tryon2__section-label">Colour: {g.colors[colorIdx].name}</div>
           <div className="tryon2__colors">
             {g.colors.map((c, i) => (
               <button
@@ -363,10 +363,9 @@ export default function TryOn({ onSignUp, bodyTwin }) {
         {/* CTA */}
         <div className="tryon2__cta-block">
           <button className="tryon2__cta" onClick={onSignUp}>
-            Build your body twin
-            <span className="tryon2__cta-arrow">→</span>
+            Build Your Body Twin
           </button>
-          <p className="tryon2__cta-fine">10 free try-ons · no card needed · cancel anytime</p>
+          <p className="tryon2__cta-fine">This is a preview with sample garments. Try-on is coming soon.</p>
         </div>
 
       </div>

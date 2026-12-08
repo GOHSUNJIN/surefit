@@ -117,7 +117,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
       result = await Promise.race([supabase.auth.updateUser({ password: newPassword }), timeout])
     } catch (err) {
       setLoading(false)
-      setError(err.message === 'timeout' ? 'Request timed out — try again.' : 'Something went wrong.')
+      setError(err.message === 'timeout' ? 'The request timed out. Try again.' : 'Something went wrong.')
       return
     }
     setLoading(false)
@@ -147,7 +147,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const token = session?.access_token
-      if (!token) { setError('Session expired — please sign in again.'); setCancelLoading(false); return }
+      if (!token) { setError('Your session expired. Sign in again.'); setCancelLoading(false); return }
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -170,7 +170,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const token = session?.access_token
-      if (!token) { setError('Session expired — please sign in again.'); setDeleteLoading(false); return }
+      if (!token) { setError('Your session expired. Sign in again.'); setDeleteLoading(false); return }
       const res = await fetch('/api/delete-account', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
@@ -217,6 +217,8 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     onAvatarUpdate?.(null)
   }
 
+  const TAB_LABEL = { profile: 'Profile', address: 'Address', password: 'Password', billing: 'Billing', plan: 'Plan', notifications: 'Notifications' }
+  const PLAN_LABEL = { free: 'Free', member: 'Member', business: 'Business', admin: 'Admin', master: 'Master' }
   const tabs = isPrivileged(plan)
     ? ['profile', 'password', 'plan', 'notifications']
     : ['profile', 'address', 'password', 'billing', 'notifications']
@@ -237,12 +239,12 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
     <div className="modal modal--acct" role="dialog" aria-modal="true">
       <div className="modal__scrim" onClick={onClose} />
       <div className="acct-modal" ref={trapRef}>
-        <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
+        <button className="modal__x" onClick={onClose} aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
 
         {/* ── Left: identity panel ── */}
         <div className="acct-modal__aside">
           <div className="acct-modal__aside-kicker">
-            {plan === 'master' ? 'Master account' : plan === 'admin' ? 'Admin account' : plan === 'business' ? 'Business account' : 'Your account'}
+            {plan === 'master' ? 'Master Account' : plan === 'admin' ? 'Admin Account' : plan === 'business' ? 'Business Account' : 'My Account'}<span className="acct-modal__han" lang="ko">내 계정</span>
           </div>
 
           <div className="acct-modal__avatar-area">
@@ -257,45 +259,46 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 </div>
             }
             <div>
-              <div className="acct-modal__identity-name">{name || '—'}</div>
+              <div className="acct-modal__identity-name">{name || 'No name yet'}</div>
               <div className="acct-modal__identity-email">{user?.email}</div>
             </div>
           </div>
 
           <div className="acct-modal__aside-badge" style={{ background: planColors.bg, color: planColors.color }}>
-            {plan || 'free'}
+            {PLAN_LABEL[plan] || 'Free'}
           </div>
 
           {(plan === 'admin' || plan === 'master') && (
             <ul className="acct-modal__aside-perms">
-              <li>User management</li>
-              <li>Product management</li>
-              <li>Platform analytics</li>
-              <li>Platform settings</li>
-              {plan === 'master' && <li>Protected account</li>}
+              <li>User Management</li>
+              <li>Product Management</li>
+              <li>Platform Analytics</li>
+              <li>Platform Settings</li>
+              {plan === 'master' && <li>Protected Account</li>}
             </ul>
           )}
 
           {plan === 'business' && (
             <ul className="acct-modal__aside-perms">
-              <li>Business portal</li>
-              <li>Product listings</li>
-              <li>Image uploads</li>
+              <li>Business Portal</li>
+              <li>Product Listings</li>
+              <li>Image Uploads</li>
             </ul>
           )}
 
           {plan === 'member' && (
             <div className="acct-modal__aside-info">
-              <div className="acct-modal__aside-info-label">Member plan</div>
-              <div className="acct-modal__aside-info-sub">Unlimited try-ons · 3 body twins · paste-any-link import</div>
+              <div className="acct-modal__aside-info-label">Member Plan</div>
+              <div className="acct-modal__aside-info-sub">Unlimited saves, an advanced fit score and early access.</div>
             </div>
           )}
 
           {(plan === 'free' || !plan) && (
             <div className="acct-modal__aside-info">
               <div className="acct-modal__aside-info-label">Upgrade to Member</div>
-              <div className="acct-modal__aside-info-sub">Unlimited try-ons · detailed fit map</div>
-              <div className="acct-modal__aside-price">S$9 <span>/mo</span></div>
+              <div className="acct-modal__aside-info-sub">Unlimited saves, an advanced fit score and early access.</div>
+              <div className="acct-modal__aside-price">S$9 <span>a month</span></div>
+              <button type="button" className="btn btn--solid acct-modal__aside-cta" onClick={() => { onClose(); onUpgrade?.() }}>See Member Plan</button>
             </div>
           )}
         </div>
@@ -309,7 +312,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 className={'acct-modal__tab' + (tab === t ? ' is-on' : '')}
                 onClick={() => { setTab(t); reset() }}
               >
-                {t}
+                {TAB_LABEL[t] || t}
               </button>
             ))}
           </div>
@@ -351,11 +354,11 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                       {avatarUploading && <div className="avatar-upload__spinner" />}
                     </div>
                     <div className="acct-modal__avatar-row-hint" style={{ textAlign: 'center', marginTop: 8 }}>
-                      {avatarUploading ? 'Uploading…' : 'Click to change'}
+                      {avatarUploading ? 'Uploading…' : 'Change Photo'}
                     </div>
                     {avatarPreview && !avatarUploading && (
                       <button type="button" onClick={handleRemoveAvatar} className="acct-modal__avatar-remove" style={{ display: 'block', margin: '4px auto 0', textAlign: 'center' }}>
-                        Remove photo
+                        Remove Photo
                       </button>
                     )}
                   </div>
@@ -364,7 +367,7 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <form onSubmit={handleSaveName} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <div className="acct-modal__section-label">Identity</div>
                     <label className="field">
-                      <span className="field__lbl">{plan === 'business' ? 'Brand name' : 'Display name'}</span>
+                      <span className="field__lbl">{plan === 'business' ? 'Brand Name' : 'Display Name'}</span>
                       <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" maxLength={40} />
                       <span className="field__char-count">{name.length} / 40</span>
                     </label>
@@ -375,20 +378,19 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                     )}
                     <label className="field">
                       <span className="field__lbl">Email</span>
-                      <input type="email" value={user?.email} disabled style={{ opacity: 0.5, fontFamily: 'var(--mono)' }} />
+                      <input type="email" value={user?.email} disabled style={{ opacity: 0.6 }} />
                     </label>
                     {message && <div className="acct-modal__msg-ok">{message}</div>}
                     {error && !confirmDelete && <div className="acct-modal__msg-err">{error}</div>}
                     <button type="submit" className="btn btn--solid btn--lg" disabled={loading} style={{ alignSelf: 'flex-start', minWidth: 160 }}>
-                      {loading ? 'Saving…' : 'Save changes'}
-                      {!loading && <span className="btn__arrow">→</span>}
+                      {loading ? 'Saving…' : 'Save Changes'}
                     </button>
                   </form>
                 </div>
 
                 {/* Danger zone */}
                 <div className="acct-modal__danger">
-                  <div className="acct-modal__danger-label">Danger zone</div>
+                  <div className="acct-modal__danger-label">Delete Account</div>
 
                   {(plan === 'admin' || plan === 'master') && (
                     <div className="acct-modal__danger-warn">
@@ -400,21 +402,21 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   {!confirmDelete ? (
                     <div className="acct-modal__danger-row">
                       <div>
-                        <div className="acct-modal__danger-row-title">Delete account</div>
-                        <div className="acct-modal__danger-row-sub">Permanently remove your account and all data</div>
+                        <div className="acct-modal__danger-row-title">Delete My Account</div>
+                        <div className="acct-modal__danger-row-sub">This removes your account and all your data for good.</div>
                       </div>
                       <button type="button" className="acct-modal__delete-btn" onClick={() => setConfirmDelete(true)}>Delete</button>
                     </div>
                   ) : (
                     <div className="acct-modal__danger-confirm">
-                      <div className="acct-modal__danger-confirm-label">Confirm deletion</div>
+                      <div className="acct-modal__danger-confirm-label">Confirm Deletion</div>
                       <p className="acct-modal__danger-confirm-body">
-                        This permanently deletes your account, body twin, and all saved data. There is no undo.
+                        This permanently deletes your account, body twin and all saved data. There is no undo.
                       </p>
                       {error && <div className="acct-modal__msg-err" style={{ marginBottom: 12 }}>{error}</div>}
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button type="button" onClick={handleDeleteAccount} disabled={deleteLoading} className="acct-modal__del-yes">
-                          {deleteLoading ? 'Deleting…' : 'Yes, delete everything'}
+                          {deleteLoading ? 'Deleting…' : 'Yes, Delete Everything'}
                         </button>
                         <button type="button" onClick={() => { setConfirmDelete(false); setError('') }} className="acct-modal__del-no">
                           Cancel
@@ -429,13 +431,13 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
             {/* ── Address tab ── */}
             {tab === 'address' && (
               <form onSubmit={handleSaveAddress} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="acct-modal__section-label">Delivery address</div>
+                <div className="acct-modal__section-label">Delivery Address</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.65, marginTop: -4 }}>
-                  Singapore only · saved once, auto-filled at checkout.
+                  Singapore only. Saved once and filled in for you at checkout.
                 </div>
                 <div className="modal__name-phone">
                   <label className="field">
-                    <span className="field__lbl">Full name</span>
+                    <span className="field__lbl">Full Name</span>
                     <input type="text" value={addr.full_name} onChange={setA('full_name')} placeholder="Jane Doe" />
                   </label>
                   <label className="field">
@@ -444,25 +446,24 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   </label>
                 </div>
                 <label className="field">
-                  <span className="field__lbl">Block &amp; street</span>
+                  <span className="field__lbl">Block and Street</span>
                   <input type="text" value={addr.address_line1} onChange={setA('address_line1')} placeholder="123 Orchard Road" />
                 </label>
                 <label className="field">
                   <span className="field__lbl">
-                    Unit / floor
-                    <span style={{ opacity: 0.5, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}> — optional</span>
+                    Unit and Floor
+                    <span className="field__opt"> (optional)</span>
                   </span>
                   <input type="text" value={addr.address_line2} onChange={setA('address_line2')} placeholder="#12-34" />
                 </label>
                 <label className="field">
-                  <span className="field__lbl">Postal code</span>
+                  <span className="field__lbl">Postal Code</span>
                   <input type="text" value={addr.postal_code} onChange={setA('postal_code')} placeholder="123456" maxLength={6} />
                 </label>
                 {addrMessage && <div className="acct-modal__msg-ok">{addrMessage}</div>}
                 {addrError && <div className="acct-modal__msg-err">{addrError}</div>}
                 <button type="submit" className="btn btn--solid btn--lg" disabled={addrLoading} style={{ alignSelf: 'flex-start', minWidth: 160 }}>
-                  {addrLoading ? 'Saving…' : 'Save address'}
-                  {!addrLoading && <span className="btn__arrow">→</span>}
+                  {addrLoading ? 'Saving…' : 'Save Address'}
                 </button>
               </form>
             )}
@@ -470,22 +471,21 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
             {/* ── Password tab ── */}
             {tab === 'password' && (
               <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="acct-modal__section-label">Change password</div>
+                <div className="acct-modal__section-label">Change Password</div>
                 {!passwordReset && (
                   <label className="field">
-                    <span className="field__lbl">Current password</span>
+                    <span className="field__lbl">Current Password</span>
                     <input type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} placeholder="••••••••" required />
                   </label>
                 )}
                 <label className="field">
-                  <span className="field__lbl">New password</span>
+                  <span className="field__lbl">New Password</span>
                   <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" minLength={6} required />
                 </label>
                 {message && <div className="acct-modal__msg-ok">{message}</div>}
                 {error && <div className="acct-modal__msg-err">{error}</div>}
                 <button type="submit" className="btn btn--solid btn--lg" disabled={loading} style={{ alignSelf: 'flex-start', minWidth: 160 }}>
-                  {loading ? 'Saving…' : passwordReset ? 'Set new password' : 'Update password'}
-                  {!loading && <span className="btn__arrow">→</span>}
+                  {loading ? 'Saving…' : passwordReset ? 'Set New Password' : 'Update Password'}
                 </button>
               </form>
             )}
@@ -493,14 +493,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
             {/* ── Billing tab ── */}
             {tab === 'billing' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                <div className="acct-modal__section-label">Plan &amp; billing</div>
+                <div className="acct-modal__section-label">Plan and Billing</div>
                 <div className="acct-modal__plan-card">
-                  <div className="acct-modal__plan-card-name">{plan || 'Free'}</div>
+                  <div className="acct-modal__plan-card-name">{PLAN_LABEL[plan] || 'Free'}</div>
                   <span
                     className="acct-modal__plan-card-badge"
                     style={{ background: planColors.bg, color: planColors.color }}
                   >
-                    {plan === 'member' ? 'Active' : 'Free tier'}
+                    {plan === 'member' ? 'Active' : 'Free Tier'}
                   </span>
                 </div>
 
@@ -510,8 +510,8 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 {plan === 'member' && !confirmCancel && (
                   <div className="acct-modal__cancel-row">
                     <div>
-                      <div className="acct-modal__cancel-title">Cancel subscription</div>
-                      <div className="acct-modal__cancel-sub">Downgrade to Free immediately</div>
+                      <div className="acct-modal__cancel-title">Cancel Subscription</div>
+                      <div className="acct-modal__cancel-sub">Move back to Free straight away.</div>
                     </div>
                     <button type="button" className="acct-modal__cancel-btn" onClick={() => { setConfirmCancel(true); reset() }}>Cancel</button>
                   </div>
@@ -519,17 +519,17 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
 
                 {plan === 'member' && confirmCancel && (
                   <div className="acct-modal__cancel-confirm">
-                    <div className="acct-modal__cancel-confirm-label">Confirm cancellation</div>
+                    <div className="acct-modal__cancel-confirm-label">Confirm Cancellation</div>
                     <p className="acct-modal__cancel-confirm-body">
                       You'll lose access to Member features immediately. This cannot be undone.
                     </p>
                     {error && <div className="acct-modal__msg-err" style={{ marginBottom: 12 }}>{error}</div>}
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button type="button" onClick={handleCancelSubscription} disabled={cancelLoading} className="acct-modal__cancel-yes">
-                        {cancelLoading ? 'Cancelling…' : 'Yes, cancel subscription'}
+                        {cancelLoading ? 'Cancelling…' : 'Yes, Cancel Subscription'}
                       </button>
                       <button type="button" onClick={() => { setConfirmCancel(false); setError('') }} className="acct-modal__cancel-no">
-                        Keep plan
+                        Keep Plan
                       </button>
                     </div>
                   </div>
@@ -539,14 +539,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <div className="acct-modal__upgrade-card">
                     <div className="acct-modal__upgrade-title">Upgrade to Member</div>
                     <div className="acct-modal__upgrade-sub">
-                      Unlimited try-ons · 3 body twins · paste-any-link import · detailed fit map
+                      Unlimited saves, an advanced fit score, priority new drops and early access.
                     </div>
                     <div className="acct-modal__upgrade-price">
                       <span className="acct-modal__upgrade-price-num">S$9</span>
-                      <span className="acct-modal__upgrade-price-period">/month · cancel anytime</span>
+                      <span className="acct-modal__upgrade-price-period">a month, cancel anytime</span>
                     </div>
                     <button type="button" className="btn btn--solid btn--full" onClick={() => { onClose(); onUpgrade?.() }}>
-                      Start 14-day trial <span className="btn__arrow">→</span>
+                      See Member Plan
                     </button>
                   </div>
                 )}
@@ -556,14 +556,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
             {/* ── Plan tab (privileged) ── */}
             {tab === 'plan' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                <div className="acct-modal__section-label">Role &amp; permissions</div>
+                <div className="acct-modal__section-label">Role and Permissions</div>
                 <div className="acct-modal__role-header">
-                  <div className="acct-modal__role-name">{plan}</div>
+                  <div className="acct-modal__role-name">{PLAN_LABEL[plan] || plan}</div>
                   <span
                     className="acct-modal__role-badge"
                     style={{ background: planColors.bg, color: planColors.color }}
                   >
-                    {plan === 'master' || plan === 'admin' ? 'Full access' : 'Business'}
+                    {plan === 'master' || plan === 'admin' ? 'Full Access' : 'Business'}
                   </span>
                 </div>
 
@@ -571,19 +571,19 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <>
                     <div className="acct-modal__perm-list">
                       {[
-                        { label: 'User management',    desc: 'View and manage all user accounts' },
-                        { label: 'Product management', desc: 'Add, edit, and delete catalog products' },
-                        { label: 'Catalog access',     desc: 'Browse the full product catalog' },
+                        { label: 'User Management',    desc: 'View and manage all user accounts' },
+                        { label: 'Product Management', desc: 'Add, edit and delete catalog products' },
+                        { label: 'Catalog Access',     desc: 'Browse the full product catalog' },
                         { label: 'Analytics',          desc: 'Platform analytics and reporting' },
                         { label: 'Settings',           desc: 'Platform-wide configuration' },
-                        ...(plan === 'master' ? [{ label: 'Protected account', desc: 'Cannot be modified or deleted by other admins' }] : []),
+                        ...(plan === 'master' ? [{ label: 'Protected Account', desc: 'Cannot be modified or deleted by other admins' }] : []),
                       ].map(({ label, desc }) => (
                         <div key={label} className="acct-modal__perm-row">
                           <div>
                             <div className="acct-modal__perm-title">{label}</div>
                             <div className="acct-modal__perm-desc">{desc}</div>
                           </div>
-                          <span className="acct-modal__perm-check">✓ granted</span>
+                          <span className="acct-modal__perm-check">Granted</span>
                         </div>
                       ))}
                     </div>
@@ -600,15 +600,15 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                     <div className="acct-modal__perm-list">
                       {[
                         { label: 'Business Portal', desc: 'Manage your product listings' },
-                        { label: 'Image uploads',   desc: 'Upload garment images to storage' },
-                        { label: 'Product CRUD',    desc: 'Add, edit, and delete your catalog entries' },
+                        { label: 'Image Uploads',   desc: 'Upload garment images to storage' },
+                        { label: 'Product Editing', desc: 'Add, edit and delete your catalog entries' },
                       ].map(({ label, desc }) => (
                         <div key={label} className="acct-modal__perm-row">
                           <div>
                             <div className="acct-modal__perm-title">{label}</div>
                             <div className="acct-modal__perm-desc">{desc}</div>
                           </div>
-                          <span className="acct-modal__perm-check">✓ granted</span>
+                          <span className="acct-modal__perm-check">Granted</span>
                         </div>
                       ))}
                     </div>
@@ -623,13 +623,13 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
             {/* ── Notifications tab ── */}
             {tab === 'notifications' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                <div className="acct-modal__section-label">Email preferences</div>
+                <div className="acct-modal__section-label">Email Preferences</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.7, marginBottom: 20 }}>
                   Control which emails you receive from SureFit.
                 </div>
                 {[
-                  { key: 'email_order_updates', label: 'Order updates', desc: 'Confirmation, status changes, and delivery notifications' },
-                  { key: 'email_marketing',     label: 'Marketing emails', desc: 'Announcements, promotions, and new feature releases' },
+                  { key: 'email_order_updates', label: 'Order Updates', desc: 'Confirmation, status changes and delivery notifications' },
+                  { key: 'email_marketing',     label: 'Marketing Emails', desc: 'Announcements, promotions and new feature releases' },
                 ].map(({ key, label, desc }) => (
                   <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '14px 0', borderBottom: '1px solid var(--hairline)', cursor: 'pointer' }}>
                     <input
@@ -647,9 +647,9 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                 <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 14 }}>
                   <button type="button" className="btn btn--solid" onClick={handleSaveNotifPrefs} disabled={notifSaving}
                     style={{ fontSize: 12, padding: '9px 22px' }}>
-                    {notifSaving ? 'Saving…' : 'Save preferences'}
+                    {notifSaving ? 'Saving…' : 'Save Preferences'}
                   </button>
-                  {notifMsg && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: notifMsgErr ? '#c0392b' : 'var(--accent)' }}>{notifMsg}</span>}
+                  {notifMsg && <span style={{ fontSize: 13, color: notifMsgErr ? '#c0392b' : 'var(--accent)' }}>{notifMsg}</span>}
                 </div>
               </div>
             )}

@@ -62,9 +62,12 @@ function SwipeItem({ children, onRemove }) {
   )
 }
 
-export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin, plan, cartExpiresAt, userHasAddress, onNeedAddress }) {
+export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin, plan, cartExpiresAt, userHasAddress, onNeedAddress, addressVersion = 0 }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
+  // Checkout is two steps: the bag, then Review Request. Nothing is placed from the bag.
+  const [reviewing, setReviewing] = useState(false)
+  const [address, setAddress] = useState(null)
   const [liveStockMap, setLiveStockMap] = useState({})
   const [discountCode, setDiscountCode] = useState('')
   const [discountInput, setDiscountInput] = useState('')
@@ -88,16 +91,12 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
   const effectivePrice = (p) => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price
 
-  const formatMs = (ms) => {
-    const s = Math.max(0, Math.ceil(ms / 1000))
-    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-  }
+
 
   const isFreeMember = plan !== 'business' && plan !== 'admin' && plan !== 'master'
   const timerRemaining = isFreeMember && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
-  const timerPct = Math.min(100, (timerRemaining / (20 * 60 * 1000)) * 100)
   const timerUrgent = timerRemaining > 0 && timerRemaining < 2 * 60 * 1000
-  const timerWarn = timerRemaining > 0 && timerRemaining < 5 * 60 * 1000 && !timerUrgent
+  const heldUntil = cartExpiresAt ? new Date(cartExpiresAt).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' }) : ''
 
   const subtotal = items.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
   const isFreeMemberUser = user && plan !== 'business' && plan !== 'admin' && plan !== 'master'
@@ -156,7 +155,21 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   function handleClose() {
     onClose()
     setSuccess(false)
+    setReviewing(false)
   }
+
+  // Load the delivery address when the review step opens, and again after it is edited.
+  useEffect(() => {
+    if (!reviewing || !user?.id) return
+    let alive = true
+    supabase.from('profiles').select('full_name, phone, address_line1, address_line2, postal_code')
+      .eq('user_id', user.id).maybeSingle()
+      .then(({ data }) => { if (alive) setAddress(data?.address_line1 ? data : null) })
+    return () => { alive = false }
+  }, [reviewing, user?.id, userHasAddress, addressVersion])
+
+  // Leave the review step if the bag empties under it
+  useEffect(() => { if (!items.length) setReviewing(false) }, [items.length])
 
   async function handleApplyCode() {
     if (!discountInput.trim()) return
@@ -223,6 +236,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
           } catch {}
         }
         setSuccess(groupId || true)
+        setReviewing(false)
       } else {
         onShowToast?.(error || 'Something went wrong. Please try again.')
       }
@@ -240,7 +254,12 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
         <div className="cart-drawer__head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="cart-drawer__title">{success ? 'Order placed' : 'Cart'}</div>
+            {reviewing && !success && (
+              <button className="rd-review__back" onClick={() => setReviewing(false)} aria-label="Back to bag">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
+              </button>
+            )}
+            <div className="cart-drawer__title">{success ? 'Request Sent' : reviewing ? 'Review Request' : 'Bag'}<span className="cart-drawer__han" lang="ko">{success ? '요청 완료' : reviewing ? '요청 확인' : '장바구니'}</span></div>
             {!success && hasDiscount && (
               <span className="cart-head-saving">−S${discountAmt.toFixed(2)}</span>
             )}
@@ -248,43 +267,40 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
           {!success && count > 0 && (
             <div className="cart-drawer__subtitle">{count} {count === 1 ? 'item' : 'items'}</div>
           )}
-          <button className="cart-drawer__close" onClick={handleClose} aria-label="Close">×</button>
+          <button className="cart-drawer__close" onClick={handleClose} aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
         </div>
 
         {/* ── Cart timer ── */}
         {isFreeMember && cartExpiresAt && items.length > 0 && !success && (
-          <div className={`cart-timer${timerUrgent ? ' is-urgent' : timerWarn ? ' is-warn' : ''}`}>
-            <div className="cart-timer__bar-track">
-              <div className="cart-timer__bar-fill" style={{ width: `${timerPct}%` }} />
-            </div>
-            <div className="cart-timer__row">
-              <span className="cart-timer__label">Cart expires in</span>
-              <span className="cart-timer__count">{formatMs(timerRemaining)}</span>
-            </div>
-            <div className="cart-timer__hint">Items move to Saved automatically</div>
+          <div className={'cart-hold' + (timerUrgent ? ' is-soon' : '')}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 4.5V8l2.5 1.5" /></svg>
+            <p>
+              Your sizes are held until <strong>{heldUntil}</strong>, so nobody else can buy them first. After that they move to Saved.
+              {timerUrgent && <> Less than 2 minutes left.</>}
+            </p>
           </div>
         )}
 
         {/* ── Success ── */}
         {success && (
           <div className="cart-drawer__empty">
-            <div className="cart-drawer__empty-icon" style={{ color: 'var(--accent)' }}>
+            <div className="cart-drawer__empty-icon" style={{ color: 'var(--accent-text)' }}>
               <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <circle cx="24" cy="24" r="20" stroke="currentColor" strokeWidth="1.3"/>
                 <path d="M15 24l6 6 12-12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
             <div className="cart-drawer__empty-text">
-              <h3>Order placed</h3>
+              <h3>Request Sent</h3>
               {typeof success === 'string' && (
                 <p className="cart-order-ref">#{success.slice(-8).toUpperCase()}</p>
               )}
-              <p>A confirmation email is on its way. We'll keep you posted as your order progresses.</p>
+              <p>Each seller checks stock and confirms your request, then sends you a payment link. Nothing is charged until you pay that link.</p>
             </div>
             <Link to="/orders" onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta" style={{ textDecoration: 'none' }}>
-              View order →
+              View Order
             </Link>
-            <button onClick={handleClose} className="btn btn--ghost" style={{ marginTop: 8, width: '100%' }}>Back to browsing</button>
+            <button onClick={handleClose} className="btn btn--ghost" style={{ marginTop: 8, width: '100%' }}>Back to Browsing</button>
           </div>
         )}
 
@@ -299,17 +315,93 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               </svg>
             </div>
             <div className="cart-drawer__empty-text">
-              <h3>Your bag is empty</h3>
-              <p>Save items you love and they'll appear here ready to checkout.</p>
+              <h3>Your Bag Is Empty</h3>
+              <p>Add pieces from the catalog and they wait here for checkout.</p>
             </div>
             <Link to="/catalog" onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta">
-              Browse catalog
+              Browse the Catalog
             </Link>
           </div>
         )}
 
+        {/* ── Review Order ── */}
+        {!success && reviewing && items.length > 0 && (
+          <div className="rd-review">
+            <div className="rd-review__body">
+              <section className="rd-review__sec">
+                <h3 className="rd-review__h">Items</h3>
+                <ul className="rd-review__items">
+                  {items.map(item => (
+                    <li key={`${item.product.id}-${item.size}-${item.color}`} className="rd-review__item">
+                      <div className="rd-review__item-main">
+                        <span className="rd-review__item-name">{item.product.name}</span>
+                        <span className="rd-review__item-meta">
+                          <span>Size {item.size}</span>
+                          {item.color && <span><span className="rd-review__dot" style={{ background: item.color }} aria-hidden="true" />Colour</span>}
+                          <span>Qty {item.qty}</span>
+                        </span>
+                      </div>
+                      <span className="rd-review__item-price">S${(effectivePrice(item.product) * item.qty).toFixed(2)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="rd-review__sec">
+                <div className="rd-review__row-h">
+                  <h3 className="rd-review__h">Deliver To</h3>
+                  {address && <button className="rd-review__link" onClick={onNeedAddress}>Edit</button>}
+                </div>
+                {address ? (
+                  <address className="rd-review__addr">
+                    {address.full_name && <strong>{address.full_name}</strong>}
+                    <span>{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ''}</span>
+                    <span>Singapore {address.postal_code}</span>
+                    {address.phone && <span>{address.phone}</span>}
+                  </address>
+                ) : (
+                  <div className="rd-review__missing">
+                    <p>Add where we should send this order.</p>
+                    <button className="btn btn--solid rd-review__add" onClick={onNeedAddress}>Add Address</button>
+                  </div>
+                )}
+              </section>
+
+              <section className="rd-review__sec">
+                <h3 className="rd-review__h">Payment</h3>
+                <p className="rd-review__note">This is a request to buy. Nothing is charged in the app. Each seller confirms it, then sends you a payment link before anything ships.</p>
+              </section>
+
+              <section className="rd-review__sec">
+                <h3 className="rd-review__h">Total</h3>
+                <div className="rd-review__sum">
+                  <div><span>Subtotal</span><span>S${subtotal.toFixed(2)}</span></div>
+                  {hasDiscount && <div className="is-discount"><span>{discountCode}</span><span>−S${discountAmt.toFixed(2)}</span></div>}
+                  {sellerGroups.map((g, i) => (
+                    <div key={i}><span>Delivery from {g.brand}</span><span>S${getFee(g.ownerId).toFixed(2)}</span></div>
+                  ))}
+                  <div className="rd-review__total"><span>Total</span><span>S${total.toFixed(2)}</span></div>
+                </div>
+                <p className="rd-review__note">You can cancel for free while the order is pending. <Link to="/refund-policy" onClick={handleClose}>Read the refund policy</Link></p>
+              </section>
+            </div>
+
+            <div className="rd-review__foot">
+              <button
+                className="btn btn--solid cart-checkout-btn"
+                onClick={handlePlaceOrder}
+                disabled={placing || hasOverstock || !address}
+              >
+                {placing ? 'Sending Request…' : !address ? 'Add an Address to Continue' : (
+                  <span className="cart-checkout-btn__in"><span>Send Request</span><span>S${total.toFixed(2)}</span></span>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ── Items ── */}
-        {!success && items.length > 0 && (
+        {!success && !reviewing && items.length > 0 && (
           <>
             <div className="cart-drawer__items">
               {items.map((item) => {
@@ -372,20 +464,24 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                         </button>
                       </div>
                       {overStock && (
-                        <div className="cart-item__stock-warn">Only {avail} in stock — reduce qty</div>
+                        <div className="cart-item__stock-warn">Only {avail} in stock. Lower the quantity.</div>
                       )}
                       {!overStock && avail !== null && avail <= 3 && avail > 0 && (
                         <div className="cart-item__stock-low">Only {avail} left</div>
                       )}
-                      {cartSizeScore && cartSizeScore.overall < 68 && (
-                        <div className="cart-fit-warn">
-                          {cartResult?.recommendedSize && cartResult.recommendedSize !== item.size ? (
-                            <>Fit score {cartSizeScore.overall} — <Link to={`/product/${item.product.id}`} onClick={onClose} className="cart-fit-warn__link">{cartResult.recommendedSize} fits better →</Link></>
-                          ) : (
-                            `Fit score ${cartSizeScore.overall} — try a different size`
-                          )}
-                        </div>
-                      )}
+                      {(() => {
+                        if (!cartSizeScore || !cartResult) return null
+                        const rec = cartResult.recommendedSize
+                        const recScore = rec ? cartResult.allSizes?.[rec]?.overall : null
+                        const better = rec && rec !== item.size && recScore != null && recScore - cartSizeScore.overall >= 10
+                        if (better) return (
+                          <div className="cart-fit-warn">
+                            Size {item.size} scores {cartSizeScore.overall} for you. <Link to={`/product/${item.product.id}`} onClick={onClose} className="cart-fit-warn__link">Switch to {rec} ({recScore})</Link>
+                          </div>
+                        )
+                        if (cartSizeScore.overall < 68) return <div className="cart-fit-warn">Fit score {cartSizeScore.overall}. Try a different size.</div>
+                        return null
+                      })()}
                     </div>
                   </div>
                   </SwipeItem>
@@ -419,7 +515,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                     <div>
                       <div className="cart-code-applied__code">{discountCode}</div>
                       <div className="cart-code-applied__desc">
-                        {discountMsg} applied{discountScope === 'business' ? ' · selected items' : ''}
+                        {discountMsg} applied{discountScope === 'business' ? ' to selected items' : ''}
                       </div>
                     </div>
                   </div>
@@ -430,7 +526,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 <p className="cart-discount__err">{discountError}</p>
               )}
               {previouslyUsedCode && !discountError && (
-                <p className="cart-discount__warn">You've used this code before — it may be one-time use only.</p>
+                <p className="cart-discount__warn">You've used this code before. It may be one-time use only.</p>
               )}
 
               {/* ── Price breakdown ── */}
@@ -463,7 +559,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                           <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 5, flexShrink: 0 }}>
                             <path d="M1 4h10v7H1zM11 6l3 1.5V11h-3zM3.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM12.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
                           </svg>
-                          Delivery · {g.brand}
+                          Delivery from {g.brand}
                         </span>
                         <span className="cart-receipt__val">S${getFee(g.ownerId).toFixed(2)}</span>
                       </div>
@@ -497,38 +593,22 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               </div>
 
               {user ? (
-                userHasAddress === false ? (
-                  <div className="cart-address-gate">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-                      <circle cx="12" cy="9" r="2.5"/>
-                    </svg>
-                    <span>Add a shipping address before placing your order.</span>
-                    <button className="btn btn--solid cart-address-gate__btn" onClick={onNeedAddress}>
-                      Add address →
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    className={'btn btn--solid cart-checkout-btn' + (hasDiscount ? ' is-saving' : '')}
-                    onClick={handlePlaceOrder}
-                    disabled={placing || hasOverstock}
-                  >
-                    {hasOverstock ? 'Reduce quantities above to continue' : placing ? 'Placing order…' : (
-                      <span>
-                        Place order · S${total.toFixed(2)}
-                        <span className="btn__arrow">→</span>
-                      </span>
-                    )}
-                  </button>
-                )
+                <button
+                  className={'btn btn--solid cart-checkout-btn' + (hasDiscount ? ' is-saving' : '')}
+                  onClick={() => setReviewing(true)}
+                  disabled={hasOverstock}
+                >
+                  {hasOverstock ? 'Lower Quantities to Continue' : (
+                    <span className="cart-checkout-btn__in"><span>Review Request</span><span>S${total.toFixed(2)}</span></span>
+                  )}
+                </button>
               ) : (
                 <button className="btn btn--solid cart-checkout-btn" disabled>
-                  Sign in to checkout
+                  Sign In to Check Out
                 </button>
               )}
-              <button onClick={handleClose} className="btn btn--ghost" style={{ width: '100%', marginTop: 10, padding: '12px' }}>
-                Continue shopping
+              <button onClick={handleClose} className="btn btn--ghost cart-continue" style={{ width: '100%', marginTop: 10, padding: '12px' }}>
+                Continue Shopping
               </button>
             </div>
           </>

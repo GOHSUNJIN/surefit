@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-import { getSchema } from '../lib/guideSchema.js'
+import { getSchema, visibleFields } from '../lib/guideSchema.js'
 import { getSizeStock } from '../lib/inventory.js'
 
 const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
@@ -14,7 +14,7 @@ const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 const PATH_LABEL = { '/': 'Home', '/catalog': 'Products', '/saved': 'Saved', '/history': 'History' }
 
 function fmtGuide(val) {
-  if (val === null || val === undefined || val === '') return '—'
+  if (val === null || val === undefined || val === '') return '–'
   const s = String(val).trim()
   if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
   const n = parseFloat(s)
@@ -178,7 +178,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
               {product.featured && <span className="pmodal__badge pmodal__badge--featured" style={{ position: 'static' }}>★ Featured</span>}
               {product.is_new && <span className="pmodal__badge pmodal__badge--new" style={{ position: 'static' }}>New</span>}
               {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && (
-                <span className="pmodal__badge" style={{ position: 'static', background: '#dc2626', color: '#fff' }}>Sale</span>
+                <span className="pmodal__badge" style={{ position: 'static', background: '#A23A2A', color: '#fff' }}>Sale</span>
               )}
             </div>
           )}
@@ -187,7 +187,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             const onSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
             return onSale ? (
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <div className="pmodal__price" style={{ color: '#dc2626' }}>S${product.sale_price}</div>
+                <div className="pmodal__price" style={{ color: '#A23A2A' }}>S${product.sale_price}</div>
                 <div className="pmodal__price" style={{ fontSize: 13, color: 'var(--ink-3)', textDecoration: 'line-through', fontWeight: 400 }}>S${product.price}</div>
               </div>
             ) : (
@@ -206,7 +206,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             <p className="pmodal__desc">{product.description}</p>
           )}
 
-          {/* Colourway — always shown when colours exist */}
+          {/* Colourway. Always shown when colours exist */}
           {colorVariants.length > 0 && (
             <div className="pmodal__section">
               <div className="pmodal__row-head">
@@ -229,7 +229,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           <div className="pmodal__section">
             <div className="pmodal__row-head">
               <span className="pmodal__label" style={{ color: sizeError ? 'var(--accent)' : undefined }}>
-                {sizeError ? 'Select a size' : (size ? `Size — ${size}` : 'Size')}
+                {sizeError ? 'Select a size' : (size ? `Size ${size}` : 'Size')}
               </span>
             </div>
             <div className="pmodal__sizes">
@@ -267,7 +267,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             <div className="pp-stock-nudge" style={{ marginTop: -8, marginBottom: 8 }}>
               {stockQty === 0
                 ? `Size ${size} is out of stock`
-                : `Only ${stockQty} left in size ${size} — order soon`}
+                : `Only ${stockQty} left in size ${size}`}
             </div>
           )}
 
@@ -285,7 +285,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                         <thead>
                           <tr>
                             <th>{guideSchema.noFitScore ? 'EU' : 'Size'}</th>
-                            {guideSchema.fields.map(f => <th key={f}>{guideSchema.labels[f]}</th>)}
+                            {visibleFields(guideSchema, sizeGuide).map(f => <th key={f}>{guideSchema.labels[f]}</th>)}
                             {fitResult && <th>Fit</th>}
                           </tr>
                         </thead>
@@ -307,10 +307,10 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                               return (
                                 <tr key={s} className={s === size ? 'is-active' : ''}>
                                   <td><strong>{s}</strong></td>
-                                  {guideSchema.fields.map(f => <td key={f}>{fmtGuide(sizeGuide[s][f])}</td>)}
+                                  {visibleFields(guideSchema, sizeGuide).map(f => <td key={f}>{fmtGuide(sizeGuide[s][f])}</td>)}
                                   {fitResult && (
                                     <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
-                                      {sizeScore ? sizeScore.overall : '—'}
+                                      {sizeScore ? sizeScore.overall : '–'}
                                     </td>
                                   )}
                                 </tr>

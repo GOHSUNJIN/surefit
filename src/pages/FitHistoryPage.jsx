@@ -9,10 +9,10 @@ import { parseGuide } from '../lib/parseGuide.js'
 
 const FIT_FILTERS = [
   { key: 'all',   label: 'All' },
-  { key: 'good',  label: 'Good fit' },
-  { key: 'fair',  label: 'Fair fit' },
-  { key: 'poor',  label: 'Poor fit' },
-  { key: 'none',  label: 'No score' },
+  { key: 'good',  label: 'Good Fit' },
+  { key: 'fair',  label: 'Fair Fit' },
+  { key: 'poor',  label: 'Poor Fit' },
+  { key: 'none',  label: 'No Score' },
 ]
 
 const SCORE_LABELS = {
@@ -22,9 +22,9 @@ const SCORE_LABELS = {
 }
 
 const SCORE_COLORS = {
-  good: '#16a34a',
-  ok:   '#d97706',
-  poor: '#dc2626',
+  good: '#33663D',
+  ok:   '#7D541D',
+  poor: '#A23A2A',
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ function buildVerdict(score, order, productGuideMap, bodyTwin) {
 function FitScoreBadge({ score }) {
   if (score == null) {
     return (
-      <span className="fit-history__badge fit-history__badge--none">—</span>
+      <span className="fit-history__badge fit-history__badge--none">–</span>
     )
   }
   const color = scoreColorHex(score)
@@ -97,7 +97,7 @@ function FeedbackIcon({ feedback }) {
           <path d="M10 14H4.5A1.5 1.5 0 013 12.5V8a1.5 1.5 0 011.5-1.5H6L8 2l.5.5c.5.5.5 1.5.5 2.5v1.5H13a1 1 0 011 1l-1 5a1 1 0 01-1 .5H10z"
             stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="none"/>
         </svg>
-        True fit
+        True Fit
       </span>
     )
   }
@@ -108,7 +108,7 @@ function FeedbackIcon({ feedback }) {
           <path d="M6 2H11.5A1.5 1.5 0 0113 3.5V8a1.5 1.5 0 01-1.5 1.5H10L8 14l-.5-.5C7 13 7 12 7 11V9.5H3a1 1 0 01-1-1l1-5a1 1 0 011-.5H6z"
             stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="none"/>
         </svg>
-        Off fit
+        Off Fit
       </span>
     )
   }
@@ -260,8 +260,8 @@ export default function FitHistoryPage({ user, bodyTwin }) {
 
         <div className="fit-history__hero">
           <div>
-            <div className="section__kicker" style={{ marginBottom: 18 }}><span>FIT HISTORY</span></div>
-            <h1 className="fit-history__title">Your<br/><em>fit record.</em></h1>
+            <p className="page-han" lang="ko">핏 기록</p>
+            <h1 className="fit-history__title">My Fit Record</h1>
           </div>
           {!loading && totalOrders > 0 && (
             <div className="fit-history__hero-right">
@@ -343,24 +343,24 @@ export default function FitHistoryPage({ user, bodyTwin }) {
             <path d="M8 20h32l-3.5 22H11.5L8 20z"
               stroke="var(--ink-3)" strokeWidth="1.5" strokeLinejoin="round"/>
           </svg>
-          <div className="saved-page__empty-title">No orders yet</div>
+          <div className="saved-page__empty-title">No Orders Yet</div>
           <div className="saved-page__empty-sub">
             Once you place an order, your fit scores will appear here.
           </div>
           <Link to="/catalog" className="btn btn--solid"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            Browse catalog <span className="btn__arrow">→</span>
+            Browse Catalog
           </Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="saved-page__empty" style={{ paddingTop: 48 }}>
-          <div className="saved-page__empty-title">No orders match</div>
+          <div className="saved-page__empty-title">No Orders Match</div>
           <div className="saved-page__empty-sub">Try a different fit or category filter.</div>
           <button
             className="btn btn--ghost"
             onClick={() => { setFitFilter('all'); setCatFilter('all') }}
           >
-            Clear filters
+            Clear Filters
           </button>
         </div>
       ) : (
@@ -432,7 +432,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                           {verdictText}
                           {bucket === 'ok' || bucket === 'poor'
                             ? buildVerdict(order, order, productGuideMap, bodyTwin)
-                              ? ` · ${buildVerdict(order, order, productGuideMap, bodyTwin)}`
+                              ? `, ${buildVerdict(order, order, productGuideMap, bodyTwin)}`
                               : null
                             : null
                           }

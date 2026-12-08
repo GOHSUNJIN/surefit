@@ -88,13 +88,13 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
     })
   }
   const len = (cm) => {
-    if (!cm) return { v: '—', u: '' }
+    if (!cm) return { v: '–', u: '' }
     return useCm ? { v: Math.round(cm), u: 'cm' } : { v: Math.round(cm * CM_TO_IN), u: 'in' }
   }
 
   const strip = [
     { l: 'Catalog', s: bodyTwin && counts.scored ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog' },
-    { l: 'Saved', s: savedCount != null ? `${savedCount} piece${savedCount === 1 ? '' : 's'}` : 'Your wishlist', to: '/saved' },
+    { l: 'Saved', s: savedCount != null ? `${savedCount} piece${savedCount === 1 ? '' : 's'}` : 'Pieces you saved', to: '/saved' },
     { l: 'History', s: 'Recently viewed', to: '/history' },
     { l: 'Plans', s: isMember ? 'Your plan' : 'Upgrade', to: '/plans', hi: !isMember },
   ]
@@ -103,12 +103,13 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
   return (
     <div className="portal">
       <div className="dash">
-        <h1 className="dash__greeting">{greeting()}, <span className="nm">{displayName || 'there'}.</span></h1>
+        <p className="dash__han" lang="ko">마이 페이지</p>
+        <h1 className="dash__greeting">{greeting()}, {displayName || 'there'}</h1>
 
         {!isMember && (
           <div className="dash__nudge">
-            <span>Unlock unlimited try-ons, 3 body twins and paste-any-link import.</span>
-            <button className="btn-solid" style={{ flex: 'none', padding: '12px 20px', borderRadius: 8 }} onClick={onUpgrade}>Upgrade to Member →</button>
+            <span>Member adds unlimited saves, an advanced fit score and early access to new drops.</span>
+            <button className="btn-solid" style={{ flex: 'none', padding: '12px 20px', borderRadius: 8 }} onClick={onUpgrade}>See Member Plan</button>
           </div>
         )}
 
@@ -123,25 +124,25 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
 
         <div className="dash__cards">
           {/* Try-on Studio */}
-          <div className="dcard dcard--dark">
-            <div className="dcard__kicker">Try-on Studio</div>
+          <div className="dcard dcard--studio">
+            <div className="dcard__kicker">Try-On Studio</div>
             <div className="dstudio">
-              <div className="dstudio__title">See it on you.</div>
+              <div className="dstudio__title">See It on You</div>
               <p className="dstudio__sub">Drop any garment and watch it drape on your body twin, with a live fit score.</p>
               <div className="dstudio__prog">
-                <div className="dstudio__prog-row"><span>In development</span></div>
+                <div className="dstudio__prog-row"><span>Coming Soon</span></div>
               </div>
-              <Link to="/demo" className="dstudio__cta">Preview the demo <span>→</span></Link>
+              <Link to="/demo" className="dstudio__cta">Preview the Demo</Link>
             </div>
           </div>
 
           {/* Body twin */}
-          <div className="dcard dcard--light" onClick={onEditTwin} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onEditTwin?.() }}>
+          <div className="dcard dcard--light">
             <div className="dtwin__hd2">
-              <span className="dcard__kicker">Body twin</span>
+              <span className="dcard__kicker">Body Twin</span>
               <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {bodyTwin && (
-                  <button className="dtwin__unit" onClick={toggleUnit} aria-label="Switch units">
+                  <button className="dtwin__unit" onClick={toggleUnit} aria-label="Switch Units">
                     <span className={useCm ? 'is-on' : ''}>cm</span>/<span className={!useCm ? 'is-on' : ''}>in</span>
                   </button>
                 )}
@@ -165,7 +166,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   {[
                     ['Height', len(bodyTwin.height_cm)], ['Chest', len(bodyTwin.chest_cm)],
                     ['Waist', len(bodyTwin.waist_cm)], ['Hip', len(bodyTwin.hip_cm)],
-                    ['Shoe', bodyTwin.shoe_size_eu ? { v: bodyTwin.shoe_size_eu, u: 'EU' } : { v: '—', u: '' }],
+                    ['Shoe', bodyTwin.shoe_size_eu ? { v: bodyTwin.shoe_size_eu, u: 'EU' } : { v: '–', u: '' }],
                     ['Inseam', len(bodyTwin.inseam_cm)],
                   ].map(([k, m]) => (
                     <div key={k} className="dtwin__spec"><span className="dtwin__spec-k">{k}</span><span className="dtwin__spec-v">{m.v}{m.u && <i>{m.u}</i>}</span></div>
@@ -175,25 +176,25 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   <span className="dtwin__rowlbl">Fit</span>
                   <div className="dtwin__pref">
                     {['relaxed', 'regular', 'fitted'].map(p => (
-                      <button key={p} className={bodyTwin.fit_preference === p ? 'is-on' : ''} onClick={e => { e.stopPropagation(); handlePrefChange(p) }}>{p}</button>
+                      <button key={p} className={bodyTwin.fit_preference === p ? 'is-on' : ''} onClick={e => { e.stopPropagation(); handlePrefChange(p) }}>{p[0].toUpperCase() + p.slice(1)}</button>
                     ))}
                   </div>
                 </div>
                 {isTwinIncomplete && <div className="dtwin__warn">Some measurements are missing. Tap to finish your twin.</div>}
-                <span className="dcard__foot dcard__foot--accent" style={{ marginTop: 'auto', paddingTop: 16 }}>Edit twin →</span>
+                <button type="button" className="dcard__foot dcard__foot--accent dcard__foot--btn" style={{ marginTop: 'auto', paddingTop: 16 }} onClick={onEditTwin}>Edit Twin</button>
               </>
             ) : (
               <>
-                <div className="dcard__title" style={{ marginTop: 14 }}>Your measurements.<br />Always ready.</div>
+                <div className="dcard__title" style={{ marginTop: 14 }}>Your Measurements, Always Ready</div>
                 <p className="dcard__desc">Set up your body twin once and get a fit score on every piece.</p>
-                <span className="dcard__foot dcard__foot--accent" style={{ marginTop: 'auto', paddingTop: 16 }}>Set up twin →</span>
+                <button type="button" className="dcard__foot dcard__foot--accent dcard__foot--btn" style={{ marginTop: 'auto', paddingTop: 16 }} onClick={onEditTwin}>Set Up Twin</button>
               </>
             )}
           </div>
 
           {/* Fit score */}
-          <div className="dcard dcard--accent">
-            <div className="dcard__kicker">Fit score{bodyTwin ? ` · scored for ${bodyTwin.name || 'My Twin'}` : ''}</div>
+          <div className="dcard dcard--fit">
+            <div className="dcard__kicker">Fit Score{bodyTwin ? <span className="dcard__kicker-sub">Scored for {bodyTwin.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}</span> : null}</div>
             <div className="dcard__body">
               {bodyTwin && counts.scored ? (
                 <>
@@ -202,9 +203,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                     <i style={{ width: pct(counts.great) }} /><i style={{ width: pct(counts.decent), opacity: 0.55 }} /><i style={{ width: pct(counts.risky), opacity: 0.22 }} />
                   </div>
                   <div className="dfit__legend">
-                    <span><i /><b>{counts.great}</b> great</span>
-                    <span><i style={{ opacity: 0.55 }} /><b>{counts.decent}</b> decent</span>
-                    <span><i style={{ opacity: 0.22 }} /><b>{counts.risky}</b> risky</span>
+                    <span><i /><b>{counts.great}</b> Great</span>
+                    <span><i style={{ opacity: 0.55 }} /><b>{counts.decent}</b> Decent</span>
+                    <span><i style={{ opacity: 0.22 }} /><b>{counts.risky}</b> Risky</span>
                   </div>
                 </>
               ) : (
@@ -212,15 +213,15 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
               )}
             </div>
             <button className="dcard__foot dfit__cta" onClick={() => (bodyTwin ? navigate('/catalog?fit=1') : onEditTwin?.())}>
-              {bodyTwin && counts.scored ? `Browse the ${fitCount} that fit →` : bodyTwin ? 'Browse the catalog →' : 'Set up twin →'}
+              {bodyTwin && counts.scored ? `Browse the ${fitCount} That Fit` : bodyTwin ? 'Browse the Catalog' : 'Set Up Twin'}
             </button>
           </div>
         </div>
 
         <div className="dshelf">
           <div className="dshelf__hd">
-            <span className="dshelf__title">Recently viewed</span>
-            <Link to="/catalog" className="dshelf__more">Browse all →</Link>
+            <span className="dshelf__title">Recently Viewed</span>
+            <Link to="/catalog" className="dshelf__more">Browse All</Link>
           </div>
           {recentlyViewed.length > 0 ? (
             <div className="dshelf__scroll">
@@ -241,9 +242,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
             </div>
           ) : (
             <div className="rd-empty dshelf__empty">
-              <div className="rd-empty__title">Nothing viewed yet</div>
+              <div className="rd-empty__title">Nothing Viewed Yet</div>
               <p className="rd-empty__sub">Pieces you open show up here.</p>
-              <Link to="/catalog" className="btn-ghost">Browse the catalog →</Link>
+              <Link to="/catalog" className="btn-ghost">Browse the Catalog</Link>
             </div>
           )}
         </div>

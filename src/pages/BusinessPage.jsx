@@ -1,3 +1,4 @@
+import TodoList from '../components/ui/TodoList.jsx'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -346,7 +347,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(() => {
-    if (view === 'orders' && ordersSubview === 'returns') fetchReturnRequests()
+    if ((view === 'orders' && ordersSubview === 'returns') || view === 'home') fetchReturnRequests()
   }, [view, ordersSubview, user])
 
   const handleResolveReturn = async (rrId, resolution) => {
@@ -555,7 +556,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       }
       const guideForProduct = isAdmin(plan) ? ownerBrandGuides[product.owner_id] : brandRawGuide
       if (!hasSizeChart(product, guideForProduct)) {
-        onShowToast?.('Add a size chart before publishing — set one on the product or the brand needs a default in Settings.', 'error')
+        onShowToast?.('Add a size chart before publishing. Set one on the product or the brand needs a default in Settings.', 'error')
         return
       }
     }
@@ -568,7 +569,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       .from('products').update({ published: next }).eq('id', product.id).select('id')
     if (error || !updated?.length) {
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, published: !next } : p))
-      onShowToast?.(error?.message || 'Update blocked — this product may not have an owner set. Try re-saving it from the edit form.', 'error')
+      onShowToast?.(error?.message || 'Update blocked. This product may not have an owner set. Try re-saving it from the edit form.', 'error')
     } else {
       logActivity(next ? 'business.product.published' : 'business.product.unpublished', 'product', product.id, product.name)
     }
@@ -675,7 +676,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     }
     return Object.entries(byReason)
       .map(([reason, names]) => `${reason}: ${names.join(', ')}`)
-      .join(' · ')
+      .join(', ')
   }
 
   const handleBulkPublish = async (publish) => {
@@ -707,7 +708,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setConfirmBulkUnpublish(false)
 
     if (!eligible.length) {
-      onShowToast?.(`Nothing published — ${formatSkipped(skipped)}.`, 'error')
+      onShowToast?.(`Nothing published. ${formatSkipped(skipped)}.`, 'error')
       return
     }
 
@@ -726,11 +727,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
     const ok = eligible.length - failed.length
     if (failed.length && ok === 0) {
-      onShowToast?.(`All updates failed — these products may be missing an owner: ${failed.join(', ')}.`, 'error')
+      onShowToast?.(`All updates failed. These products may be missing an owner: ${failed.join(', ')}.`, 'error')
     } else if (failed.length) {
-      onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}. Failed to update: ${failed.join(', ')} — they may be missing an owner.`, 'error')
+      onShowToast?.(`${ok} ${publish ? 'published' : 'unpublished'}. Failed to update: ${failed.join(', ')}. They may be missing an owner.`, 'error')
     } else {
-      const skipNote = skipped.length ? ` · ${skipped.length} skipped — ${formatSkipped(skipped)}` : ''
+      const skipNote = skipped.length ? `, ${skipped.length} skipped. ${formatSkipped(skipped)}` : ''
       const msg = `${ok} product${ok !== 1 ? 's' : ''} ${publish ? 'published' : 'unpublished'}.${skipNote}`
       if (!publish) {
         const snapshot = eligible.map(id => ({ id, published: true, featured: products.find(p => p.id === id)?.featured || false }))
@@ -858,7 +859,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       if (error) {
         setError(error.message)
       } else if (isEdit && !savedRows?.length) {
-        setError('Update failed — this product may not have an owner set. Contact an admin to assign owner_id.')
+        setError('Update failed. This product may not have an owner set. Contact an admin to assign owner_id.')
       } else {
         await fetchProducts()
         const reasons = []
@@ -912,7 +913,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       setDeleting(id)
       const oc = orderCounts[id]
       if (oc?.orders > 0) {
-        onShowToast?.(`This product has ${oc.orders} order${oc.orders !== 1 ? 's' : ''} — deleting it will not cancel them. Click Delete again to confirm.`, 'error')
+        onShowToast?.(`This product has ${oc.orders} order${oc.orders !== 1 ? 's' : ''}. Deleting it will not cancel them. Click Delete again to confirm.`, 'error')
       }
       return
     }
@@ -973,14 +974,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 16 }}>
             <span>Business Portal</span>
           </div>
-          <h1 className="biz-gate__title">Restricted<br/><em>access.</em></h1>
+          <h1 className="biz-gate__title">Restricted Access</h1>
           <p className="biz-gate__sub">
             This area is reserved for Business accounts.<br/>
             Contact us to upgrade or sign in with a Business account.
           </p>
           <div className="biz-gate__actions">
             <Link to="/" style={{ textDecoration: 'none' }} className="btn btn--ghost">
-              ← Back to home
+              Back to Home
             </Link>
           </div>
         </div>
@@ -1082,7 +1083,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <>
               <div className="portal__header">
                 <div className="portal__header-eyebrow">{dateStr}</div>
-                <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
+                <h1 className="portal__header-title">{greeting}, {shortName}</h1>
               </div>
 
               {/* ── Onboarding banner ── */}
@@ -1090,7 +1091,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="biz-onboarding">
                   <div className="biz-onboarding__head">
                     <div>
-                      <div className="biz-onboarding__title">Get set up, {shortName}</div>
+                      <div className="biz-onboarding__title">Get Set Up, {shortName}</div>
                       <div className="biz-onboarding__sub">3 steps to go live and start selling.</div>
                     </div>
                     <button className="biz-onboarding__dismiss" onClick={dismissOnboarding} aria-label="Dismiss setup guide">
@@ -1101,29 +1102,29 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     {[
                       {
                         num: 1,
-                        label: 'Set up your brand profile',
+                        label: 'Set Up Your Brand Profile',
                         sub: 'Cover image, logo, name and bio',
                         done: brandProfileDone,
                         action: navProfile,
                       },
                       {
                         num: 2,
-                        label: 'Add your size guide',
+                        label: 'Add Your Size Guide',
                         sub: (() => {
                           const hasApparel = hasFilledGuide(brandSizeGuide)
                           const hasBottoms = hasFilledGuide(brandPantsGuide)
                           if (hasApparel && hasBottoms) return 'Buyers need this to see fit scores on your products'
-                          if (hasApparel && !hasBottoms) return 'Bottoms missing — add waist, hip & inseam measurements'
-                          if (!hasApparel && hasBottoms) return 'Apparel missing — add chest, waist & hip measurements'
-                          return 'Apparel and Bottoms both required — shoes optional'
+                          if (hasApparel && !hasBottoms) return 'Bottoms missing. Add waist, hip and inseam measurements.'
+                          if (!hasApparel && hasBottoms) return 'Apparel missing. Add chest, waist and hip measurements.'
+                          return 'Apparel and bottoms are required. Shoes are optional.'
                         })(),
                         done: hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide),
                         action: navSizeGuide,
                       },
                       {
                         num: 3,
-                        label: 'Add your first product',
-                        sub: 'List an item — it goes live once all three steps are done',
+                        label: 'Add Your First Product',
+                        sub: 'List a piece. It goes live once all three steps are done.',
                         done: !loading && products.length > 0,
                         action: navProducts,
                       },
@@ -1139,36 +1140,62 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="biz-onboarding__step-label">{step.label}</div>
                           <div className="biz-onboarding__step-sub">{step.sub}</div>
                         </div>
-                        {!step.done && <div className="biz-onboarding__step-arrow">→</div>}
+                        {!step.done && <div className="biz-onboarding__step-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
+              {/* ── To do ── */}
+              {(() => {
+                const groupsBy = (st) => new Set(rawOrders.filter(o => o.status === st).map(o => o.group_id || o.id)).size
+                const lowStock = products.filter(p => ['low', 'oos'].includes(getStockAlert(p))).length
+                const notLive = products.filter(p => !isProductLive(p)).length
+                const pendingReturns = returnRequests.filter(r => r.status === 'pending').length
+                return (
+                  <TodoList
+                    loading={loading}
+                    items={[
+                      { key: 'confirm', count: groupsBy('pending'), label: 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
+                      { key: 'ship', count: groupsBy('confirmed'), label: 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
+                      { key: 'returns', count: pendingReturns, label: 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
+                      { key: 'stock', count: lowStock, label: 'Pieces Low or Out of Stock', action: 'Update Stock', onClick: navProducts },
+                      { key: 'draft', count: notLive, label: 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
+                    ]}
+                    links={[
+                      { label: 'Add Product', onClick: () => { setView('products'); setMode('add') } },
+                      { label: 'Brand Profile', onClick: navProfile },
+                      { label: 'Analytics', onClick: navAnalytics },
+                      { label: 'Settings', onClick: navSettings },
+                    ]}
+                  />
+                )
+              })()}
+
               {/* ── KPI row ── */}
               <div className="portal__kpi-row">
                 <div className="portal__kpi">
-                  <div className="portal__kpi__label">Projected revenue</div>
+                  <div className="portal__kpi__label">Projected Revenue</div>
                   <div className="portal__kpi__num">S${totalProjectedRevenue.toFixed(2)}</div>
                   <div className="portal__kpi__sub">S${totalCurrentRevenue.toFixed(2)} confirmed (delivered)</div>
                 </div>
                 <div className="portal__kpi">
-                  <div className="portal__kpi__label">Units sold</div>
+                  <div className="portal__kpi__label">Units Sold</div>
                   <div className="portal__kpi__num">{totalUnits}</div>
                   <div className="portal__kpi__sub">{totalOrders} order{totalOrders !== 1 ? 's' : ''}</div>
                 </div>
                 <div className="portal__kpi portal__kpi--clickable" onClick={navProducts}>
                   <div className="portal__kpi__label">Products</div>
-                  <div className="portal__kpi__num">{loading ? '—' : products.length}</div>
-                  <div className="portal__kpi__sub">{liveCount} live · View all →</div>
+                  <div className="portal__kpi__num">{loading ? '–' : products.length}</div>
+                  <div className="portal__kpi__sub">{liveCount} live</div>
                 </div>
               </div>
 
               {/* ── Revenue sparkline ── */}
               {hasSparkData && (
                 <div className="portal__sparkline">
-                  <div className="portal__sparkline__label">Revenue last 7 days</div>
+                  <div className="portal__sparkline__label">Revenue, Last 7 Days</div>
                   <svg width="100%" height="32" viewBox="0 0 100 32" preserveAspectRatio="none" className="portal__sparkline__svg">
                     <polyline points={sparkPoints} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
                   </svg>
@@ -1189,7 +1216,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 return (
                   <div className="portal__goal">
                     <div className="portal__goal__head">
-                      <span className="portal__goal__label">Monthly goal</span>
+                      <span className="portal__goal__label">Monthly Goal</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {goalEditing ? (
                           <form
@@ -1239,7 +1266,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 goalEditing ? (
                   <div className="portal__goal">
                     <div className="portal__goal__head">
-                      <span className="portal__goal__label">Monthly goal</span>
+                      <span className="portal__goal__label">Monthly Goal</span>
                     </div>
                     <form
                       onSubmit={e => { e.preventDefault(); handleSaveRevenueGoal(goalDraft); setGoalEditing(false) }}
@@ -1265,7 +1292,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     onClick={() => { setGoalDraft(''); setGoalEditing(true) }}
                     style={{ width: '100%', textAlign: 'left', cursor: 'pointer', border: '1px dashed var(--hairline)', background: 'none' }}
                   >
-                    <span className="portal__goal__label">+ Set monthly goal</span>
+                    <span className="portal__goal__label">Set Monthly Goal</span>
                   </button>
                 )
               )}
@@ -1276,7 +1303,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   { num: totalViews.toLocaleString(), label: 'Views' },
                   { num: totalSaves,                  label: 'Saves' },
                   { num: liveCount,                   label: 'Live' },
-                  { num: loading ? '—' : products.filter(p => !isProductLive(p)).length, label: 'Draft' },
+                  { num: loading ? '–' : products.filter(p => !isProductLive(p)).length, label: 'Draft' },
                 ].map(({ num, label }) => (
                   <div key={label} className="portal__meta-item">
                     <span className="portal__meta-num">{num}</span>
@@ -1285,55 +1312,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ))}
               </div>
 
-              {/* ── Content ── */}
-              <div className="portal__content" style={{ paddingTop: 40 }}>
-                <div className="portal__section-title">Quick actions</div>
-                <div className="portal__actions portal__actions--3col">
-                  <button className="portal__action" onClick={navOrders}>
-                    <div className="portal__action__icon"><IcoOrders /></div>
-                    <div>
-                      <div className="portal__action__title">Orders</div>
-                      <div className="portal__action__sub">Track and update order statuses</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
-                    <div className="portal__action__icon"><IcoPlus /></div>
-                    <div>
-                      <div className="portal__action__title">Add product</div>
-                      <div className="portal__action__sub">List a new item in the catalog</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navProducts}>
-                    <div className="portal__action__icon"><IcoProducts /></div>
-                    <div>
-                      <div className="portal__action__title">Manage products</div>
-                      <div className="portal__action__sub">Edit, publish, or remove listings</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navAnalytics}>
-                    <div className="portal__action__icon"><IcoAnalytics /></div>
-                    <div>
-                      <div className="portal__action__title">Analytics</div>
-                      <div className="portal__action__sub">Revenue, views and saves</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navProfile}>
-                    <div className="portal__action__icon"><IcoProfile /></div>
-                    <div>
-                      <div className="portal__action__title">Brand profile</div>
-                      <div className="portal__action__sub">Cover, logo, name and bio</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navSettings}>
-                    <div className="portal__action__icon"><IcoSettings /></div>
-                    <div>
-                      <div className="portal__action__title">Settings</div>
-                      <div className="portal__action__sub">Size guides, socials, discount codes</div>
-                    </div>
-                  </button>
-                </div>
-
-              </div>
             </>
           )
         })()}
@@ -1379,9 +1357,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const cats = ['All', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
           const totalViews = products.reduce((s, p) => s + (p.view_count || 0), 0)
           const totalSaves = Object.values(saveCounts).reduce((s, n) => s + n, 0)
-          const mostViewed = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]?.name || '—'
+          const topViewed = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]
+          const mostViewed = topViewed && (topViewed.view_count || 0) > 0 ? topViewed.name : '–'
           const topSaveEntry = Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]
-          const mostSaved = topSaveEntry ? (products.find(p => p.id === topSaveEntry[0])?.name || '—') : '—'
+          const mostSaved = topSaveEntry ? (products.find(p => p.id === topSaveEntry[0])?.name || '–') : '–'
 
           const productRevenue = {}
           periodOrders.forEach(o => {
@@ -1434,11 +1413,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             .slice(0, aTopN)
 
           const chip = (active) => ({
-            fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
-            padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 120ms',
-            borderColor: active ? 'var(--ink)' : 'var(--hairline)',
-            background: active ? 'var(--ink)' : 'transparent',
-            color: active ? 'var(--surface)' : 'var(--ink-3)',
+            fontSize: 14, fontWeight: 500,
+            padding: '6px 12px', border: '1.5px solid', cursor: 'pointer', transition: 'all 120ms',
+            borderColor: active ? 'var(--accent-btn)' : 'var(--line)',
+            background: active ? 'var(--accent-btn)' : 'var(--card)',
+            color: active ? '#fff' : 'var(--ink-2)',
           })
 
           return (
@@ -1449,7 +1428,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="portal__content-sub">Views and saves across your catalog</div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  {[{ v: '7d', l: '7d' }, { v: '30d', l: '30d' }, { v: 'all', l: 'All time' }].map(({ v, l }) => (
+                  {[{ v: '7d', l: '7d' }, { v: '30d', l: '30d' }, { v: 'all', l: 'All Time' }].map(({ v, l }) => (
                     <button key={v} onClick={() => setAPeriod(v)} style={chip(aPeriod === v)}>{l}</button>
                   ))}
                 </div>
@@ -1457,10 +1436,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
               <div className="portal__stats" style={{ margin: '0 0 32px' }}>
                 {[
-                  { label: 'Total views',  value: totalViews.toLocaleString() },
-                  { label: 'Total saves',  value: totalSaves },
-                  { label: 'Most viewed',  value: mostViewed },
-                  { label: 'Most saved',   value: mostSaved },
+                  { label: 'Total Views',  value: totalViews.toLocaleString() },
+                  { label: 'Total Saves',  value: totalSaves },
+                  { label: 'Most Viewed',  value: mostViewed },
+                  { label: 'Most Saved',   value: mostSaved },
                 ].map(({ label, value }) => (
                   <div key={label} className="portal__stat">
                     <div className="portal__stat__num" style={{ fontSize: String(value).length > 10 ? 16 : 28 }}>{value}</div>
@@ -1471,14 +1450,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
               {/* Daily orders chart */}
               <div className="biz-rev-chart" style={{ marginBottom: 20 }}>
-                <div className="biz-rev-chart__title">Daily orders — last 30 days</div>
+                <div className="biz-rev-chart__title">Daily Orders, Last 30 Days</div>
                 <svg viewBox="0 0 360 56" style={{ width: '100%', height: 56, display: 'block', margin: '12px 0 4px' }} preserveAspectRatio="none">
                   {dailyOrders.map((d, i) => {
                     const h = maxDailyCount > 0 ? Math.max((d.count / maxDailyCount) * 48, d.count > 0 ? 3 : 0) : 0
                     return (
                       <rect key={d.key} x={i * 12 + 1} y={52 - h} width={10} height={h}
-                        fill={d.isToday ? 'var(--accent)' : d.count > 0 ? 'var(--ink)' : 'var(--hairline)'}
-                        opacity={d.isToday ? 1 : 0.65}
+                        fill={d.isToday ? 'var(--accent)' : d.count > 0 ? 'var(--accent)' : 'var(--line)'}
+                        opacity={d.isToday ? 1 : 0.45}
                       />
                     )
                   })}
@@ -1486,14 +1465,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>
                   <span>{dailyOrders[0]?.label}</span>
                   <span>{dailyOrders[14]?.label}</span>
-                  <span style={{ color: 'var(--accent)' }}>Today</span>
+                  <span style={{ color: 'var(--accent-text)' }}>Today</span>
                 </div>
               </div>
 
               {/* Units by size */}
               {sizeUnits.length > 0 && (
                 <div className="biz-rev-chart" style={{ marginBottom: 20 }}>
-                  <div className="biz-rev-chart__title">Units sold by size</div>
+                  <div className="biz-rev-chart__title">Units Sold by Size</div>
                   <div style={{ marginTop: 12 }}>
                     {sizeUnits.map(([size, count]) => {
                       const pct = Math.round((count / maxSizeCount) * 100)
@@ -1501,7 +1480,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <div key={size} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
                           <div style={{ width: 28, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textAlign: 'right', flexShrink: 0, letterSpacing: '0.06em' }}>{size}</div>
                           <div style={{ flex: 1, height: 8, background: 'var(--hairline)', borderRadius: 4, overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${pct}%`, background: 'var(--ink)', borderRadius: 4, transition: 'width 400ms ease' }} />
+                            <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 0, transition: 'width 400ms ease' }} />
                           </div>
                           <div style={{ width: 28, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', textAlign: 'right' }}>{count}</div>
                         </div>
@@ -1513,7 +1492,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
               {/* Monthly revenue chart */}
               <div className="biz-rev-chart">
-                <div className="biz-rev-chart__title">Monthly revenue (SGD) — last 6 months</div>
+                <div className="biz-rev-chart__title">Monthly Revenue in SGD, Last 6 Months</div>
                 <div className="biz-rev-chart__bars">
                   {monthlyRevenue.map(({ label, total }) => (
                     <div key={label} className="biz-rev-chart__col">
@@ -1559,8 +1538,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
                 Showing {filtered.length} product{filtered.length !== 1 ? 's' : ''}
                 {aCatFilter !== 'All' && ` in ${aCatFilter}`}
-                {aStatusFilter !== 'all' && ` · ${aStatusFilter}`}
-                {' · '}ranked by {aSortBy}
+                {aStatusFilter !== 'all' && `, ${aStatusFilter}`}
+                {', '}ranked by {aSortBy}
               </div>
 
               <div className="biz-table-wrap">
@@ -1599,9 +1578,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td><span className="biz-badge">{p.category}</span></td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '—'}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '—'}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'returns' ? 600 : 400, color: p.periodReturns > 0 ? '#dc2626' : 'var(--ink-3)' }}>{p.periodReturns || '—'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '–'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'returns' ? 600 : 400, color: p.periodReturns > 0 ? '#A23A2A' : 'var(--ink-3)' }}>{p.periodReturns || '–'}</td>
                         <td>
                           <span className={`biz-status-chip${isProductLive(p) ? ' is-live' : ''}`}>
                             {isProductLive(p) ? 'Live' : 'Draft'}
@@ -1629,16 +1608,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
 
             <div className="biz-orders-tabs">
               <button className={'biz-orders-tab' + (settingsTab === 'social' ? ' is-active' : '')} onClick={() => setSettingsTab('social')}>Social</button>
-              {plan === 'business' && <button className={'biz-orders-tab' + (settingsTab === 'sizing' ? ' is-active' : '')} onClick={() => setSettingsTab('sizing')}>Size guide</button>}
+              {plan === 'business' && <button className={'biz-orders-tab' + (settingsTab === 'sizing' ? ' is-active' : '')} onClick={() => setSettingsTab('sizing')}>Size Guide</button>}
               <button className={'biz-orders-tab' + (settingsTab === 'store' ? ' is-active' : '')} onClick={() => setSettingsTab('store')}>Store</button>
             </div>
 
             {settingsTab === 'social' && (<>
-            <div className="portal__section-title">Social links</div>
+            <div className="portal__section-title">Social Links</div>
 
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Social media presence</div>
+                <div className="settings-card__kicker">Social Media Presence</div>
                 <div className="settings-card__hint">
                   Links appear on your public brand profile. Use full URLs (e.g. https://instagram.com/yourbrand).
                 </div>
@@ -1715,13 +1694,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               const anyFilled = hasFilledGuide(brandSizeGuide) || hasFilledGuide(brandPantsGuide) || hasFilledGuide(brandShoeGuide)
               const isReadOnly = !sizeGuideEditing && anyFilled
               return (<>
-            <div className="portal__section-title" id="size-guide">Size guide</div>
+            <div className="portal__section-title" id="size-guide">Size Guide</div>
 
             <div className="settings-card">
               <div className="settings-card__head">
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                   <div>
-                    <div className="settings-card__kicker">Default measurements</div>
+                    <div className="settings-card__kicker">Default Measurements</div>
                     <div className="settings-card__hint">
                       Applied to products set to "Brand default". Apparel covers tops, dresses, outerwear and knitwear; Bottoms covers trousers, shorts and denim; Shoes apply to all shoe products.
                     </div>
@@ -1859,7 +1838,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__section-title" style={{ marginTop: 0 }}>Delivery</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Delivery fee</div>
+                <div className="settings-card__kicker">Delivery Fee</div>
                 <div className="settings-card__hint">Charged once per order from your store, regardless of item count.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1887,7 +1866,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory alerts</div>
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory Alerts</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
                 <div className="settings-card__kicker">Low-stock threshold</div>
@@ -1895,7 +1874,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
               <div className="settings-card__body--padded">
                 <div className="biz-form__field" style={{ maxWidth: 140 }}>
-                  <label className="biz-form__label">Units remaining</label>
+                  <label className="biz-form__label">Units Remaining</label>
                   <input
                     className="biz-form__input"
                     type="number"
@@ -1916,10 +1895,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Revenue goal</div>
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Revenue Goal</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Monthly target</div>
+                <div className="settings-card__kicker">Monthly Target</div>
                 <div className="settings-card__hint">Set a revenue target. A progress bar appears on your overview dashboard.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1951,7 +1930,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             </div>
 
             {/* Discount codes section */}
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Discount codes</div>
+            <div className="portal__section-title" style={{ marginTop: 40 }}>Discount Codes</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
                 <div className="settings-card__kicker">Promo & discount codes</div>
@@ -1966,7 +1945,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                   <div className="biz-form__field" style={{ margin: 0 }}>
                     <label className="biz-form__label">Type</label>
-                    <select className="biz-form__input" value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
+                    <select className="biz-form__input" aria-label="Discount type" value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
                       <option value="percent">Percent (%)</option>
                       <option value="fixed">Fixed (S$)</option>
                     </select>
@@ -1976,7 +1955,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <input className="biz-form__input" type="number" min="0" value={dcForm.discount_value} onChange={e => setDcForm(f => ({ ...f, discount_value: e.target.value }))} placeholder={dcForm.discount_type === 'percent' ? '20' : '10'} />
                   </div>
                   <div className="biz-form__field" style={{ margin: 0 }}>
-                    <label className="biz-form__label">Max uses</label>
+                    <label className="biz-form__label">Max Uses</label>
                     <input className="biz-form__input" type="number" min="1" value={dcForm.max_uses} onChange={e => setDcForm(f => ({ ...f, max_uses: e.target.value }))} placeholder="Unlimited" />
                   </div>
                   <div className="biz-form__field" style={{ margin: 0 }}>
@@ -1991,7 +1970,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 {discountCodes.length > 0 && (
                   <div style={{ marginTop: 20 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <div className="biz-form__label">Active codes</div>
+                      <div className="biz-form__label">Active Codes</div>
                       <button className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px' }} onClick={exportDiscountCodesCSV}>Export CSV</button>
                     </div>
                     <div className="biz-table-wrap">
@@ -2010,9 +1989,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '—'}</td>
-                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'}</td>
-                                <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete code">×</button></td>
+                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
+                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '–'}</td>
+                                <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete Code">×</button></td>
                               </tr>
                             )
                           })}
@@ -2021,9 +2000,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     </div>
                     {Math.ceil(discountCodes.length / DC_PAGE_SIZE) > 1 && (
                       <div className="pagination" style={{ marginTop: 16 }}>
-                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.max(1, p - 1))} disabled={dcPage === 1}>← Prev</button>
+                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.max(1, p - 1))} disabled={dcPage === 1}>Previous</button>
                         <span className="pagination__info">{dcPage} / {Math.ceil(discountCodes.length / DC_PAGE_SIZE)}</span>
-                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.min(Math.ceil(discountCodes.length / DC_PAGE_SIZE), p + 1))} disabled={dcPage === Math.ceil(discountCodes.length / DC_PAGE_SIZE)}>Next →</button>
+                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.min(Math.ceil(discountCodes.length / DC_PAGE_SIZE), p + 1))} disabled={dcPage === Math.ceil(discountCodes.length / DC_PAGE_SIZE)}>Next</button>
                       </div>
                     )}
                   </div>
@@ -2086,7 +2065,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div style={{ padding: '32px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>Loading…</div>
                 ) : returnRequests.length === 0 ? (
                   <div className="biz-returns__empty">
-                    <div className="biz-returns__empty-title">No return requests</div>
+                    <div className="biz-returns__empty-title">No Return Requests</div>
                     <div className="biz-returns__empty-sub">When buyers request returns, they will appear here for your review.</div>
                   </div>
                 ) : (
@@ -2106,8 +2085,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     return (<>
                     {pagedReturns.map(rr => {
                     const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
-                    const STATUS_COLORS = { pending: '#f59e0b', approved: '#16a34a', rejected: '#dc2626' }
-                    const ref = rr.group_id?.slice(-8).toUpperCase() || '—'
+                    const STATUS_COLORS = { pending: '#7D541D', approved: '#33663D', rejected: '#A23A2A' }
+                    const ref = rr.group_id?.slice(-8).toUpperCase() || '–'
                     return (
                       <div key={rr.id} className="biz-return-card">
                         <div className="biz-return-card__hd">
@@ -2154,8 +2133,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="biz-return-card__resolve">
                             <div className="biz-return-card__templates">
                               {[
-                                { label: 'Approve & ship back', text: 'Your return is approved. Please ship the item(s) back within 7 days using tracked postage and we\'ll process your refund on receipt.' },
-                                { label: 'Offer exchange', text: 'Happy to offer an exchange! Please ship the original back and we\'ll send your replacement within 3–5 business days of receiving it.' },
+                                { label: 'Approve and Ship Back', text: 'Your return is approved. Please ship the item(s) back within 7 days using tracked postage and we\'ll process your refund on receipt.' },
+                                { label: 'Offer Exchange', text: 'Happy to offer an exchange! Please ship the original back and we\'ll send your replacement within 3–5 business days of receiving it.' },
                                 { label: 'Decline', text: 'Unfortunately this item falls outside our returns policy. Please review our policy for future reference. We apologise for any inconvenience.' },
                               ].map(t => (
                                 <button
@@ -2199,9 +2178,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   })}
                   {returnsPageCount > 1 && (
                     <div className="pagination" style={{ marginTop: 24 }}>
-                      <button className="pagination__btn" onClick={() => setReturnsPage(p => Math.max(1, p - 1))} disabled={returnsPage === 1}>← Prev</button>
+                      <button className="pagination__btn" onClick={() => setReturnsPage(p => Math.max(1, p - 1))} disabled={returnsPage === 1}>Previous</button>
                       <span className="pagination__info">{returnsPage} / {returnsPageCount}</span>
-                      <button className="pagination__btn" onClick={() => setReturnsPage(p => Math.min(returnsPageCount, p + 1))} disabled={returnsPage === returnsPageCount}>Next →</button>
+                      <button className="pagination__btn" onClick={() => setReturnsPage(p => Math.min(returnsPageCount, p + 1))} disabled={returnsPage === returnsPageCount}>Next</button>
                     </div>
                   )}
                   </>)
@@ -2219,11 +2198,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
-                  {products.length} listing{products.length !== 1 ? 's' : ''} · {products.filter(p => isProductLive(p)).length} live
+                  {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live
                 </div>
               </div>
               {mode === null && (
-                <button className="btn btn--solid" onClick={() => setMode('add')}>+ Add product</button>
+                <button className="btn btn--solid" onClick={() => setMode('add')}>Add Product</button>
               )}
             </div>
 
@@ -2243,7 +2222,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         </svg>
                       )}
                     </div>
-                    <p className="bp-save-result__status">{saveResult.published ? 'Your product is live' : 'Saved as draft'}</p>
+                    <p className="bp-save-result__status">{saveResult.published ? 'Your Product Is Live' : 'Saved as draft'}</p>
                     <p className="bp-save-result__sub">
                       {saveResult.published
                         ? <>&ldquo;{saveResult.name}&rdquo; is now visible in the catalog.</>
@@ -2258,13 +2237,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       </ul>
                     )}
                     <div className="bp-save-result__actions">
-                      <button type="button" className="pf__actions-cancel" onClick={() => setMode({ edit: saveResult.freshProduct })}>Keep editing</button>
+                      <button type="button" className="pf__actions-cancel" onClick={() => setMode({ edit: saveResult.freshProduct })}>Keep Editing</button>
                       <button type="button" className="pf__actions-save" onClick={() => { setMode(null); setSaveResult(null) }}>Done</button>
                     </div>
                   </div>
                 ) : (
                   <>
-                    <div className="biz-section__title">Add new product</div>
+                    <div className="biz-section__title">Add New Product</div>
                     <ProductForm onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}
@@ -2287,7 +2266,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         </svg>
                       )}
                     </div>
-                    <p className="bp-save-result__status">{saveResult.published ? 'Your product is live' : 'Saved as draft'}</p>
+                    <p className="bp-save-result__status">{saveResult.published ? 'Your Product Is Live' : 'Saved as draft'}</p>
                     <p className="bp-save-result__sub">
                       {saveResult.published
                         ? <>&ldquo;{saveResult.name}&rdquo; is now visible in the catalog.</>
@@ -2302,7 +2281,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       </ul>
                     )}
                     <div className="bp-save-result__actions">
-                      <button type="button" className="pf__actions-cancel" onClick={() => setMode({ edit: saveResult.freshProduct })}>Keep editing</button>
+                      <button type="button" className="pf__actions-cancel" onClick={() => setMode({ edit: saveResult.freshProduct })}>Keep Editing</button>
                       <button type="button" className="pf__actions-save" onClick={() => { setMode(null); setSaveResult(null) }}>Done</button>
                     </div>
                   </div>
@@ -2328,18 +2307,19 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     />
                     <select
                       className="prod-sort-select"
+                      aria-label="Sort products"
                       value={prodSort}
                       onChange={e => { setProdSort(e.target.value); setPage(1) }}
                     >
-                      <option value="featured">Featured first</option>
-                      <option value="newest">Newest first</option>
-                      <option value="oldest">Oldest first</option>
+                      <option value="featured">Featured First</option>
+                      <option value="newest">Newest First</option>
+                      <option value="oldest">Oldest First</option>
                       <option value="name">Name A–Z</option>
-                      <option value="price-hi">Price: low → high</option>
-                      <option value="price-lo">Price: high → low</option>
-                      <option value="views">Most views</option>
-                      <option value="saves">Most saves</option>
-                      <option value="revenue">Most revenue</option>
+                      <option value="price-hi">Price: Low to High</option>
+                      <option value="price-lo">Price: High to Low</option>
+                      <option value="views">Most Views</option>
+                      <option value="saves">Most Saves</option>
+                      <option value="revenue">Most Revenue</option>
                     </select>
                     <button
                       className="btn btn--ghost"
@@ -2352,10 +2332,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="prod-toolbar__row2">
                     <div className="prod-toolbar__filters">
                       {[
-                        { key: 'all',      label: `All · ${products.length}` },
-                        { key: 'live',     label: `Live · ${products.filter(p => isProductLive(p)).length}` },
-                        { key: 'draft',    label: `Draft · ${products.filter(p => !isProductLive(p)).length}` },
-                        { key: 'featured', label: `Featured · ${products.filter(p => p.featured).length}` },
+                        { key: 'all',      label: `All ${products.length}` },
+                        { key: 'live',     label: `Live ${products.filter(p => isProductLive(p)).length}` },
+                        { key: 'draft',    label: `Draft ${products.filter(p => !isProductLive(p)).length}` },
+                        { key: 'featured', label: `Featured ${products.filter(p => p.featured).length}` },
                       ].map(f => (
                         <button
                           key={f.key}
@@ -2374,7 +2354,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             className={'prod-filter-chip' + (prodCategory === c ? ' is-active' : '')}
                             onClick={() => { setProdCategory(c); setPage(1) }}
                           >
-                            {c === 'all' ? 'All categories' : c}
+                            {c === 'all' ? 'All Categories' : c}
                           </button>
                         ))}
                       </div>
@@ -2390,7 +2370,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             return next
                           })}
                         />
-                        Select all
+                        Select All
                       </label>
                     )}
                   </div>
@@ -2421,6 +2401,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="prod-card__select" onClick={e => e.stopPropagation()}>
                             <input
                               type="checkbox"
+                              aria-label={`Select ${p.name}`}
                               checked={bulkSelected.has(p.id)}
                               onChange={e => setBulkSelected(prev => {
                                 const next = new Set(prev)
@@ -2448,18 +2429,18 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         </div>
 
                         <div className="prod-card__body" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
-                          <div className="prod-card__brand">{p.brand}{p.category ? ` · ${p.category}` : ''}</div>
+                          <div className="prod-card__brand">{p.brand}{p.category ? `, ${p.category}` : ''}</div>
                           <div className="prod-card__name">{p.name}</div>
                           <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', marginTop: 2 }}>
                             {isAdmin(plan) && (
-                              <span>{businesses.find(b => b.user_id === p.owner_id)?.display_name || (p.owner_id ? 'Unknown brand' : 'No owner')}{p.created_at ? ' · ' : ''}</span>
+                              <span>{businesses.find(b => b.user_id === p.owner_id)?.display_name || (p.owner_id ? 'Unknown brand' : 'No owner')}{p.created_at ? ', ' : ''}</span>
                             )}
                             {p.created_at && `Added ${new Date(p.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}`}
                           </div>
                           <div className="prod-card__price-row">
                             {(() => { const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()); return onSale ? (
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                                <span className="prod-card__price" style={{ color: '#dc2626' }}>S${p.sale_price}</span>
+                                <span className="prod-card__price" style={{ color: '#A23A2A' }}>S${p.sale_price}</span>
                                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${p.price}</span>
                               </div>
                             ) : <span className="prod-card__price">S${p.price}</span> })()}
@@ -2469,14 +2450,14 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 const daysLeft = createdAt ? Math.ceil((createdAt.getTime() + newBadgeDays * 86400000 - Date.now()) / 86400000) : null
                                 return (
                                   <span className="prod-card__new-badge" title={daysLeft !== null ? `New badge expires in ${Math.max(0, daysLeft)} day${daysLeft !== 1 ? 's' : ''}` : ''}>
-                                    New{daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? ` · ${daysLeft}d` : ''}
+                                    New{daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? ` ${daysLeft}d left` : ''}
                                   </span>
                                 )
                               })()}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
-                              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge" style={{ background: '#dc2626' }}>Sale</span>}
-                              {stockAlert === 'oos' && <span className="prod-card__new-badge prod-card__stock-badge--oos">OOS</span>}
-                              {stockAlert === 'low' && <span className="prod-card__new-badge prod-card__stock-badge--low">Low stock</span>}
+                              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge">Sale</span>}
+                              {stockAlert === 'oos' && <span className="prod-card__new-badge prod-card__stock-badge--oos">Out of Stock</span>}
+                              {stockAlert === 'low' && <span className="prod-card__new-badge prod-card__stock-badge--low">Low Stock</span>}
                             </div>
                           </div>
 
@@ -2490,7 +2471,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                               <div className="prod-card__stat-lbl">Saves</div>
                             </div>
                             <div className="prod-card__stat">
-                              <div className="prod-card__stat-val">{oc ? oc.units : '—'}</div>
+                              <div className="prod-card__stat-val">{oc ? oc.units : '–'}</div>
                               <div className="prod-card__stat-lbl">{oc ? `${oc.orders} order${oc.orders !== 1 ? 's' : ''}` : 'Orders'}</div>
                             </div>
                             <div className="prod-card__stat">
@@ -2500,7 +2481,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             <div className="prod-card__stat">
                               {ratingData[p.id]
                                 ? <><div className="prod-card__stat-val">{(ratingData[p.id].sum / ratingData[p.id].count).toFixed(1)}</div><div className="prod-card__stat-lbl">{ratingData[p.id].count} review{ratingData[p.id].count !== 1 ? 's' : ''}</div></>
-                                : <><div className="prod-card__stat-val" style={{ opacity: 0.3 }}>—</div><div className="prod-card__stat-lbl">No reviews</div></>
+                                : <><div className="prod-card__stat-val" style={{ opacity: 0.3 }}>–</div><div className="prod-card__stat-lbl">No Reviews</div></>
                               }
                             </div>
                           </div>
@@ -2514,7 +2495,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 style={{ width: 60, fontSize: 12, padding: '2px 6px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', fontFamily: 'var(--mono)' }}
                                 placeholder="qty"
                               />
-                              <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', cursor: 'pointer' }}>✓</button>
+                              <button onClick={() => handleQuickStock(p.id)} style={{ fontSize: 11, padding: '2px 7px', background: 'var(--accent-btn)', color: '#fff', border: 'none', cursor: 'pointer' }} aria-label="Save Stock">Save</button>
                               <button onClick={() => setQuickStockId(null)} style={{ fontSize: 13, padding: '1px 6px', background: 'none', border: '1px solid var(--hairline)', cursor: 'pointer', color: 'var(--ink-3)' }}>×</button>
                             </div>
                           ) : (
@@ -2530,7 +2511,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             </svg>
                             <div style={{ flex: 1 }}>
                               <div className="prod-card__draft-warn__text">
-                                This product is <strong>featured</strong>. Setting to draft will permanently remove the featured tag.
+                                This Product Is <strong>featured</strong>: setting to draft will permanently remove the featured tag.
                               </div>
                               <div className="prod-card__draft-warn__btns">
                                 <button type="button" className="prod-card__draft-warn__yes"
@@ -2584,7 +2565,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               {totalPages > 1 && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 28 }}>
                   <button className="btn btn--ghost" style={{ padding: '5px 12px', fontSize: 12 }}
-                    onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>←</button>
+                    onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
                     <button key={n} onClick={() => setPage(n)} style={{
                       width: 32, height: 32, border: '1px solid var(--hairline)',
@@ -2594,7 +2575,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     }}>{n}</button>
                   ))}
                   <button className="btn btn--ghost" style={{ padding: '5px 12px', fontSize: 12 }}
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>→</button>
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>Next</button>
                 </div>
               )}
             </div>
@@ -2610,7 +2591,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.3"/>
                   <path d="M10 6v4m0 3v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>
-                <span className="bulk-bar__warn">Some selected products are <strong>featured</strong> — unpublishing will remove their featured tags.</span>
+                <span className="bulk-bar__warn">Some selected products are <strong>featured</strong>: unpublishing will remove their featured tags.</span>
                 <button className="bulk-bar__btn bulk-bar__btn--confirm" onClick={() => handleBulkPublish(false)}>Yes, unpublish</button>
                 <button className="bulk-bar__btn" onClick={() => setConfirmBulkUnpublish(false)}>Cancel</button>
               </>
@@ -2619,7 +2600,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <span className="bulk-bar__info">{bulkSelected.size} selected</span>
                 <button className="bulk-bar__btn" onClick={() => handleBulkPublish(true)}>Publish</button>
                 <button className="bulk-bar__btn" onClick={() => handleBulkPublish(false)}>Unpublish</button>
-                <button className="bulk-bar__clear" onClick={() => { setBulkSelected(new Set()); setConfirmBulkUnpublish(false) }} aria-label="Clear selection">×</button>
+                <button className="bulk-bar__clear" onClick={() => { setBulkSelected(new Set()); setConfirmBulkUnpublish(false) }} aria-label="Clear Selection">×</button>
               </>
             )}
           </div>
@@ -2631,7 +2612,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="modal-box" style={{ maxWidth: 640, width: '100%', padding: '28px 28px 24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <div>
-                <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>Brand default size guide</div>
+                <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>Brand Default Size Guide</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 3, fontFamily: 'var(--mono)' }}>Saved here and applied to all products using the brand default</div>
               </div>
               <button

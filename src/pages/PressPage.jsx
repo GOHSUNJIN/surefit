@@ -16,8 +16,7 @@ export default function PressPage() {
           <span className="catalog-page__sep">/</span>
           <span>Press</span>
         </div>
-        <div className="section__kicker" style={{ marginBottom: 18 }}><span>PRESS</span></div>
-        <h1 className="info-page__title">Press &amp;<br /><em>media.</em></h1>
+        <h1 className="info-page__title">Press and Media</h1>
         <p className="info-page__lede">
           For press enquiries, interview requests, or media assets, contact us at{' '}
           <a href="mailto:press@surefit.co">press@surefit.co</a>.
@@ -28,12 +27,12 @@ export default function PressPage() {
         <div className="info-page__section">
           <h2>About SureFit</h2>
           <p>
-            SureFit is Singapore's fit-aware fashion platform. We let shoppers build a digital body twin from four measurements and virtually try on garments from independent brands and retailers — before they buy. Founded in 2026, SureFit is on a mission to reduce fashion returns and make online sizing transparent.
+            SureFit is Singapore's fit-aware fashion platform. We let shoppers build a digital body twin from four measurements and virtually try on garments from independent brands and retailers. Before they buy. Founded in 2026, SureFit is on a mission to reduce fashion returns and make online sizing transparent.
           </p>
         </div>
 
         <div className="info-page__section">
-          <h2>Key facts</h2>
+          <h2>Key Facts</h2>
           <ul>
             <li>Founded: 2026, Singapore</li>
             <li>Platform: SaaS + marketplace</li>
@@ -44,7 +43,7 @@ export default function PressPage() {
         </div>
 
         <div className="info-page__section">
-          <h2>Media assets</h2>
+          <h2>Media Assets</h2>
           <p>
             Logos, product screenshots, and brand guidelines are available on request. Email <a href="mailto:press@surefit.co">press@surefit.co</a> with your publication and deadline.
           </p>
@@ -52,7 +51,7 @@ export default function PressPage() {
       </div>
 
       <div className="info-page__cta">
-        <a href="mailto:press@surefit.co" className="btn btn--solid">Press enquiry <span className="btn__arrow">→</span></a>
+        <a href="mailto:press@surefit.co" className="btn btn--solid">Press enquiry</a>
         <Link to="/about" className="btn btn--ghost">About us</Link>
       </div>
     </div>

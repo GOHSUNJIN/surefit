@@ -32,7 +32,7 @@ export default function CreateUserModal({ onClose, onCreated, adminPlan }) {
     <div className="brand-product-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="brand-product-modal" style={{ maxWidth: 440 }}>
         <div className="brand-product-modal__header">
-          <div className="brand-product-modal__title">Create new user</div>
+          <div className="brand-product-modal__title">Create New User</div>
           <button className="brand-product-modal__close" onClick={onClose}>×</button>
         </div>
         <div className="brand-product-modal__body">
@@ -43,7 +43,7 @@ export default function CreateUserModal({ onClose, onCreated, adminPlan }) {
                 onChange={e => setEmail(e.target.value)} placeholder="user@example.com" required autoFocus />
             </div>
             <div className="biz-form__field">
-              <label className="biz-form__label">Display name</label>
+              <label className="biz-form__label">Display Name</label>
               <input className="biz-form__input" value={displayName}
                 onChange={e => setDisplayName(e.target.value)} placeholder="Jane Doe" maxLength={40} />
             </div>

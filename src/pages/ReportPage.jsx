@@ -4,8 +4,8 @@ import { supabase } from '../lib/supabase.js'
 import { usePageTitle } from '../lib/usePageTitle.js'
 
 const CATEGORIES = [
-  { value: 'bug',     label: 'Bug report',      desc: 'Something is broken or not working as expected' },
-  { value: 'feature', label: 'Feature request',  desc: 'Suggest an improvement or new capability' },
+  { value: 'bug',     label: 'Bug Report',      desc: 'Something is broken or not working as expected' },
+  { value: 'feature', label: 'Feature Request',  desc: 'Suggest an improvement or new capability' },
   { value: 'other',   label: 'Other',            desc: 'Anything else you want to share with us' },
 ]
 
@@ -57,7 +57,7 @@ export default function ReportPage({ user, displayName }) {
               <path d="M11 18l5 5 9-9" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </div>
-          <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 12 }}><span>SUBMITTED</span></div>
+          <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 12 }}><span>Submitted</span></div>
           <h2 className="report-page__success-title">Report received.</h2>
           <p className="report-page__success-sub">
             We've got your report and will review it shortly.<br/>
@@ -69,10 +69,10 @@ export default function ReportPage({ user, displayName }) {
               className="btn btn--ghost"
               onClick={() => { setSubmitted(false); setTitle(''); setDescription(''); setCategory('bug') }}
             >
-              Submit another
+              Submit Another
             </button>
             <Link to="/" className="btn btn--solid" style={{ textDecoration: 'none' }}>
-              Back to home <span className="btn__arrow">→</span>
+              Back to Home
             </Link>
           </div>
         </div>
@@ -96,8 +96,7 @@ export default function ReportPage({ user, displayName }) {
 
         <div className="report-page__hero">
           <div>
-            <div className="section__kicker"><span>FEEDBACK</span></div>
-            <h1 className="report-page__title">Tell us what<br/>you <em>think.</em></h1>
+            <h1 className="report-page__title">Tell Us What You Think</h1>
           </div>
           <p className="report-page__sub">
             Spotted a bug, have an idea, or just want to say something?<br/>
@@ -182,7 +181,6 @@ export default function ReportPage({ user, displayName }) {
               disabled={submitting || !title.trim() || !description.trim()}
             >
               {submitting ? 'Submitting…' : 'Submit report'}
-              {!submitting && <span className="btn__arrow">→</span>}
             </button>
           </div>
 

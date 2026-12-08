@@ -78,7 +78,7 @@ export function SettingsView() {
   )
 
   if (!settings) return (
-    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error || 'Failed to load settings.'}</div>
+    <div style={{ padding: '40px 0', color: '#A23A2A', fontSize: 13 }}>{error || 'Failed to load settings.'}</div>
   )
 
   return (
@@ -88,7 +88,7 @@ export function SettingsView() {
       <div className="sset-status">
         <div className={'sset-status__pill' + (settings.maintenance_mode ? ' is-warn' : ' is-ok')}>
           <span className="sset-status__dot" />
-          {settings.maintenance_mode ? 'Maintenance mode active' : 'Platform live'}
+          {settings.maintenance_mode ? 'Maintenance Mode Active' : 'Platform live'}
         </div>
         <div className={'sset-status__pill' + (settings.business_signups_open ? ' is-ok' : ' is-dim')}>
           <span className="sset-status__dot" />
@@ -101,7 +101,7 @@ export function SettingsView() {
         {settings.announcement_enabled && (
           <div className="sset-status__pill is-info">
             <span className="sset-status__dot" />
-            Announcement live
+            Announcement Live
           </div>
         )}
       </div>
@@ -124,7 +124,7 @@ export function SettingsView() {
             </div>
             <div className="settings-row">
               <div className="settings-row__info">
-                <div className="settings-row__title">Maintenance mode</div>
+                <div className="settings-row__title">Maintenance Mode</div>
                 <div className="settings-row__desc">All non-admin visitors are redirected to a maintenance screen.</div>
               </div>
               <button
@@ -136,7 +136,7 @@ export function SettingsView() {
             </div>
             <div className="settings-row">
               <div className="settings-row__info">
-                <div className="settings-row__title">Free sign-ups</div>
+                <div className="settings-row__title">Free Sign-Ups</div>
                 <div className="settings-row__desc">Allow visitors to create free accounts. Disabling blocks new registrations without affecting existing users.</div>
               </div>
               <button
@@ -148,7 +148,7 @@ export function SettingsView() {
             </div>
             <div className="settings-row">
               <div className="settings-row__info">
-                <div className="settings-row__title">Business applications</div>
+                <div className="settings-row__title">Business Applications</div>
                 <div className="settings-row__desc">Allow sellers to apply for a Business account from the Plans page.</div>
               </div>
               <button
@@ -167,7 +167,7 @@ export function SettingsView() {
             </div>
             <div className="settings-row">
               <div className="settings-row__info">
-                <div className="settings-row__title">Enable banner</div>
+                <div className="settings-row__title">Enable Banner</div>
                 <div className="settings-row__desc">Displays the announcement text at the top of every page.</div>
               </div>
               <button
@@ -205,7 +205,7 @@ export function SettingsView() {
                 Saved
               </span>
             )}
-            {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
+            {error && <span className="settings-footer__feedback" style={{ color: '#A23A2A' }}>{error}</span>}
           </div>
         </form>
       )}
@@ -239,11 +239,11 @@ export function SettingsView() {
           <div className="settings-card">
             <div className="settings-card__head">
               <div className="settings-card__kicker">Virtual Try-on</div>
-              <div className="settings-card__hint">Monthly try-on limits per tier — applied when Fashn.ai integration goes live.</div>
+              <div className="settings-card__hint">Monthly try-on limits per tier. Applied when Fashn.ai integration goes live.</div>
             </div>
             <div className="settings-row">
               <div className="settings-row__info">
-                <div className="settings-row__title">Free tier limit</div>
+                <div className="settings-row__title">Free Tier Limit</div>
                 <div className="settings-row__desc">Maximum try-ons per month for Free plan users.</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -259,7 +259,7 @@ export function SettingsView() {
             </div>
             <div className="settings-row">
               <div className="settings-row__info">
-                <div className="settings-row__title">Member tier limit</div>
+                <div className="settings-row__title">Member Tier Limit</div>
                 <div className="settings-row__desc">Maximum try-ons per month for Member plan users.</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -277,8 +277,8 @@ export function SettingsView() {
 
           <div className="settings-card">
             <div className="settings-card__head">
-              <div className="settings-card__kicker">Category images</div>
-              <div className="settings-card__hint">Hero images for each category on the landing page. 4:5 ratio — 480 × 600 px minimum recommended.</div>
+              <div className="settings-card__kicker">Category Images</div>
+              <div className="settings-card__hint">Hero images for each category on the landing page. 4:5 ratio. 480 × 600 px minimum recommended.</div>
             </div>
             <div className="settings-card__body--padded">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 16 }}>
@@ -337,7 +337,7 @@ export function SettingsView() {
                 Saved
               </span>
             )}
-            {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
+            {error && <span className="settings-footer__feedback" style={{ color: '#A23A2A' }}>{error}</span>}
           </div>
         </form>
       )}
@@ -420,10 +420,10 @@ export function AdminDiscountCodesView() {
 
   return (
     <div style={{ marginTop: 40 }}>
-      <div className="portal__section-title">Discount codes</div>
+      <div className="portal__section-title">Discount Codes</div>
       <div className="settings-card" style={{ marginBottom: 32 }}>
         <div className="settings-card__head">
-          <div className="settings-card__kicker">Create a discount code</div>
+          <div className="settings-card__kicker">Create a Discount Code</div>
           <div className="settings-card__hint">Global codes apply to any cart. Business-specific codes only discount items from that seller.</div>
         </div>
         <div className="settings-card__body--padded">
@@ -454,10 +454,10 @@ export function AdminDiscountCodesView() {
             </div>
           </div>
 
-          {/* Business picker — only shown for business scope */}
+          {/* Business picker. Only shown for business scope */}
           {form.scope === 'business' && (
             <div className="biz-form__field" style={{ marginBottom: 16 }}>
-              <label className="biz-form__label">Target seller</label>
+              <label className="biz-form__label">Target Seller</label>
               {selectedBiz ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: '#f4f8ff', border: '1px solid #c0d4f0' }}>
                   <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--display)', fontSize: 12, fontWeight: 600, flexShrink: 0, overflow: 'hidden' }}>
@@ -545,7 +545,7 @@ export function AdminDiscountCodesView() {
               <input className="biz-form__input" type="number" min="0" value={form.discount_value} onChange={e => setForm(f => ({ ...f, discount_value: e.target.value }))} placeholder={form.discount_type === 'percent' ? '10' : '15'} />
             </div>
             <div className="biz-form__field" style={{ margin: 0 }}>
-              <label className="biz-form__label">Max uses</label>
+              <label className="biz-form__label">Max Uses</label>
               <input className="biz-form__input" type="number" min="1" value={form.max_uses} onChange={e => setForm(f => ({ ...f, max_uses: e.target.value }))} placeholder="Unlimited" />
             </div>
             <div className="biz-form__field" style={{ margin: 0 }}>
@@ -586,7 +586,7 @@ export function AdminDiscountCodesView() {
                           <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                           <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
                           <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                          <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'}</td>
+                          <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '–'}</td>
                           <td><button onClick={() => handleDelete(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete">×</button></td>
                         </tr>
                       )

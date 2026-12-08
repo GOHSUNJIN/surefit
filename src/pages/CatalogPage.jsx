@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { Link, useNavigate, useSearchParams, useNavigationType } from 'react-router-dom'
 import { useMetaTags } from '../lib/useMetaTags.js'
-import { TONE_MAP } from '../lib/products.js'
+import { TONE_MAP, HAN_MAP } from '../lib/products.js'
 import { useProducts } from '../lib/useProducts.js'
 import { supabase } from '../lib/supabase.js'
 import { isSimilarColor } from '../lib/colors.js'
@@ -10,7 +10,8 @@ import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-import { productHasSize, productHasAnyStock, getLowestStock } from '../lib/inventory.js'
+import { productHasSize, productHasAnyStock } from '../lib/inventory.js'
+import { FitRing } from '../components/ui/index.jsx'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
@@ -285,60 +286,33 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
     (featuredFilter ? 1 : 0) + (saleFilter ? 1 : 0) + (fitFilter ? 1 : 0) +
     (inStockFilter ? 1 : 0)
 
+  const FIT_TAG = { good: 'Great Fit', ok: 'Decent Fit', poor: 'May Not Fit' }
+  const isShopperView = plan !== 'business' && plan !== 'admin' && plan !== 'master'
+  const sortOptions = bodyTwin && isShopperView ? [...SORT_OPTIONS, { value: 'fit-score', label: 'Best Fit First' }] : SORT_OPTIONS
+  const catCounts = Object.fromEntries(CATEGORIES.map(c => [c, c === 'All' ? products.length : products.filter(p => p.category === c).length]))
+  const toggleFits = () => { const next = !fitFilter; setFitFilter(next); if (next && sort !== 'fit-score') setSort('fit-score') }
+
   return (
-    <div className="catalog-page">
-      <div className="catalog-page__head">
-        <div className="catalog-page__breadcrumb">
-          <Link to="/" className="catalog-page__back">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            </svg>
-            Home
-          </Link>
-          <span className="catalog-page__sep">/</span>
-          <span>Catalog</span>
+    <div className="catalog-page sfc">
+      <div className="sfc__head">
+        <div>
+          <p lang="ko" className="sf-ko">{bodyTwin ? '내 몸에 맞춘 상품' : '전체 상품'}</p>
+          <h1 className="sfc__title">{activeCategory === 'All' ? 'Catalog' : activeCategory}</h1>
         </div>
-        <div className="catalog-page__title-row">
-          <div className="phead">
-            <div className="phead__kicker">{bodyTwin ? 'Fitted for you' : user ? 'Browse' : 'Browse as guest'}</div>
-            <h1 className="phead__title">The <em>catalog.</em></h1>
-          </div>
+        <div className="sfc__headside">
+          {!loading && <span className="sfc__count">{filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}</span>}
+          <label htmlFor="sfc-sort" className="sr-only">Sort</label>
+          <select id="sfc-sort" className="sfc__sort" value={sort} onChange={e => setSort(e.target.value)}>
+            {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <button className="sfc__filters-btn" onClick={() => setFiltersOpen(v => !v)} aria-expanded={filtersOpen}>
+            Filters{activeFilterCount > 0 && <span className="sfc__badge">{activeFilterCount}</span>}
+          </button>
         </div>
       </div>
 
-      <div className="catalog-page__toolbar">
-        {/* Mobile-only: filter toggle + inline sort */}
-        <div className="catalog-page__mobile-bar">
-          <button
-            className="catalog-page__filter-toggle"
-            onClick={() => setFiltersOpen(v => !v)}
-            aria-expanded={filtersOpen}
-          >
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            </svg>
-            Filters
-            {activeFilterCount > 0 && (
-              <span className="catalog-page__filter-badge">{activeFilterCount}</span>
-            )}
-            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"
-              style={{ transform: filtersOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}>
-              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
-            </svg>
-          </button>
-          <select
-            className="catalog-page__sort"
-            value={sort}
-            onChange={e => setSort(e.target.value)}
-          >
-            {SORT_OPTIONS.map(o => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Row 1: search + sort */}
-        <div className="catalog-page__toolbar-main">
+      <div className="sfc__layout">
+        <aside className={'sfc__rail' + (filtersOpen ? ' is-open' : '')} aria-label="Filters">
           <div className="catalog-page__search-wrap" style={{ position: 'relative' }}>
             <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="catalog-page__search-icon">
               <circle cx="7.5" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.4"/>
@@ -348,7 +322,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
               ref={searchRef}
               className="catalog-page__search"
               type="search"
-              placeholder="Search garments, brands…"
+              placeholder="Search pieces or labels"
               value={search}
               onChange={e => { setSearch(e.target.value); setShowSuggestions(true) }}
               onFocus={() => search.length >= 2 && setShowSuggestions(true)}
@@ -400,173 +374,79 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             )}
           </div>
 
-          <div className="catalog-page__sort-wrap">
-            <span className="catalog-page__sort-label">Sort</span>
-            <select
-              className="catalog-page__sort"
-              value={sort}
-              onChange={e => setSort(e.target.value)}
-            >
-              {SORT_OPTIONS.map(o => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Category strip */}
-        <div className={`catalog-page__cat-strip${!filtersOpen ? ' mobile-hidden' : ''}`}>
-          {CATEGORIES.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}
-              className={'catalog-page__cat-btn' + (cat === activeCategory ? ' is-on' : '')}
-            >
-              {cat}
-            </button>
+          {isShopperView && (bodyTwin ? (
+            <div className="sfc__twin">
+              <p lang="ko" className="sfc__twin-ko">바디 트윈</p>
+              <p className="sfc__twin-t">Your Body Twin</p>
+              <p className="sfc__twin-m">Chest {bodyTwin.chest_cm}, waist {bodyTwin.waist_cm}, hip {bodyTwin.hip_cm} cm</p>
+              {onSetupTwin && <button className="sfc__textbtn" onClick={onSetupTwin}>Edit Measurements</button>}
+              <button role="switch" aria-checked={fitFilter} className="sfc__switch" onClick={toggleFits}>
+                <span><span className="sfc__switch-t">Only Show What Fits</span><span lang="ko" className="sfc__switch-ko">맞는 사이즈만 보기</span></span>
+                <span className={'sfc__knob' + (fitFilter ? ' is-on' : '')} aria-hidden="true"><span /></span>
+              </button>
+            </div>
+          ) : (
+            <div className="sfc__twin sfc__twin--cta">
+              <p lang="ko" className="sfc__twin-ko">핏 점수</p>
+              <p className="sfc__twin-t">See Your Size on Every Piece</p>
+              <p className="sfc__twin-m">Add four measurements and each piece shows the size that fits you.</p>
+              <button className="sf-btn sf-btn--primary sfc__twin-btn" onClick={user ? onSetupTwin : onSignUp}>{user ? 'Build Your Body Twin' : 'Try It Free'}</button>
+            </div>
           ))}
-        </div>
 
-        {/* Filter row */}
-        <div className={`catalog-page__toolbar-sub${!filtersOpen ? ' mobile-hidden' : ''}`}>
-          <div className="catalog-page__filters catalog-page__filters--smart">
-            <button onClick={() => setFeaturedFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--featured' + (featuredFilter ? ' is-on' : '')}>★ Featured</button>
-            <button onClick={() => setSaleFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--sale' + (saleFilter ? ' is-on' : '')}>% Sale</button>
-            <button onClick={() => setInStockFilter(v => !v)} className={'catalog-page__filter catalog-page__filter--instock' + (inStockFilter ? ' is-on' : '')}>
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M5 8l2 2 4-4"/></svg>
-              In stock
-            </button>
-            {bodyTwin && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-              <button onClick={() => { const next = !fitFilter; setFitFilter(next); if (next && sort !== 'fit-score') setSort('fit-score') }} className={'catalog-page__filter catalog-page__filter--fit' + (fitFilter ? ' is-on' : '')}>✦ Fits me</button>
-            )}
-            {plan === 'business' && (
-              <button onClick={() => setMyListings(v => !v)} className={'catalog-page__filter catalog-page__filter--mine' + (myListings ? ' is-on' : '')}>
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="0.5"/><rect x="9" y="2" width="5" height="5" rx="0.5"/><rect x="2" y="9" width="5" height="5" rx="0.5"/><rect x="9" y="9" width="5" height="5" rx="0.5"/></svg>
-                My listings
+          <div className="sfc__group">
+            <p className="sfc__group-t">Category</p>
+            {CATEGORIES.filter(cat => cat === 'All' || cat === activeCategory || catCounts[cat] > 0).map(cat => (
+              <button key={cat} aria-pressed={cat === activeCategory} className={'sfc__cat' + (cat === activeCategory ? ' is-on' : '')}
+                onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}>
+                <span>{cat} <span lang="ko" className="sfc__han">{cat === 'All' ? '전체' : HAN_MAP[cat]}</span></span>
+                <span className="sfc__n">{catCounts[cat]}</span>
               </button>
-            )}
+            ))}
           </div>
 
-          <span className="catalog-page__filter-vdiv" aria-hidden="true" />
-
-          <div className="catalog-filter-drops" ref={dropRef}>
-            {/* Price */}
-            <div className="catalog-filter-drop">
-              <button
-                className={'catalog-filter-drop__btn' + (priceFilter !== 'all' ? ' is-on' : '') + (openDrop === 'price' ? ' is-open' : '')}
-                onClick={() => setOpenDrop(openDrop === 'price' ? null : 'price')}
-              >
-                {priceFilter !== 'all' ? PRICE_RANGES.find(r => r.key === priceFilter)?.label : 'Price'}
-                <svg width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true" style={{ flexShrink: 0, transition: 'transform 150ms', transform: openDrop === 'price' ? 'rotate(180deg)' : 'none' }}>
-                  <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                </svg>
-              </button>
-              {openDrop === 'price' && (
-                <div className="catalog-filter-drop__panel">
-                  {PRICE_RANGES.map(r => (
-                    <button key={r.key}
-                      className={'catalog-filter-drop__opt' + (r.key === priceFilter ? ' is-on' : '')}
-                      onClick={() => { setPriceFilter(r.key); setOpenDrop(null) }}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Size */}
-            {availableSizes.length > 0 && (
-              <div className="catalog-filter-drop">
-                <button
-                  className={'catalog-filter-drop__btn' + (sizeFilter.size > 0 ? ' is-on' : '') + (openDrop === 'size' ? ' is-open' : '')}
-                  onClick={() => setOpenDrop(openDrop === 'size' ? null : 'size')}
-                >
-                  {sizeFilter.size > 0 ? `Size · ${sizeFilter.size}` : 'Size'}
-                  <svg width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true" style={{ flexShrink: 0, transition: 'transform 150ms', transform: openDrop === 'size' ? 'rotate(180deg)' : 'none' }}>
-                    <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                </button>
-                {openDrop === 'size' && (
-                  <div className="catalog-filter-drop__panel catalog-filter-drop__panel--sizes">
-                    {availableSizes.map(s => (
-                      <button key={s}
-                        className={'catalog-filter-drop__opt catalog-filter-drop__opt--size' + (sizeFilter.has(s) ? ' is-on' : '')}
-                        onClick={() => toggleSize(s)}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                    {sizeFilter.size > 0 && (
-                      <button className="catalog-filter-drop__clear" onClick={() => setSizeFilter(new Set())}>Clear</button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Colour */}
-            <div className="catalog-filter-drop">
-              <button
-                className={'catalog-filter-drop__btn' + (colorFilter ? ' is-on' : '') + (openDrop === 'colour' ? ' is-open' : '')}
-                onClick={() => setOpenDrop(openDrop === 'colour' ? null : 'colour')}
-              >
-                {colorFilter && <span className="catalog-filter-drop__swatch" style={{ background: colorFilter }} />}
-                Colour
-                <svg width="8" height="5" viewBox="0 0 8 5" fill="none" aria-hidden="true" style={{ flexShrink: 0, transition: 'transform 150ms', transform: openDrop === 'colour' ? 'rotate(180deg)' : 'none' }}>
-                  <path d="M1 1l3 3 3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                </svg>
-              </button>
-              {openDrop === 'colour' && (
-                <div className="catalog-filter-drop__panel catalog-filter-drop__panel--colour">
-                  <input type="color" value={colorFilter || '#888888'} onChange={e => setColorFilter(e.target.value)} className="catalog-filter-drop__color-input" />
-                  {colorFilter && (
-                    <button className="catalog-filter-drop__clear" onClick={() => setColorFilter(null)}>Clear</button>
-                  )}
-                </div>
-              )}
+          <div className="sfc__group">
+            <p className="sfc__group-t">Size</p>
+            <div className="sfc__sizes">
+              {SIZE_ORDER.slice(0, 7).map(sz => (
+                <button key={sz} aria-pressed={sizeFilter.has(sz)} className={'sfc__size' + (sizeFilter.has(sz) ? ' is-on' : '')} onClick={() => toggleSize(sz)}>{sz}</button>
+              ))}
             </div>
           </div>
 
-          <div className="catalog-page__count-row">
-            {!loading && (
-              <div className="catalog-page__count">
-                {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
-                {activeCategory !== 'All' && <span> in {activeCategory}</span>}
-                {search && <span> · "{search}"</span>}
-              </div>
-            )}
-            {activeFilterCount > 0 && (
-              <button className="catalog-page__clearall-btn" onClick={clearAll}>Clear all</button>
-            )}
+          <div className="sfc__group">
+            <p className="sfc__group-t">Price</p>
+            {PRICE_RANGES.map(r => (
+              <button key={r.key} aria-pressed={r.key === priceFilter} className={'sfc__opt' + (r.key === priceFilter ? ' is-on' : '')} onClick={() => setPriceFilter(r.key)}>
+                <span className="sfc__box" aria-hidden="true" />{r.key === 'all' ? 'Any Price' : r.key === 'u50' ? 'Under S$50' : r.key === '200p' ? 'Over S$200' : r.label.replace('–', ' to S$')}
+              </button>
+            ))}
           </div>
-        </div>
-        {bodyTwin && !loading && (
-          <div className="catalog-score-legend">
-            <span className="catalog-score-legend__item catalog-score-legend__item--good">85+ Great</span>
-            <span className="catalog-score-legend__sep">·</span>
-            <span className="catalog-score-legend__item catalog-score-legend__item--ok">68+ Good</span>
-            <span className="catalog-score-legend__sep">·</span>
-            <span className="catalog-score-legend__item catalog-score-legend__item--poor">&lt;68 Poor</span>
+
+          <div className="sfc__group">
+            <p className="sfc__group-t">Show</p>
+            <button aria-pressed={featuredFilter} className={'sfc__opt' + (featuredFilter ? ' is-on' : '')} onClick={() => setFeaturedFilter(v => !v)}><span className="sfc__box" aria-hidden="true" />Featured</button>
+            <button aria-pressed={saleFilter} className={'sfc__opt' + (saleFilter ? ' is-on' : '')} onClick={() => setSaleFilter(v => !v)}><span className="sfc__box" aria-hidden="true" />On Sale</button>
+            <button aria-pressed={inStockFilter} className={'sfc__opt' + (inStockFilter ? ' is-on' : '')} onClick={() => setInStockFilter(v => !v)}><span className="sfc__box" aria-hidden="true" />In Stock</button>
+            {plan === 'business' && <button aria-pressed={myListings} className={'sfc__opt' + (myListings ? ' is-on' : '')} onClick={() => setMyListings(v => !v)}><span className="sfc__box" aria-hidden="true" />My Listings</button>}
           </div>
-        )}
-      </div>
 
-      {user && !bodyTwin && !nudgeDismissed && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-        <div className="catalog-twin-nudge">
-          <span>Set up your body twin to see fit scores on every piece.</span>
-          {onSetupTwin && <button className="catalog-twin-nudge__cta" onClick={onSetupTwin}>Set up twin →</button>}
-          <button className="catalog-twin-nudge__dismiss" onClick={() => {
-            setNudgeDismissed(true)
-            try { localStorage.setItem(`sf_nudge_twin_${user?.id || 'guest'}`, '1') } catch {}
-          }} aria-label="Dismiss">×</button>
-        </div>
-      )}
+          <div className="sfc__group">
+            <p className="sfc__group-t">Colour</p>
+            <div className="sfc__colour">
+              <input type="color" aria-label="Pick a colour" value={colorFilter || '#c4652e'} onChange={e => setColorFilter(e.target.value)} />
+              {colorFilter ? <button className="sfc__textbtn" onClick={() => setColorFilter(null)}>Clear Colour</button> : <span className="sfc__muted">Any Colour</span>}
+            </div>
+          </div>
 
+          {activeFilterCount > 0 && <button className="sf-btn sf-btn--outline sfc__clear" onClick={clearAll}>Clear All Filters</button>}
+        </aside>
+
+        <section className="sfc__main" aria-label="Products">
       {!loading && recentlyViewed.length > 0 && !rvClosed && (plan === 'free' || plan === 'member') && (
         <div className="catalog-recently-viewed">
           <div className="catalog-recently-viewed__header">
-            <div className="catalog-recently-viewed__title">Recently viewed</div>
+            <div className="catalog-recently-viewed__title">Recently Viewed</div>
             <button className="catalog-recently-viewed__close" onClick={() => {
               setRvClosed(true)
               try { localStorage.setItem(`sf_rv_closed_${user?.id || 'guest'}`, String(Date.now())) } catch {}
@@ -601,7 +481,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </svg>
           </div>
           <div className="catalog-page__empty-title">
-            {fitFilter && !search ? 'Nothing fits your twin' : search ? <>Nothing for <em>"{search}"</em></> : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
+            {fitFilter && !search ? 'Nothing fits your twin' : search ? `Nothing for "${search}"` : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
           </div>
           <div className="catalog-page__empty-sub">
             {fitFilter && !search ? 'Items scoring below 60 are hidden. Try a different category, or turn off the fit filter.' : search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}
@@ -652,7 +532,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </div>
           )}
           <button className="btn btn--ghost catalog-page__empty-cta" onClick={clearAll}>
-            Clear all filters
+            Clear All Filters
           </button>
         </div>
       ) : (
@@ -664,7 +544,17 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const saveCount = saveCounts[product.id] || 0
             const isBizView = plan === 'admin' || plan === 'master' || plan === 'business'
             const isOos = !isBizView && (product.stock_qty === 0 || (!product.variants?.length && !product.swatches?.length))
-            const lowestStock = !isBizView ? getLowestStock(product) : null
+            // Low-stock note: the shopper's own size when we know it, otherwise all sizes together
+            const stockOf = (sz) => {
+              const nums = []
+              for (const v of product.variants || []) if (v.size_stock) nums.push(...Object.entries(v.size_stock).filter(([k]) => !sz || k === sz).map(([, q]) => q))
+              if (!nums.length && product.size_stock) nums.push(...Object.entries(product.size_stock).filter(([k]) => !sz || k === sz).map(([, q]) => q))
+              const valid = nums.filter(q => typeof q === 'number')
+              return valid.length ? valid.reduce((a, b) => a + b, 0) : null
+            }
+            const fitSize = fitScoreMap[product.id]?.size
+            const lowCount = isBizView ? null : stockOf(fitSize || null)
+            const lowestStock = lowCount !== null && lowCount > 0 ? lowCount : null
             const isOnSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
             return (
               <div key={product.id} className={'cproduct' + (isOos ? ' is-oos' : '')}>
@@ -674,15 +564,16 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     ? <img src={imgSrc(product.garment_image_url, 480)} alt={product.name} className="cproduct__img" loading="lazy" />
                     : <GarmentSilhouette type={product.category} />
                   }
-                  {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of stock</span></div>}
+                  {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of Stock</span></div>}
                   <span className="cproduct__han">{product.han}</span>
                   {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                   {fitScoreMap[product.id] != null && (
                     <span
                       className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
-                      title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]} · Size ${fitScoreMap[product.id].size}`}
+                      title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]}, size ${fitScoreMap[product.id].size}`}
                     >
-                      {fitScoreMap[product.id].score} · {fitScoreMap[product.id].size}
+                      <FitRing score={fitScoreMap[product.id].score} size={38} />
+                      <span className="cproduct__fit-txt"><b>{FIT_TAG[scoreColor(fitScoreMap[product.id].score)]}</b><span>Size {fitScoreMap[product.id].size}</span></span>
                     </span>
                   )}
                   {canEdit(plan, product, user) && (
@@ -714,7 +605,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     className="cproduct__quickview"
                     onClick={e => { e.stopPropagation(); setSelected(product); if (user) onAddToHistory?.(product) }}
                   >
-                    Quick view
+                    Quick View
                   </button>
                 </div>
                 <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Products', backTo: '/catalog' } })}>
@@ -751,7 +642,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                         <span className="cproduct__price">S${product.price}</span>
                       )}
                       {lowestStock !== null && lowestStock <= 3 && (
-                        <div className="cproduct__stock-nudge">Only {lowestStock} left</div>
+                        <div className="cproduct__stock-nudge">Only {lowestStock} left{fitSize ? ` in ${fitSize}` : ''}</div>
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -781,12 +672,15 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         {filtered.length > visibleCount && (
           <div className="catalog-page__loadmore">
             <button className="btn btn--ghost catalog-page__loadmore-btn" onClick={() => setVisibleCount(v => v + 24)}>
-              Load more <span style={{ color: 'var(--ink-3)', marginLeft: 6, fontFamily: 'var(--mono)', fontSize: 10 }}>({filtered.length - visibleCount} remaining)</span>
+              Load More <span className="sfc__muted">({filtered.length - visibleCount} more)</span>
             </button>
           </div>
         )}
         </>
       )}
+
+        </section>
+      </div>
 
       <ProductModal
         product={selected}

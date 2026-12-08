@@ -8,10 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src api",
-    "analyze": "vite build --mode analyze"
+    "analyze": "vite build --mode analyze",
+    "test": "node --test \"src/**/*.test.js\""
   },
   "dependencies": {
+    "@fontsource/geist-mono": "^5.3.1",
     "@supabase/supabase-js": "^2.105.4",
+    "pretendard": "^1.3.9",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.15.0",

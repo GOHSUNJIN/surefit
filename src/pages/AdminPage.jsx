@@ -1,3 +1,4 @@
+import TodoList from '../components/ui/TodoList.jsx'
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
@@ -125,12 +126,14 @@ export default function AdminPage({ user, plan, displayName }) {
   useEffect(() => {
     const load = async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      const [prodsRes, subsRes, settingsRes, ordersRes] = await Promise.all([
+      const [prodsRes, subsRes, settingsRes, ordersRes, reportsRes, flagsRes] = await Promise.all([
         supabase.from('products').select('id, is_new, published'),
         supabase.from('subscriptions').select('plan'),
         supabase.from('settings').select('maintenance_mode, business_signups_open').eq('id', 1).single(),
         fetch('/api/orders', { headers: { Authorization: `Bearer ${session?.access_token}` } })
           .then(r => r.json()).catch(() => ({ orders: [] })),
+        supabase.from('reports').select('id').eq('status', 'open'),
+        supabase.from('product_flags').select('id').eq('status', 'open'),
       ])
       const planCounts = {}
       subsRes.data?.forEach(s => { planCounts[s.plan] = (planCounts[s.plan] || 0) + 1 })
@@ -144,6 +147,9 @@ export default function AdminPage({ user, plan, displayName }) {
         planCounts,
         orders: orders.length,
         pendingOrders: orders.filter(o => o.status === 'pending').length,
+        stuckOrders: new Set(orders.filter(o => o.status === 'pending' && Date.now() - new Date(o.created_at).getTime() > 48 * 3600000).map(o => o.group_id || o.id)).size,
+        openReports: reportsRes.data?.length || 0,
+        openFlags: flagsRes.data?.length || 0,
         maintenanceMode: settingsRes.data?.maintenance_mode || false,
         businessSignupsOpen: settingsRes.data?.business_signups_open ?? true,
       })
@@ -157,10 +163,10 @@ export default function AdminPage({ user, plan, displayName }) {
       <div className="biz-gate">
         <div className="biz-gate__inner">
           <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 16 }}><span>Admin Portal</span></div>
-          <h1 className="biz-gate__title">Restricted<br/><em>access.</em></h1>
+          <h1 className="biz-gate__title">Restricted Access</h1>
           <p className="biz-gate__sub">This area is reserved for Admin accounts.</p>
           <div className="biz-gate__actions">
-            <Link to="/" className="btn btn--ghost" style={{ textDecoration: 'none' }}>← Back to home</Link>
+            <Link to="/" className="btn btn--ghost" style={{ textDecoration: 'none' }}>Back to Home</Link>
           </div>
         </div>
       </div>
@@ -217,24 +223,42 @@ export default function AdminPage({ user, plan, displayName }) {
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
-              <h1 className="portal__header-title">{greeting},<br/><em>{shortName}.</em></h1>
+                <h1 className="portal__header-title">{greeting}, {shortName}</h1>
             </div>
 
             {/* ── KPI row ── */}
+              <TodoList
+                loading={loading}
+                items={[
+                  { key: 'stuck', count: stats.stuckOrders || 0, label: 'Orders Waiting Over 48 Hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
+                  { key: 'reports', count: stats.openReports || 0, label: 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
+                  { key: 'flags', count: stats.openFlags || 0, label: 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
+                  { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders Pending Confirmation', action: 'View Orders', onClick: () => nav('orders') },
+                ]}
+                links={[
+                  { label: 'Users', onClick: () => nav('users') },
+                  { label: 'Products', onClick: () => nav('products') },
+                  { label: 'Analytics', onClick: () => nav('analytics') },
+                  { label: 'Blog', onClick: () => nav('blog') },
+                  { label: 'Broadcast', onClick: () => nav('broadcast') },
+                  { label: 'Activity Logs', onClick: () => nav('logs') },
+                  { label: 'Settings', onClick: () => nav('settings') },
+                ]}
+              />
             <div className="portal__kpi-row">
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('users')}>
-                <div className="portal__kpi__label">Total users</div>
-                <div className="portal__kpi__num">{loading ? '—' : stats.users}</div>
-                <div className="portal__kpi__sub">{!loading && `${stats.members} member${stats.members !== 1 ? 's' : ''} · View all →`}</div>
+                <div className="portal__kpi__label">Total Users</div>
+                <div className="portal__kpi__num">{loading ? '–' : stats.users}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.members} member${stats.members !== 1 ? 's' : ''}`}</div>
               </div>
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('products')}>
                 <div className="portal__kpi__label">Catalog</div>
-                <div className="portal__kpi__num">{loading ? '—' : stats.products}</div>
-                <div className="portal__kpi__sub">{!loading && `${stats.liveProducts} live · ${stats.newProducts} new · View →`}</div>
+                <div className="portal__kpi__num">{loading ? '–' : stats.products}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.liveProducts} live, ${stats.newProducts} new`}</div>
               </div>
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('orders')}>
                 <div className="portal__kpi__label">Orders</div>
-                <div className="portal__kpi__num">{loading ? '—' : stats.orders}</div>
+                <div className="portal__kpi__num">{loading ? '–' : stats.orders}</div>
                 <div className="portal__kpi__sub">{!loading && (stats.pendingOrders > 0 ? `${stats.pendingOrders} pending` : 'All clear')}</div>
               </div>
             </div>
@@ -243,116 +267,28 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="portal__meta-strip">
               {['free', 'member', 'business', 'admin', 'master'].map(p => (
                 <div key={p} className="portal__meta-item">
-                  <span className="portal__meta-num">{loading ? '—' : (stats.planCounts?.[p] || 0)}</span>
-                  <span className="portal__meta-label">{p}</span>
+                  <span className="portal__meta-num">{loading ? '–' : (stats.planCounts?.[p] || 0)}</span>
+                  <span className="portal__meta-label">{p ? p[0].toUpperCase() + p.slice(1) : ''}</span>
                 </div>
               ))}
               <div className="portal__meta-item" style={{ marginLeft: 'auto' }}>
                 <span className="portal__meta-label">Maintenance</span>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
                   color: stats.maintenanceMode ? '#d63031' : 'var(--ink-3)' }}>
-                  {loading ? '—' : stats.maintenanceMode ? 'ON' : 'OFF'}
+                  {loading ? '–' : stats.maintenanceMode ? 'On' : 'Off'}
                 </span>
               </div>
               <div className="portal__meta-item">
-                <span className="portal__meta-label">Biz signups</span>
+                <span className="portal__meta-label">Business Sign-Ups</span>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
-                  color: stats.businessSignupsOpen ? 'var(--accent)' : 'var(--ink-3)' }}>
-                  {loading ? '—' : stats.businessSignupsOpen ? 'OPEN' : 'CLOSED'}
+                  color: stats.businessSignupsOpen ? 'var(--accent-text)' : 'var(--ink-3)' }}>
+                  {loading ? '–' : stats.businessSignupsOpen ? 'Open' : 'Closed'}
                 </span>
               </div>
             </div>
 
-            {/* ── Quick actions ── */}
-            <div className="portal__content" style={{ paddingTop: 40 }}>
-              <div className="portal__section-title">Quick actions</div>
-              <div className="portal__actions portal__actions--3col">
-                <button className="portal__action" onClick={() => nav('orders')}>
-                  <div className="portal__action__icon"><IcoOrders /></div>
-                  <div>
-                    <div className="portal__action__title">Orders</div>
-                    <div className="portal__action__sub">Monitor all business order activity</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('reports')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M2 2h12v10H9l-3 3v-3H2z"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Reports</div>
-                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('flags')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M3 2v12M3 2l9 4-9 4"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Product Flags</div>
-                    <div className="portal__action__sub">User-reported product issues</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('users')}>
-                  <div className="portal__action__icon"><IcoUsers /></div>
-                  <div>
-                    <div className="portal__action__title">Users</div>
-                    <div className="portal__action__sub">Manage accounts and access levels</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('analytics')}>
-                  <div className="portal__action__icon"><IcoAnalytics /></div>
-                  <div>
-                    <div className="portal__action__title">Analytics</div>
-                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('products')}>
-                  <div className="portal__action__icon"><IcoProducts /></div>
-                  <div>
-                    <div className="portal__action__title">Products</div>
-                    <div className="portal__action__sub">Browse and manage the full catalog</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('blog')}>
-                  <div className="portal__action__icon"><IcoBlog /></div>
-                  <div>
-                    <div className="portal__action__title">Blog</div>
-                    <div className="portal__action__sub">Write, edit, and publish blog posts</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('broadcast')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M1 8h2M13 8h2M4.05 4.05l1.41 1.41M10.54 10.54l1.41 1.41M4.05 11.95l1.41-1.41M10.54 5.46l1.41-1.41"/>
-                      <circle cx="8" cy="8" r="3"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Broadcast</div>
-                    <div className="portal__action__sub">Send mass email to user segments</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('settings')}>
-                  <div className="portal__action__icon"><IcoSettings /></div>
-                  <div>
-                    <div className="portal__action__title">Settings</div>
-                    <div className="portal__action__sub">Announcements, access controls</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('logs')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Activity Logs</div>
-                    <div className="portal__action__sub">Track actions by businesses and admins</div>
-                  </div>
-                </button>
-              </div>
+            {/* ── To do ── */}
+            <div className="portal__content" style={{ paddingTop: 32 }}>
 
             {activityLog.length > 0 && (() => {
               const SHOW_INIT = 10
@@ -360,8 +296,8 @@ export default function AdminPage({ user, plan, displayName }) {
               return (
               <div style={{ paddingTop: 40 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <div className="portal__section-title" style={{ marginBottom: 0 }}>Session activity</div>
-                  <button className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => nav('logs')}>Full logs →</button>
+                  <div className="portal__section-title" style={{ marginBottom: 0 }}>Session Activity</div>
+                  <button className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => nav('logs')}>Full Logs</button>
                 </div>
                 <div>
                   {activityLog.slice(0, SHOW_INIT).map((entry, i) => (
@@ -379,7 +315,7 @@ export default function AdminPage({ user, plan, displayName }) {
                   ))}
                   {!showAll && (
                     <div style={{ paddingTop: 10, fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-                      +{activityLog.length - SHOW_INIT} more — <button className="btn btn--ghost" style={{ fontSize: 11, padding: '2px 8px', display: 'inline' }} onClick={() => nav('logs')}>view in logs</button>
+                      +{activityLog.length - SHOW_INIT} more. <button className="btn btn--ghost" style={{ fontSize: 11, padding: '2px 8px', display: 'inline' }} onClick={() => nav('logs')}>view in logs</button>
                     </div>
                   )}
                 </div>
@@ -407,8 +343,8 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <div className="portal__content-title">Platform settings</div>
-                <div className="portal__content-sub">Catalog and access controls</div>
+                <div className="portal__content-title">Platform Settings</div>
+                <div className="portal__content-sub">Catalog and Access Controls</div>
               </div>
             </div>
             <SettingsView />
@@ -433,8 +369,8 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <div className="portal__content-title">Order monitor</div>
-                <div className="portal__content-sub">Read-only overview of all business orders — grouped by seller, sorted by health</div>
+                <div className="portal__content-title">Order Monitor</div>
+                <div className="portal__content-sub">Read-only view of every business order, grouped by seller and sorted by health.</div>
               </div>
             </div>
             <AdminOrdersView plan={plan} />

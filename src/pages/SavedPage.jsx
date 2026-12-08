@@ -116,8 +116,8 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
 
         <div className="saved-page__hero">
           <div>
-            <div className="section__kicker" style={{ marginBottom: 18 }}><span>SAVED PIECES</span></div>
-            <h1 className="saved-page__title">Your<br/><em>collection.</em></h1>
+            <p className="page-han" lang="ko">찜한 상품</p>
+            <h1 className="saved-page__title">Saved</h1>
           </div>
           {saved.length > 0 && (
             <div className="saved-page__hero-right">
@@ -126,7 +126,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
               {savedFitCount !== null && (
                 <div className="saved-page__fit-count">{savedFitCount} fit you</div>
               )}
-              <Link to="/catalog" className="saved-page__browse-link">Browse catalog →</Link>
+              <Link to="/catalog" className="saved-page__browse-link">Browse Catalog</Link>
             </div>
           )}
         </div>
@@ -139,10 +139,10 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
             <path d="M32 48L13 29a12 12 0 0117-17 3 3 0 001 1 3 3 0 001-1 12 12 0 0117 17L32 48z" stroke="var(--ink-3)" strokeWidth="1.5" fill="none" strokeLinejoin="round"/>
             <path d="M22 20c-3 1-5 4-5 7" stroke="var(--ink-4, var(--hairline))" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
-          <div className="saved-page__empty-title">Nothing saved yet</div>
-          <div className="saved-page__empty-sub">Heart pieces you love — they'll show fit scores once your body twin is set up.</div>
+          <div className="saved-page__empty-title">Nothing Saved Yet</div>
+          <div className="saved-page__empty-sub">Heart pieces you love. They'll show fit scores once your body twin is set up.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            Browse catalog <span className="btn__arrow">→</span>
+            Browse Catalog
           </Link>
         </div>
       ) : (
@@ -188,7 +188,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                 onChange={e => setSort(e.target.value)}
               >
                 <option value="default">Default</option>
-                {bodyTwin && <option value="fit-score">Best fit</option>}
+                {bodyTwin && <option value="fit-score">Best Fit</option>}
                 <option value="price-asc">Price: Low–High</option>
                 <option value="price-desc">Price: High–Low</option>
               </select>
@@ -197,9 +197,9 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
 
           {filtered.length === 0 && fitFilter && (
             <div className="saved-page__fit-empty">
-              <div className="saved-page__fit-empty-title">Nothing fits your twin</div>
+              <div className="saved-page__fit-empty-title">Nothing Fits Your Twin</div>
               <div className="saved-page__fit-empty-sub">Your saved pieces don't match your current body twin measurements.</div>
-              <button className="btn btn--ghost" onClick={() => setFitFilter(false)}>Show all saved</button>
+              <button className="btn btn--ghost" onClick={() => setFitFilter(false)}>Show All Saved</button>
             </div>
           )}
 
@@ -225,16 +225,16 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                     {fitScoreMap[product.id] != null && (
                       <span
                         className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
-                        title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]} · Size ${fitScoreMap[product.id].size}`}
+                        title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]}, Size ${fitScoreMap[product.id].size}`}
                       >
-                        {fitScoreMap[product.id].score} · {fitScoreMap[product.id].size}
+                        {fitScoreMap[product.id].score} in {fitScoreMap[product.id].size}
                       </span>
                     )}
                     {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
                       <button
                         className={'cproduct__save' + (isSaved ? ' is-saved' : '')}
                         onClick={e => { e.stopPropagation(); onToggleSave?.(product.id) }}
-                        aria-label="Remove from saved"
+                        aria-label="Remove from Saved"
                       >
                         <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                           <path d="M9 15L2.5 8.5a4 4 0 015.5-5.8A4 4 0 0115.5 8.5L9 15z"
@@ -246,7 +246,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
                       className="cproduct__quickview"
                       onClick={e => { e.stopPropagation(); setSelected(product); onAddToHistory?.(product) }}
                     >
-                      Quick view
+                      Quick View
                     </button>
                   </div>
                   <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: 'Saved', backTo: '/saved' } })}>
@@ -291,9 +291,9 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
           </div>
           {pageCount > 1 && (
             <div className="pagination">
-              <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
+              <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
               <span className="pagination__info">{page} / {pageCount}</span>
-              <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next →</button>
+              <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next</button>
             </div>
           )}
         </>

@@ -8,8 +8,8 @@ const STATUS_COLORS = {
   pending:   { color: '#a16207',  bg: '#fffbe6', border: '#fde68a' },
   confirmed: { color: '#1d4ed8',  bg: '#eff6ff', border: '#bfdbfe' },
   shipped:   { color: '#6d28d9',  bg: '#f5f3ff', border: '#ddd6fe' },
-  delivered: { color: '#15803d',  bg: '#f0fdf4', border: '#bbf7d0' },
-  cancelled: { color: '#b91c1c',  bg: '#fef2f2', border: '#fecaca' },
+  delivered: { color: '#33663D',  bg: '#f0fdf4', border: '#bbf7d0' },
+  cancelled: { color: '#A23A2A',  bg: '#fef2f2', border: '#fecaca' },
   returned:  { color: '#6b7280',  bg: '#f9fafb', border: '#e5e7eb' },
 }
 
@@ -57,7 +57,7 @@ function BizStatsModal({ ownerId, name, orders, onClose }) {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid var(--hairline)' }}>
           <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 4 }}>Business profile</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 4 }}>Business Profile</div>
             <div style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 22 }}>{name}</div>
             {joinedAt && (
               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>
@@ -76,7 +76,7 @@ function BizStatsModal({ ownerId, name, orders, onClose }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16 }}>
               {[
                 { label: 'Revenue', value: `S$${revenue.toFixed(0)}` },
-                { label: 'Total orders', value: bizOrders.length },
+                { label: 'Total Orders', value: bizOrders.length },
                 { label: 'Pending', value: statusCounts.pending || 0 },
               ].map(({ label, value }) => (
                 <div key={label} style={{ border: '1px solid var(--hairline)', borderRadius: 6, padding: '12px 14px' }}>
@@ -112,9 +112,9 @@ function BizStatsModal({ ownerId, name, orders, onClose }) {
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16 }}>
                   {[
-                    { label: 'Total listed', value: totalProducts },
+                    { label: 'Total Listed', value: totalProducts },
                     { label: 'Published', value: publishedCount },
-                    { label: 'Total views', value: totalViews.toLocaleString() },
+                    { label: 'Total Views', value: totalViews.toLocaleString() },
                   ].map(({ label, value }) => (
                     <div key={label} style={{ border: '1px solid var(--hairline)', borderRadius: 6, padding: '12px 14px' }}>
                       <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
@@ -167,8 +167,8 @@ const ORDER_STATUS_STYLE = {
   pending:   { bg: '#fffbe6', color: '#a16207', border: '#fde68a' },
   confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
   shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
-  delivered: { bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
-  cancelled: { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+  delivered: { bg: '#f0fdf4', color: '#33663D', border: '#bbf7d0' },
+  cancelled: { bg: '#fef2f2', color: '#A23A2A', border: '#fecaca' },
 }
 
 function AdminStatusBadge({ status }) {
@@ -197,7 +197,7 @@ function timeAgoReport(dateStr) {
 const AOM_STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
 const AOM_HEALTH   = ['all', 'critical', 'warning', 'ok']
 const AOM_SORTS    = [
-  { v: 'health',  l: 'Health priority' },
+  { v: 'health',  l: 'Health Priority' },
   { v: 'recent',  l: 'Most recent' },
   { v: 'orders',  l: 'Most orders' },
   { v: 'revenue', l: 'Revenue' },
@@ -377,11 +377,11 @@ export default function AdminOrdersView({ plan }) {
   const totalRev    = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price) || 0, 0)
 
   const chip = (active) => ({
-    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase',
-    padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 100ms',
-    borderColor: active ? 'var(--ink)' : 'var(--hairline)',
-    background: active ? 'var(--ink)' : 'transparent',
-    color: active ? 'var(--surface)' : 'var(--ink-3)',
+    fontSize: 14, fontWeight: 500,
+    padding: '6px 12px', border: '1.5px solid', cursor: 'pointer', transition: 'all 100ms',
+    borderColor: active ? 'var(--accent-btn)' : 'var(--line)',
+    background: active ? 'var(--accent-btn)' : 'var(--card)',
+    color: active ? '#fff' : 'var(--ink-2)',
   })
 
   const hasActiveFilter = statusFilter !== 'all' || healthFilter !== 'all' || q
@@ -395,7 +395,7 @@ export default function AdminOrdersView({ plan }) {
       <div className="aom-kpi">
         <div className="aom-kpi__cell">
           <div className="aom-kpi__num">{orders.length}</div>
-          <div className="aom-kpi__lbl">Total orders</div>
+          <div className="aom-kpi__lbl">Total Orders</div>
         </div>
         <div className="aom-kpi__cell" style={{ cursor: 'pointer' }} onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}>
           <div className="aom-kpi__num">{pendingCount}</div>
@@ -430,7 +430,7 @@ export default function AdminOrdersView({ plan }) {
             <span className="aom-filters__label">Status</span>
             {AOM_STATUSES.map(s => (
               <button key={s} onClick={() => setStatusFilter(s)} style={chip(statusFilter === s)}>
-                {s === 'all' ? 'All' : s}
+                {s === 'all' ? 'All' : s ? s[0].toUpperCase() + s.slice(1) : ''}
               </button>
             ))}
           </div>
@@ -441,7 +441,7 @@ export default function AdminOrdersView({ plan }) {
             <span className="aom-filters__label">Health</span>
             {AOM_HEALTH.map(h => (
               <button key={h} onClick={() => setHealthFilter(h)} style={chip(healthFilter === h)}>
-                {h === 'all' ? 'All' : h}
+                {h === 'all' ? 'All' : h === 'ok' ? 'OK' : h ? h[0].toUpperCase() + h.slice(1) : ''}
               </button>
             ))}
           </div>
@@ -449,6 +449,7 @@ export default function AdminOrdersView({ plan }) {
             <span className="aom-filters__label">Sort</span>
             <select
               className="aom-sort-select"
+              aria-label="Sort sellers"
               style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '4px 8px', border: '1px solid var(--hairline)', background: 'transparent', cursor: 'pointer', color: 'var(--ink)' }}
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}
@@ -461,13 +462,13 @@ export default function AdminOrdersView({ plan }) {
         {hasActiveFilter && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-              {groups.length} group{groups.length !== 1 ? 's' : ''} · {activeFilterCount} filter{activeFilterCount !== 1 ? 's' : ''} active
+              {groups.length} group{groups.length !== 1 ? 's' : ''}, {activeFilterCount} filter{activeFilterCount !== 1 ? 's' : ''} active
             </span>
             <button
               onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
               style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '2px 8px', cursor: 'pointer' }}
             >
-              Clear all
+              Clear All
             </button>
           </div>
         )}
@@ -481,7 +482,7 @@ export default function AdminOrdersView({ plan }) {
           {hasActiveFilter && (
             <button onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
               style={{ marginTop: 12, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '6px 16px', cursor: 'pointer' }}>
-              Clear filters
+              Clear Filters
             </button>
           )}
         </div>
@@ -506,7 +507,8 @@ export default function AdminOrdersView({ plan }) {
 
             return (
               <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
-                <button className="aom-biz__head" onClick={() => setExpanded(prev => ({ ...prev, [key]: !isOpen }))}>
+                <div className="aom-biz__head">
+                  <button type="button" className="aom-biz__toggle" aria-expanded={isOpen} onClick={() => setExpanded(prev => ({ ...prev, [key]: !isOpen }))}>
                   <span className={'aom-biz__dot aom-biz__dot--' + g.health} />
                   <div className="aom-biz__info">
                     <div className="aom-biz__name">
@@ -514,43 +516,39 @@ export default function AdminOrdersView({ plan }) {
                     </div>
                     <div className="aom-biz__meta">
                       {visibleOrders.length}{statusFilter !== 'all' ? ` ${statusFilter}` : ''} order{visibleOrders.length !== 1 ? 's' : ''}
-                      {statusFilter === 'all' && pending > 0 && ` · ${pending} pending`}
-                      {stuck > 0 && <span className="aom-biz__stuck-flag"> · {stuck} stuck</span>}
+                      {statusFilter === 'all' && pending > 0 && `, ${pending} pending`}
+                      {stuck > 0 && <span className="aom-biz__stuck-flag">, {stuck} stuck</span>}
                     </div>
                   </div>
+                  </button>
                   {g.owner_id && (
-                    <span
+                    <button type="button"
                       className="aom-biz__profile-link"
-                      role="link"
-                      tabIndex={-1}
                       onClick={e => { e.stopPropagation(); setBizModal({ ownerId: g.owner_id, name: profile?.display_name || g.brand || 'Unknown seller' }) }}
                     >
                       Stats
-                    </span>
+                    </button>
                   )}
                   {g.owner_id && (
-                    <span
+                    <button type="button"
                       className="aom-biz__profile-link"
-                      role="link"
-                      tabIndex={-1}
                       onClick={e => { e.stopPropagation(); navigate(`/brand/${g.owner_id}`) }}
                     >
                       Profile
-                    </span>
+                    </button>
                   )}
                   {g.owner_id && (
-                    <span
-                      role="button"
-                      tabIndex={-1}
+                    <button type="button"
+                      aria-label="Remind this business to check their orders"
                       onClick={e => {
                         e.stopPropagation()
                         if (isPinged || isPinging || isOnCooldown) return
                         setPingConfirm({ ownerId: g.owner_id, name: profile?.display_name || g.brand || 'this business' })
                       }}
                       title={
-                        isPinged ? 'Ping sent' :
-                        isOnCooldown ? `On cooldown — ${Math.ceil(hoursLeft)}h remaining` :
-                        pingErr ? `Error: ${pingErr} — click to retry` :
+                        isPinged ? 'Ping Sent' :
+                        isOnCooldown ? `On cooldown. ${Math.ceil(hoursLeft)}h remaining` :
+                        pingErr ? `Error: ${pingErr}. Click to retry` :
                         isPinging ? 'Sending…' :
                         'Ping business to check their orders'
                       }
@@ -560,7 +558,7 @@ export default function AdminOrdersView({ plan }) {
                         width: 26, height: 26, borderRadius: 4,
                         border: '1px solid',
                         borderColor: isPinged ? 'transparent' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#fca5a5' : 'var(--hairline)',
-                        color: isPinged ? 'var(--hairline)' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#dc2626' : 'var(--ink-3)',
+                        color: isPinged ? 'var(--hairline)' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#A23A2A' : 'var(--ink-3)',
                         cursor: (isPinged || isPinging || isOnCooldown) ? 'default' : 'pointer',
                         flexShrink: 0,
                         opacity: isPinging ? 0.5 : 1,
@@ -574,18 +572,18 @@ export default function AdminOrdersView({ plan }) {
                       {(showResetBadge || isOnCooldown) && (
                         <span
                           onClick={showResetBadge ? e => { e.stopPropagation(); handlePingReset(g.owner_id) } : undefined}
-                          title={showResetBadge ? 'Reset cooldown' : `On cooldown — ${Math.ceil(hoursLeft)}h remaining`}
+                          title={showResetBadge ? 'Reset Cooldown' : `On cooldown. ${Math.ceil(hoursLeft)}h remaining`}
                           style={{ position: 'absolute', top: -6, right: -6, background: showResetBadge ? 'var(--accent)' : 'var(--ink-3)', color: 'var(--surface)', borderRadius: 3, fontSize: 8, fontFamily: 'var(--mono)', padding: '1px 3px', lineHeight: 1.4, cursor: showResetBadge ? 'pointer' : 'default' }}>
                           {showResetBadge ? '↺' : `${Math.ceil(hoursLeft)}h`}
                         </span>
                       )}
-                    </span>
+                    </button>
                   )}
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
                     className={'aom-biz__chevron' + (isOpen ? ' is-open' : '')}>
                     <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
-                </button>
+                </div>
 
                 {isOpen && (
                   <div className="aom-biz__orders">
@@ -594,8 +592,8 @@ export default function AdminOrdersView({ plan }) {
                         <div className="aom-order__left">
                           <span className="aom-order__product aom-order__product--mono">#{o.id.slice(0, 8).toUpperCase()}</span>
                           <span className="aom-order__detail">
-                            {[o.product_name, o.size, o.color, o.quantity > 1 ? `×${o.quantity}` : null].filter(Boolean).join(' · ')}
-                            {o.total_price ? ` · S$${parseFloat(o.total_price).toFixed(2)}` : ''}
+                            {[o.product_name, o.size, o.color, o.quantity > 1 ? `×${o.quantity}` : null].filter(Boolean).join(', ')}
+                            {o.total_price ? `, S$${parseFloat(o.total_price).toFixed(2)}` : ''}
                           </span>
                           <span className="aom-order__buyer">{o.buyer_email}</span>
                         </div>
@@ -606,7 +604,8 @@ export default function AdminOrdersView({ plan }) {
                           <button
                             className="om-btn om-btn--icon"
                             onClick={() => openReceipt(o)}
-                            title="View receipt"
+                            title="View order summary"
+                            aria-label="View order summary"
                           >
                             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
@@ -628,10 +627,10 @@ export default function AdminOrdersView({ plan }) {
       {pageCount > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 28 }}>
           <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>← Prev</button>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>{page} / {pageCount} · {groups.length} sellers</span>
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>Previous</button>
+          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>{page} / {pageCount}, {groups.length} sellers</span>
           <button onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}
-            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next →</button>
+            style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next</button>
         </div>
       )}
 
@@ -661,9 +660,9 @@ export default function AdminOrdersView({ plan }) {
             style={{ background: 'var(--surface)', borderRadius: 8, width: '100%', maxWidth: 360, padding: 28, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 10 }}>Confirm ping</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 10 }}>Confirm Ping</div>
             <p style={{ fontSize: 14, color: 'var(--ink)', lineHeight: 1.6, marginBottom: 8 }}>
-              Send a notification to <strong>{pingConfirm.name}</strong> asking them to review their pending orders?
+              Send a Notification to <strong>{pingConfirm.name}</strong> asking them to review their pending orders?
             </p>
             <p style={{ fontSize: 12, color: 'var(--ink-3)', marginBottom: 24 }}>
               They will see this in their notification bell. You can only ping once every {PING_COOLDOWN_H} hours.
@@ -677,9 +676,9 @@ export default function AdminOrdersView({ plan }) {
               </button>
               <button
                 onClick={() => { handlePing(pingConfirm.ownerId); setPingConfirm(null) }}
-                style={{ fontSize: 13, padding: '8px 18px', background: 'var(--ink)', color: 'var(--surface)', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+                style={{ fontSize: 13, padding: '10px 18px', background: 'var(--accent-btn)', color: '#fff', border: 'none', borderRadius: 0, fontWeight: 600, cursor: 'pointer' }}
               >
-                Send ping
+                Send Ping
               </button>
             </div>
           </div>

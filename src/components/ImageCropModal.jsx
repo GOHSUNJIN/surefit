@@ -96,6 +96,7 @@ export default function ImageCropModal({ file, aspectRatio = 1, onConfirm, onCan
               <img
                 ref={imgRef}
                 src={src}
+                alt="Photo being cropped"
                 onLoad={e => setNat({ w: e.target.naturalWidth, h: e.target.naturalHeight })}
                 style={{
                   position: 'absolute',
