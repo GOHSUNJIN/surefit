@@ -65,7 +65,7 @@ function SwipeItem({ children, onRemove }) {
 export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty, onCheckout, user, onShowToast, bodyTwin, plan, cartExpiresAt, userHasAddress, onNeedAddress, addressVersion = 0 }) {
   const [placing, setPlacing] = useState(false)
   const [success, setSuccess] = useState(false)
-  // Checkout is two steps: the bag, then Review Order. Nothing is placed from the bag.
+  // Checkout is two steps: the bag, then Review Request. Nothing is placed from the bag.
   const [reviewing, setReviewing] = useState(false)
   const [address, setAddress] = useState(null)
   const [liveStockMap, setLiveStockMap] = useState({})
@@ -259,7 +259,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
               </button>
             )}
-            <div className="cart-drawer__title">{success ? 'Order Placed' : reviewing ? 'Review Order' : 'Bag'}<span className="cart-drawer__han" lang="ko">{success ? '주문 완료' : reviewing ? '주문 확인' : '장바구니'}</span></div>
+            <div className="cart-drawer__title">{success ? 'Request Sent' : reviewing ? 'Review Request' : 'Bag'}<span className="cart-drawer__han" lang="ko">{success ? '요청 완료' : reviewing ? '요청 확인' : '장바구니'}</span></div>
             {!success && hasDiscount && (
               <span className="cart-head-saving">−S${discountAmt.toFixed(2)}</span>
             )}
@@ -291,11 +291,11 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               </svg>
             </div>
             <div className="cart-drawer__empty-text">
-              <h3>Order Placed</h3>
+              <h3>Request Sent</h3>
               {typeof success === 'string' && (
                 <p className="cart-order-ref">#{success.slice(-8).toUpperCase()}</p>
               )}
-              <p>A confirmation email is on its way. We'll keep you posted as your order progresses.</p>
+              <p>Each seller checks stock and confirms your request, then sends you a payment link. Nothing is charged until you pay that link.</p>
             </div>
             <Link to="/orders" onClick={handleClose} className="btn btn--solid cart-drawer__empty-cta" style={{ textDecoration: 'none' }}>
               View Order
@@ -369,7 +369,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
               <section className="rd-review__sec">
                 <h3 className="rd-review__h">Payment</h3>
-                <p className="rd-review__note">Nothing is charged in the app. Each seller confirms your order and arranges payment with you before it ships.</p>
+                <p className="rd-review__note">This is a request to buy. Nothing is charged in the app. Each seller confirms it, then sends you a payment link before anything ships.</p>
               </section>
 
               <section className="rd-review__sec">
@@ -392,8 +392,8 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                 onClick={handlePlaceOrder}
                 disabled={placing || hasOverstock || !address}
               >
-                {placing ? 'Placing Order…' : !address ? 'Add an Address to Continue' : (
-                  <span className="cart-checkout-btn__in"><span>Place Order</span><span>S${total.toFixed(2)}</span></span>
+                {placing ? 'Sending Request…' : !address ? 'Add an Address to Continue' : (
+                  <span className="cart-checkout-btn__in"><span>Send Request</span><span>S${total.toFixed(2)}</span></span>
                 )}
               </button>
             </div>
@@ -599,7 +599,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                   disabled={hasOverstock}
                 >
                   {hasOverstock ? 'Lower Quantities to Continue' : (
-                    <span className="cart-checkout-btn__in"><span>Review Order</span><span>S${total.toFixed(2)}</span></span>
+                    <span className="cart-checkout-btn__in"><span>Review Request</span><span>S${total.toFixed(2)}</span></span>
                   )}
                 </button>
               ) : (

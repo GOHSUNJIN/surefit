@@ -33,7 +33,7 @@ export default function LicensePage() {
         <div className="info-page__section">
           <h2>Platform Licence</h2>
           <p>
-            SureFit is a proprietary software platform operated by SureFit Pte. Ltd. Access to the platform is
+            SureFit is a proprietary software platform operated by SureFit Access to the platform is
             granted under a limited, non-exclusive, non-transferable licence tied to your account and plan.
             You may not copy, modify, distribute, reverse-engineer, or create derivative works of any part of
             the SureFit platform without prior written permission.

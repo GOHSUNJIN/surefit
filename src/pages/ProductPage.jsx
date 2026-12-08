@@ -1357,7 +1357,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </div>
                 <div className="pp-facts__row">
                   <dt>Payment</dt>
-                  <dd>Nothing is charged in SureFit. The seller confirms your order, then arranges payment with you.</dd>
+                  <dd>Request to buy. Nothing is charged in SureFit. The seller confirms, then sends you a payment link.</dd>
                 </div>
               </dl>
             )}

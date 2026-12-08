@@ -60,13 +60,13 @@ export default function TermsPage() {
 
         <div className="info-page__section">
           <h2>7. Intellectual Property</h2>
-          <p>SureFit's platform, design, and technology are owned by SureFit Pte. Ltd. Product images and descriptions remain the property of their respective rights holders.</p>
+          <p>SureFit's platform, design, and technology are owned by SureFit Product images and descriptions remain the property of their respective rights holders.</p>
         </div>
 
         <div className="info-page__section">
           <h2>8. Limitation of Liability</h2>
           <p>
-            SureFit is provided "as is". To the maximum extent permitted by law, SureFit Pte. Ltd. shall not be liable for indirect, incidental, or consequential damages arising from use of the platform.
+            SureFit is provided "as is". To the maximum extent permitted by law, SureFit shall not be liable for indirect, incidental, or consequential damages arising from use of the platform.
           </p>
         </div>
 
@@ -79,7 +79,7 @@ export default function TermsPage() {
           <h2>10. Contact</h2>
           <p>
             Legal enquiries: <a href="mailto:legal@surefit.co">legal@surefit.co</a><br />
-            SureFit Pte. Ltd., Singapore, UEN 202600000A
+            SureFit, Singapore
           </p>
         </div>
       </div>
