@@ -15,7 +15,7 @@ const FAQS = [
     cat: 'Orders',
     items: [
       { q: 'How do I cancel an order?', a: 'Go to your Orders page, click the order, and select "Cancel Order". Once confirmed or shipped it can no longer be cancelled through the platform. Contact the seller directly.' },
-      { q: 'How do I track my order?', a: 'Your Orders page shows each step as it happens: Placed, Confirmed, Shipped and Delivered. You\'ll receive email updates at each stage.' },
+      { q: 'How do I track my order?', a: 'The My Orders page shows each step as it happens: Placed, Confirmed, Shipped and Delivered. You\'ll receive email updates at each stage.' },
       { q: 'What if my item doesn\'t fit?', a: 'Returns are managed by the individual seller. Each listing shows the seller\'s return policy. Contact the seller via the order details page.' },
     ],
   },
@@ -56,6 +56,7 @@ export default function HelpPage() {
         </div>
         <div className="help-page__title-row">
           <div>
+            <p className="page-han" lang="ko">고객센터</p>
             <h1 className="help-page__title">How Can We Help?</h1>
           </div>
           <p className="help-page__sub">

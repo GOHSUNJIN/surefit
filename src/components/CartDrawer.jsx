@@ -476,15 +476,19 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
                       {!overStock && avail !== null && avail <= 3 && avail > 0 && (
                         <div className="cart-item__stock-low">Only {avail} left</div>
                       )}
-                      {cartSizeScore && cartSizeScore.overall < 68 && (
-                        <div className="cart-fit-warn">
-                          {cartResult?.recommendedSize && cartResult.recommendedSize !== item.size ? (
-                            <>Fit score {cartSizeScore.overall}. <Link to={`/product/${item.product.id}`} onClick={onClose} className="cart-fit-warn__link">Size {cartResult.recommendedSize} fits you better</Link></>
-                          ) : (
-                            `Fit score ${cartSizeScore.overall}. Try a different size.`
-                          )}
-                        </div>
-                      )}
+                      {(() => {
+                        if (!cartSizeScore || !cartResult) return null
+                        const rec = cartResult.recommendedSize
+                        const recScore = rec ? cartResult.allSizes?.[rec]?.overall : null
+                        const better = rec && rec !== item.size && recScore != null && recScore - cartSizeScore.overall >= 10
+                        if (better) return (
+                          <div className="cart-fit-warn">
+                            Size {item.size} scores {cartSizeScore.overall} for you. <Link to={`/product/${item.product.id}`} onClick={onClose} className="cart-fit-warn__link">Switch to {rec} ({recScore})</Link>
+                          </div>
+                        )
+                        if (cartSizeScore.overall < 68) return <div className="cart-fit-warn">Fit score {cartSizeScore.overall}. Try a different size.</div>
+                        return null
+                      })()}
                     </div>
                   </div>
                   </SwipeItem>

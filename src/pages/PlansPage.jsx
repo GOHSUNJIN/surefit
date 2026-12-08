@@ -6,7 +6,7 @@ import { useMetaTags } from '../lib/useMetaTags.js'
 const COMPARE = [
   { label: 'Full Catalog Access', free: true,       member: true },
   { label: 'Body Twin Profile',   free: true,       member: true },
-  { label: 'Saved Items',         free: 'Up to 10', member: 'Unlimited' },
+  { label: 'Saved Pieces',        free: 'Up to 10', member: 'Unlimited' },
   { label: 'Fit Score',           free: 'Basic',    member: 'Advanced' },
   { label: 'AI Try-On',           free: false,      member: 'Soon' },
   { label: 'Priority New Drops',  free: false,      member: true },

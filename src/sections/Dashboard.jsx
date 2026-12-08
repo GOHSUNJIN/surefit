@@ -94,7 +94,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
 
   const strip = [
     { l: 'Catalog', s: bodyTwin && counts.scored ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog' },
-    { l: 'Saved', s: savedCount != null ? `${savedCount} piece${savedCount === 1 ? '' : 's'}` : 'Your wishlist', to: '/saved' },
+    { l: 'Saved', s: savedCount != null ? `${savedCount} piece${savedCount === 1 ? '' : 's'}` : 'Pieces you saved', to: '/saved' },
     { l: 'History', s: 'Recently viewed', to: '/history' },
     { l: 'Plans', s: isMember ? 'Your plan' : 'Upgrade', to: '/plans', hi: !isMember },
   ]

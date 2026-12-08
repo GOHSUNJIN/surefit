@@ -396,7 +396,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
           <div className="sfc__group">
             <p className="sfc__group-t">Category</p>
-            {CATEGORIES.map(cat => (
+            {CATEGORIES.filter(cat => cat === 'All' || cat === activeCategory || catCounts[cat] > 0).map(cat => (
               <button key={cat} aria-pressed={cat === activeCategory} className={'sfc__cat' + (cat === activeCategory ? ' is-on' : '')}
                 onClick={() => setActiveCategory(cat === activeCategory && cat !== 'All' ? 'All' : cat)}>
                 <span>{cat} <span lang="ko" className="sfc__han">{cat === 'All' ? '전체' : HAN_MAP[cat]}</span></span>
@@ -446,7 +446,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       {!loading && recentlyViewed.length > 0 && !rvClosed && (plan === 'free' || plan === 'member') && (
         <div className="catalog-recently-viewed">
           <div className="catalog-recently-viewed__header">
-            <div className="catalog-recently-viewed__title">Recently viewed</div>
+            <div className="catalog-recently-viewed__title">Recently Viewed</div>
             <button className="catalog-recently-viewed__close" onClick={() => {
               setRvClosed(true)
               try { localStorage.setItem(`sf_rv_closed_${user?.id || 'guest'}`, String(Date.now())) } catch {}

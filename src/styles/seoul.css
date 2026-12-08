@@ -1212,3 +1212,21 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .saved-page__empty > svg:first-child circle { display: none; }
 .saved-page__empty > svg:first-child path { stroke: var(--accent-text) !important; }
 @media (max-width: 640px) { .todo__txt { flex: 1 1 calc(100% - 64px); } .todo__item .ui-btn { margin-left: 60px; } }
+.pp-size-nudge { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; background: var(--accent-tint); font-size: 14px; color: var(--ink); }
+.pp-size-nudge button { min-height: 36px; padding: 0 14px; border: 1.5px solid var(--accent-btn); background: var(--card); color: var(--accent-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pp-size-nudge button:hover { background: var(--accent-btn); color: #fff; }
+/* Big display text shares the light weight */
+.plans-biz__title, .plans-card__amount { font-weight: 300 !important; letter-spacing: -0.04em !important; }
+@media (max-width: 640px) { .portal__goal { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; box-sizing: border-box; } }
+@media (max-width: 640px) {
+  .product-page__section-head { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+  .product-page__section-head > div:last-child { width: 100%; }
+  .acct-modal__tab { padding-left: 8px !important; padding-right: 8px !important; font-size: 14px !important; }
+  .bnav__label, .bnav a span, .bnav button span { font-size: 11px !important; }
+  .app-shell:not(.is-store) .portal-main select { padding-right: 32px !important; }
+}
+/* Bottom tab bar: same quiet active state for shoppers and sellers */
+.bnav__tab.is-on { background: none !important; color: var(--ink) !important; box-shadow: inset 0 2px 0 var(--accent); }
+.bnav__tab span { font-size: 11px !important; letter-spacing: 0 !important; text-transform: none !important; }
+@media (max-width: 640px) { .cart-drawer__han { display: block !important; font-size: 12px; } .cart-drawer__title { flex-direction: column; align-items: flex-start !important; gap: 2px !important; } }
+.product-page__review-note { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }

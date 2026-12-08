@@ -1157,11 +1157,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <TodoList
                     loading={loading}
                     items={[
-                      { key: 'confirm', count: groupsBy('pending'), label: 'Orders to confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
-                      { key: 'ship', count: groupsBy('confirmed'), label: 'Orders to ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
-                      { key: 'returns', count: pendingReturns, label: 'Return requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
-                      { key: 'stock', count: lowStock, label: 'Pieces low or out of stock', action: 'Update Stock', onClick: navProducts },
-                      { key: 'draft', count: notLive, label: 'Pieces not live yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
+                      { key: 'confirm', count: groupsBy('pending'), label: 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
+                      { key: 'ship', count: groupsBy('confirmed'), label: 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
+                      { key: 'returns', count: pendingReturns, label: 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
+                      { key: 'stock', count: lowStock, label: 'Pieces Low or Out of Stock', action: 'Update Stock', onClick: navProducts },
+                      { key: 'draft', count: notLive, label: 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
                     ]}
                     links={[
                       { label: 'Add Product', onClick: () => { setView('products'); setMode('add') } },
@@ -1188,7 +1188,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="portal__kpi portal__kpi--clickable" onClick={navProducts}>
                   <div className="portal__kpi__label">Products</div>
                   <div className="portal__kpi__num">{loading ? '–' : products.length}</div>
-                  <div className="portal__kpi__sub">{liveCount} live, View All</div>
+                  <div className="portal__kpi__sub">{liveCount} live</div>
                 </div>
               </div>
 

@@ -117,7 +117,7 @@ export default function SavedPage({ savedItems = [], onToggleSave, user, plan, o
         <div className="saved-page__hero">
           <div>
             <p className="page-han" lang="ko">찜한 상품</p>
-            <h1 className="saved-page__title">Saved Pieces</h1>
+            <h1 className="saved-page__title">Saved</h1>
           </div>
           {saved.length > 0 && (
             <div className="saved-page__hero-right">

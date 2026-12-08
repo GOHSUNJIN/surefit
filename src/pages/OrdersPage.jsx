@@ -646,8 +646,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
           </div>
           {!loading && orderGroups.length > 0 && (
             <div className="orders-page__hero-right">
-              <div className="orders-page__big-num">{active.length}</div>
-              <div className="orders-page__num-label">{active.length === 1 ? 'active order' : 'active orders'}</div>
+              <div className="orders-page__big-num">{active.filter(g => g.status !== 'delivered').length}</div>
+              <div className="orders-page__num-label">{active.filter(g => g.status !== 'delivered').length === 1 ? 'order in progress' : 'orders in progress'}</div>
             </div>
           )}
         </div>

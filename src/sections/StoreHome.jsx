@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { effectivePrice } from '../lib/products.js'
 import ProductThumb from '../components/ProductThumb.jsx'
+import { fitScore } from '../lib/fitScore.js'
 
 const HERO_LINES = [
   { label: 'Chest 84 cm', x: '50%', y: '24%', d: 0.15 },
@@ -17,21 +18,17 @@ const DEMO_LABELS = [
   { brand: 'Hanok Atelier', cut: 'True to size', name: 'Double-Breasted Coat', img: '/img/home/coat.jpg', chest: [84, 90, 96, 102, 108], waist: [70, 76, 82, 88, 94], hip: [90, 96, 102, 108, 114] },
   { brand: 'Baek Studio', cut: 'Runs large', name: 'Unstructured Blazer', img: '/img/home/blazer.jpg', chest: [88, 94, 100, 106, 112], waist: [74, 80, 86, 92, 98], hip: [94, 100, 106, 112, 118] },
 ]
-const EASE = { chest: 8, waist: 10, hip: 8 }
 const SLIDERS = [
   { key: 'chest', en: 'Chest', ko: '가슴', min: 76, max: 112 },
   { key: 'waist', en: 'Waist', ko: '허리', min: 60, max: 100 },
   { key: 'hip', en: 'Hip', ko: '엉덩이', min: 82, max: 118 },
 ]
 
+// Same engine as the real fit score (src/lib/fitScore.js), run on the example charts
 function bestSize(label, body) {
-  let best = null
-  DEMO_SIZES.forEach((size, i) => {
-    const parts = ['chest', 'waist', 'hip'].map(k => Math.max(0, 100 - 4 * Math.abs(label[k][i] - body[k] - EASE[k])))
-    const score = Math.round(parts.reduce((a, b) => a + b, 0) / 3)
-    if (!best || score > best.score) best = { size, score }
-  })
-  return best
+  const guide = Object.fromEntries(DEMO_SIZES.map((sz, i) => [sz, { chest: String(label.chest[i]), waist: String(label.waist[i]), hip: String(label.hip[i]) }]))
+  const r = fitScore({ chest_cm: body.chest, waist_cm: body.waist, hip_cm: body.hip, fit_preference: 'regular' }, guide, 'Outerwear')
+  return r ? { size: r.recommendedSize, score: r.score } : { size: '–', score: 0 }
 }
 
 function Ring({ score, size = 84, r = 38, stroke = 3, live = false, label = 'Fit' }) {

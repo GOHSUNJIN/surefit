@@ -861,7 +861,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <div className={'pp-fit-hero' + (heroFit.sample ? ' is-sample' : '')}>
                   <FitRing score={heroFit.score} size={72} animate label={`Fit score ${heroFit.score} out of 100 in size ${heroFit.size}`} />
                   <div className="pp-fit-hero__txt">
-                    <div className="pp-fit-hero__title">{heroFit.sample ? `A typical body fits best in ${heroFit.size}` : `Fits you best in ${heroFit.size}`}</div>
+                    <div className="pp-fit-hero__title">{heroFit.sample ? `A Typical Body Fits Best in ${heroFit.size}` : `Fits You Best in ${heroFit.size}`}</div>
                     <div className="pp-fit-hero__note">{heroFit.note}</div>
                     {heroFit.sample && (
                       <button type="button" className="pp-fit-hero__cta" onClick={() => setShowGuestPreview(true)}>Use My Measurements</button>
@@ -938,6 +938,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )
                 })}
               </div>
+              {(() => {
+                const cur = size && fitResult?.allSizes?.[size]?.overall
+                const best = bestInStockSize || fitSize
+                const bestScore = best && fitResult?.allSizes?.[best]?.overall
+                if (!cur || !best || best === size || bestScore - cur < 10) return null
+                return (
+                  <div className="pp-size-nudge" role="status">
+                    <span>Size {size} scores {cur} for you. Size {best} scores {bestScore}.</span>
+                    <button type="button" onClick={() => selectSize(best)}>Switch to {best}</button>
+                  </div>
+                )
+              })()}
 
               {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && (
                 <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--surface-2)', border: '1px solid var(--hairline)' }}>
@@ -1420,8 +1432,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           </div>
         )}
 
+        {sortedReviews.some(r => !r.body?.trim()) && (
+          <p className="product-page__review-note">
+            {sortedReviews.filter(r => !r.body?.trim()).length} rating{sortedReviews.filter(r => !r.body?.trim()).length !== 1 ? 's' : ''} without a written review {sortedReviews.filter(r => !r.body?.trim()).length !== 1 ? 'are' : 'is'} counted in the score above.
+          </p>
+        )}
         <div className="product-page__review-list">
-          {sortedReviews.map(r => (
+          {sortedReviews.filter(r => r.body?.trim() || r.user_id === user?.id || plan === 'admin' || plan === 'master').map(r => (
             <div key={r.id} className="product-page__review">
               <div className="product-page__review-head">
                 <Avatar name={reviewProfiles[r.user_id]?.display_name || 'A'} avatarUrl={reviewProfiles[r.user_id]?.avatar_url} />
@@ -1522,7 +1539,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* More from this brand */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && moreBrand.length > 0 && (
         <div className="product-page__recs">
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div className="product-page__section-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
             <h2 className="product-page__section-title">More from {product.brand}</h2>
             <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View Label</Link>
           </div>
@@ -1537,7 +1554,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recently viewed */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently viewed</h2>
+          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently Viewed</h2>
           <div className="pp-recs-row">
             {recentlyViewed.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />

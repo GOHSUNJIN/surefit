@@ -79,7 +79,7 @@ export function navItemsFor(plan, user) {
   ]
   if (plan === 'business') return [
     { label: 'Dashboard', to: '/business' },
-    { label: 'Listings', to: '/products' },
+    { label: 'Products', to: '/products' },
     { label: 'Orders', to: '/orders' },
     { label: 'Analytics', to: '/analytics' },
     { label: 'Storefront', to: `/brand/${user.id}` },

@@ -3,7 +3,7 @@ import Logo from '../components/Logo.jsx'
 
 export function Footer({ user }) {
   const cols = user ? [
-    ['Shop', [['Catalog', '/catalog'], ['Saved Items', '/saved'], ['Your Orders', '/orders'], ['History', '/history']]],
+    ['Shop', [['Catalog', '/catalog'], ['Saved', '/saved'], ['My Orders', '/orders'], ['History', '/history']]],
     ['Your Fit', [['Fit History', '/fit-history'], ['Sizing Guide', '/sizing-guide'], ['Plans', '/plans'], ['Live Demo', '/demo']]],
     ['Help', [['Help Center', '/help'], ['Give Feedback', '/report'], ['Refund Policy', '/refund-policy'], ['Privacy and Data', '/privacy']]],
   ] : [

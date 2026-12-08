@@ -230,10 +230,10 @@ export default function AdminPage({ user, plan, displayName }) {
               <TodoList
                 loading={loading}
                 items={[
-                  { key: 'stuck', count: stats.stuckOrders || 0, label: 'Orders waiting over 48 hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
-                  { key: 'reports', count: stats.openReports || 0, label: 'Open reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
-                  { key: 'flags', count: stats.openFlags || 0, label: 'Flagged products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
-                  { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders pending confirmation', action: 'View Orders', onClick: () => nav('orders') },
+                  { key: 'stuck', count: stats.stuckOrders || 0, label: 'Orders Waiting Over 48 Hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
+                  { key: 'reports', count: stats.openReports || 0, label: 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
+                  { key: 'flags', count: stats.openFlags || 0, label: 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
+                  { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders Pending Confirmation', action: 'View Orders', onClick: () => nav('orders') },
                 ]}
                 links={[
                   { label: 'Users', onClick: () => nav('users') },
@@ -249,12 +249,12 @@ export default function AdminPage({ user, plan, displayName }) {
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('users')}>
                 <div className="portal__kpi__label">Total Users</div>
                 <div className="portal__kpi__num">{loading ? '–' : stats.users}</div>
-                <div className="portal__kpi__sub">{!loading && `${stats.members} member${stats.members !== 1 ? 's' : ''}, View All`}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.members} member${stats.members !== 1 ? 's' : ''}`}</div>
               </div>
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('products')}>
                 <div className="portal__kpi__label">Catalog</div>
                 <div className="portal__kpi__num">{loading ? '–' : stats.products}</div>
-                <div className="portal__kpi__sub">{!loading && `${stats.liveProducts} live, ${stats.newProducts} new, View`}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.liveProducts} live, ${stats.newProducts} new`}</div>
               </div>
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('orders')}>
                 <div className="portal__kpi__label">Orders</div>
