@@ -139,7 +139,7 @@ const STEP_COLORS = {
   pending:   '#A3501F',
   confirmed: '#A3501F',
   shipped:   '#A3501F',
-  delivered: '#3F7A4A',
+  delivered: '#33663D',
 }
 
 const STATUS_LABEL = {
@@ -233,7 +233,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
   .pr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0ece4}
   .pr-lbl{font-size:13px;color:#5a5550}
   .pr-val{font-size:13px;color:#1a1815}
-  .pr.disc .pr-lbl,.pr.disc .pr-val{color:#16a34a}
+  .pr.disc .pr-lbl,.pr.disc .pr-val{color:#33663D}
   .pr-total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px;border-top:2px solid #1a1815;margin-top:8px}
   .pr-total-lbl{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-family:monospace;color:#1a1815}
   .pr-total-val{font-size:32px;font-weight:200;letter-spacing:-0.03em;color:#1a1815}
@@ -856,7 +856,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   if (rr) {
                     const RR_STATUS = {
                       pending:  { label: 'Return under review', color: '#A3501F' },
-                      approved: { label: 'Return approved', color: '#3F7A4A' },
+                      approved: { label: 'Return approved', color: '#33663D' },
                       rejected: { label: 'Return declined', color: '#A23A2A' },
                     }
                     const s = RR_STATUS[rr.status] || RR_STATUS.pending
@@ -884,7 +884,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                     <div key={o.id} className="order-card__fit-section">
                       {fb && !isOpen ? (
                         <div className="order-row__fit-fb-done">
-                          <span style={{ color: fb.rating === 'up' ? '#3F7A4A' : '#A23A2A' }}>
+                          <span style={{ color: fb.rating === 'up' ? '#33663D' : '#A23A2A' }}>
                             {fb.rating === 'up' ? 'You said it fits well' : "You said it doesn't fit"}
                           </span>
                           <button

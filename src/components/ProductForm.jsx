@@ -408,7 +408,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         <thead>
           <tr>
             <th>{schema.noFitScore ? 'EU' : 'Size'}</th>
-            {fields.map(f => <th key={f}>{unit === 'in' ? labels[f].replace('(cm)', '(in)') : labels[f]}</th>)}
+            {fields.map(f => <th key={f}>{unit === 'in' ? labels[f].replace('(cm)', '(in)') : labels[f]}{(schema.optionalFields || []).includes(f) && <span className="pf-guide-opt"> (optional)</span>}</th>)}
             {!readOnly && <th style={{ width: 28 }}></th>}
           </tr>
         </thead>
@@ -418,7 +418,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
             const row = Object.fromEntries(fields.map(f => [f, savedRow[f] ?? '']))
             const ph = schemaHints[size] || {}
             const isRequired = requiredSizes.includes(size)
-            const isComplete = fields.every(f => String(row[f] ?? '').trim())
+            const isComplete = fields.filter(f => !(schema.optionalFields || []).includes(f)).every(f => String(row[f] ?? '').trim())
             const rowError = !readOnly && isRequired && !isComplete
             return (
               <tr key={size} className={rowError ? 'pf-guide-table__row--error' : ''}>
@@ -535,7 +535,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
     if (!form.id.trim() || !form.brand.trim()) return
     if (sizeGuideMode === 'custom') {
       // Required sizes (from colour variants) must all have complete rows
-      const schemaFields = getSchema(form.category).fields
+      const schemaFields = getSchema(form.category).fields.filter(f => !(getSchema(form.category).optionalFields || []).includes(f))
       const missingRequired = availableSizes.filter(s => {
         const row = form.size_guide?.[s]
         if (!row) return true

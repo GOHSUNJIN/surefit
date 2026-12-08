@@ -8,8 +8,8 @@ const STATUS_COLORS = {
   pending:   { color: '#a16207',  bg: '#fffbe6', border: '#fde68a' },
   confirmed: { color: '#1d4ed8',  bg: '#eff6ff', border: '#bfdbfe' },
   shipped:   { color: '#6d28d9',  bg: '#f5f3ff', border: '#ddd6fe' },
-  delivered: { color: '#15803d',  bg: '#f0fdf4', border: '#bbf7d0' },
-  cancelled: { color: '#b91c1c',  bg: '#fef2f2', border: '#fecaca' },
+  delivered: { color: '#33663D',  bg: '#f0fdf4', border: '#bbf7d0' },
+  cancelled: { color: '#A23A2A',  bg: '#fef2f2', border: '#fecaca' },
   returned:  { color: '#6b7280',  bg: '#f9fafb', border: '#e5e7eb' },
 }
 
@@ -167,8 +167,8 @@ const ORDER_STATUS_STYLE = {
   pending:   { bg: '#fffbe6', color: '#a16207', border: '#fde68a' },
   confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
   shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
-  delivered: { bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
-  cancelled: { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+  delivered: { bg: '#f0fdf4', color: '#33663D', border: '#bbf7d0' },
+  cancelled: { bg: '#fef2f2', color: '#A23A2A', border: '#fecaca' },
 }
 
 function AdminStatusBadge({ status }) {
@@ -449,6 +449,7 @@ export default function AdminOrdersView({ plan }) {
             <span className="aom-filters__label">Sort</span>
             <select
               className="aom-sort-select"
+              aria-label="Sort sellers"
               style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '4px 8px', border: '1px solid var(--hairline)', background: 'transparent', cursor: 'pointer', color: 'var(--ink)' }}
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}
@@ -506,7 +507,8 @@ export default function AdminOrdersView({ plan }) {
 
             return (
               <div key={key} className={'aom-biz' + (isOpen ? ' is-open' : '')}>
-                <button className="aom-biz__head" onClick={() => setExpanded(prev => ({ ...prev, [key]: !isOpen }))}>
+                <div className="aom-biz__head">
+                  <button type="button" className="aom-biz__toggle" aria-expanded={isOpen} onClick={() => setExpanded(prev => ({ ...prev, [key]: !isOpen }))}>
                   <span className={'aom-biz__dot aom-biz__dot--' + g.health} />
                   <div className="aom-biz__info">
                     <div className="aom-biz__name">
@@ -518,30 +520,26 @@ export default function AdminOrdersView({ plan }) {
                       {stuck > 0 && <span className="aom-biz__stuck-flag">, {stuck} stuck</span>}
                     </div>
                   </div>
+                  </button>
                   {g.owner_id && (
-                    <span
+                    <button type="button"
                       className="aom-biz__profile-link"
-                      role="link"
-                      tabIndex={-1}
                       onClick={e => { e.stopPropagation(); setBizModal({ ownerId: g.owner_id, name: profile?.display_name || g.brand || 'Unknown seller' }) }}
                     >
                       Stats
-                    </span>
+                    </button>
                   )}
                   {g.owner_id && (
-                    <span
+                    <button type="button"
                       className="aom-biz__profile-link"
-                      role="link"
-                      tabIndex={-1}
                       onClick={e => { e.stopPropagation(); navigate(`/brand/${g.owner_id}`) }}
                     >
                       Profile
-                    </span>
+                    </button>
                   )}
                   {g.owner_id && (
-                    <span
-                      role="button"
-                      tabIndex={-1}
+                    <button type="button"
+                      aria-label="Remind this business to check their orders"
                       onClick={e => {
                         e.stopPropagation()
                         if (isPinged || isPinging || isOnCooldown) return
@@ -560,7 +558,7 @@ export default function AdminOrdersView({ plan }) {
                         width: 26, height: 26, borderRadius: 4,
                         border: '1px solid',
                         borderColor: isPinged ? 'transparent' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#fca5a5' : 'var(--hairline)',
-                        color: isPinged ? 'var(--hairline)' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#dc2626' : 'var(--ink-3)',
+                        color: isPinged ? 'var(--hairline)' : isOnCooldown ? 'var(--hairline)' : pingErr ? '#A23A2A' : 'var(--ink-3)',
                         cursor: (isPinged || isPinging || isOnCooldown) ? 'default' : 'pointer',
                         flexShrink: 0,
                         opacity: isPinging ? 0.5 : 1,
@@ -579,13 +577,13 @@ export default function AdminOrdersView({ plan }) {
                           {showResetBadge ? '↺' : `${Math.ceil(hoursLeft)}h`}
                         </span>
                       )}
-                    </span>
+                    </button>
                   )}
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"
                     className={'aom-biz__chevron' + (isOpen ? ' is-open' : '')}>
                     <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
-                </button>
+                </div>
 
                 {isOpen && (
                   <div className="aom-biz__orders">
@@ -606,7 +604,8 @@ export default function AdminOrdersView({ plan }) {
                           <button
                             className="om-btn om-btn--icon"
                             onClick={() => openReceipt(o)}
-                            title="View receipt"
+                            title="View order summary"
+                            aria-label="View order summary"
                           >
                             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>

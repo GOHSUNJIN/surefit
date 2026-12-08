@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 
 function LandscapeBlock() {
@@ -39,34 +39,34 @@ import { Topbar } from './sections/Nav.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
 import { StoreHome } from './sections/StoreHome.jsx'
 import { Nav, Footer, Dashboard } from './components/Sections.jsx'
-import TryOn from './components/TryOn.jsx'
+const TryOn = lazy(() => import('./components/TryOn.jsx'))
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
 import ShippingModal from './components/ShippingModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
-import CatalogPage from './pages/CatalogPage.jsx'
-import BrandPage from './pages/BrandPage.jsx'
+const CatalogPage = lazy(() => import('./pages/CatalogPage.jsx'))
+const BrandPage = lazy(() => import('./pages/BrandPage.jsx'))
 import CartDrawer from './components/CartDrawer.jsx'
-import SavedPage from './pages/SavedPage.jsx'
-import HistoryPage from './pages/HistoryPage.jsx'
-import PlansPage from './pages/PlansPage.jsx'
-import BusinessPage from './pages/BusinessPage.jsx'
-import AdminPage from './pages/AdminPage.jsx'
-import ProductPage from './pages/ProductPage.jsx'
-import OrdersPage from './pages/OrdersPage.jsx'
-import ReportPage from './pages/ReportPage.jsx'
-import AboutPage from './pages/AboutPage.jsx'
-import PrivacyPage from './pages/PrivacyPage.jsx'
-import TermsPage from './pages/TermsPage.jsx'
-import RefundPolicyPage from './pages/RefundPolicyPage.jsx'
-import LicensePage from './pages/LicensePage.jsx'
-import HelpPage from './pages/HelpPage.jsx'
-import SizingGuidePage from './pages/SizingGuidePage.jsx'
-import CareersPage from './pages/CareersPage.jsx'
-import PressPage from './pages/PressPage.jsx'
-import BlogPage from './pages/BlogPage.jsx'
-import BlogPostPage from './pages/BlogPostPage.jsx'
-import FitHistoryPage from './pages/FitHistoryPage.jsx'
+const SavedPage = lazy(() => import('./pages/SavedPage.jsx'))
+const HistoryPage = lazy(() => import('./pages/HistoryPage.jsx'))
+const PlansPage = lazy(() => import('./pages/PlansPage.jsx'))
+const BusinessPage = lazy(() => import('./pages/BusinessPage.jsx'))
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
+const ProductPage = lazy(() => import('./pages/ProductPage.jsx'))
+const OrdersPage = lazy(() => import('./pages/OrdersPage.jsx'))
+const ReportPage = lazy(() => import('./pages/ReportPage.jsx'))
+const AboutPage = lazy(() => import('./pages/AboutPage.jsx'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'))
+const TermsPage = lazy(() => import('./pages/TermsPage.jsx'))
+const RefundPolicyPage = lazy(() => import('./pages/RefundPolicyPage.jsx'))
+const LicensePage = lazy(() => import('./pages/LicensePage.jsx'))
+const HelpPage = lazy(() => import('./pages/HelpPage.jsx'))
+const SizingGuidePage = lazy(() => import('./pages/SizingGuidePage.jsx'))
+const CareersPage = lazy(() => import('./pages/CareersPage.jsx'))
+const PressPage = lazy(() => import('./pages/PressPage.jsx'))
+const BlogPage = lazy(() => import('./pages/BlogPage.jsx'))
+const BlogPostPage = lazy(() => import('./pages/BlogPostPage.jsx'))
+const FitHistoryPage = lazy(() => import('./pages/FitHistoryPage.jsx'))
 import Toast from './components/Toast.jsx'
 import { STORAGE_KEYS, storageGet, storageSet, storageRemove } from './lib/storage.js'
 
@@ -847,6 +847,7 @@ export default function App() {
           <button className="rd-twin-banner__x" aria-label="Hide for now" onClick={() => { setTwinBannerHidden(true); try { sessionStorage.setItem('sf_twin_banner_hidden', '1') } catch {} }}>×</button>
         </div>
       )}
+      <Suspense fallback={<div className="route-loading" role="status" aria-label="Loading page"><span /></div>}>
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
@@ -1062,6 +1063,7 @@ export default function App() {
           )
         } />
       </Routes>
+      </Suspense>
       {!isBusinessGate && plan !== 'business' && plan !== 'admin' && plan !== 'master' && <Footer user={user} />}
       </div>
       </div>

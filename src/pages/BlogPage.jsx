@@ -109,7 +109,7 @@ export default function BlogPage() {
               <div className="info-page__coming-soon">
                 <p>No posts found for "{query}".</p>
                 <button onClick={() => { setInputVal(''); setQuery(''); setPage(0) }}
-                  style={{ fontSize: 13, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: 8 }}>
+                  style={{ fontSize: 13, color: 'var(--accent-text)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: 8 }}>
                   Clear search
                 </button>
               </div>
@@ -148,7 +148,7 @@ export default function BlogPage() {
                     {post.excerpt && (
                       <p style={{ fontSize: 14, color: 'var(--ink-2)', lineHeight: 1.6, margin: 0 }}>{post.excerpt}</p>
                     )}
-                    <span style={{ fontSize: 13, color: 'var(--accent)', marginTop: 4 }}>Read more</span>
+                    <span style={{ fontSize: 13, color: 'var(--accent-text)', marginTop: 4 }}>Read more</span>
                   </div>
                 </Link>
               ))}

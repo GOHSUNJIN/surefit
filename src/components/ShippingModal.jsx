@@ -116,7 +116,7 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
               Singapore only for now. More regions are coming.
             </div>
 
-            {error && <div style={{ fontSize: 13, color: 'var(--accent)' }}>{error}</div>}
+            {error && <div style={{ fontSize: 13, color: 'var(--accent-text)' }}>{error}</div>}
 
             <button
               type="button"

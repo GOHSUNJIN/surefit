@@ -281,7 +281,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div className="portal__meta-item">
                 <span className="portal__meta-label">Business Sign-Ups</span>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
-                  color: stats.businessSignupsOpen ? 'var(--accent)' : 'var(--ink-3)' }}>
+                  color: stats.businessSignupsOpen ? 'var(--accent-text)' : 'var(--ink-3)' }}>
                   {loading ? '–' : stats.businessSignupsOpen ? 'Open' : 'Closed'}
                 </span>
               </div>

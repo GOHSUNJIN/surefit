@@ -91,16 +91,12 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
   const effectivePrice = (p) => p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) ? p.sale_price : p.price
 
-  const formatMs = (ms) => {
-    const s = Math.max(0, Math.ceil(ms / 1000))
-    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-  }
+
 
   const isFreeMember = plan !== 'business' && plan !== 'admin' && plan !== 'master'
   const timerRemaining = isFreeMember && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
-  const timerPct = Math.min(100, (timerRemaining / (20 * 60 * 1000)) * 100)
   const timerUrgent = timerRemaining > 0 && timerRemaining < 2 * 60 * 1000
-  const timerWarn = timerRemaining > 0 && timerRemaining < 5 * 60 * 1000 && !timerUrgent
+  const heldUntil = cartExpiresAt ? new Date(cartExpiresAt).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' }) : ''
 
   const subtotal = items.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
   const isFreeMemberUser = user && plan !== 'business' && plan !== 'admin' && plan !== 'master'
@@ -276,22 +272,19 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
 
         {/* ── Cart timer ── */}
         {isFreeMember && cartExpiresAt && items.length > 0 && !success && (
-          <div className={`cart-timer${timerUrgent ? ' is-urgent' : timerWarn ? ' is-warn' : ''}`}>
-            <div className="cart-timer__bar-track">
-              <div className="cart-timer__bar-fill" style={{ width: `${timerPct}%` }} />
-            </div>
-            <div className="cart-timer__row">
-              <span className="cart-timer__label">Your sizes are reserved for</span>
-              <span className="cart-timer__count">{formatMs(timerRemaining)}</span>
-            </div>
-            <div className="cart-timer__hint">Nobody else can buy them in that time. After that, items move to Saved.</div>
+          <div className={'cart-hold' + (timerUrgent ? ' is-soon' : '')}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path d="M8 4.5V8l2.5 1.5" /></svg>
+            <p>
+              Your sizes are held until <strong>{heldUntil}</strong>, so nobody else can buy them first. After that they move to Saved.
+              {timerUrgent && <> Less than 2 minutes left.</>}
+            </p>
           </div>
         )}
 
         {/* ── Success ── */}
         {success && (
           <div className="cart-drawer__empty">
-            <div className="cart-drawer__empty-icon" style={{ color: 'var(--accent)' }}>
+            <div className="cart-drawer__empty-icon" style={{ color: 'var(--accent-text)' }}>
               <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <circle cx="24" cy="24" r="20" stroke="currentColor" strokeWidth="1.3"/>
                 <path d="M15 24l6 6 12-12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

@@ -78,7 +78,7 @@ export function SettingsView() {
   )
 
   if (!settings) return (
-    <div style={{ padding: '40px 0', color: 'red', fontSize: 13 }}>{error || 'Failed to load settings.'}</div>
+    <div style={{ padding: '40px 0', color: '#A23A2A', fontSize: 13 }}>{error || 'Failed to load settings.'}</div>
   )
 
   return (
@@ -205,7 +205,7 @@ export function SettingsView() {
                 Saved
               </span>
             )}
-            {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
+            {error && <span className="settings-footer__feedback" style={{ color: '#A23A2A' }}>{error}</span>}
           </div>
         </form>
       )}
@@ -337,7 +337,7 @@ export function SettingsView() {
                 Saved
               </span>
             )}
-            {error && <span className="settings-footer__feedback" style={{ color: 'red' }}>{error}</span>}
+            {error && <span className="settings-footer__feedback" style={{ color: '#A23A2A' }}>{error}</span>}
           </div>
         </form>
       )}

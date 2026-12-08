@@ -24,10 +24,11 @@ const SLIDERS = [
   { key: 'hip', en: 'Hip', ko: '엉덩이', min: 82, max: 118 },
 ]
 
-// Same engine as the real fit score (src/lib/fitScore.js), run on the example charts
+// Same engine as the real fit score (src/lib/fitScore.js). The example charts are garment
+// measurements with light ease, so they are scored with the everyday-top ease table.
 function bestSize(label, body) {
   const guide = Object.fromEntries(DEMO_SIZES.map((sz, i) => [sz, { chest: String(label.chest[i]), waist: String(label.waist[i]), hip: String(label.hip[i]) }]))
-  const r = fitScore({ chest_cm: body.chest, waist_cm: body.waist, hip_cm: body.hip, fit_preference: 'regular' }, guide, 'Outerwear')
+  const r = fitScore({ chest_cm: body.chest, waist_cm: body.waist, hip_cm: body.hip, fit_preference: 'regular' }, guide, 'Shirting', 'woven', 'regular', 'garment')
   return r ? { size: r.recommendedSize, score: r.score } : { size: '–', score: 0 }
 }
 
@@ -71,7 +72,7 @@ function Hero({ onSignUp, freeSignupsOpen }) {
         </div>
       </div>
       <div className="sf-hero__photo">
-        <img src="/img/home/hero.jpg" alt="A woman in a cream ribbed sweater and charcoal wide-leg trousers against a burnt orange backdrop" />
+        <img src="/img/home/hero.jpg" width="800" height="1000" fetchPriority="high" decoding="async" alt="A woman in a cream ribbed sweater and charcoal wide-leg trousers against a burnt orange backdrop" />
         {HERO_LINES.map(l => (
           <span key={l.label}>
             <span aria-hidden="true" className="sf-line" style={{ left: l.x, top: l.y, animationDelay: `${l.d}s` }} />
@@ -128,7 +129,7 @@ function Demo() {
         <div className="sf-demo__results">
           {fits.map(f => (
             <div key={f.brand} className="sf-demo__row">
-              <img src={f.img} alt="" />
+              <img src={f.img} width="800" height="1000" loading="lazy" decoding="async" alt="" />
               <div><p className="sf-brand">{f.brand}</p><p className="sf-demo__name">{f.name}</p><p className="sf-demo__cut">{f.cut}</p></div>
               <div className="sf-demo__size"><small>Your size</small><span>{f.size}</span></div>
               <Ring score={f.score} live />
@@ -203,7 +204,7 @@ function Steps({ onSignUp, freeSignupsOpen }) {
   return (
     <section id="how" className="sf-how">
       <div className="sf-how__inner">
-        <div className="sf-how__img"><img src="/img/home/man.jpg" alt="A man in a rust linen overshirt, white tee and cream trousers" /></div>
+        <div className="sf-how__img"><img src="/img/home/man.jpg" width="800" height="1000" loading="lazy" decoding="async" alt="A man in a rust linen overshirt, white tee and cream trousers" /></div>
         <div className="sf-how__copy">
           <div><p lang="ko" className="sf-ko">이용 방법</p><h2 className="sf-h2">Ninety Seconds to Your Size</h2></div>
           <ol className="sf-steps">

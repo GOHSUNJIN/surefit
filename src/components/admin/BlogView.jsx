@@ -397,7 +397,7 @@ export default function BlogView() {
               </div>
 
               {saveError && (
-                <div style={{ margin: '0 16px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, padding: '8px 12px', fontSize: 12, color: '#b91c1c' }}>{saveError}</div>
+                <div style={{ margin: '0 16px 12px', background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 4, padding: '8px 12px', fontSize: 12, color: '#A23A2A' }}>{saveError}</div>
               )}
 
               <div style={{ padding: '0 16px 16px' }}>
@@ -442,7 +442,7 @@ export default function BlogView() {
                 <td style={{ padding: '12px 12px 12px 0', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{post.slug}</td>
                 <td style={{ padding: '12px 12px 12px 0' }}>
                   {post.published
-                    ? <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', padding: '2px 8px', borderRadius: 4 }}>Published</span>
+                    ? <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', padding: '2px 8px', borderRadius: 4 }}>Published</span>
                     : <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ink-3)', background: 'var(--hairline)', padding: '2px 8px', borderRadius: 4 }}>Draft</span>
                   }
                 </td>
@@ -460,18 +460,18 @@ export default function BlogView() {
                 <td style={{ padding: '12px 0', whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {post.published && (
                     <a href={`/blog/${post.slug}`}
-                      style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6, textDecoration: 'none' }}>
+                      style={{ fontSize: 12, color: 'var(--accent-text)', background: 'none', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6, textDecoration: 'none' }}>
                       View ↗
                     </a>
                   )}
                   <button onClick={() => openEdit(post)} style={{ fontSize: 12, color: 'var(--ink-2)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6 }}>Edit</button>
                   {confirmDelete === post.id ? (
                     <>
-                      <button onClick={() => handleDelete(post.id)} style={{ fontSize: 12, color: '#fff', background: '#dc2626', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 4 }}>Confirm</button>
+                      <button onClick={() => handleDelete(post.id)} style={{ fontSize: 12, color: '#fff', background: '#A23A2A', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 4 }}>Confirm</button>
                       <button onClick={() => setConfirmDelete(null)} style={{ fontSize: 12, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Cancel</button>
                     </>
                   ) : (
-                    <button onClick={() => setConfirmDelete(post.id)} style={{ fontSize: 12, color: '#dc2626', background: 'none', border: '1px solid #fca5a5', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Delete</button>
+                    <button onClick={() => setConfirmDelete(post.id)} style={{ fontSize: 12, color: '#A23A2A', background: 'none', border: '1px solid #fca5a5', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Delete</button>
                   )}
                 </td>
               </tr>

@@ -137,7 +137,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
           </div>
 
           {/* Body twin */}
-          <div className="dcard dcard--light" onClick={onEditTwin} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') onEditTwin?.() }}>
+          <div className="dcard dcard--light">
             <div className="dtwin__hd2">
               <span className="dcard__kicker">Body Twin</span>
               <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -181,13 +181,13 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                   </div>
                 </div>
                 {isTwinIncomplete && <div className="dtwin__warn">Some measurements are missing. Tap to finish your twin.</div>}
-                <span className="dcard__foot dcard__foot--accent" style={{ marginTop: 'auto', paddingTop: 16 }}>Edit Twin</span>
+                <button type="button" className="dcard__foot dcard__foot--accent dcard__foot--btn" style={{ marginTop: 'auto', paddingTop: 16 }} onClick={onEditTwin}>Edit Twin</button>
               </>
             ) : (
               <>
                 <div className="dcard__title" style={{ marginTop: 14 }}>Your Measurements, Always Ready</div>
                 <p className="dcard__desc">Set up your body twin once and get a fit score on every piece.</p>
-                <span className="dcard__foot dcard__foot--accent" style={{ marginTop: 'auto', paddingTop: 16 }}>Set Up Twin</span>
+                <button type="button" className="dcard__foot dcard__foot--accent dcard__foot--btn" style={{ marginTop: 'auto', paddingTop: 16 }} onClick={onEditTwin}>Set Up Twin</button>
               </>
             )}
           </div>

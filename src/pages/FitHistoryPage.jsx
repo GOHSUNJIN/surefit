@@ -22,9 +22,9 @@ const SCORE_LABELS = {
 }
 
 const SCORE_COLORS = {
-  good: '#16a34a',
-  ok:   '#d97706',
-  poor: '#dc2626',
+  good: '#33663D',
+  ok:   '#7D541D',
+  poor: '#A23A2A',
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

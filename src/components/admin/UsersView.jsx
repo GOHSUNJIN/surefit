@@ -237,6 +237,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   <div className="plan-select-wrap">
                     <select
                       className="plan-select"
+                      aria-label={`Plan for ${u.display_name || u.email}`}
                       value={u.plan}
                       onChange={e => handlePlanChange(u.id, e.target.value)}
                       disabled={saving === u.id || isSelf}

@@ -9,10 +9,10 @@ import ProductModal from '../components/ProductModal.jsx'
 import { useMetaTags } from '../lib/useMetaTags.js'
 import { Stars, RatingBar, Avatar } from '../components/Stars.jsx'
 import ReviewForm from '../components/ReviewForm.jsx'
-import { fitScore, scoreColor, labelColor } from '../lib/fitScore.js'
+import { fitScore, fitCoverage, scoreColor, labelColor } from '../lib/fitScore.js'
 import { parseGuide, hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { getSizeStock } from '../lib/inventory.js'
-import { getSchema, getSizes } from '../lib/guideSchema.js'
+import { getSchema, getSizes, visibleFields } from '../lib/guideSchema.js'
 import { fmtGuide, fmtGuideIn } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
 import { FitRing } from '../components/ui/index.jsx'
@@ -148,6 +148,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [reviewProfiles, setReviewProfiles] = useState({})
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [recs, setRecs] = useState([])
+  const [sellerFee, setSellerFee] = useState(null)
   const [moreBrand, setMoreBrand] = useState([])
   const [recentlyViewed, setRecentlyViewed] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
@@ -290,6 +291,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       }
     })
   }, [id])
+
+  useEffect(() => {
+    if (!product?.owner_id) return
+    let cancelled = false
+    supabase.from('profiles').select('delivery_fee').eq('user_id', product.owner_id).limit(1)
+      .then(({ data }) => { if (!cancelled) setSellerFee(data?.[0]?.delivery_fee ?? 4.99) })
+    return () => { cancelled = true }
+  }, [product?.owner_id])
 
   useEffect(() => {
     if (!user || !product) return
@@ -616,8 +625,14 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const sampleResult = showGuestPanel && !guestTwin && !getSchema(product?.category).noFitScore
     ? fitScore({ chest_cm: 91, waist_cm: 71, hip_cm: 97, fit_preference: 'regular' }, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular')
     : null
+  const joinWords = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`
+  const coverage = fitResult ? fitCoverage(bodyTwin, filteredSizeGuide, product?.category) : null
   const heroFit = fitResult
-    ? { score: fitResult.score, size: bestInStockSize || fitSize, note: `Scored against ${bodyTwin?.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}` }
+    ? {
+        score: fitResult.score, size: bestInStockSize || fitSize,
+        note: coverage?.used?.length ? `Based on your ${joinWords(coverage.used)}` : `Scored against ${bodyTwin?.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}`,
+        add: coverage?.addToTwin?.length ? coverage.addToTwin : null,
+      }
     : guestResult
       ? { score: guestResult.score, size: guestResult.recommendedSize, note: 'Scored against the measurements you entered' }
       : sampleResult
@@ -866,6 +881,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     {heroFit.sample && (
                       <button type="button" className="pp-fit-hero__cta" onClick={() => setShowGuestPreview(true)}>Use My Measurements</button>
                     )}
+                    {heroFit.add && onEditTwin && (
+                      <button type="button" className="pp-fit-hero__cta" onClick={() => onEditTwin(activeTwinId)}>
+                        Add Your {heroFit.add.map(m => m[0].toUpperCase() + m.slice(1)).join(' and ')} for a Closer Score
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -958,10 +978,10 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {fitFeedbackStats.total} buyer{fitFeedbackStats.total !== 1 ? 's' : ''} rated fit
                     </span>
                     <div style={{ flex: 1, height: 4, background: 'var(--hairline)', position: 'relative', minWidth: 40, borderRadius: 2 }}>
-                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: '#16a34a' }} />
+                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: '#33663D' }} />
                     </div>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#16a34a', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#dc2626', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#33663D', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
                   </div>
                   {fitFeedbackStats.topNotes.length > 0 && (
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -1031,7 +1051,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     if (!row) return null
                     return (
                       <div key={m} className="pp-fit-row">
-                        <span className="pp-fit-row__name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
+                        <span className="pp-fit-row__name">{m === 'height' ? 'Length' : m.charAt(0).toUpperCase() + m.slice(1)}</span>
                         <span className="pp-fit-row__ease">{row.ease >= 0 ? '+' : ''}{row.ease} cm</span>
                         <span className={`pp-fit-row__tag pp-fit-row__tag--${labelColor(row.label)}`}>{row.label}</span>
                       </div>
@@ -1113,7 +1133,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           <thead>
                             <tr>
                               <th>Size</th>
-                              {guideSchema.fields.map(f => <th key={f}>{lbl(f, guideSchema.labels[f])}</th>)}
+                              {visibleFields(guideSchema, sizeGuide).map(f => <th key={f}>{lbl(f, guideSchema.labels[f])}</th>)}
                               {fitResult && <th>Fit</th>}
                             </tr>
                           </thead>
@@ -1135,7 +1155,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                                 return (
                                   <tr key={s} className={s === size ? 'is-active' : ''}>
                                     <td><strong>{s}</strong></td>
-                                    {guideSchema.fields.map(f => <td key={f}>{cvt(sizeGuide[s][f], f)}</td>)}
+                                    {visibleFields(guideSchema, sizeGuide).map(f => <td key={f}>{cvt(sizeGuide[s][f], f)}</td>)}
                                     {fitResult && (
                                       <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
                                         {sizeScore ? sizeScore.overall : '–'}
@@ -1320,6 +1340,28 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             )}
 
+            {/* Seller, delivery, returns and payment */}
+            {!['admin', 'master', 'business'].includes(plan) && (
+              <dl className="pp-facts">
+                <div className="pp-facts__row">
+                  <dt>Sold By</dt>
+                  <dd>{product.owner_id ? <Link to={`/brand/${product.owner_id}`}>{product.brand}</Link> : product.brand}</dd>
+                </div>
+                <div className="pp-facts__row">
+                  <dt>Delivery</dt>
+                  <dd>{sellerFee == null ? 'Set by the seller' : Number(sellerFee) === 0 ? 'Free from this seller' : `S$${Number(sellerFee).toFixed(2)} from this seller`}, Singapore only</dd>
+                </div>
+                <div className="pp-facts__row">
+                  <dt>Returns</dt>
+                  <dd>Within 14 days of delivery, unworn with tags on. <Link to="/refund-policy">Return policy</Link></dd>
+                </div>
+                <div className="pp-facts__row">
+                  <dt>Payment</dt>
+                  <dd>Nothing is charged in SureFit. The seller confirms your order, then arranges payment with you.</dd>
+                </div>
+              </dl>
+            )}
+
             {/* Product details */}
             <div className="product-page__details">
               {['admin', 'master', 'business'].includes(plan) && (
@@ -1362,6 +1404,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {reviews.length > 1 && (
               <select
                 className="pp-review-sort"
+                aria-label="Sort reviews"
                 value={reviewSort}
                 onChange={e => setReviewSort(e.target.value)}
               >
@@ -1528,7 +1571,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         <div className="product-page__recs">
           <p lang="ko" className="sf-ko">함께 보면 좋은 상품</p>
           <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You May Also Like</h2>
-          <div className="pp-recs-row">
+          <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recs.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
@@ -1543,7 +1586,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <h2 className="product-page__section-title">More from {product.brand}</h2>
             <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View Label</Link>
           </div>
-          <div className="pp-recs-row">
+          <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {moreBrand.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}
@@ -1555,7 +1598,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
           <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently Viewed</h2>
-          <div className="pp-recs-row">
+          <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recentlyViewed.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
             ))}

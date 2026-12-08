@@ -134,7 +134,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               rows={5}
             />
             {sendResult?.error && (
-              <div style={{ color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 10 }}>
+              <div style={{ color: 'var(--accent-text)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 10 }}>
                 {sendResult.error}
               </div>
             )}

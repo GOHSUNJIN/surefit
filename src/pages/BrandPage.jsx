@@ -9,7 +9,7 @@ import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ImageCropModal from '../components/ImageCropModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { hasFilledGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-import { getSchema, SHOE_SIZES, APPAREL_SIZES } from '../lib/guideSchema.js'
+import { getSchema, SHOE_SIZES, APPAREL_SIZES, visibleFields } from '../lib/guideSchema.js'
 import { fmtGuide, fmtGuideIn } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
 
@@ -515,7 +515,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   )}
                   {fitProfile && (
                     <div className="brand-page__stat-item brand-page__stat-item--fit">
-                      <span className="brand-page__stat-num" style={{ color: fitProfile.upPct >= 70 ? '#16a34a' : fitProfile.upPct >= 45 ? '#d97706' : '#dc2626' }}>
+                      <span className="brand-page__stat-num" style={{ color: fitProfile.upPct >= 70 ? '#33663D' : fitProfile.upPct >= 45 ? '#7D541D' : '#A23A2A' }}>
                         {fitProfile.upPct}%
                       </span>
                       <span className="brand-page__stat-label">
@@ -568,7 +568,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     <thead>
                       <tr>
                         <th>Size</th>
-                        {schema.fields.map(f => <th key={f}>{lbl(f, schema.labels[f])}</th>)}
+                        {visibleFields(schema, data).map(f => <th key={f}>{lbl(f, schema.labels[f])}</th>)}
                       </tr>
                     </thead>
                     <tbody>
@@ -578,7 +578,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                         return (
                           <tr key={s}>
                             <td><strong>{s}</strong></td>
-                            {schema.fields.map(f => <td key={f}>{cvt(row[f], f)}</td>)}
+                            {visibleFields(schema, data).map(f => <td key={f}>{cvt(row[f], f)}</td>)}
                           </tr>
                         )
                       })}

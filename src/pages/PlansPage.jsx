@@ -183,7 +183,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
             ) : applyOpen ? (
               <form className="plans-biz__form" onSubmit={handleApply}>
                 <div className="biz-form__field" style={{ margin: '0 0 12px' }}>
-                  <label className="biz-form__label">Brand Name <span style={{ color: 'var(--accent)' }}>*</span></label>
+                  <label className="biz-form__label">Brand Name <span style={{ color: 'var(--accent-text)' }}>*</span></label>
                   <input
                     className="biz-form__input"
                     value={applyForm.brandName}
@@ -208,7 +208,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
                   </div>
                 </div>
                 <div className="biz-form__field" style={{ margin: '0 0 16px' }}>
-                  <label className="biz-form__label">Tell us about your brand <span style={{ color: 'var(--accent)' }}>*</span></label>
+                  <label className="biz-form__label">Tell us about your brand <span style={{ color: 'var(--accent-text)' }}>*</span></label>
                   <textarea
                     className="biz-form__input"
                     rows={3}
@@ -219,7 +219,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
                     style={{ resize: 'vertical', minHeight: 80 }}
                   />
                 </div>
-                {applyError && <div style={{ marginBottom: 12, fontSize: 12, color: '#dc2626', fontFamily: 'var(--mono)' }}>{applyError}</div>}
+                {applyError && <div style={{ marginBottom: 12, fontSize: 12, color: '#A23A2A', fontFamily: 'var(--mono)' }}>{applyError}</div>}
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="submit" className="btn btn--solid" disabled={applying} style={{ flex: 1 }}>
                     {applying ? 'Sending…' : user ? 'Submit application' : 'Sign up to apply'}

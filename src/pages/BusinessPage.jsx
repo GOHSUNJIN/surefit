@@ -1465,7 +1465,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>
                   <span>{dailyOrders[0]?.label}</span>
                   <span>{dailyOrders[14]?.label}</span>
-                  <span style={{ color: 'var(--accent)' }}>Today</span>
+                  <span style={{ color: 'var(--accent-text)' }}>Today</span>
                 </div>
               </div>
 
@@ -1579,7 +1579,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '–'}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#3F7A4A' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'returns' ? 600 : 400, color: p.periodReturns > 0 ? '#A23A2A' : 'var(--ink-3)' }}>{p.periodReturns || '–'}</td>
                         <td>
                           <span className={`biz-status-chip${isProductLive(p) ? ' is-live' : ''}`}>
@@ -1945,7 +1945,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                   <div className="biz-form__field" style={{ margin: 0 }}>
                     <label className="biz-form__label">Type</label>
-                    <select className="biz-form__input" value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
+                    <select className="biz-form__input" aria-label="Discount type" value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
                       <option value="percent">Percent (%)</option>
                       <option value="fixed">Fixed (S$)</option>
                     </select>
@@ -1989,7 +1989,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#15803d' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
+                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '–'}</td>
                                 <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete Code">×</button></td>
                               </tr>
@@ -2085,7 +2085,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     return (<>
                     {pagedReturns.map(rr => {
                     const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
-                    const STATUS_COLORS = { pending: '#f59e0b', approved: '#16a34a', rejected: '#dc2626' }
+                    const STATUS_COLORS = { pending: '#7D541D', approved: '#33663D', rejected: '#A23A2A' }
                     const ref = rr.group_id?.slice(-8).toUpperCase() || '–'
                     return (
                       <div key={rr.id} className="biz-return-card">
@@ -2307,6 +2307,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     />
                     <select
                       className="prod-sort-select"
+                      aria-label="Sort products"
                       value={prodSort}
                       onChange={e => { setProdSort(e.target.value); setPage(1) }}
                     >
@@ -2400,6 +2401,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="prod-card__select" onClick={e => e.stopPropagation()}>
                             <input
                               type="checkbox"
+                              aria-label={`Select ${p.name}`}
                               checked={bulkSelected.has(p.id)}
                               onChange={e => setBulkSelected(prev => {
                                 const next = new Set(prev)
@@ -2438,7 +2440,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                           <div className="prod-card__price-row">
                             {(() => { const onSale = p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()); return onSale ? (
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                                <span className="prod-card__price" style={{ color: '#dc2626' }}>S${p.sale_price}</span>
+                                <span className="prod-card__price" style={{ color: '#A23A2A' }}>S${p.sale_price}</span>
                                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${p.price}</span>
                               </div>
                             ) : <span className="prod-card__price">S${p.price}</span> })()}

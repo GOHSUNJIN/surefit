@@ -32,7 +32,6 @@ const ICONS = {
   More: <><circle cx="3" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="13" cy="8" r="1" /></>,
   Menu: <><line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" /></>,
   'Live demo': <><rect x="1.5" y="3" width="13" height="10" rx="1" /><path d="M6.5 6v4l3.5-2z" /></>,
-  'How it works': <><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.8.5-1.3.9-1.3 1.9M8 11.5v.2" /></>,
   'Fit history': <polyline points="1 12 5 8 8 10 14 4" />,
   Journal: <><rect x="1" y="2" width="14" height="12" rx="1" /><line x1="4" y1="6" x2="12" y2="6" /><line x1="4" y1="9" x2="10" y2="9" /></>,
   'Live demo': <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
@@ -245,10 +244,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   }, [notifOpen, isShopper, cartExpiresAt])
   const timerRemaining = isShopper && cartExpiresAt ? Math.max(0, cartExpiresAt - now) : 0
   const cartWithTimer = isShopper && timerRemaining > 0 ? cart : []
-  const formatTimer = (ms) => {
-    const s = Math.ceil(ms / 1000)
-    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-  }
+
 
   // ── Account switcher (unchanged behaviour) ──
   async function openSwitcher() {
@@ -546,14 +542,14 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             {plan === 'business' ? 'Pending orders' : isAdminOrMaster ? 'Reports' : 'Notifications'}
             {pendingOrders > 0 && <span className="npop__count">{pendingOrders}</span>}
           </span>
-          {notifCount > 0 && <button className="npop__clear" onClick={() => onNotificationsRead?.()}>Clear all</button>}
+          {notifCount > 0 && <button className="npop__clear" onClick={() => onNotificationsRead?.()}>Clear All</button>}
         </div>
         <div className="npop__list">
           {cartWithTimer.length > 0 && (
             <>
               <div className="npop__section">
-                <span>In your bag</span>
-                <span className={'npop__timer' + (timerRemaining < 120000 ? ' is-urgent' : '')}>{formatTimer(timerRemaining)} left</span>
+                <span>In Your Bag</span>
+                <span className="npop__timer">Held until {new Date(cartExpiresAt).toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}</span>
               </div>
               {cartWithTimer.slice(0, 5).map((item, i) => (
                 <button key={i} className="npop__item npop__item--link" onClick={() => { setNotifOpen(false); onCartOpen?.() }}>
@@ -574,7 +570,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           ) : notifEntries.slice(0, 8).map(n => (
             <div key={n.key} className="npop__row">
               <button className="npop__item npop__item--link" onClick={n.onClick}>
-                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#d97706' } : undefined} />
+                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#7D541D' } : undefined} />
                 <span className="npop__txt">
                   <span className="npop__t">{n.title}</span>
                   {n.sub && <span className="npop__sub">{n.sub}</span>}

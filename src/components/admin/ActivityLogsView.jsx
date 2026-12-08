@@ -46,9 +46,9 @@ const ACTION_LABELS = {
 
 const PLAN_BADGE_COLORS = {
   admin:    '#7c3aed',
-  master:   '#dc2626',
+  master:   '#A23A2A',
   business: '#1d4ed8',
-  member:   '#16a34a',
+  member:   '#33663D',
   free:     '#6b7280',
 }
 

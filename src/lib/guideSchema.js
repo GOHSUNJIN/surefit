@@ -2,8 +2,10 @@ export const APPAREL_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 export const SHOE_SIZES    = ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45']
 
 const APPAREL_SCHEMA = {
-  fields:        ['chest', 'waist', 'hip'],
-  labels:        { chest: 'Chest (cm)', waist: 'Waist (cm)', hip: 'Hip (cm)' },
+  // height and shoulder are optional: fill them in and the fit score checks length and shoulders too
+  fields:        ['chest', 'waist', 'hip', 'shoulder', 'height'],
+  optionalFields: ['shoulder', 'height'],
+  labels:        { chest: 'Chest (cm)', waist: 'Waist (cm)', hip: 'Hip (cm)', shoulder: 'Shoulder (cm)', height: 'Height (cm)' },
   scoreFields:   ['chest', 'waist', 'hip'],
   hints: {
     XS: { chest: '84',  waist: '64', hip: '88'  },
@@ -115,4 +117,11 @@ export function getSchema(category) {
 
 export function getSizes(category) {
   return getSchema(category).sizes
+}
+
+// Fields worth showing for a chart: optional ones only when the chart fills them in
+export function visibleFields(schema, guide) {
+  const opt = schema?.optionalFields || []
+  const rows = guide ? Object.values(guide).filter(r => r && typeof r === 'object') : []
+  return (schema?.fields || []).filter(f => !opt.includes(f) || rows.some(r => String(r[f] ?? '').trim()))
 }

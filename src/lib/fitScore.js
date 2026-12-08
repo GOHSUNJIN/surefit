@@ -1,4 +1,7 @@
 // ─── Ease tables ────────────────────────────────────────────────────────────
+// Height is optional on a chart ("M is cut for 170 cm"). When a chart has it,
+// it scores the length of the piece; when it doesn't, the weights renormalise
+// and the score is the same as before.
 // ease = garment_measurement_cm - body_measurement_cm
 //
 // Size charts come in two kinds:
@@ -18,19 +21,22 @@ const EASE_TABLES = {
     chest:  { ideal: [2,  6],  accept: [-2, 10] },
     waist:  { ideal: [2,  4],  accept: [-2,  8] },
     hip:    { ideal: [4,  8],  accept: [ 0, 14] },
-    weights: { chest: 0.35, waist: 0.35, hip: 0.30 },
+    height:   { ideal: [-4,  4], accept: [-9,  9] },
+    weights: { chest: 0.35, waist: 0.35, hip: 0.30, height: 0.12 },
   },
   casual_top: {
     chest:  { ideal: [8,  14], accept: [2, 22] },
     waist:  { ideal: [6,  16], accept: [0, 24] },
     hip:    { ideal: [6,  12], accept: [0, 20] },
-    weights: { chest: 0.50, waist: 0.25, hip: 0.25 },
+    height:   { ideal: [-4,  4], accept: [-9,  9] },
+    weights: { chest: 0.50, waist: 0.25, hip: 0.25, height: 0.12 },
   },
   oversized: {
     chest:  { ideal: [16, 28], accept: [ 8, 40] },
     waist:  { ideal: [10, 30], accept: [ 4, 42] },
     hip:    { ideal: [10, 26], accept: [ 4, 38] },
-    weights: { chest: 0.60, waist: 0.20, hip: 0.20 },
+    height:   { ideal: [-4,  4], accept: [-9,  9] },
+    weights: { chest: 0.60, waist: 0.20, hip: 0.20, height: 0.12 },
   },
   trousers: {
     chest:  { ideal: [4, 20],  accept: [-4, 32] },
@@ -50,13 +56,15 @@ const EASE_TABLES = {
     waist:    { ideal: [ 8, 18], accept: [2, 26] },
     hip:      { ideal: [ 8, 16], accept: [2, 24] },
     shoulder: { ideal: [-1,  1], accept: [-2,  2] },
-    weights: { chest: 0.40, waist: 0.18, hip: 0.14, shoulder: 0.28 },
+    height:   { ideal: [-4,  4], accept: [-9,  9] },
+    weights: { chest: 0.40, waist: 0.18, hip: 0.14, shoulder: 0.28, height: 0.12 },
   },
   knit: {
     chest:  { ideal: [4, 12],  accept: [-4, 20] },
     waist:  { ideal: [2, 10],  accept: [-4, 18] },
     hip:    { ideal: [4, 12],  accept: [-4, 20] },
-    weights: { chest: 0.40, waist: 0.30, hip: 0.30 },
+    height:   { ideal: [-4,  4], accept: [-9,  9] },
+    weights: { chest: 0.40, waist: 0.30, hip: 0.30, height: 0.12 },
   },
 }
 
@@ -132,7 +140,7 @@ function easeLabel(ease, ideal, accept, shift) {
 // called "Relaxed" and one bigger than you is never called "Snug".
 function bodyBasisLabel(delta, score, m) {
   if (score >= 85 && Math.abs(delta) <= 2) return 'Ideal'
-  if (m === 'inseam') {
+  if (m === 'inseam' || m === 'height') {
     if (delta < 0) return score >= 70 ? 'Slightly short' : 'Too short'
     return score >= 70 ? 'Slightly long' : 'Too long'
   }
@@ -164,7 +172,7 @@ function runSizeScore(bodyTwin, guide, table, shift, fabricMult, basis = 'body')
     const score  = scoreMeasurement(ease, ideal, accept, shift)
     const label  = basis === 'garment'
       ? easeLabel(ease, ideal, accept, shift)
-      : bodyBasisLabel(m === 'inseam' ? delta : delta - shift, score, m)
+      : bodyBasisLabel(m === 'inseam' || m === 'height' ? delta : delta - shift, score, m)
 
     breakdown[m]  = { ease: Math.round(delta * 10) / 10, label, score }
     weightedScore += score * table.weights[m]
@@ -182,8 +190,9 @@ function buildVerdict(score, breakdown) {
   const entries = Object.entries(breakdown).filter(([, v]) => v !== null)
   if (!entries.length) return null
   const [m, worst] = [...entries].sort((a, b) => a[1].score - b[1].score)[0]
-  if (worst.label === 'Too short') return score >= 75 ? 'Good fit, but short in the leg' : 'Short in the leg. Look for a longer length'
-  if (worst.label === 'Too long') return score >= 75 ? 'Good fit, but long in the leg' : 'Long in the leg. Plan to hem'
+  const where = m === 'height' ? 'on you' : 'in the leg'
+  if (worst.label === 'Too short') return score >= 75 ? `Good fit, but short ${where}` : `Short ${where}. Look for a longer length`
+  if (worst.label === 'Too long') return score >= 75 ? `Good fit, but long ${where}` : `Long ${where}. Plan to alter`
   const tight = worst.label === 'Too tight' || worst.label === 'Slightly tight'
   const loose = worst.label === 'Too loose' || worst.label === 'Very loose'
   // A tight spot overrides a good average: a coat that won't close is not a good fit.
@@ -197,6 +206,26 @@ function buildVerdict(score, breakdown) {
 
 
 // ─── Public API ──────────────────────────────────────────────────────────────
+
+const MEASURE_NAME = { chest: 'chest', waist: 'waist', hip: 'hip', inseam: 'inseam', shoulder: 'shoulder', height: 'height' }
+
+/**
+ * Which measurements a score uses, and which the shopper could add to sharpen it.
+ * used:        measured on both the body twin and the chart
+ * addToTwin:   on the chart but missing from the body twin
+ */
+export function fitCoverage(bodyTwin, sizeGuide, category) {
+  const type = CATEGORY_TO_TYPE[category]
+  if (!bodyTwin || !sizeGuide || type === null) return null
+  const table = EASE_TABLES[type || 'casual_top']
+  const rows = Object.values(sizeGuide).filter(r => r && typeof r === 'object')
+  const onChart = m => rows.some(r => parseGuideVal(r[m]) !== null)
+  const measures = Object.keys(table).filter(k => k !== 'weights')
+  return {
+    used: measures.filter(m => onChart(m) && bodyTwin[`${m}_cm`]).map(m => MEASURE_NAME[m]),
+    addToTwin: measures.filter(m => onChart(m) && !bodyTwin[`${m}_cm`]).map(m => MEASURE_NAME[m]),
+  }
+}
 
 /**
  * Score all sizes for a product against a body twin.

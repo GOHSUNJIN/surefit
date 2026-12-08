@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fitScore } from './fitScore.js'
+import { fitScore, fitCoverage } from './fitScore.js'
 import { getSchema } from './guideSchema.js'
 
 // Three sample products, each using the store's "Load SG standard sizing" chart.
@@ -68,4 +68,26 @@ test('garment charts (demo) still score as garment measurements', () => {
   const r = fitScore(BODIES[1].body, garment, 'Outerwear', 'woven', 'regular', 'garment')
   assert.equal(r.recommendedSize, 'M')
   assert.equal(r.breakdown.chest.ease, 16)
+})
+
+test('height on a chart scores length; without it the score is unchanged', () => {
+  const body = { ...BODIES[1].body, height_cm: 182 }
+  const plain = { M: { chest: '88', waist: '70', hip: '94' } }
+  const withHeight = { M: { chest: '88', waist: '70', hip: '94', height: '170' } }
+  const a = fitScore(BODIES[1].body, plain, 'Outerwear', 'woven', 'regular')
+  const b = fitScore(body, plain, 'Outerwear', 'woven', 'regular')
+  assert.equal(a.score, b.score)
+  const c = fitScore(body, withHeight, 'Outerwear', 'woven', 'regular')
+  assert.ok(c.score < b.score, `${c.score} should be below ${b.score}`)
+  assert.ok(['Slightly short', 'Too short'].includes(c.breakdown.height.label), c.breakdown.height.label)
+})
+
+test('coverage lists what a score uses and what the twin could add', () => {
+  const guide = { M: { chest: '88', waist: '70', hip: '94', height: '172' } }
+  assert.deepEqual(fitCoverage(BODIES[1].body, guide, 'Outerwear').used, ['chest', 'waist', 'hip', 'height'])
+  const { height_cm, ...noHeight } = BODIES[1].body
+  const cov = fitCoverage(noHeight, guide, 'Outerwear')
+  assert.deepEqual(cov.used, ['chest', 'waist', 'hip'])
+  assert.deepEqual(cov.addToTwin, ['height'])
+  assert.ok(height_cm)
 })
