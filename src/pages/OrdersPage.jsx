@@ -836,7 +836,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       )
                     )}
                     {group.status === 'delivered' && !returnRequests[group.groupId] && (
-                      <button className="order-card__btn" onClick={() => setReturnModal(group.groupId)}>Request a Return</button>
+                      <button className={'order-card__btn' + (group.orders.some(o => fitFeedback[o.id]?.rating === 'down' || o.fit_feedback === 'down') ? ' order-card__btn--filled' : '')} onClick={() => setReturnModal(group.groupId)}>Request a Return</button>
                     )}
                     {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
                       <button className={'order-card__btn' + (group.orders.some(o => fitFeedback[o.id]?.rating === 'down' || o.fit_feedback === 'down') ? '' : ' order-card__btn--filled')} onClick={() => handleReorder(group)}>

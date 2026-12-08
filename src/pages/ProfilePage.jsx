@@ -51,7 +51,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
           {bodyTwin ? (
             <dl className="pcard__rows pcard__rows--two">
               {[['Height', bodyTwin.height_cm], ['Chest', bodyTwin.chest_cm], ['Waist', bodyTwin.waist_cm], ['Hip', bodyTwin.hip_cm], ['Shoulder', bodyTwin.shoulder_cm], ['Inseam', bodyTwin.inseam_cm]].map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd title={v ? `${Math.round(v * CM_TO_IN)} in` : undefined}>{cm(v)}</dd></div>
+                <div key={k}><dt>{k}</dt><dd title={v ? `${Math.round(v * CM_TO_IN)} in` : undefined}>{v ? cm(v) : <button type="button" className="dtwin__spec-add" onClick={onEditTwin}>Add</button>}</dd></div>
               ))}
             </dl>
           ) : (

@@ -959,3 +959,8 @@
   .app-shell:not(.is-store) .portal-main .rpt-header__tabs { min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
 }
 .app-shell:not(.is-store) .portal-main button.ui-switch.is-on { background: var(--ink) !important; border-color: var(--ink) !important; color: inherit !important; }
+/* Fit Score bar follows the fit scale */
+.dfit__seg i.is-great, .dfit__legend i.is-great { background: var(--ink) !important; opacity: 1 !important; box-shadow: none !important; }
+.dfit__seg i.is-decent, .dfit__legend i.is-decent { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--ink) !important; opacity: 1 !important; }
+.dfit__seg i.is-risky, .dfit__legend i.is-risky { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--accent-btn) !important; opacity: 1 !important; }
+.fit-history-page .fit-history__header, .fit-history-page > header { border-bottom: 0 !important; }
