@@ -7,7 +7,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
   const isMember = plan === 'member'
   const name = displayName || user?.email?.split('@')[0] || 'You'
   const initials = name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
-  const cm = (v) => (v ? `${Math.round(v)} cm` : 'Not set')
+  const cm = (v) => (v ? `${Math.round(v)} cm` : 'Not Set')
   const joined = user?.created_at ? new Date(user.created_at).toLocaleDateString('en-SG', { month: 'long', year: 'numeric' }) : null
 
   return (

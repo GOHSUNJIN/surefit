@@ -80,13 +80,11 @@ function FitScoreBadge({ score }) {
       <span className="fit-history__badge fit-history__badge--none">–</span>
     )
   }
-  const color = scoreColorHex(score)
+  const tone = score >= 85 ? 'good' : score >= 68 ? 'ok' : 'poor'
+  const word = tone === 'good' ? 'Good' : tone === 'ok' ? 'Fair' : 'Poor'
   return (
-    <span
-      className="fit-history__badge"
-      style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
-    >
-      {score}
+    <span className={`fit-history__badge fit-history__badge--${tone}`} aria-label={`Fit score ${score}, ${word.toLowerCase()} fit`}>
+      {score}<small>{word}</small>
     </span>
   )
 }

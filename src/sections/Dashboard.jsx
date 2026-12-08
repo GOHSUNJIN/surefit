@@ -88,7 +88,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
     })
   }
   const len = (cm) => {
-    if (!cm) return { v: '–', u: '' }
+    if (!cm) return { v: 'Not Set', u: '' }
     return useCm ? { v: Math.round(cm), u: 'cm' } : { v: Math.round(cm * CM_TO_IN), u: 'in' }
   }
 
