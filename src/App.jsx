@@ -37,8 +37,8 @@ import { supabase } from './lib/supabase.js'
 import { useScrollLock } from './lib/useScrollLock.js'
 import { Topbar } from './sections/Nav.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
-import { LiveDemo, StickyCta } from './sections/Hero.jsx'
-import { Nav, Hero, HowItWorks, FeaturedProducts, Quote, Pricing, FAQ, CTA, Footer, Dashboard } from './components/Sections.jsx'
+import { StoreHome } from './sections/StoreHome.jsx'
+import { Nav, Footer, Dashboard } from './components/Sections.jsx'
 import TryOn from './components/TryOn.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import BodyTwinModal from './components/BodyTwinModal.jsx'
@@ -834,7 +834,7 @@ export default function App() {
         </div>
       )}
       <Toast message={toast.message} visible={toast.visible} type={toast.type} />
-      <div className={'app-shell' + (user ? ' is-authed' : ' is-guest')}>
+      <div className={'app-shell' + (user ? ' is-authed' : ' is-guest') + (plan === 'business' || plan === 'admin' || plan === 'master' ? '' : ' is-store')}>
       {!isBusinessGate && <Nav theme={theme} onThemeChange={setTheme} onOpenSearch={() => setCmdkOpen(true)} onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
       <div className="portal-main">
       {user && plan && !isBusinessGate && <Topbar plan={plan} />}
@@ -1057,15 +1057,7 @@ export default function App() {
             </main>
           ) : (
             <main>
-              <Hero onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
-              <LiveDemo onSignUp={openSignUp} />
-              <HowItWorks />
-              <FeaturedProducts onSignUp={openSignUp} />
-              <Quote />
-              <Pricing onSignUp={openSignUp} onUpgrade={handleUpgrade} plan={plan} user={user} freeSignupsOpen={freeSignupsOpen} />
-              <FAQ />
-              <CTA onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
-              <StickyCta onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
+              <StoreHome onSignUp={openSignUp} freeSignupsOpen={freeSignupsOpen} />
             </main>
           )
         } />

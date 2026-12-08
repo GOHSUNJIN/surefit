@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
+import Logo from '../components/Logo.jsx'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { PLAN_COLORS } from '../constants/plans.js'
@@ -115,6 +116,18 @@ export function navItemsFor(plan, user) {
 const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'at', 'to', 'by', 'for'])
 const titleCase = (t) => t.split(' ').map((w, i) => i > 0 && SMALL_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
+// Desktop store header categories. Category links use the catalog's own filter.
+const STORE_CATS = [
+  { label: 'New In', to: '/catalog?sort=newest' },
+  { label: 'Outerwear', to: '/catalog?category=Outerwear', cat: 'Outerwear' },
+  { label: 'Knitwear', to: '/catalog?category=Knitwear', cat: 'Knitwear' },
+  { label: 'Shirting', to: '/catalog?category=Shirting', cat: 'Shirting' },
+  { label: 'Denim', to: '/catalog?category=Denim', cat: 'Denim' },
+  { label: 'Suiting', to: '/catalog?category=Suiting', cat: 'Suiting' },
+  { label: 'Plans', to: '/plans' },
+  { label: 'How It Works', hash: 'how' },
+]
+
 // Phone bottom bar: four primary destinations, the rest go in the More sheet.
 const BOTTOM_GUEST = ['Home', 'Catalog', 'Plans', 'Live demo']
 const BOTTOM_SHOPPER = ['Dashboard', 'Catalog', 'Saved', 'Orders']
@@ -147,7 +160,8 @@ function usePopoverPos(anchorRef, open) {
     const place = () => {
       const r = anchorRef.current.getBoundingClientRect()
       const mobile = window.innerWidth <= 860
-      if (mobile) setPos({ top: r.bottom + 8, right: 12 })
+      if (anchorRef.current.closest('.shdr')) setPos({ top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right) })
+      else if (mobile) setPos({ top: r.bottom + 8, right: 12 })
       else setPos({ left: r.right + 10, top: Math.min(r.top, window.innerHeight - 380) })
     }
     place()
@@ -184,7 +198,7 @@ function Popover({ anchorRef, open, onClose, children, label, wide }) {
 
 export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt, theme = 'light', onThemeChange, onOpenSearch }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('sf_sb') === '1' } catch { return false } })
   const [userOpen, setUserOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -342,9 +356,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   return (
     <>
-      <aside className={'psidebar' + (collapsed ? ' is-collapsed' : '')} aria-label="Main">
+      {isPortal && <aside className={'psidebar' + (collapsed ? ' is-collapsed' : '')} aria-label="Main">
         <div className="psidebar__top">
-          <Link to={homeFor(user ? plan : null)} className="psidebar__brand"><span className="dot" /><span className="psidebar__lbl">SureFit</span></Link>
+          <Link to={homeFor(user ? plan : null)} className="psidebar__brand" aria-label="SureFit home"><Logo size={26} /></Link>
           <button className="psidebar__collapse" onClick={() => setCollapsed(v => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}>{collapsed ? '»' : '«'}</button>
         </div>
 
@@ -403,12 +417,51 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             </button>
           </div>
         )}
-      </aside>
+      </aside>}
 
+      {/* ── Desktop store header (guests and shoppers) ── */}
+      {!isPortal && (
+        <header className="shdr" aria-label="Store">
+          <div className="shdr__top">
+            <Link to="/" className="shdr__brand" aria-label="SureFit home"><Logo size={30} /></Link>
+            <button className="shdr__search" onClick={onOpenSearch}>
+              {SEARCH}<span>Search coats, labels or your size</span><kbd>⌘K</kbd>
+            </button>
+            <div className="shdr__actions">
+              {user ? (
+                <>
+                  <Link to="/saved" className="shdr__link">Saved</Link>
+                  <button ref={bellRef} className="shdr__link" onClick={() => setNotifOpen(v => !v)} aria-haspopup="dialog" aria-expanded={notifOpen}>
+                    Alerts{notifCount > 0 && <span className="shdr__count" aria-label={`${notifCount} new`}>{notifCount}</span>}
+                  </button>
+                  <button ref={userRef} className="shdr__link" onClick={() => setUserOpen(v => !v)} aria-haspopup="dialog" aria-expanded={userOpen}>Account</button>
+                </>
+              ) : (
+                <>
+                  <button className="shdr__link" onClick={onSignIn}>Sign In</button>
+                  <button className="shdr__link shdr__link--strong" onClick={onSignUp}>Try It Free</button>
+                </>
+              )}
+              <button className="shdr__link" onClick={onCartOpen} aria-label={`Bag${cartCount ? `, ${cartCount} items` : ''}`}>
+                Bag{cartCount > 0 && <span className="shdr__count">{cartCount}</span>}
+              </button>
+            </div>
+          </div>
+          <nav className="shdr__cats" aria-label="Categories">
+            {STORE_CATS.map(c => {
+              const on = c.cat ? pathname === '/catalog' && new URLSearchParams(search).get('category') === c.cat
+                : c.to ? pathname === c.to.split('?')[0] && (!c.to.includes('?') || search === '?' + c.to.split('?')[1]) : false
+              return c.hash
+                ? <button key={c.label} className="shdr__cat" onClick={() => goHash(c.hash)}>{c.label}</button>
+                : <Link key={c.label} to={c.to} className={'shdr__cat' + (on ? ' is-on' : '')} aria-current={on ? 'page' : undefined}>{c.label}</Link>
+            })}
+          </nav>
+        </header>
+      )}
 
       {/* ── Phone: top bar ── */}
       <header className="mnav" aria-label="Main">
-        <Link to={homeFor(user ? plan : null)} className="mnav__brand"><span className="dot" />SureFit</Link>
+        <Link to={homeFor(user ? plan : null)} className="mnav__brand" aria-label="SureFit home"><Logo size={26} /></Link>
         <div className="mnav__actions">
           <button className="mnav__icon" onClick={onOpenSearch} aria-label="Search">{SEARCH}</button>
           {user && (
