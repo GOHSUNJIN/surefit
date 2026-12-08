@@ -93,7 +93,7 @@ export default function AnalyticsView() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
           {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }].map(({ v, l }) => (
-            <button key={v} onClick={() => setSortBy(v)} style={filterChipStyle(sortBy === v)}>{l}</button>
+            <button key={v} onClick={() => setSortBy(v)} className={'ui-chip ui-chip--sm' + ((sortBy === v) ? ' is-on' : '')} aria-pressed={sortBy === v}>{l}</button>
           ))}
         </div>
 
@@ -103,7 +103,7 @@ export default function AnalyticsView() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Category</span>
           {ANALYTICS_CATEGORIES.map(c => (
-            <button key={c} onClick={() => setCategoryFilter(c)} style={filterChipStyle(categoryFilter === c)}>{c}</button>
+            <button key={c} onClick={() => setCategoryFilter(c)} className={'ui-chip ui-chip--sm' + ((categoryFilter === c) ? ' is-on' : '')} aria-pressed={categoryFilter === c}>{c}</button>
           ))}
         </div>
 
@@ -113,7 +113,7 @@ export default function AnalyticsView() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Status</span>
           {[{ v: 'all', l: 'All' }, { v: 'live', l: 'Live' }, { v: 'draft', l: 'Draft' }].map(({ v, l }) => (
-            <button key={v} onClick={() => setStatusFilter(v)} style={filterChipStyle(statusFilter === v)}>{l}</button>
+            <button key={v} onClick={() => setStatusFilter(v)} className={'ui-chip ui-chip--sm' + ((statusFilter === v) ? ' is-on' : '')} aria-pressed={statusFilter === v}>{l}</button>
           ))}
         </div>
 
@@ -123,7 +123,7 @@ export default function AnalyticsView() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Show</span>
           {TOP_N_OPTIONS.map(n => (
-            <button key={n} onClick={() => setTopN(n)} style={filterChipStyle(topN === n)}>Top {n}</button>
+            <button key={n} onClick={() => setTopN(n)} className={'ui-chip ui-chip--sm' + ((topN === n) ? ' is-on' : '')} aria-pressed={topN === n}>Top {n}</button>
           ))}
         </div>
       </div>
@@ -195,7 +195,7 @@ export default function AnalyticsView() {
                     fontFamily: 'var(--mono)', fontSize: 9, letterSpacing: '0.12em',
                     textTransform: 'uppercase', width: 60, flexShrink: 0,
                     background: s.bg, color: s.color, textAlign: 'center', padding: '3px 0',
-                  }}>{p}</span>
+                  }}>{p[0].toUpperCase() + p.slice(1)}</span>
                   <div style={{ flex: 1, height: 6, background: 'var(--hairline)', borderRadius: 3 }}>
                     <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 0, minWidth: count > 0 ? 4 : 0 }} />
                   </div>

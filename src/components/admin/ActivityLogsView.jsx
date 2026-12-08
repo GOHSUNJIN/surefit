@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/index.jsx'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
@@ -48,7 +49,7 @@ const PLAN_BADGE_COLORS = {
   admin:    '#7c3aed',
   master:   '#A23A2A',
   business: '#1d4ed8',
-  member:   '#33663D',
+  member:   'var(--ink)',
   free:     '#6b7280',
 }
 
@@ -147,7 +148,7 @@ function Pagination({ page, totalPages, onPage }) {
       {pages.map((p, i) =>
         p === '...'
           ? <span key={`e${i}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', padding: '0 4px' }}>…</span>
-          : <button key={p} style={btnStyle(p === page)} onClick={() => onPage(p)}>{p}</button>
+          : <button key={p} className={'ui-chip ui-chip--sm ui-chip--page' + (p === page ? ' is-on' : '')} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}>{p}</button>
       )}
       <button style={{ ...btnStyle(false), opacity: page === totalPages ? 0.35 : 1 }}
         disabled={page === totalPages} onClick={() => onPage(page + 1)}>Next</button>
@@ -236,7 +237,7 @@ export default function ActivityLogsView({ user, plan }) {
         <div className="admin-logs__filter-row">
           <span className="admin-logs__filter-label">Type</span>
           {ACTION_TYPE_OPTIONS.map(opt => (
-            <button key={opt.key} style={chipStyle(actionType === opt.key)} onClick={() => setActionType(opt.key)}>
+            <button key={opt.key} className={'ui-chip ui-chip--sm' + ((actionType === opt.key) ? ' is-on' : '')} aria-pressed={actionType === opt.key} onClick={() => setActionType(opt.key)}>
               {opt.label}
             </button>
           ))}
@@ -247,7 +248,7 @@ export default function ActivityLogsView({ user, plan }) {
         <div className="admin-logs__filter-row">
           <span className="admin-logs__filter-label">Period</span>
           {DATE_RANGE_OPTIONS.map(opt => (
-            <button key={opt.key} style={chipStyle(dateRange === opt.key)} onClick={() => setDateRange(opt.key)}>
+            <button key={opt.key} className={'ui-chip ui-chip--sm' + ((dateRange === opt.key) ? ' is-on' : '')} aria-pressed={dateRange === opt.key} onClick={() => setDateRange(opt.key)}>
               {opt.label}
             </button>
           ))}
@@ -291,24 +292,12 @@ export default function ActivityLogsView({ user, plan }) {
           <button className="btn btn--ghost" style={{ fontSize: 12, marginTop: 12 }} onClick={() => fetchLogs(page)}>Retry</button>
         </div>
       ) : logs.length === 0 ? (
-        <div className="admin-logs__empty">
-          <div className="admin-logs__empty-icon">
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect x="5" y="4" width="22" height="24" rx="2" stroke="var(--ink-3)" strokeWidth="1.4"/>
-              <path d="M10 10h12M10 15h12M10 20h7" stroke="var(--ink-3)" strokeWidth="1.3" strokeLinecap="round"/>
-            </svg>
-          </div>
-          <div className="admin-logs__empty-title">No Activity Logs</div>
-          <div className="admin-logs__empty-sub">
-            {search ? `No results for "${search}"` : 'No actions recorded for the selected filters.'}
-          </div>
-          {(search || actionType !== 'all' || dateRange !== 'all') && (
-            <button className="btn btn--ghost" style={{ fontSize: 12, marginTop: 16 }}
-              onClick={() => { setSearch(''); setActionType('all'); setDateRange('7d') }}>
-              Clear Filters
-            </button>
-          )}
-        </div>
+        <EmptyState
+          title={search ? 'No Matching Logs' : 'No Activity Logs'}
+          body={search ? `Nothing matches "${search}".` : 'No actions recorded for the selected filters.'}
+          action={(search || actionType !== 'all' || dateRange !== 'all') ? (
+            <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setSearch(''); setActionType('all'); setDateRange('7d') }}>Clear Filters</button>
+          ) : null} />
       ) : (
         <>
           <div className="admin-logs__count">

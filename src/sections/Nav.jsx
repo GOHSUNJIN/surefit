@@ -74,7 +74,7 @@ export function navItemsFor(plan, user) {
     { label: 'Plans', to: '/plans' },
     { label: 'Journal', to: '/blog' },
     { label: 'Live demo', to: '/demo' },
-    { label: 'How it works', hash: 'how' },
+    { label: 'How It Works', hash: 'how' },
   ]
   if (plan === 'business') return [
     { label: 'Dashboard', to: '/business' },
@@ -346,8 +346,14 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   useEffect(() => { setMoreOpen(false) }, [pathname])
 
   const goHash = (hash) => {
-    if (pathname === '/') document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
-    else { navigate('/'); setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' }), 300) }
+    // Signed-in home has no "how it works" section, so fall back to the live demo.
+    const scrollOrDemo = () => {
+      const el = document.getElementById(hash)
+      if (el) el.scrollIntoView({ behavior: 'smooth' })
+      else navigate('/demo')
+    }
+    if (pathname === '/') scrollOrDemo()
+    else { navigate('/'); setTimeout(scrollOrDemo, 300) }
   }
 
   return (
@@ -570,7 +576,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           ) : notifEntries.slice(0, 8).map(n => (
             <div key={n.key} className="npop__row">
               <button className="npop__item npop__item--link" onClick={n.onClick}>
-                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#7D541D' } : undefined} />
+                <span className="npop__dot" style={n.tone === 'warn' ? { background: 'var(--accent-text)' } : undefined} />
                 <span className="npop__txt">
                   <span className="npop__t">{n.title}</span>
                   {n.sub && <span className="npop__sub">{n.sub}</span>}

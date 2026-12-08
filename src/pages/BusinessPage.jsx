@@ -1082,7 +1082,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           return (
             <>
               <div className="portal__header">
-                <div className="portal__header-eyebrow">{dateStr}</div>
+                <div className="portal__header-eyebrow"><span lang="ko">판매자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
               </div>
 
@@ -1092,7 +1092,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="biz-onboarding__head">
                     <div>
                       <div className="biz-onboarding__title">Get Set Up, {shortName}</div>
-                      <div className="biz-onboarding__sub">3 steps to go live and start selling.</div>
+                      {(() => {
+                        const done = [brandProfileDone, hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide), !loading && products.length > 0].filter(Boolean).length
+                        return (
+                          <div className="biz-onboarding__progress">
+                            <span className="biz-onboarding__sub">{done} of 3 Done</span>
+                            <span className="biz-onboarding__bar" aria-hidden="true"><i style={{ width: `${(done / 3) * 100}%` }} /></span>
+                          </div>
+                        )
+                      })()}
                     </div>
                     <button className="biz-onboarding__dismiss" onClick={dismissOnboarding} aria-label="Dismiss setup guide">
                       Dismiss
@@ -1124,7 +1132,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       {
                         num: 3,
                         label: 'Add Your First Product',
-                        sub: 'List a piece. It goes live once all three steps are done.',
+                        sub: 'List a piece so shoppers can find it and see their fit score.',
                         done: !loading && products.length > 0,
                         action: navProducts,
                       },
@@ -1424,6 +1432,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__content" style={{ paddingTop: 48 }}>
               <div className="portal__content-header">
                 <div>
+                  <div className="portal__content-ko" lang="ko">분석</div>
                   <div className="portal__content-title">Analytics</div>
                   <div className="portal__content-sub">Views and saves across your catalog</div>
                 </div>
@@ -1579,7 +1588,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '–'}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'returns' ? 600 : 400, color: p.periodReturns > 0 ? '#A23A2A' : 'var(--ink-3)' }}>{p.periodReturns || '–'}</td>
                         <td>
                           <span className={`biz-status-chip${isProductLive(p) ? ' is-live' : ''}`}>
@@ -1601,6 +1610,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">설정</div>
                 <div className="portal__content-title">Settings</div>
                 <div className="portal__content-sub">Manage your brand preferences and store settings</div>
               </div>
@@ -1989,7 +1999,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
+                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '–'}</td>
                                 <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete Code">×</button></td>
                               </tr>
@@ -2018,6 +2028,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">주문 관리</div>
                 <div className="portal__content-title">Orders</div>
                 <div className="portal__content-sub">Track and manage orders for your products</div>
               </div>
@@ -2085,7 +2096,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     return (<>
                     {pagedReturns.map(rr => {
                     const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
-                    const STATUS_COLORS = { pending: '#7D541D', approved: '#33663D', rejected: '#A23A2A' }
+                    const STATUS_COLORS = { pending: 'var(--accent-text)', approved: 'var(--ink)', rejected: '#A23A2A' }
                     const ref = rr.group_id?.slice(-8).toUpperCase() || '–'
                     return (
                       <div key={rr.id} className="biz-return-card">
@@ -2196,6 +2207,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">상품 관리</div>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
                   {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live
@@ -2533,7 +2545,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             rel="noreferrer"
                             className="prod-card__action"
                             title="View listing"
-                          >↗</a>
+                          >View</a>
                           <button
                             className="prod-card__action"
                             onClick={() => {

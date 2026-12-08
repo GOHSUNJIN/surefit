@@ -515,7 +515,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   )}
                   {fitProfile && (
                     <div className="brand-page__stat-item brand-page__stat-item--fit">
-                      <span className="brand-page__stat-num" style={{ color: fitProfile.upPct >= 70 ? '#33663D' : fitProfile.upPct >= 45 ? '#7D541D' : '#A23A2A' }}>
+                      <span className="brand-page__stat-num" style={{ color: fitProfile.upPct >= 70 ? 'var(--ink)' : fitProfile.upPct >= 45 ? 'var(--accent-text)' : '#A23A2A' }}>
                         {fitProfile.upPct}%
                       </span>
                       <span className="brand-page__stat-label">

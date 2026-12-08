@@ -8,7 +8,7 @@ const STATUS_COLORS = {
   pending:   { color: '#a16207',  bg: '#fffbe6', border: '#fde68a' },
   confirmed: { color: '#1d4ed8',  bg: '#eff6ff', border: '#bfdbfe' },
   shipped:   { color: '#6d28d9',  bg: '#f5f3ff', border: '#ddd6fe' },
-  delivered: { color: '#33663D',  bg: '#f0fdf4', border: '#bbf7d0' },
+  delivered: { color: 'var(--ink)',  bg: 'var(--surface-2)', border: 'var(--line)' },
   cancelled: { color: '#A23A2A',  bg: '#fef2f2', border: '#fecaca' },
   returned:  { color: '#6b7280',  bg: '#f9fafb', border: '#e5e7eb' },
 }
@@ -167,7 +167,7 @@ const ORDER_STATUS_STYLE = {
   pending:   { bg: '#fffbe6', color: '#a16207', border: '#fde68a' },
   confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
   shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
-  delivered: { bg: '#f0fdf4', color: '#33663D', border: '#bbf7d0' },
+  delivered: { bg: 'var(--surface-2)', color: 'var(--ink)', border: 'var(--line)' },
   cancelled: { bg: '#fef2f2', color: '#A23A2A', border: '#fecaca' },
 }
 

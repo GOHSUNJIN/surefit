@@ -222,7 +222,7 @@ export default function AdminPage({ user, plan, displayName }) {
         {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isFlagsRoute && !isOrdersRoute && !isBlogRoute && (
           <>
             <div className="portal__header">
-              <div className="portal__header-eyebrow">{dateStr}</div>
+              <div className="portal__header-eyebrow"><span lang="ko">관리자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
             </div>
 
@@ -234,15 +234,6 @@ export default function AdminPage({ user, plan, displayName }) {
                   { key: 'reports', count: stats.openReports || 0, label: 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
                   { key: 'flags', count: stats.openFlags || 0, label: 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
                   { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders Pending Confirmation', action: 'View Orders', onClick: () => nav('orders') },
-                ]}
-                links={[
-                  { label: 'Users', onClick: () => nav('users') },
-                  { label: 'Products', onClick: () => nav('products') },
-                  { label: 'Analytics', onClick: () => nav('analytics') },
-                  { label: 'Blog', onClick: () => nav('blog') },
-                  { label: 'Broadcast', onClick: () => nav('broadcast') },
-                  { label: 'Activity Logs', onClick: () => nav('logs') },
-                  { label: 'Settings', onClick: () => nav('settings') },
                 ]}
               />
             <div className="portal__kpi-row">
@@ -261,30 +252,50 @@ export default function AdminPage({ user, plan, displayName }) {
                 <div className="portal__kpi__num">{loading ? '–' : stats.orders}</div>
                 <div className="portal__kpi__sub">{!loading && (stats.pendingOrders > 0 ? `${stats.pendingOrders} pending` : 'All clear')}</div>
               </div>
+              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('reports')}>
+                <div className="portal__kpi__label">Open Issues</div>
+                <div className="portal__kpi__num">{loading ? '–' : (stats.openReports || 0) + (stats.openFlags || 0)}</div>
+                <div className="portal__kpi__sub">{!loading && `${stats.openReports || 0} reports, ${stats.openFlags || 0} flags`}</div>
+              </div>
             </div>
 
-            {/* ── Plan distribution + platform status strip ── */}
-            <div className="portal__meta-strip">
-              {['free', 'member', 'business', 'admin', 'master'].map(p => (
-                <div key={p} className="portal__meta-item">
-                  <span className="portal__meta-num">{loading ? '–' : (stats.planCounts?.[p] || 0)}</span>
-                  <span className="portal__meta-label">{p ? p[0].toUpperCase() + p.slice(1) : ''}</span>
+            {/* ── Plans and platform switches ── */}
+            <div className="admin-panels">
+              <section className="admin-panel" aria-label="Users by Plan">
+                <div className="admin-panel__head">
+                  <p className="admin-panel__title">Users by Plan<span lang="ko">플랜별 회원</span></p>
+                  <button className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => nav('users')}>Manage Users</button>
                 </div>
-              ))}
-              <div className="portal__meta-item" style={{ marginLeft: 'auto' }}>
-                <span className="portal__meta-label">Maintenance</span>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
-                  color: stats.maintenanceMode ? '#d63031' : 'var(--ink-3)' }}>
-                  {loading ? '–' : stats.maintenanceMode ? 'On' : 'Off'}
-                </span>
-              </div>
-              <div className="portal__meta-item">
-                <span className="portal__meta-label">Business Sign-Ups</span>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
-                  color: stats.businessSignupsOpen ? 'var(--accent-text)' : 'var(--ink-3)' }}>
-                  {loading ? '–' : stats.businessSignupsOpen ? 'Open' : 'Closed'}
-                </span>
-              </div>
+                <ul className="admin-plans">
+                  {['free', 'member', 'business', 'admin', 'master'].map(p => {
+                    const n = stats.planCounts?.[p] || 0
+                    const max = Math.max(1, ...['free', 'member', 'business', 'admin', 'master'].map(k => stats.planCounts?.[k] || 0))
+                    return (
+                      <li key={p}>
+                        <span className="admin-plans__k">{p[0].toUpperCase() + p.slice(1)}</span>
+                        <span className="admin-plans__bar" aria-hidden="true"><i style={{ width: `${(n / max) * 100}%` }} /></span>
+                        <span className="admin-plans__v">{loading ? '–' : n}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+              <section className="admin-panel" aria-label="Platform">
+                <div className="admin-panel__head">
+                  <p className="admin-panel__title">Platform<span lang="ko">플랫폼</span></p>
+                  <button className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => nav('settings')}>Open Settings</button>
+                </div>
+                <dl className="admin-switches">
+                  <div>
+                    <dt>Maintenance Mode<small>Shows a holding page to everyone except staff.</small></dt>
+                    <dd><span className={'ui-badge ' + (stats.maintenanceMode ? 'ui-badge--bad' : 'ui-badge--neutral')}>{loading ? '–' : stats.maintenanceMode ? 'On' : 'Off'}</span></dd>
+                  </div>
+                  <div>
+                    <dt>Business Sign-Ups<small>Lets new labels apply to sell.</small></dt>
+                    <dd><span className={'ui-badge ' + (stats.businessSignupsOpen ? 'ui-badge--accent' : 'ui-badge--neutral')}>{loading ? '–' : stats.businessSignupsOpen ? 'Open' : 'Closed'}</span></dd>
+                  </div>
+                </dl>
+              </section>
             </div>
 
             {/* ── To do ── */}
@@ -297,7 +308,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div style={{ paddingTop: 40 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <div className="portal__section-title" style={{ marginBottom: 0 }}>Session Activity</div>
-                  <button className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => nav('logs')}>Full Logs</button>
+                  <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => nav('logs')}>Full Logs</button>
                 </div>
                 <div>
                   {activityLog.slice(0, SHOW_INIT).map((entry, i) => (
@@ -315,7 +326,7 @@ export default function AdminPage({ user, plan, displayName }) {
                   ))}
                   {!showAll && (
                     <div style={{ paddingTop: 10, fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-                      +{activityLog.length - SHOW_INIT} more. <button className="btn btn--ghost" style={{ fontSize: 11, padding: '2px 8px', display: 'inline' }} onClick={() => nav('logs')}>view in logs</button>
+                      +{activityLog.length - SHOW_INIT} more. <button className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => nav('logs')}>View in Logs</button>
                     </div>
                   )}
                 </div>
@@ -330,6 +341,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">회원 관리</div>
                 <div className="portal__content-title">Users</div>
                 <div className="portal__content-sub">Manage plans and account access</div>
               </div>
@@ -343,6 +355,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">플랫폼 설정</div>
                 <div className="portal__content-title">Platform Settings</div>
                 <div className="portal__content-sub">Catalog and Access Controls</div>
               </div>
@@ -356,6 +369,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">분석</div>
                 <div className="portal__content-title">Analytics</div>
                 <div className="portal__content-sub">Platform-wide product and user statistics</div>
               </div>
@@ -369,6 +383,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">주문 모니터</div>
                 <div className="portal__content-title">Order Monitor</div>
                 <div className="portal__content-sub">Read-only view of every business order, grouped by seller and sorted by health.</div>
               </div>
@@ -382,6 +397,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">신고 내역</div>
                 <div className="portal__content-title">Reports</div>
                 <div className="portal__content-sub">User-submitted bugs and feedback</div>
               </div>
@@ -395,6 +411,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">상품 신고</div>
                 <div className="portal__content-title">Product Flags</div>
                 <div className="portal__content-sub">User-reported product issues</div>
               </div>
@@ -408,6 +425,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">공지</div>
                 <div className="portal__content-title">Broadcast</div>
                 <div className="portal__content-sub">Send a mass email to a segment of your users</div>
               </div>
@@ -421,6 +439,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">블로그</div>
                 <div className="portal__content-title">Blog</div>
                 <div className="portal__content-sub">Create and manage public blog posts</div>
               </div>
@@ -434,6 +453,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">활동 기록</div>
                 <div className="portal__content-title">Activity Logs</div>
                 <div className="portal__content-sub">Track actions by businesses and admins</div>
               </div>

@@ -22,9 +22,9 @@ const SCORE_LABELS = {
 }
 
 const SCORE_COLORS = {
-  good: '#33663D',
-  ok:   '#7D541D',
-  poor: '#A23A2A',
+  good: 'var(--accent-btn)',
+  ok:   'var(--accent-text)',
+  poor: 'var(--ink-3)',
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -67,7 +67,9 @@ function buildVerdict(score, order, productGuideMap, bodyTwin) {
   const guide = parseGuide(prod.size_guide)
   if (!guide || !guide[order.size]) return null
   const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-  return result?.verdict ?? null
+  // Point to a better size rather than repeating the best size's verdict.
+  if (!result?.recommendedSize || result.recommendedSize === order.size) return null
+  return `size ${result.recommendedSize} would fit better`
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -266,7 +268,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
           {!loading && totalOrders > 0 && (
             <div className="fit-history__hero-right">
               <div className="fit-history__big-num">{totalOrders}</div>
-              <div className="fit-history__num-label">{totalOrders === 1 ? 'order' : 'orders'}</div>
+              <div className="fit-history__num-label">{totalOrders === 1 ? 'Order' : 'Orders'}</div>
             </div>
           )}
         </div>
@@ -276,7 +278,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
       {!loading && totalOrders > 0 && (
         <div className="fit-history__stats">
           <span className="fit-history__stats-text">
-            <strong>{totalOrders}</strong> {totalOrders === 1 ? 'order' : 'orders'}
+            <strong>{totalOrders}</strong> {totalOrders === 1 ? 'Order' : 'Orders'}
           </span>
           {bodyTwin && (
             <>
@@ -416,10 +418,10 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                         {order.color && (
                           <span className="fit-history__attr" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <span style={{
-                              width: 8, height: 8, borderRadius: '50%',
+                              width: 10, height: 10, borderRadius: 0,
                               background: order.color, border: '1px solid var(--hairline)', flexShrink: 0,
                             }} />
-                            {order.color}
+                            {/^#|^rgb/i.test(order.color) ? 'Colour' : order.color}
                           </span>
                         )}
                         {category && (

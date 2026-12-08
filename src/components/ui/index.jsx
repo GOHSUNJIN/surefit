@@ -52,3 +52,17 @@ export function FitRing({ score, size = 44, label, animate = false, className })
     </span>
   )
 }
+
+// One empty state for every list: square icon tile, short title, one sentence, optional action.
+export function EmptyState({ title, body, action, icon }) {
+  return (
+    <div className="ui-empty">
+      <span className="ui-empty__icon" aria-hidden="true">
+        {icon || <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="4" y="3" width="14" height="16" /><path d="M7.5 8h7M7.5 11.5h7M7.5 15h4" /></svg>}
+      </span>
+      <p className="ui-empty__title">{title}</p>
+      {body && <p className="ui-empty__body">{body}</p>}
+      {action}
+    </div>
+  )
+}

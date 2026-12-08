@@ -28,7 +28,7 @@ const STATUS_STYLE = {
   pending:   { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
   confirmed: { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
   shipped:   { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
-  delivered: { bg: '#E3EEE5', color: '#33663D', border: '#E3EEE5' },
+  delivered: { bg: 'var(--surface-2)', color: 'var(--ink)', border: 'var(--surface-2)' },
   returned:  { bg: '#EAE4D8', color: '#5E574D', border: '#EAE4D8' },
   cancelled: { bg: '#F7E6E2', color: '#A23A2A', border: '#F7E6E2' },
 }
@@ -695,7 +695,7 @@ export default function OrdersView({ plan, userId }) {
                   )}
                   {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     contactSent.has(group.groupId) ? (
-                      <span style={{ fontSize: 13, fontWeight: 600, color: '#33663D', padding: '4px 8px' }}>Sent</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', padding: '4px 8px' }}>Sent</span>
                     ) : (
                       <button className="om-btn om-btn--ghost" onClick={() => setContactOrder({ id: group.orders[0]?.id, groupId: group.groupId, name: group.orders[0]?.product_brand || group.orders[0]?.product_name })} title="Contact seller">
                         Contact Seller

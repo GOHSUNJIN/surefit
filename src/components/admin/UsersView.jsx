@@ -167,8 +167,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           <span />
           <span>User</span>
           <span>Plan</span>
-          <span>Change Plan</span>
-          <span>Actions</span>
+          <span className="users-list__actions">Actions</span>
         </div>
 
         {paginated.map(u => {
@@ -222,17 +221,15 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   })()}
                 </div>
                 {creatorLabel && (
-                  <div style={{ fontSize: 10, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginTop: 2, letterSpacing: '0.04em' }}>
-                    created by {creatorLabel}
+                  <div className="users-created">
+                    Created by {creatorLabel}
                   </div>
                 )}
               </div>
 
-              <div><PlanBadge plan={u.plan} /></div>
-
               <div>
                 {isTargetMaster ? (
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>–</span>
+                  <PlanBadge plan={u.plan} />
                 ) : (
                   <div className="plan-select-wrap">
                     <select
@@ -257,11 +254,11 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                 {canDelete && (
                   confirmDelete === u.id ? (
                     <>
-                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Confirm?</button>
-                      <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>×</button>
+                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} >Confirm Delete</button>
+                      <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>Cancel</button>
                     </>
                   ) : (
-                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Delete</button>
+                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)}>Delete</button>
                   )
                 )}
               </div>

@@ -139,7 +139,7 @@ const STEP_COLORS = {
   pending:   '#A3501F',
   confirmed: '#A3501F',
   shipped:   '#A3501F',
-  delivered: '#33663D',
+  delivered: 'var(--ink)',
 }
 
 const STATUS_LABEL = {
@@ -856,7 +856,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   if (rr) {
                     const RR_STATUS = {
                       pending:  { label: 'Return under review', color: '#A3501F' },
-                      approved: { label: 'Return approved', color: '#33663D' },
+                      approved: { label: 'Return approved', color: 'var(--ink)' },
                       rejected: { label: 'Return declined', color: '#A23A2A' },
                     }
                     const s = RR_STATUS[rr.status] || RR_STATUS.pending
@@ -884,7 +884,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                     <div key={o.id} className="order-card__fit-section">
                       {fb && !isOpen ? (
                         <div className="order-row__fit-fb-done">
-                          <span style={{ color: fb.rating === 'up' ? '#33663D' : '#A23A2A' }}>
+                          <span style={{ color: fb.rating === 'up' ? 'var(--ink)' : '#A23A2A' }}>
                             {fb.rating === 'up' ? 'You said it fits well' : "You said it doesn't fit"}
                           </span>
                           <button
