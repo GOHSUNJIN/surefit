@@ -978,3 +978,88 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .mcard__sub { font-size: 15px; color: var(--ink-2); }
 .dshelf__title { text-transform: none !important; letter-spacing: 0 !important; }
 .info-page h2, .sizing-guide h2 { text-transform: none !important; letter-spacing: -0.01em !important; font-size: 22px !important; color: var(--ink) !important; font-family: 'Pretendard Variable', Pretendard, sans-serif !important; }
+
+/* ============================================================
+   Phones: portal tap targets and layout
+   ============================================================ */
+@media (max-width: 640px) {
+  .app-shell:not(.is-store) .portal-main :is(button, .btn, select, input[type="search"], input[type="text"], input[type="email"], input[type="number"], input[type="url"], a.btn) {
+    min-height: 44px;
+  }
+  .app-shell:not(.is-store) .portal-main :is(.om-btn--icon, .om-btn) { min-width: 44px; }
+  .app-shell:not(.is-store) .portal-main input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; }
+  .app-shell:not(.is-store) .portal-main :is(.prod-card__live-chip, .biz-onboarding__dismiss) { min-height: 36px; display: inline-flex; align-items: center; }
+  .app-shell:not(.is-store) .portal-main .prod-card__swatch-tog { min-width: 32px; min-height: 32px; }
+  .app-shell:not(.is-store) .portal-main .prod-sort-select { font-size: 15px !important; }
+
+  /* KPI cards: two across, the third spans the row instead of leaving a hole */
+  .portal__kpi-row, .portal__stats { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  .portal__kpi-row > :last-child:nth-child(odd), .portal__stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .portal__kpi, .portal__stat { padding: 16px !important; }
+  .portal__kpi__num, .portal__stat__num { font-size: 30px !important; }
+
+  /* Chip rows scroll sideways instead of stacking into tall blocks */
+  .app-shell:not(.is-store) .portal-main :is(.om-filters, .prod-filters, .prod-toolbar__chips, .users-toolbar__filters, .aom-filters__group, .portal__range) {
+    display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px;
+  }
+  .app-shell:not(.is-store) .portal-main :is(.om-filters, .prod-filters, .prod-toolbar__chips, .users-toolbar__filters, .aom-filters__group) > * { flex: 0 0 auto; }
+
+  .portal__header-title { font-size: 32px !important; }
+  .portal__content-title { font-size: 30px !important; }
+  .portal-page { padding-left: 16px !important; padding-right: 16px !important; }
+  .om-row__actions, .om-actions { gap: 8px !important; flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .om-search-bar__left { flex-wrap: wrap !important; width: 100%; gap: 8px !important; }
+  .om-search-wrap { flex: 1 1 100% !important; width: 100% !important; }
+  .om-search-input { width: 100% !important; }
+}
+
+/* ============================================================
+   Dark mode (onyx) for the Seoul minimal pieces
+   ============================================================ */
+[data-theme="onyx"] {
+  --surface: #141210; --surface-2: #1E1B18; --surface-3: #191714; --card: #1C1916;
+  --ink: #F1ECE1; --ink-2: #C2B9A9; --ink-3: #958C7C;
+  --line: #34302A; --line-soft: #2A2723;
+  --accent: #D9773E; --accent-text: #EE9D6B; --accent-tint: #2E231B;
+  --accent-btn: #C4652E; --accent-btn-hover: #D9773E;
+}
+[data-theme="onyx"] :is(.sfc .cproduct__name, .sf-card__name) { color: var(--ink-2) !important; }
+[data-theme="onyx"] :is(.sf-hero__photo > span > .sf-chip, .sf-hero__badge) { color: var(--ink); }
+[data-theme="onyx"] .sf-range__track { background: var(--line); }
+[data-theme="onyx"] .sfc__knob { background: var(--ink-3); }
+[data-theme="onyx"] .shdr, [data-theme="onyx"] .portal-topbar { background: color-mix(in oklab, var(--surface) 92%, transparent); border-color: var(--line-soft); }
+[data-theme="onyx"] .psidebar { background: var(--card) !important; border-color: var(--line-soft) !important; }
+/* Tinted status chips set inline in JS: map the light tints to dark ones */
+[data-theme="onyx"] [style*="rgb(246, 227, 214)"] { background: var(--accent-tint) !important; color: var(--accent-text) !important; border-color: var(--accent-tint) !important; }
+[data-theme="onyx"] [style*="rgb(227, 238, 229)"] { background: #1D2A20 !important; color: #8CC79A !important; border-color: #1D2A20 !important; }
+[data-theme="onyx"] [style*="rgb(247, 230, 226)"] { background: #2E1D19 !important; color: #E8907F !important; border-color: #2E1D19 !important; }
+[data-theme="onyx"] [style*="rgb(234, 228, 216)"] { background: var(--surface-2) !important; color: var(--ink-2) !important; border-color: var(--surface-2) !important; }
+[data-theme="onyx"] [style*="color: rgb(63, 122, 74)"] { color: #8CC79A !important; }
+[data-theme="onyx"] [style*="color: rgb(162, 58, 42)"] { color: #E8907F !important; }
+[data-theme="onyx"] :is(.biz-status-chip.is-live, .prod-card__live-chip.is-live) { background: #1D2A20 !important; color: #8CC79A !important; }
+[data-theme="onyx"] :is(.acct-modal__danger-confirm, .acct-modal__cancel-confirm) { background: #2E1D19; }
+[data-theme="onyx"] :is(.acct-modal__delete-btn, .acct-modal__cancel-btn) { border-color: #E8907F; color: #E8907F; }
+[data-theme="onyx"] :is(.acct-modal__msg-ok, .acct-modal__perm-check, .cart-head-saving) { color: #8CC79A; }
+[data-theme="onyx"] .order-timeline__dot.is-done[style*="rgb(63, 122, 74)"], [data-theme="onyx"] .order-timeline__line.is-done[style*="rgb(63, 122, 74)"] { background: #6FB07E !important; border-color: #6FB07E !important; }
+[data-theme="onyx"] :is(.pp-sizetable, .pp-fitrow, .product-page) :is(td, th, span, small) { color: inherit; }
+[data-theme="onyx"] .cart-drawer { box-shadow: -24px 0 60px rgba(0, 0, 0, 0.5); }
+[data-theme="onyx"] .cart-drawer:not(.is-open) { box-shadow: none; }
+
+/* One page-title voice everywhere: Pretendard light with tight tracking (Korean minimal) */
+:is(.sfc__title, .orders-page__title, .portal__header-title, .portal__content-title, .saved-page__title, .history-page__title, .fit-history__title, .plans-page__title, .help-page__title, .info-page__title, .report-page__title, .dash__greeting, .biz-gate__title) {
+  font-weight: 300 !important; letter-spacing: -0.04em !important;
+}
+/* Product page: drop the leftover mono caps in the size table and helper rows */
+.product-page { --mono: 'Pretendard Variable', Pretendard, system-ui, sans-serif; }
+.product-page :is(.pp-sizetable, .pp-fitrow, .pp-measure, .pp-ordered, .pp-report, .pp-meta, .pp-sizecompare, .pp-legend) *,
+.product-page :is([class*="__k"], [class*="-k"], [class*="__lbl"], [class*="__label"], [class*="__hint"], [class*="__note"]) {
+  text-transform: none !important; letter-spacing: 0 !important;
+}
+.product-page :is(.pp-zoom-hint, .pp-fit-row__name, .pp-quick-edit__btn, .pp-fit-verdict) { text-transform: none !important; letter-spacing: 0 !important; font-style: normal !important; }
+.pp-fit-row__name { font-size: 14px !important; color: var(--ink-2) !important; }
+.pp-fit-verdict { font-weight: 600; color: var(--ink) !important; }
+.pp-quick-edit__btn { font-weight: 600; color: var(--accent-text) !important; }
+.product-page :is(.pp-review-sort, .pp-reviews__sort, [class*="sort"]) :is(button, option, span) { text-transform: none !important; letter-spacing: 0 !important; }
+.pp-review-sort, .pp-review-sort option { text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; border-radius: 0 !important; }

@@ -690,30 +690,30 @@ export default function OrdersView({ plan, userId }) {
                     <button className="om-btn om-btn--ghost"
                       onClick={() => handleStatusChange(group.groupId, prev)}
                       disabled={updating === group.groupId}
-                      title={`Revert to ${prev}`}
-                    >↩</button>
+                      title={`Move back to ${prev}`}
+                    >Undo</button>
                   )}
                   {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     contactSent.has(group.groupId) ? (
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#2a7a4a', padding: '4px 8px' }}>Sent</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: '#3F7A4A', padding: '4px 8px' }}>Sent</span>
                     ) : (
                       <button className="om-btn om-btn--ghost" onClick={() => setContactOrder({ id: group.orders[0]?.id, groupId: group.groupId, name: group.orders[0]?.product_brand || group.orders[0]?.product_name })} title="Contact seller">
                         Contact Seller
                       </button>
                     )
                   )}
-                  <button className="om-btn om-btn--icon" onClick={() => openReceipt(group)} title="View receipt">
-                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <button className="om-btn om-btn--icon" onClick={() => openReceipt(group)} title="View receipt" aria-label="View receipt">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
                       <line x1="5" y1="6" x2="11" y2="6"/>
                       <line x1="5" y1="9" x2="9" y2="9"/>
                     </svg>
                   </button>
                   {showArchived ? (
-                    <button className="om-btn om-btn--ghost" onClick={() => handleUnarchive(group.groupId)} title="Restore">↩</button>
+                    <button className="om-btn om-btn--ghost" onClick={() => handleUnarchive(group.groupId)} title="Restore">Restore</button>
                   ) : ARCHIVEABLE.has(group.status) ? (
-                    <button className="om-btn om-btn--icon om-btn--archive" onClick={() => handleArchive(group.groupId)} title="Archive">
-                      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <button className="om-btn om-btn--icon om-btn--archive" onClick={() => handleArchive(group.groupId)} title="Archive" aria-label="Archive order">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <rect x="1" y="3" width="14" height="3" rx="0.5"/><path d="M2 6v7a1 1 0 001 1h10a1 1 0 001-1V6M6 10h4"/>
                       </svg>
                     </button>
@@ -826,7 +826,7 @@ export default function OrdersView({ plan, userId }) {
                   <button className="om-btn om-btn--ghost"
                     onClick={() => handleStatusChange(selectedGroup.groupId, STATUS_PREV[selectedGroup.status])}
                     disabled={updating === selectedGroup.groupId}
-                  >↩ Revert</button>
+                  >Undo Status</button>
                 )}
               </div>
             )}

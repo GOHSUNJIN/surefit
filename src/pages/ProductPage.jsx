@@ -1332,8 +1332,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               >
                 <option value="newest">Newest</option>
                 <option value="oldest">Oldest</option>
-                <option value="highest">Highest rated</option>
-                <option value="lowest">Lowest rated</option>
+                <option value="highest">Highest Rated</option>
+                <option value="lowest">Lowest Rated</option>
               </select>
             )}
             {canReview && !myReview && !showReviewForm && !editingMyReview && (
