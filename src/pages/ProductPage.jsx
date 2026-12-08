@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
-import { TONE_MAP } from '../lib/products.js'
+import { TONE_MAP, HAN_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductForm, { ALL_SIZES, BUCKET } from '../components/ProductForm.jsx'
 import ProductModal from '../components/ProductModal.jsx'
@@ -115,7 +115,7 @@ function RecCard({ product, onClick }) {
         <div className="pp-rec-card__name">{product.name}</div>
         {isActiveSale ? (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-            <span className="pp-rec-card__price" style={{ color: '#dc2626' }}>S${product.sale_price}</span>
+            <span className="pp-rec-card__price" style={{ color: 'var(--accent-text)' }}>S${product.sale_price}</span>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${product.price}</span>
           </div>
         ) : (
@@ -208,7 +208,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const [businesses, setBusinesses] = useState([])
   useMetaTags({
     title: product ? `${product.name} by ${product.brand}` : null,
-    description: product ? (product.description || `${product.name} by ${product.brand} — shop on SureFit`) : null,
+    description: product ? (product.description || `${product.name} by ${product.brand}, sized for you on SureFit`) : null,
     image: product?.garment_image_url || null,
     type: 'product',
     price: product ? (product.sale_price && product.sale_ends_at && new Date(product.sale_ends_at) > new Date() ? product.sale_price : product.price) : undefined,
@@ -718,10 +718,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
           <div className="product-page__info-inner">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
               <div className="product-page__kicker">
-                {product.category} · {product.owner_id
+                {product.owner_id
                   ? <Link to={`/brand/${product.owner_id}`} className="pp-brand-link">{product.brand}</Link>
-                  : product.brand
+                  : <span className="pp-brand-link">{product.brand}</span>
                 }
+                <span className="pp-cat">{product.category}{HAN_MAP[product.category] && <span lang="ko"> {HAN_MAP[product.category]}</span>}</span>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {canEdit && (
@@ -780,7 +781,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             </div>
 
             {product.description && (
-              <p className="product-page__desc" style={{ marginBottom: 22 }}>{product.description}</p>
+              <p className="product-page__desc" style={{ marginBottom: 18 }}>{product.description}</p>
             )}
 
             {!noColours && colorVariants.length > 0 && (
@@ -812,7 +813,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 </svg>
                 <span>No colourways yet.</span>
                 <button type="button" className="pp-no-colours-prompt__btn" onClick={() => setEditProduct(product)}>
-                  Add one →
+                  Add One
                 </button>
               </div>
             )}
@@ -850,13 +851,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div className="product-page__label" style={{ marginBottom: 0, color: sizeError ? 'var(--accent)' : undefined }}>
-                    {sizeError ? 'Select a size to continue' : (size ? `Size — ${size}` : 'Size')}
+                    {sizeError ? 'Select a size to continue' : (size ? `Size ${size}` : 'Size')}
                   </div>
                   {user && filteredSizeGuide && !getSchema(product?.category).noFitScore && !fitResult && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     <div className="pp-no-twin-nudge">
                       <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3" stroke="currentColor" strokeWidth="1.3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                       {!bodyTwin ? 'No body twin set up' : 'Add measurements to your twin'}
-                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(bodyTwin ? activeTwinId : null)}>{bodyTwin ? 'Edit →' : 'Set up →'}</button>}
+                      {onEditTwin && <button type="button" className="pp-no-twin-nudge__btn" onClick={() => onEditTwin(bodyTwin ? activeTwinId : null)}>{bodyTwin ? 'Edit' : 'Set Up'}</button>}
                     </div>
                   )}
                   {fitResult && (
@@ -868,7 +869,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       <span className={`pp-fit-badge__score pp-fit-badge__score--${scoreColor(fitResult.score)}`}>{fitResult.score}</span>
                       {bestInStockSize && bestInStockSize !== fitSize ? (
                         <span className="pp-fit-badge__label">
-                          {fitSize} OOS · best in stock: <strong>{bestInStockSize}</strong>
+                          {fitSize} is sold out, best in stock: <strong>{bestInStockSize}</strong>
                         </span>
                       ) : (
                         <span className="pp-fit-badge__label">Fits {fitSize ?? bestInStockSize}</span>
@@ -878,7 +879,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   )}
                 </div>
                 <button onClick={() => setSizeGuideOpen(v => !v)} className="pp-link-btn">
-                  {sizeGuideOpen ? 'Hide guide' : 'Size guide'}
+                  {sizeGuideOpen ? 'Hide Size Guide' : 'Size Guide'}
                 </button>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
@@ -949,7 +950,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   onClick={() => setShowGuestPreview(v => !v)}
                 >
                   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="6" r="3.5" stroke="currentColor" strokeWidth="1.2"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-                  Try fit with your measurements
+                  Try Your Measurements
                   <svg width="8" height="6" viewBox="0 0 8 6" fill="none" aria-hidden="true" style={{ marginLeft: 'auto', transition: 'transform 160ms', transform: showGuestPreview ? 'rotate(180deg)' : 'none' }}><path d="M1 1l3 3.5L7 1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
                 </button>
                 {showGuestPreview && !getSchema(product?.category).noFitScore && (
@@ -974,9 +975,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           Best fit: <strong>{guestResult.recommendedSize}</strong>
                         </span>
                         {user ? (
-                          <button type="button" className="pp-guest-preview__cta" onClick={onEditTwin}>Save measurements →</button>
+                          <button type="button" className="pp-guest-preview__cta" onClick={onEditTwin}>Save Measurements</button>
                         ) : (
-                          <button type="button" className="pp-guest-preview__cta" onClick={onSignUp}>Sign up to save →</button>
+                          <button type="button" className="pp-guest-preview__cta" onClick={onSignUp}>Sign Up to Save</button>
                         )}
                       </div>
                     )}
@@ -988,11 +989,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {showFitBreakdown && fitResult && (
                 <div className="pp-fit-details">
                   <div className="pp-score-legend">
-                    <span className="pp-score-legend__item pp-score-legend__item--good">85+ Great</span>
-                    <span className="pp-score-legend__sep">·</span>
-                    <span className="pp-score-legend__item pp-score-legend__item--ok">68–84 Good</span>
-                    <span className="pp-score-legend__sep">·</span>
-                    <span className="pp-score-legend__item pp-score-legend__item--poor">&lt;68 Poor</span>
+                    <span className="pp-score-legend__item pp-score-legend__item--good">85+ Great Fit</span>
+                                        <span className="pp-score-legend__item pp-score-legend__item--ok">68 to 84 Good Fit</span>
+                                        <span className="pp-score-legend__item pp-score-legend__item--poor">Under 68 May Not Fit</span>
                   </div>
                   {getSchema(product?.category).scoreFields.map(m => {
                     const row = fitResult.breakdown[m]
@@ -1012,16 +1011,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                         {getSchema(product?.category).scoreFields
                           .filter(f => bodyTwin[`${f}_cm`])
                           .map(f => `${f[0].toUpperCase()} ${bodyTwin[`${f}_cm`]}cm`)
-                          .join(' · ')}
+                          .join(', ')}
                       </span>
                       {onEditTwin && (
-                        <button type="button" className="pp-quick-edit__btn" onClick={() => onEditTwin(activeTwinId)}>Edit →</button>
+                        <button type="button" className="pp-quick-edit__btn" onClick={() => onEditTwin(activeTwinId)}>Edit</button>
                       )}
                     </div>
                   )}
                   {size && size !== fitResult.recommendedSize && fitResult.allSizes[size] && (
                     <div className="pp-fit-compare">
-                      <div className="pp-fit-compare__label">Comparing sizes</div>
+                      <div className="pp-fit-compare__label">Comparing Sizes</div>
                       <div className="pp-fit-compare__cards">
                         {[
                           { sizeKey: fitResult.recommendedSize, data: fitResult.breakdown, isRec: true },
@@ -1136,7 +1135,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                 <div className="pp-stock-nudge">
                   {qty === 0
                     ? `Size ${size} is out of stock`
-                    : `Only ${qty} left in size ${size} — order soon`}
+                    : `Only ${qty} left in size ${size}`}
                 </div>
               )
             })()}
@@ -1168,12 +1167,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     style={{ flex: 1 }}
                     disabled={addedToCart || noColours || product.stock_qty === 0 || (size && isSizeOos(size))}
                   >
-                    {noColours || product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of stock' : addedToCart ? (
+                    {noColours || product.stock_qty === 0 || (size && isSizeOos(size)) ? 'Out of Stock' : addedToCart ? (
                       <>
                         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                           <path d="M3 8l3.5 3.5L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
-                        Added to cart
+                        Added to Bag
                       </>
                     ) : (
                       <>
@@ -1183,7 +1182,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           <circle cx="10.5" cy="13" r="1" fill="currentColor"/>
                           <path d="M1.5 2h1.5l2 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
                         </svg>
-                        Add to cart
+                        Add to Bag
                       </>
                     )}
                   </button>
@@ -1194,8 +1193,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   <path d="M9 3C6.5 3 4.5 5 4.5 7.5c0 3.5 4.5 8 4.5 8s4.5-4.5 4.5-8C13.5 5 11.5 3 9 3z" stroke="currentColor" strokeWidth="1.2"/>
                   <circle cx="9" cy="7.5" r="1.5" fill="currentColor"/>
                 </svg>
-                Try on
-                <span className="pmodal__soon">· soon</span>
+                Try On
+                <span className="pmodal__soon">Coming Soon</span>
               </button>
 
               {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && hasPurchased && (
@@ -1323,7 +1322,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Reviews */}
       <div className="product-page__reviews">
         <div className="product-page__section-head">
-          <h2 className="product-page__section-title">Reviews</h2>
+          <div><p lang="ko" className="sf-ko">구매 후기</p><h2 className="product-page__section-title">Reviews</h2></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {reviews.length > 1 && (
               <select
@@ -1363,7 +1362,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <div className="product-page__rating-bars" style={{ cursor: 'pointer' }}>
               {ratingFilter !== null && (
                 <button className="pp-review-filter-clear" onClick={() => setRatingFilter(null)}>
-                  Showing {ratingFilter}★ only · clear ×
+                  Showing {ratingFilter}★ only, clear ×
                 </button>
               )}
               {ratingCounts.map(({ n, count }) => (
@@ -1485,7 +1484,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recommendations */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recs.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You may also like</h2>
+          <p lang="ko" className="sf-ko">함께 보면 좋은 상품</p>
+          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You May Also Like</h2>
           <div className="pp-recs-row">
             {recs.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
@@ -1499,7 +1499,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         <div className="product-page__recs">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
             <h2 className="product-page__section-title">More from {product.brand}</h2>
-            <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View brand →</Link>
+            <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View Label</Link>
           </div>
           <div className="pp-recs-row">
             {moreBrand.map(p => (
@@ -1615,7 +1615,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             onClick={handleAddToCart}
             disabled={addedToCart || (size && isSizeOos(size))}
           >
-            {addedToCart ? 'Added ✓' : size && isSizeOos(size) ? 'Out of stock' : 'Add to cart'}
+            {addedToCart ? 'Added to Bag' : size && isSizeOos(size) ? 'Out of Stock' : 'Add to Bag'}
           </button>
         </div>
       )}
