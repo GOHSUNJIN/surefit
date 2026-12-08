@@ -740,3 +740,10 @@
 .biz-chart7__head { display: flex; align-items: center; gap: 16px; }
 .users-toolbar input { padding-left: 40px !important; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B6458' stroke-width='1.5'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 14px center !important; }
 @media (max-width: 760px) { .pf-guide-table { min-width: 560px; } }
+@media (max-width: 760px) {
+  .ptable--cards tr { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .ptable--cards td { grid-column: auto !important; }
+  .ptable--cards td:first-child, .ptable--cards td:last-child, .ptable--adm-an td:nth-child(2) { grid-column: 1 / -1 !important; }
+  .ptable--cards td.ptable__num { display: flex !important; }
+}
+@media (max-width: 760px) { .biz-analytics__filters { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; } .biz-analytics__select select { width: 100%; } }
