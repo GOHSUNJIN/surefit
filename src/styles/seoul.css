@@ -32,9 +32,8 @@ body { background: var(--surface); color: var(--ink); font-family: 'Pretendard V
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .btn, .btn-solid, .btn-ghost, .sbtn, .popover, .msheet__panel, .mnav__signin, .toast,
 input[type="text"], input[type="email"], input[type="search"], input[type="password"], input[type="tel"], input[type="number"], select, textarea { border-radius: 0 !important; }
-.rd-kicker, .shead__kicker { font-family: inherit !important; font-size: 15px !important; font-weight: 600; letter-spacing: 0 !important; text-transform: none !important; color: var(--accent-text) !important; }
+.rd-kicker { font-family: inherit !important; font-size: 15px !important; font-weight: 600; letter-spacing: 0 !important; text-transform: none !important; color: var(--accent-text) !important; }
 .rd-kicker::before { display: none !important; }
-.shead__title em, .rd-plans__title em, .phead__title em { font-style: normal; color: inherit; }
 
 /* Legacy buttons across the app follow the orange and white pair */
 .btn--solid, .btn-solid { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #FFFFFF !important; }
@@ -321,7 +320,6 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .sfc .cproduct__price--sale { color: var(--accent-text) !important; }
 .sfc .cproduct__tag { border-radius: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
 .sfc .cproduct__tag--sale { background: var(--accent-btn) !important; color: #FFFFFF !important; }
-.sfc .cproduct__yoursize { font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .sfc .cproduct__cat { font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-3) !important; }
 .sfc .cproduct__stock-nudge { font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--accent-text) !important; }
 .sfc .catalog-page__empty { background: var(--card); border: 0 !important; border-radius: 0 !important; padding: 64px 24px !important; }
@@ -361,7 +359,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .product-page__label, .pmodal__size-label { font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
 .pp-link-btn { font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--accent-text) !important; text-decoration: underline; text-underline-offset: 3px; }
 .pmodal__size { border-radius: 0 !important; border: 0 !important; background: var(--surface) !important; color: var(--ink) !important; font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; min-width: 56px; height: 52px !important; }
-.pmodal__size.is-on, .pmodal__size.is-selected, .pmodal__size[aria-pressed="true"] { background: var(--accent-btn) !important; color: #FFFFFF !important; }
+.pmodal__size.is-on, .pmodal__size[aria-pressed="true"] { background: var(--accent-btn) !important; color: #FFFFFF !important; }
 .pp-size-score { font-family: inherit !important; }
 .pp-share-btn { border-radius: 0 !important; border: 0 !important; background: var(--surface) !important; font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; }
 .pp-new-inline-badge, .pp-featured-inline-badge, .pp-sale-inline-badge { border-radius: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -413,7 +411,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
    ============================================================ */
 
 /* Quiet type inside these surfaces: no mono caps, Pretendard everywhere */
-.cart-drawer, .modal--acct, .orders-page, .receipt-overlay, .return-modal-overlay, .apop {
+.cart-drawer, .modal--acct, .orders-page, .receipt-overlay, .return-modal-overlay {
   --mono: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --display: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 }
@@ -727,8 +725,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
   --display: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 }
 /* Quiet labels: the words come from the code in Title Case, so no forced caps */
-.app-shell:not(.is-store) :is(.portal-main, .psidebar) :not(h1, h2, .portal__header-title, .portal__content-title),
-.orders-modal, .orders-modal *, .rmodal, .rmodal *, .pf, .pf *, .om-receipt, .om-receipt *, .brand-product-modal, .brand-product-modal * {
+.app-shell:not(.is-store) :is(.portal-main, .psidebar) :not(h1, h2, .portal__header-title, .portal__content-title), .orders-modal, .orders-modal *, .rmodal, .rmodal *, .pf, .pf *, .brand-product-modal, .brand-product-modal * {
   text-transform: none !important; letter-spacing: 0 !important;
 }
 
@@ -738,11 +735,11 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .psidebar__item:hover { background: var(--surface) !important; color: var(--ink) !important; }
 .psidebar__item.is-on { background: var(--accent-tint) !important; color: var(--accent-text) !important; font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .psidebar__item.is-on svg { color: var(--accent); }
-.psidebar__bell, .psidebar__search, .psidebar__collapse, .psidebar__user, .psidebar__theme, .theme-toggle { border-radius: 0 !important; }
+.psidebar__bell, .psidebar__search, .psidebar__collapse, .psidebar__user, .psidebar__theme { border-radius: 0 !important; }
 .psidebar__bell { border-color: var(--line) !important; }
 .psidebar__kbd { border-radius: 0 !important; }
 .psidebar__user { border-color: var(--line-soft) !important; background: var(--surface) !important; }
-.psidebar__user .avatar, .psidebar__avatar { border-radius: 0 !important; background: var(--accent-btn) !important; color: #fff !important; }
+.psidebar__user .avatar { border-radius: 0 !important; background: var(--accent-btn) !important; color: #fff !important; }
 
 /* Plan badges: one orange family instead of navy, brown and plum */
 .pbadge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 0 !important; }
@@ -765,12 +762,11 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .portal__section-title { font-size: 18px !important; font-weight: 600; color: var(--ink) !important; letter-spacing: -0.01em !important; }
 
 /* Cards: white, square, no outlines */
-.portal__kpi, .portal__stat, .portal__action, .portal__goal, .biz-onboarding, .portal__sparkline, .biz-rev-chart, .settings-card, .prod-card,
-.biz-table-wrap, .users-list, .admin-logs__table, .rpt-list, .aorders-list, .aom-kpi, .aom-biz, .om-table, .biz-return-card {
+.portal__kpi, .portal__stat, .portal__action, .portal__goal, .biz-onboarding, .portal__sparkline, .biz-rev-chart, .settings-card, .prod-card, .biz-table-wrap, .users-list, .admin-logs__table, .rpt-list, .aom-kpi, .aom-biz, .biz-return-card {
   background: var(--card) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none;
 }
 .portal__kpi--clickable:hover, .portal__action:hover { box-shadow: 0 12px 30px rgba(26, 24, 21, 0.07) !important; transform: none; }
-.portal__kpi-label, .portal__kpi__label, .portal__stat__label { font-size: 14px !important; font-weight: 500; color: var(--ink-2) !important; }
+.portal__kpi__label, .portal__stat__label { font-size: 14px !important; font-weight: 500; color: var(--ink-2) !important; }
 .portal__kpi__num, .portal__stat__num { font-weight: 600 !important; letter-spacing: -0.03em !important; color: var(--ink); }
 .portal__kpi__sub { font-size: 14px !important; color: var(--accent-text) !important; }
 .portal__meta-strip { background: var(--card) !important; border: 0 !important; border-radius: 0 !important; }
@@ -778,12 +774,11 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .portal__meta-num { font-weight: 600; color: var(--ink); }
 .portal__meta-label { font-size: 14px !important; color: var(--ink-2) !important; }
 .portal__action__icon { border-radius: 0 !important; background: var(--accent-tint) !important; color: var(--accent-text) !important; }
-.portal__action__title, .portal__action-title { font-size: 16px; font-weight: 600; }
-.portal__action__desc, .portal__action-desc { font-size: 14px; color: var(--ink-2); }
+.portal__action__title { font-size: 16px; font-weight: 600; }
 
 /* Onboarding */
 .biz-onboarding__title { font-size: 18px; font-weight: 600; }
-.biz-onboarding__sub, .biz-onboarding__subtitle { font-size: 14px !important; color: var(--ink-2) !important; }
+.biz-onboarding__sub { font-size: 14px !important; color: var(--ink-2) !important; }
 .biz-onboarding__dismiss { font-size: 14px !important; font-weight: 600; color: var(--accent-text) !important; }
 .biz-onboarding__step { border: 0 !important; background: var(--surface) !important; border-radius: 0 !important; margin-bottom: 8px; }
 .biz-onboarding__step:hover { background: var(--accent-tint) !important; }
@@ -801,11 +796,11 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .app-shell:not(.is-store) .portal-main :is(.btn--solid, .btn-solid, .btn--primary, .btn--ink):hover { background: var(--accent-btn-hover) !important; }
 .app-shell:not(.is-store) .portal-main :is(.btn--ghost, .btn-ghost, .btn--outline) { background: var(--card) !important; border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; }
 .app-shell:not(.is-store) .portal-main :is(.btn--ghost, .btn-ghost, .btn--outline):hover { background: var(--accent-btn) !important; color: #fff !important; }
-.om-btn, .aom-btn, .prod-card__action, .prod-card__btn { border-radius: 0 !important; font-size: 13px !important; font-weight: 600; }
+.om-btn, .prod-card__action { border-radius: 0 !important; font-size: 13px !important; font-weight: 600; }
 .om-btn { border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; background: var(--card) !important; }
 .om-btn:hover { background: var(--accent-btn) !important; color: #fff !important; }
-.om-btn--danger, .om-btn--cancel { border-color: var(--line) !important; color: var(--ink-2) !important; }
-.om-btn--danger:hover, .om-btn--cancel:hover { background: #A23A2A !important; border-color: #A23A2A !important; color: #fff !important; }
+.om-btn--danger { border-color: var(--line) !important; color: var(--ink-2) !important; }
+.om-btn--danger:hover { background: #A23A2A !important; border-color: #A23A2A !important; color: #fff !important; }
 
 /* Chips, tabs and filters: square, orange when on */
 .app-shell:not(.is-store) .portal-main :is(.biz-orders-tabs button, .users-toolbar button, .rpt-tab, .prod-toolbar button, .aom-filters button, .om-chip, .om-filter, .chip, .biz-chip, .admin-logs__chip, .users-filter, .pf-tab, .settings-tab, .portal__tab, .portal__range button, .biz-range button) {
@@ -821,25 +816,23 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .app-shell:not(.is-store) .portal-main input[type="checkbox"] { accent-color: var(--accent-btn); }
 
 /* Tables: fewer rules, readable header */
-.biz-table th, .users-list__head, .admin-logs__table th, .om-table th, .aom-table th { background: var(--surface) !important; font-size: 13px !important; font-weight: 600; color: var(--ink-2) !important; border: 0 !important; }
-.biz-table td, .admin-logs__table td, .om-row, .users-list__row, .aom-order { border-color: var(--line-soft) !important; font-size: 14px; }
-.om-row:hover, .users-list__row:hover { background: var(--surface) !important; }
-.om-row__ref, .om-row__id { font-weight: 600; }
+.biz-table th, .users-list__head, .admin-logs__table th { background: var(--surface) !important; font-size: 13px !important; font-weight: 600; color: var(--ink-2) !important; border: 0 !important; }
+.biz-table td, .admin-logs__table td, .om-row, .aom-order { border-color: var(--line-soft) !important; font-size: 14px; }
+.om-row:hover { background: var(--surface) !important; }
 .om-row__sub, .om-row__buyer-email, .users-email { font-size: 13px !important; color: var(--ink-3) !important; }
-.om-status, .order-status, .status-pill, .pf-status-badge, .prod-card__badge, .prod-card__status, .biz-status, .aom-status, .users-plan, .plan-badge {
+.pf-status-badge {
   border-radius: 0 !important; font-size: 12px !important; font-weight: 600;
 }
 
 /* Listing cards */
 .prod-card { padding: 0 !important; }
 .prod-card__image { border-radius: 0 !important; background: var(--surface); }
-.prod-card__body, .prod-card__info { padding: 14px 16px !important; }
+.prod-card__body { padding: 14px 16px !important; }
 .prod-card__brand { font-size: 13px !important; color: var(--ink-3) !important; }
 .prod-card__name { font-size: 16px !important; font-weight: 600; }
-.prod-card__stats, .prod-card__stat-grid { background: var(--surface) !important; border: 0 !important; border-radius: 0 !important; }
+.prod-card__stats { background: var(--surface) !important; border: 0 !important; border-radius: 0 !important; }
 .prod-card__stat-val { font-weight: 600; }
 .prod-card__stat-lbl { font-size: 12px !important; color: var(--ink-3) !important; }
-.prod-card__actions { border-top: 1px solid var(--line-soft) !important; }
 
 /* Charts in brand colours */
 .biz-rev-chart__bar { background: var(--accent) !important; opacity: 0.35; }
@@ -848,14 +841,13 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .biz-rev-chart__lbl { font-size: 12px !important; }
 
 /* Settings */
-.settings-card__title, .settings-card__head { font-size: 17px !important; font-weight: 600; }
+.settings-card__head { font-size: 17px !important; font-weight: 600; }
 .settings-card__hint { font-size: 14px !important; color: var(--ink-2) !important; }
 .settings-row { border-color: var(--line-soft) !important; }
 .settings-footer { border-color: var(--line-soft) !important; }
-.settings-card__header, .settings-card__top { background: var(--surface) !important; border: 0 !important; }
 
 /* Modals used by the portal */
-.orders-modal, .rmodal__panel, .brand-product-modal__panel, .pf { border-radius: 0 !important; }
+.orders-modal, .pf { border-radius: 0 !important; }
 .orders-modal { border: 0 !important; box-shadow: 0 30px 80px rgba(26, 24, 21, 0.18) !important; }
 
 /* Gate page */
@@ -864,7 +856,6 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 /* Phones keep the existing top bar and bottom nav, so the portal bar stays hidden there */
 .biz-status-chip, .prod-card__live-chip { border-radius: 0 !important; font-size: 12px !important; font-weight: 600; padding: 3px 8px !important; background: var(--surface-2) !important; color: var(--ink-2) !important; border: 0 !important; }
 .biz-status-chip.is-live, .prod-card__live-chip.is-live { background: #E3EEE5 !important; color: #3F7A4A !important; }
-.biz-cat-chip, .biz-table .cat-chip, .prod-card__cat { border-radius: 0 !important; font-size: 12px !important; }
 .portal__meta-label { font-size: 14px !important; }
 .om-filter-tab { border-radius: 0 !important; font-size: 14px !important; }
 .om-filter-tab.is-active { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important; }
@@ -875,7 +866,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 /* ============================================================
    Phase 5: remaining shopper pages, member home and modals
    ============================================================ */
-.dash, .saved-page, .history-page, .fit-history, .plans-page, .help-page, .info-page, .report-page, .brand-page, .sizing-guide, .modal, .mcard, .btwin, .cmdk, .cpal, .ship-modal {
+.dash, .saved-page, .history-page, .fit-history, .plans-page, .help-page, .info-page, .report-page, .brand-page, .sizing-guide, .modal, .mcard, .cmdk {
   --mono: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   --display: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 }
@@ -894,7 +885,6 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 :is(.saved-page__title, .history-page__title, .fit-history__title, .plans-page__title, .help-page__title, .info-page__title, .report-page__title, .dash__greeting) { font-size: clamp(34px, 4.4vw, 52px) !important; }
 :is(.modal__title, .mcard__title) { font-size: 28px !important; }
 :is(.saved-page__title, .history-page__title, .fit-history__title, .plans-page__title, .help-page__title, .info-page__title, .report-page__title, .plans-biz__title, .dash__greeting, .modal__title, .mcard__title) em { font-style: normal !important; color: inherit !important; }
-.dash__greeting .nm { color: inherit; }
 :is(.saved-page__head, .history-page__head, .fit-history__head, .plans-page__head, .help-page__head, .info-page__head) { border-bottom: 0 !important; }
 
 /* Member home */
@@ -943,7 +933,6 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .plans-card--member :is(.plans-card__tier, .plans-card__per, .plans-card__tagline) { color: var(--ink-2) !important; }
 .plans-card--member .plans-card__amount { color: var(--ink) !important; }
 .plans-card__amount { font-family: 'Pretendard Variable', Pretendard, sans-serif !important; font-weight: 600 !important; letter-spacing: -0.03em !important; }
-.plans-card__badge { background: var(--accent-btn) !important; color: #fff !important; border-radius: 0 !important; font-size: 12px !important; font-weight: 600; }
 .plans-card__tier { font-size: 15px !important; font-weight: 600; color: var(--ink) !important; }
 .plans-card .btn, .plans-page .btn { border-radius: 0 !important; font-weight: 600; }
 .plans-card--member .btn, .plans-card--member .btn--solid, .plans-card--member .btn-solid { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important; }
@@ -956,17 +945,17 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 /* Saved, history, help, info pages */
 .saved-page__empty-title { font-size: 22px !important; font-weight: 600; }
 .saved-page__empty-sub { font-size: 15px !important; color: var(--ink-2); }
-.saved-page__filters button, .saved-page__filter, .history-page button.chip, .fit-history__chip { border-radius: 0 !important; font-size: 14px !important; }
+.saved-page__filters button, .history-page button.chip, .fit-history__chip { border-radius: 0 !important; font-size: 14px !important; }
 .saved-page .cproduct, .history-page .cproduct, .brand-page .cproduct { border-radius: 0 !important; }
 .saved-page .cproduct__img, .history-page .cproduct__img, .brand-page .cproduct__img { border-radius: 0 !important; }
-.help-faq, .help-faq__item { border-color: var(--line-soft) !important; }
+.help-faq__item { border-color: var(--line-soft) !important; }
 .help-faq__q { font-size: 16px !important; font-weight: 500; }
-.help-cat__title, .help-page h3 { font-size: 17px !important; font-weight: 600; color: var(--ink) !important; }
+.help-page h3 { font-size: 17px !important; font-weight: 600; color: var(--ink) !important; }
 .info-page__lede { font-size: 15px; color: var(--ink-2); }
 .info-page h2 { font-weight: 600 !important; letter-spacing: -0.02em !important; }
 
 /* Modals: auth, body twin, address */
-.modal__card, .mcard { border-radius: 0 !important; }
+.mcard { border-radius: 0 !important; }
 .modal__aside { background: var(--accent-tint) !important; color: var(--ink) !important; }
 .modal__aside-italic { font-style: normal !important; font-weight: 600; color: var(--ink) !important; }
 .modal__aside-by { color: var(--ink-2) !important; }
@@ -1007,7 +996,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
   .portal__header-title { font-size: 32px !important; }
   .portal__content-title { font-size: 30px !important; }
   .portal-page { padding-left: 16px !important; padding-right: 16px !important; }
-  .om-row__actions, .om-actions { gap: 8px !important; flex-wrap: wrap; }
+  .om-row__actions { gap: 8px !important; flex-wrap: wrap; }
 }
 @media (max-width: 640px) {
   .om-search-bar__left { flex-wrap: wrap !important; width: 100%; gap: 8px !important; }
