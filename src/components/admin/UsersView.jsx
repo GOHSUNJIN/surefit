@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
 import { PLANS } from '../../lib/planUtils.js'
-import { PLAN_COLORS } from '../../constants/plans.js'
 import PlanBadge from './PlanBadge.jsx'
 import CreateUserModal from './CreateUserModal.jsx'
 import { IcoPlus } from '../Icons.jsx'
@@ -99,7 +98,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
     const matchSearch = !search.trim() ||
       u.email?.toLowerCase().includes(search.toLowerCase()) ||
       u.display_name?.toLowerCase().includes(search.toLowerCase())
-    const matchPlan = planFilter === 'all' || u.plan === planFilter
+    const matchPlan = planFilter === 'all' || u.plan === planFilter || (planFilter === 'staff' && (u.plan === 'admin' || u.plan === 'master'))
     return matchSearch && matchPlan
   })
   const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
@@ -135,8 +134,8 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           onChange={e => setSearch(e.target.value)}
           style={{ maxWidth: 260 }}
         />
-        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          {['all', ...PLANS].map(p => (
+        <div className="users-chips" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          {['all', 'free', 'member', 'business', 'staff'].map(p => (
             <button key={p} type="button" className={'ui-chip ui-chip--sm' + (planFilter === p ? ' is-on' : '')} aria-pressed={planFilter === p} onClick={() => setPlanFilter(p)}>
               {p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}
             </button>
@@ -165,7 +164,6 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           const isTargetAdmin = u.plan === 'admin'
           const locked = isTargetMaster && !isMaster
           const canDelete = !isSelf && !locked && (!isTargetAdmin || isMaster)
-          const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
           const initial = (u.display_name || u.email || '?')[0].toUpperCase()
           const creator = u.created_by ? sortedUsers.find(x => x.id === u.created_by) : null
           const creatorLabel = creator
@@ -174,7 +172,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           return (
             <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '') + (locked ? ' users-row--locked' : '')}>
               <div>
-                <div className="users-avatar" style={u.avatar_url ? { overflow: 'hidden' } : { background: pc.bg, color: pc.color }}>
+                <div className={'users-avatar' + (u.avatar_url ? '' : ' is-initial')}>
                   {u.avatar_url
                     ? <img src={u.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     : initial

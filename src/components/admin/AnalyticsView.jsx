@@ -8,7 +8,7 @@ const RANGES = [{ key: '7d', label: '7 Days', days: 7 }, { key: '30d', label: '3
 const titleCase = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '')
 
 // Platform analytics: sales, returns and fit first, then catalogue and users.
-export default function AnalyticsView() {
+export default function AnalyticsView({ header = null } = {}) {
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -96,8 +96,9 @@ export default function AnalyticsView() {
   const rangeLabel = RANGES.find(r => r.key === range)?.label
 
   return (
-    <div className="admin-analytics">
-      <div className="admin-analytics__bar">
+    <div className="admin-analytics biz-analytics">
+      <div className="portal__content-header">
+        {header}
         <Tabs label="Date range" value={range} onChange={setRange} items={RANGES.map(r => ({ key: r.key, label: r.label }))} />
       </div>
 

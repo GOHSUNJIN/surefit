@@ -265,7 +265,7 @@ export default function AdminPage({ user, plan, displayName }) {
                 <Stat label="Sales" value={loading ? '–' : `S$${(stats.gmv || 0).toFixed(0)}`} sub={`${stats.orderGroups || 0} order${stats.orderGroups !== 1 ? 's' : ''}, ${stats.pendingOrders || 0} pending`} onClick={() => nav('orders')} />
                 <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups >= 5 ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups >= 5 ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered orders` : `Too few deliveries to judge (${stats.deliveredGroups || 0})`} tone={stats.deliveredGroups >= 5 && (stats.returns / stats.deliveredGroups) > 0.2 ? 'accent' : undefined} onClick={() => nav('orders')} />
                 <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}${stats.trueToSize < 70 ? ', below the 70% target' : ''}` : 'No fit ratings yet'} tone={stats.trueToSize != null && stats.trueToSize < 70 ? 'accent' : undefined} />
-                <Stat label="Customers" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.planCounts?.free || 0} free, ${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
+                <Stat label="Accounts" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.planCounts?.free || 0} free, ${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
               </div>
               <div className="ui-stats ui-stats--quiet">
                 <Stat label="Live Products" value={loading ? '–' : stats.liveProducts} sub={`${stats.products} total, ${stats.newProducts} new`} onClick={() => nav('products')} />
@@ -405,14 +405,13 @@ export default function AdminPage({ user, plan, displayName }) {
         {/* ── Analytics ── */}
         {(view === 'analytics' || isAnalyticsRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
+            <AnalyticsView header={
               <div>
                 <div className="portal__content-ko" lang="ko">분석</div>
                 <div className="portal__content-title">Analytics</div>
-                <div className="portal__content-sub">Platform-wide product and user statistics</div>
+                <div className="portal__content-sub">Sales, fit and shopper activity across the platform</div>
               </div>
-            </div>
-            <AnalyticsView />
+            } />
           </div>
         )}
 

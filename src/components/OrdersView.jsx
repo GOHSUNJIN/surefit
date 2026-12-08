@@ -655,7 +655,7 @@ export default function OrdersView({ plan, userId }) {
                   ) : (
                     next.map(s => (
                       <button key={s}
-                        className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
+                        className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger om-btn--quiet' : ' om-btn--main')}
                         onClick={() => s === 'shipped' ? (setShipInputId(group.groupId), setShipUrl('')) : handleStatusChange(group.groupId, s)}
                         disabled={updating === group.groupId}
                       >{ACTION_LABEL[s]}</button>
@@ -677,13 +677,7 @@ export default function OrdersView({ plan, userId }) {
                       </button>
                     )
                   )}
-                  <button className="om-btn om-btn--icon" onClick={() => openReceipt(group)} title="View receipt" aria-label="View receipt">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
-                      <line x1="5" y1="6" x2="11" y2="6"/>
-                      <line x1="5" y1="9" x2="9" y2="9"/>
-                    </svg>
-                  </button>
+                  <button className="om-btn om-btn--ghost om-btn--receipt" onClick={() => openReceipt(group)}>Receipt</button>
                   {showArchived ? (
                     <button className="om-btn om-btn--ghost" onClick={() => handleUnarchive(group.groupId)} title="Restore">Restore</button>
                   ) : ARCHIVEABLE.has(group.status) ? (
@@ -792,7 +786,7 @@ export default function OrdersView({ plan, userId }) {
               <div className="orders-modal__foot">
                 {STATUS_NEXT[selectedGroup.status]?.map(s => (
                   <button key={s}
-                    className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
+                    className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger om-btn--quiet' : ' om-btn--main')}
                     onClick={() => handleStatusChange(selectedGroup.groupId, s)}
                     disabled={updating === selectedGroup.groupId}
                   >{ACTION_LABEL[s]}</button>

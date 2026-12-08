@@ -1794,7 +1794,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory Alerts</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Low-stock threshold</div>
+                <div className="settings-card__kicker">Low-Stock Threshold</div>
                 <div className="settings-card__hint">You'll receive an in-app notification when a size drops to or below this quantity. Set to 0 to disable alerts.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1858,7 +1858,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__section-title" style={{ marginTop: 40 }}>Discount Codes</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Promo & discount codes</div>
+                <div className="settings-card__kicker">Promo and Discount Codes</div>
                 <div className="settings-card__hint">Create codes buyers can enter at checkout for a discount.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1889,7 +1889,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                 </div>
                 <button type="button" className="btn btn--solid" onClick={handleCreateCode} disabled={dcSaving || !dcForm.code.trim() || !dcForm.discount_value} style={{ fontSize: 12, padding: '8px 20px' }}>
-                  {dcSaving ? 'Creating…' : '+ Create code'}
+                  {dcSaving ? 'Creating…' : 'Create Code'}
                 </button>
 
                 {discountCodes.length > 0 && (

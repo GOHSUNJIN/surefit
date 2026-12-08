@@ -898,3 +898,64 @@
   .om-archive-toggle { width: auto !important; padding: 0 14px !important; border-color: var(--line) !important; background: none !important; }
   .om-confirm-all { width: 100% !important; }
 }
+
+/* ── Round 10 ─────────────────────────────────────────────────── */
+/* Phone gutters: the page wrapper adds no second inset */
+@media (max-width: 760px) {
+  .app-shell:not(.is-store) .portal-main .portal-page { padding-left: 0 !important; padding-right: 0 !important; }
+  .biz-onboarding__head { flex-wrap: nowrap !important; align-items: flex-start; }
+  .biz-onboarding__dismiss { margin-left: auto; flex-shrink: 0; }
+}
+
+/* One button system in the portals: 600 weight, 40px */
+.app-shell:not(.is-store) .portal-main :is(.btn, .ui-btn):not(.ui-btn--quiet):not(.ui-btn--link) { font-weight: 600 !important; min-height: 40px; font-size: 14px !important; }
+.app-shell:not(.is-store) .portal-main .ui-btn--sm:not(.ui-btn--quiet):not(.ui-btn--link) { min-height: 40px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+
+/* Selected filters use ink; orange stays for the main action */
+.app-shell:not(.is-store) .portal-main :is(.ui-chip.is-on, .ui-chip[aria-pressed="true"], .om-filter-tab.is-active, .biz-orders-filter.is-active) { background: var(--ink) !important; color: var(--surface) !important; border-color: var(--ink) !important; }
+[data-theme="onyx"] .app-shell:not(.is-store) .portal-main :is(.ui-chip.is-on, .ui-chip[aria-pressed="true"], .om-filter-tab.is-active, .biz-orders-filter.is-active) { color: #141210 !important; }
+.app-shell:not(.is-store) .portal-main :is(.ui-chip.is-on, .om-filter-tab.is-active) :is(span, b, .ui-chip__count, .om-filter-tab__count) { background: transparent !important; color: inherit !important; opacity: 0.75; }
+
+/* Switch: ink track when on, outline when off */
+.ui-switch[aria-checked="true"], .ui-switch.is-on { background: var(--ink) !important; border-color: var(--ink) !important; }
+.ui-switch[aria-checked="false"]:not(.is-on) { background: transparent !important; border-color: var(--ink-3) !important; }
+.ui-switch.is-on .ui-switch__knob { background: var(--surface) !important; }
+[data-theme="onyx"] .ui-switch.is-on .ui-switch__knob { background: #141210 !important; }
+
+/* Charts: one full-accent colour in both themes */
+.biz-chart7__bar, .biz-chart7__col:not(.is-today) .biz-chart7__bar, .biz-days__bar { background: var(--accent-btn) !important; opacity: 1 !important; }
+
+/* Users: quiet delete in both themes, initials from theme tokens, chips scroll on phone */
+.biz-btn-delete:not(.is-confirm) { color: var(--ink-2) !important; background: none !important; border: 0 !important; text-decoration: underline; text-underline-offset: 3px; }
+[data-theme="onyx"] .biz-btn-delete:not(.is-confirm) { color: var(--ink-2) !important; }
+.users-avatar.is-initial { background: var(--surface-2, #E9E3D8) !important; color: var(--ink) !important; }
+[data-theme="onyx"] .users-avatar.is-initial { background: #2A2621 !important; color: var(--ink) !important; }
+@media (max-width: 760px) { .users-chips { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; max-width: 100%; } .users-chips .ui-chip { flex: 0 0 auto; } }
+
+/* Selects never clip their text */
+.app-shell:not(.is-store) .portal-main .biz-analytics__select select { text-overflow: clip; padding-right: 30px !important; }
+@media (max-width: 760px) { .biz-analytics__filters { grid-template-columns: 1fr !important; } }
+
+/* Panel header actions become text links on phone */
+@media (max-width: 600px) {
+  .ui-panel__head { flex-direction: row !important; align-items: flex-start !important; flex-wrap: wrap; }
+  .ui-panel__head :is(.ui-btn, .btn) { min-height: 0 !important; padding: 2px 0 !important; border: 0 !important; background: none !important; color: var(--accent-text) !important; text-decoration: underline; text-underline-offset: 3px; font-size: 14px !important; }
+}
+
+/* Native date inputs follow the theme */
+.app-shell:not(.is-store) .portal-main input[type="date"] { border-radius: 0 !important; background: var(--card) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; min-height: 40px; padding: 0 10px !important; color-scheme: light; }
+[data-theme="onyx"] .app-shell:not(.is-store) .portal-main input[type="date"] { color-scheme: dark; }
+
+/* Admin second row stats: same type scale, quieter label */
+.ui-stats--quiet .ui-stat__value { font-size: 32px !important; }
+/* Seller order rows: the next step is solid, Cancel is a quiet link, Receipt is labelled */
+.app-shell:not(.is-store) .portal-main .om-btn--main { background: var(--accent-btn) !important; color: #FFFFFF !important; border-color: var(--accent-btn) !important; }
+.app-shell:not(.is-store) .portal-main .om-btn--quiet { background: none !important; border: 0 !important; color: var(--ink-2) !important; text-decoration: underline; text-underline-offset: 3px; padding-left: 6px !important; padding-right: 6px !important; }
+.app-shell:not(.is-store) .portal-main .om-btn--receipt { border: 1px solid var(--line) !important; color: var(--ink) !important; background: none !important; }
+/* Tabs and Refresh share one row on phone */
+@media (max-width: 760px) {
+  .app-shell:not(.is-store) .portal-main .rpt-header { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px; }
+  .app-shell:not(.is-store) .portal-main .rpt-header > .ui-btn { margin-left: auto; flex-shrink: 0; }
+  .app-shell:not(.is-store) .portal-main .rpt-header__tabs { min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
+}
+.app-shell:not(.is-store) .portal-main button.ui-switch.is-on { background: var(--ink) !important; border-color: var(--ink) !important; color: inherit !important; }
