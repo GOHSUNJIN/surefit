@@ -14,7 +14,7 @@
   --accent:     #b8765e;   /* muted terracotta */
   --hairline:   rgba(26, 24, 21, 0.10);
   --hairline-2: rgba(26, 24, 21, 0.06);
-  --sans:       'Pretendard', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, system-ui, 'Helvetica Neue', sans-serif;
+  --sans:       'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Helvetica Neue', sans-serif;
   --display:    var(--sans);
   --mono:       'Geist Mono', ui-monospace, 'SF Mono', monospace;
 }
