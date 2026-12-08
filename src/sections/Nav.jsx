@@ -85,17 +85,17 @@ export function navItemsFor(plan, user) {
   ]
   if (plan === 'admin' || plan === 'master') return [
     { label: 'Overview', icon: 'Dashboard', to: '/admin' },
-    { label: 'Users', to: '/users' },
-    { label: 'Orders', to: '/orders' },
+    { label: 'Orders', to: '/orders', group: 'Operate' },
     { label: 'Products', to: '/products' },
-    { label: 'Reports', to: '/reports' },
+    { label: 'Users', to: '/users' },
+    { label: 'Reports', to: '/reports', group: 'Moderate' },
     { label: 'Product Flags', icon: 'Flags', to: '/flags' },
-    { label: 'Analytics', to: '/analytics' },
-    { label: 'Activity Logs', icon: 'Logs', to: '/logs' },
-    { label: 'Blog', to: '/blog' },
+    { label: 'Blog', to: '/blog', group: 'Publish' },
     { label: 'Broadcast', to: '/broadcast' },
-    { label: 'Catalog', to: '/catalog' },
+    { label: 'Analytics', to: '/analytics', group: 'System' },
+    { label: 'Activity Logs', icon: 'Logs', to: '/logs' },
     { label: 'Settings', to: '/settings' },
+    { label: 'View Shop', icon: 'Catalog', to: '/catalog' },
   ]
   return [
     { label: 'Dashboard', to: '/' },
@@ -379,7 +379,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           <button className="psidebar__item psidebar__search" onClick={onOpenSearch} title="Search">
             <span className="psidebar__ico">{SEARCH}</span><span className="psidebar__lbl">Search</span><kbd className="psidebar__kbd">⌘K</kbd>
           </button>
-          {items.map(item => item.hash ? (
+          {items.flatMap(item => [
+            item.group ? <p key={`g-${item.group}`} className="psidebar__group">{item.group}</p> : null,
+            item.hash ? (
             <button key={item.label} className="psidebar__item" onClick={() => goHash(item.hash)} title={item.label}>
               <span className="psidebar__ico"><Ico name={item.icon || item.label} /></span><span className="psidebar__lbl">{item.label}</span>
             </button>
@@ -387,7 +389,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             <Link key={item.label} to={item.to} className={'psidebar__item' + (isActive(item, pathname) ? ' is-on' : '')} title={item.label} aria-current={isActive(item, pathname) ? 'page' : undefined}>
               <span className="psidebar__ico"><Ico name={item.icon || item.label} /></span><span className="psidebar__lbl">{item.label}</span>
             </Link>
-          ))}
+          )])}
         </nav>
 
         <div className="psidebar__theme" role="group" aria-label="Theme">

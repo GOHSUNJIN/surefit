@@ -1,4 +1,4 @@
-import { EmptyState } from '../ui/index.jsx'
+import { EmptyState, Toolbar, SearchInput } from '../ui/index.jsx'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
@@ -218,59 +218,33 @@ export default function ActivityLogsView({ user, plan }) {
     <div className="admin-logs">
 
       {/* Toolbar */}
-      <div className="admin-logs__toolbar">
-
-        <div className="admin-logs__search-wrap">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="admin-logs__search-icon">
-            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.4"/>
-            <path d="M10.5 10.5l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-          </svg>
-          <input className="admin-logs__search" type="search" placeholder="Search actor or target…"
-            value={search} onChange={e => setSearch(e.target.value)} />
-          {search && (
-            <button className="admin-logs__search-clear" onClick={() => setSearch('')} aria-label="Clear Search">×</button>
-          )}
-        </div>
-
-        <div className="admin-logs__toolbar-divider" />
-
-        <div className="admin-logs__filter-row">
-          <span className="admin-logs__filter-label">Type</span>
+      <div className="admin-logs__bar">
+        <Toolbar>
+          <SearchInput value={search} onChange={setSearch} placeholder="Search logs" label="Search actor or target" />
+          <div className="ui-toolbar__end">
+            <label className="biz-analytics__select"><span className="sr-only">Order</span>
+              <select value={sortAsc ? 'asc' : 'desc'} onChange={e => setSortAsc(e.target.value === 'asc')}>
+                <option value="desc">Newest First</option>
+                <option value="asc">Oldest First</option>
+              </select>
+            </label>
+            <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading}>Refresh</button>
+          </div>
+        </Toolbar>
+        <div className="admin-logs__chips" role="group" aria-label="Type">
           {ACTION_TYPE_OPTIONS.map(opt => (
             <button key={opt.key} className={'ui-chip ui-chip--sm' + ((actionType === opt.key) ? ' is-on' : '')} aria-pressed={actionType === opt.key} onClick={() => setActionType(opt.key)}>
               {opt.label}
             </button>
           ))}
         </div>
-
-        <div className="admin-logs__toolbar-divider" />
-
-        <div className="admin-logs__filter-row">
-          <span className="admin-logs__filter-label">Period</span>
+        <div className="admin-logs__chips" role="group" aria-label="Period">
           {DATE_RANGE_OPTIONS.map(opt => (
             <button key={opt.key} className={'ui-chip ui-chip--sm' + ((dateRange === opt.key) ? ' is-on' : '')} aria-pressed={dateRange === opt.key} onClick={() => setDateRange(opt.key)}>
               {opt.label}
             </button>
           ))}
         </div>
-
-        <div className="admin-logs__toolbar-divider" />
-
-        <button className="admin-logs__sort-btn" onClick={() => setSortAsc(v => !v)} title={sortAsc ? 'Oldest First' : 'Newest First'}>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2 4l4-3 4 3M2 8l4 3 4-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          {sortAsc ? 'Oldest First' : 'Newest First'}
-        </button>
-
-        <button className="admin-logs__sort-btn" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading} title="Refresh logs">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M2 8a6 6 0 1 0 1.2-3.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            <path d="M3.2 1v3.4H6.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Refresh
-        </button>
-
       </div>
 
       {/* Content */}

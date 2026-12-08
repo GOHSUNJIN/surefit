@@ -1,4 +1,4 @@
-import { EmptyState } from '../ui/index.jsx'
+import { EmptyState, Toolbar, SearchInput } from '../ui/index.jsx'
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, logActivity } from '../../lib/supabase.js'
@@ -128,27 +128,15 @@ export default function ProductFlagsView() {
       </div>
 
       {/* Search + sort */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search product, brand, reporter, reason…"
-          style={{ flex: 1, ...mono, fontSize: 11, padding: '7px 10px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', outline: 'none' }}
-        />
-        {search && (
-          <button onClick={() => setSearch('')} style={{ ...mono, fontSize: 10, padding: '7px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}>
-            Clear
-          </button>
-        )}
-        <select
-          value={sortBy}
-          onChange={e => setSortBy(e.target.value)}
-          style={{ ...mono, fontSize: 11, padding: '7px 10px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', cursor: 'pointer' }}
-        >
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-        </select>
-      </div>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search flags" label="Search product, brand, reporter or reason" />
+        <label className="biz-analytics__select"><span className="sr-only">Sort</span>
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+        </label>
+      </Toolbar>
 
       {loading ? (
         <div style={{ padding: '60px 0', textAlign: 'center', ...mono, fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>

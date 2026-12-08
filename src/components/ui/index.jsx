@@ -66,3 +66,99 @@ export function EmptyState({ title, body, action, icon }) {
     </div>
   )
 }
+
+// Underline tabs: one style for every page that switches between views.
+// items: [{ key, label, count }]
+export function Tabs({ items, value, onChange, label = 'Views', className }) {
+  return (
+    <div role="tablist" aria-label={label} className={cx('ui-tabs', className)}>
+      {items.map(t => (
+        <button key={t.key} type="button" role="tab" aria-selected={t.key === value}
+          className={cx('ui-tab', t.key === value && 'is-on')} onClick={() => onChange(t.key)}>
+          {t.label}
+          {t.count != null && <span className="ui-tab__count">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// One status badge with fixed meanings across the app.
+// live / done = ink, action = orange outline, promo = solid orange, off / draft = neutral, danger = red text
+const STATUS = {
+  live: 'ink', done: 'ink', delivered: 'ink', active: 'ink',
+  pending: 'action', action: 'action', low: 'action', open: 'action', review: 'action',
+  featured: 'promo', promo: 'promo', new: 'promo',
+  draft: 'off', off: 'off', closed: 'off', archived: 'off', neutral: 'off',
+  cancelled: 'danger', danger: 'danger', out: 'danger',
+}
+export function StatusBadge({ status = 'neutral', children, className }) {
+  const tone = STATUS[String(status).toLowerCase()] || 'off'
+  return <span className={cx('ui-status', `ui-status--${tone}`, className)}>{children}</span>
+}
+
+// Toolbar: search on the left, filters in the middle, actions on the right.
+export function Toolbar({ children, className }) {
+  return <div className={cx('ui-toolbar', className)}>{children}</div>
+}
+export function SearchInput({ value, onChange, placeholder = 'Search', label = 'Search', className }) {
+  return (
+    <label className={cx('ui-search', className)}>
+      <span className="sr-only">{label}</span>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="M11 11l3.5 3.5" /></svg>
+      <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
+    </label>
+  )
+}
+
+// Switch: an on/off control that looks like one.
+export function Switch({ on, onChange, label, disabled }) {
+  return (
+    <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled}
+      className={cx('ui-switch', on && 'is-on')} onClick={() => onChange(!on)}>
+      <span className="ui-switch__knob" aria-hidden="true" />
+    </button>
+  )
+}
+
+// Stat tile used by every dashboard.
+export function Stat({ label, value, sub, onClick, tone }) {
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag type={onClick ? 'button' : undefined} className={cx('ui-stat', onClick && 'is-link', tone && `ui-stat--${tone}`)} onClick={onClick}>
+      <span className="ui-stat__label">{label}</span>
+      <span className="ui-stat__value">{value}</span>
+      {sub && <span className="ui-stat__sub">{sub}</span>}
+    </Tag>
+  )
+}
+
+// Bar list: label, bar scaled to the largest value, value. For small distributions.
+export function BarList({ rows, format = v => v, empty = 'No data yet.' }) {
+  const max = Math.max(0, ...rows.map(r => r.value))
+  if (!rows.length || max === 0) return <p className="ui-barlist__empty">{empty}</p>
+  return (
+    <ul className="ui-barlist">
+      {rows.map(r => (
+        <li key={r.label}>
+          <span className="ui-barlist__k">{r.label}</span>
+          <span className="ui-barlist__bar" aria-hidden="true"><i style={{ width: `${(r.value / max) * 100}%` }} /></span>
+          <span className="ui-barlist__v">{format(r.value)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Panel: a titled card with an optional Korean label and action.
+export function Panel({ title, ko, action, children, className }) {
+  return (
+    <section className={cx('ui-panel', className)} aria-label={title}>
+      <div className="ui-panel__head">
+        <p className="ui-panel__title">{ko && <span lang="ko">{ko}</span>}{title}</p>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}

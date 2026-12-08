@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/index.jsx'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
@@ -14,6 +15,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
   const [saving, setSaving] = useState(null)
   const [search, setSearch] = useState('')
   const [planFilter, setPlanFilter] = useState('all')
+  const [pendingPlan, setPendingPlan] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [copiedEmail, setCopiedEmail] = useState(null)
@@ -223,7 +225,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                       className="plan-select"
                       aria-label={`Plan for ${u.display_name || u.email}`}
                       value={u.plan}
-                      onChange={e => handlePlanChange(u.id, e.target.value)}
+                      onChange={e => setPendingPlan({ id: u.id, plan: e.target.value })}
                       disabled={saving === u.id || isSelf}
                       style={{ '--plan-bg': 'var(--surface)', '--plan-color': 'var(--ink)', opacity: isSelf ? 0.4 : 1 }}
                     >
@@ -233,6 +235,13 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                       ? <span className="plan-select__spinner">…</span>
                       : <svg className="plan-select__arrow" width="8" height="8" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     }
+                  </div>
+                )}
+                {pendingPlan?.id === u.id && pendingPlan.plan !== u.plan && (
+                  <div className="users-confirm" role="group" aria-label="Confirm plan change">
+                    <span>Change to {pendingPlan.plan[0].toUpperCase() + pendingPlan.plan.slice(1)}?</span>
+                    <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => { handlePlanChange(u.id, pendingPlan.plan); setPendingPlan(null) }}>Confirm</button>
+                    <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setPendingPlan(null)}>Cancel</button>
                   </div>
                 )}
               </div>
@@ -254,9 +263,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
         })}
 
         {filtered.length === 0 && (
-          <div style={{ padding: '48px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            No Users Found
-          </div>
+          <EmptyState title="No Users Found" body="Try another name, email or plan." />
         )}
       </div>
 
