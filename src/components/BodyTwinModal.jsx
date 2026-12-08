@@ -56,6 +56,14 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   const [shoulder, setShoulder] = useState(0)
   const [shoeSize, setShoeSize] = useState(0)
 
+  // Escape closes the modal, like the X and a tap outside
+  useEffect(() => {
+    if (!open) return
+    const onKey = e => { if (e.key === 'Escape') onClose?.() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
   useEffect(() => {
     if (!open || !user) return
     setLoading(true)
@@ -546,18 +554,17 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
             )}
 
             <button type="button" className="btn btn--solid btn--full btn--lg" onClick={() => handleSave()} style={{ marginTop: 4 }}>
-              {editingTwin ? 'Save changes' : 'Save my twin'}
+              {editingTwin ? 'Save Changes' : 'Save My Twin'}
               <span className="btn__arrow">→</span>
             </button>
 
             {twins.length === 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-                <button type="button" className="btn btn--ghost" onClick={onClose} style={{ fontSize: 13, color: 'var(--ink-3)' }}>Skip for now</button>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
-                  <input type="checkbox" onChange={e => { if (e.target.checked) localStorage.setItem(`surefit_skip_twin_${user?.id}`, '1') }} style={{ width: 14, height: 14, cursor: 'pointer' }} />
-                  Don't remind me again
-                </label>
-              </div>
+              <button type="button" className="btn btn--ghost btn--full rd-skip-btn" onClick={() => {
+                try { localStorage.setItem(`surefit_skip_twin_${user?.id}`, '1') } catch {}
+                onClose?.()
+              }}>
+                Skip for Now
+              </button>
             )}
           </div>
         </div>

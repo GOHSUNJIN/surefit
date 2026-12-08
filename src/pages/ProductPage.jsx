@@ -547,6 +547,16 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     navigate('/catalog')
   }
 
+  // The sticky bar only shows while the page's own Add to Cart button is off screen
+  const [inlineCartEl, inlineCartRef] = useState(null)
+  const [inlineCartVisible, setInlineCartVisible] = useState(false)
+  useEffect(() => {
+    if (!inlineCartEl || typeof IntersectionObserver === 'undefined') { setInlineCartVisible(false); return }
+    const io = new IntersectionObserver(([e]) => setInlineCartVisible(e.isIntersecting), { rootMargin: '0px 0px -60px 0px' })
+    io.observe(inlineCartEl)
+    return () => io.disconnect()
+  }, [inlineCartEl])
+
   if (loading) return <ProductPageSkeleton />
 
   if (!product) return (
@@ -583,6 +593,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   const filteredSizeGuide = sizeGuide
     ? Object.fromEntries(Object.entries(sizeGuide).filter(([s]) => sizes.includes(s)))
     : null
+
   const fitResult = fitScore(bodyTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', bodyTwin?.fit_preference || 'regular')
   const fitSize = fitResult?.recommendedSize ?? null
 
@@ -1151,6 +1162,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     </svg>
                   </button>
                   <button
+                    ref={inlineCartRef}
                     className={'btn btn--solid pp-cart-btn' + (addedToCart ? ' is-added' : '')}
                     onClick={handleAddToCart}
                     style={{ flex: 1 }}
@@ -1593,7 +1605,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         </div>
       )}
       {product && plan !== 'business' && plan !== 'admin' && plan !== 'master' && !noColours && product.stock_qty !== 0 && (
-        <div className="pp-sticky-cart">
+        <div className={'pp-sticky-cart' + (inlineCartVisible ? ' is-hidden' : '')} aria-hidden={inlineCartVisible || undefined}>
           <div className="pp-sticky-cart__info">
             <span className="pp-sticky-cart__name">{product.name}</span>
             {size && <span className="pp-sticky-cart__size">Size {size}</span>}

@@ -120,6 +120,11 @@ export default function App() {
   const [shippingUser, setShippingUser] = useState(null)
   const [shippingFromCart, setShippingFromCart] = useState(false)
   const [userHasAddress, setUserHasAddress] = useState(null)
+  const [addressVersion, setAddressVersion] = useState(0)
+  const [twinsLoaded, setTwinsLoaded] = useState(false)
+  const [twinBannerHidden, setTwinBannerHidden] = useState(() => {
+    try { return sessionStorage.getItem('sf_twin_banner_hidden') === '1' } catch { return false }
+  })
   const pollRef = useRef(null)
   const justSignedInRef = useRef(false)
   const lastSeenRef = useRef(null)
@@ -234,7 +239,7 @@ export default function App() {
   useScrollLock(authOpen)
 
   useEffect(() => {
-    if (!user) { setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); setUserHasAddress(null); return }
+    if (!user) { setTwinsLoaded(false); setPlan(null); setBodyTwin(null); setDisplayName(''); setAvatarUrl(null); setSavedItems([]); setUserHasAddress(null); return }
     let cancelled = false
     supabase.from('subscriptions').select('plan').eq('user_id', user.id).single()
       .then(({ data }) => {
@@ -254,16 +259,27 @@ export default function App() {
             if (cancelled) return
             const twins = data || []
             setBodyTwins(twins)
+            setTwinsLoaded(true)
             const active = twins.find(t => t.is_active) || twins[0] || null
             setBodyTwin(active)
-            if (!active && !localStorage.getItem(`surefit_skip_twin_${user.id}`)) setTwinUser(user)
+            // Ask for a body twin at most once per session; after a skip, a banner takes over.
+            const twinKey = `sf_twin_prompted_${user.id}`
+            if (!active && !localStorage.getItem(`surefit_skip_twin_${user.id}`) && !sessionStorage.getItem(twinKey)) {
+              try { sessionStorage.setItem(twinKey, '1') } catch {}
+              setTwinUser(user)
+            }
             return supabase.from('profiles').select('address_line1').eq('user_id', user.id).maybeSingle()
           })
           .then((result) => {
             if (cancelled || !result) return
             const { data: profile } = result
             setUserHasAddress(!!profile?.address_line1)
-            if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`)) setShippingUser(user)
+            // Ask for an address at most once per session; checkout asks again if it is still missing.
+            const shipKey = `sf_ship_prompted_${user.id}`
+            if (!profile?.address_line1 && !localStorage.getItem(`surefit_skip_shipping_${user.id}`) && !sessionStorage.getItem(shipKey)) {
+              try { sessionStorage.setItem(shipKey, '1') } catch {}
+              setShippingUser(user)
+            }
           })
       })
     supabase.from('profiles').select('display_name, full_name, avatar_url').eq('user_id', user.id).maybeSingle()
@@ -787,6 +803,9 @@ export default function App() {
     )
   }
 
+  // After the twin popup is skipped (or already shown this session) a small banner replaces it
+  const showTwinBanner = !!user && (plan === 'free' || plan === 'member') && twinsLoaded && !bodyTwin
+    && !twinOpen && !twinBannerHidden && location.pathname !== '/demo'
   return (
     <>
       <LandscapeBlock />
@@ -819,6 +838,15 @@ export default function App() {
       {!isBusinessGate && <Nav theme={theme} onThemeChange={setTheme} onOpenSearch={() => setCmdkOpen(true)} onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
       <div className="portal-main">
       {user && plan && !isBusinessGate && <Topbar plan={plan} />}
+      {showTwinBanner && (
+        <div className="rd-twin-banner" role="region" aria-label="Body twin">
+          <p className="rd-twin-banner__text">
+            <strong>See your fit on every piece.</strong> Add four measurements to build your body twin.
+          </p>
+          <button className="rd-twin-banner__cta" onClick={() => { setTwinUser(user); setTwinOpenId(null); setTwinOpen(true) }}>Build Your Twin</button>
+          <button className="rd-twin-banner__x" aria-label="Hide for now" onClick={() => { setTwinBannerHidden(true); try { sessionStorage.setItem('sf_twin_banner_hidden', '1') } catch {} }}>×</button>
+        </div>
+      )}
       <Routes>
         <Route path="/catalog" element={
           <main className="page-main">
@@ -1099,6 +1127,7 @@ export default function App() {
           setShippingUser(null)
           setShippingFromCart(false)
           setUserHasAddress(true)
+          setAddressVersion(v => v + 1)
         }}
       />
 
@@ -1131,6 +1160,7 @@ export default function App() {
         cartExpiresAt={cartExpiresAt}
         userHasAddress={userHasAddress}
         onNeedAddress={() => { setShippingUser(user); setShippingFromCart(true); setShippingOpen(true) }}
+        addressVersion={addressVersion}
       />
 
     </>

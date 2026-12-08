@@ -9,6 +9,14 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
   const [error,   setError]   = useState('')
   const [saved,   setSaved]   = useState(false)
 
+  // Escape closes the modal, like the X and a tap outside
+  useEffect(() => {
+    if (!open) return
+    const onKey = e => { if (e.key === 'Escape') onClose?.() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
   useEffect(() => {
     if (!open || !user) return
     setSaved(false)
@@ -117,14 +125,14 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
               disabled={loading}
               style={{ marginTop: 4 }}
             >
-              {loading ? 'Saving…' : 'Save address'}
+              {loading ? 'Saving…' : 'Save Address'}
               {!loading && <span className="btn__arrow">→</span>}
             </button>
 
             {!required && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-                <button type="button" className="btn btn--ghost" onClick={onClose} style={{ fontSize: 13, color: 'var(--ink-3)' }}>
-                  Skip for now
+                <button type="button" className="btn btn--ghost btn--full rd-skip-btn" onClick={onClose}>
+                  Skip for Now
                 </button>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em' }}>
                   <input

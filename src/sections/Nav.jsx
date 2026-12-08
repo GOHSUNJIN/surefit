@@ -28,6 +28,11 @@ const ICONS = {
   Orders: <><rect x="1" y="4" width="14" height="11" rx="0.5" /><path d="M5 4V3a3 3 0 016 0v1" /></>,
   Plans: <path d="M8 2l1.8 3.8 4.2.6-3 3 .7 4.2L8 11.6 4.3 13.6l.7-4.2-3-3 4.2-.6z" />,
   Feedback: <path d="M2 2h12v10H9l-3 3v-3H2z" />,
+  More: <><circle cx="3" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="13" cy="8" r="1" /></>,
+  Menu: <><line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" /></>,
+  'Live demo': <><rect x="1.5" y="3" width="13" height="10" rx="1" /><path d="M6.5 6v4l3.5-2z" /></>,
+  'How it works': <><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.8.5-1.3.9-1.3 1.9M8 11.5v.2" /></>,
+  'Fit history': <polyline points="1 12 5 8 8 10 14 4" />,
   Journal: <><rect x="1" y="2" width="14" height="12" rx="1" /><line x1="4" y1="6" x2="12" y2="6" /><line x1="4" y1="9" x2="10" y2="9" /></>,
   'Live demo': <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
   'How it works': <><circle cx="3" cy="4" r="1.4" /><line x1="7" y1="4" x2="14" y2="4" /><circle cx="3" cy="8" r="1.4" /><line x1="7" y1="8" x2="14" y2="8" /><circle cx="3" cy="12" r="1.4" /><line x1="7" y1="12" x2="14" y2="12" /></>,
@@ -107,6 +112,26 @@ export function navItemsFor(plan, user) {
   ]
 }
 
+const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'at', 'to', 'by', 'for'])
+const titleCase = (t) => t.split(' ').map((w, i) => i > 0 && SMALL_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+
+// Phone bottom bar: four primary destinations, the rest go in the More sheet.
+const BOTTOM_GUEST = ['Home', 'Catalog', 'Plans', 'Live demo']
+const BOTTOM_SHOPPER = ['Dashboard', 'Catalog', 'Saved', 'Orders']
+
+// The phone layout below 860 px swaps the sidebar for a top bar and a bottom bar.
+function usePhone() {
+  const q = '(max-width: 860px)'
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const on = () => setPhone(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
 function isActive(item, pathname) {
   if (!item.to) return false
   if (item.to === '/') return pathname === '/'
@@ -166,6 +191,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   const [showScrollTop, setShowScrollTop] = useState(false)
   const bellRef = useRef(null)
   const userRef = useRef(null)
+  const mBellRef = useRef(null)
+  const mUserRef = useRef(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const phone = usePhone()
 
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [switcherUsers, setSwitcherUsers] = useState([])
@@ -295,6 +324,16 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
   const items = navItemsFor(plan, user)
   const name = displayName || user?.email?.split('@')[0] || 'You'
+  const bottomLabels = !user ? BOTTOM_GUEST : isShopper ? BOTTOM_SHOPPER : null
+  const bottomItems = bottomLabels ? bottomLabels.map(l => items.find(i => i.label === l)).filter(Boolean) : []
+  const moreItems = items.filter(i => !bottomItems.includes(i))
+
+  // Business and admin portals have their own bottom tabs, so only shoppers and guests get this one
+  useEffect(() => {
+    document.documentElement.classList.toggle('has-bnav', !!bottomLabels)
+    return () => document.documentElement.classList.remove('has-bnav')
+  }, [!!bottomLabels])
+  useEffect(() => { setMoreOpen(false) }, [pathname])
 
   const goHash = (hash) => {
     if (pathname === '/') document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
@@ -366,8 +405,89 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         )}
       </aside>
 
+
+      {/* ── Phone: top bar ── */}
+      <header className="mnav" aria-label="Main">
+        <Link to={homeFor(user ? plan : null)} className="mnav__brand"><span className="dot" />SureFit</Link>
+        <div className="mnav__actions">
+          <button className="mnav__icon" onClick={onOpenSearch} aria-label="Search">{SEARCH}</button>
+          {user && (
+            <button ref={mBellRef} className="mnav__icon" onClick={() => setNotifOpen(v => !v)} aria-label="Notifications" aria-haspopup="dialog" aria-expanded={notifOpen}>
+              {BELL}{notifCount > 0 && <span className="mnav__badge" aria-label={`${notifCount} new`}>{notifCount}</span>}
+            </button>
+          )}
+          {(!user || isShopper) && (
+            <button className="mnav__icon" onClick={onCartOpen} aria-label={`Bag${cartCount ? `, ${cartCount} items` : ''}`}>
+              {BAG}{cartCount > 0 && <span className="mnav__badge">{cartCount}</span>}
+            </button>
+          )}
+          {user ? (
+            <button ref={mUserRef} className="mnav__user" onClick={() => setUserOpen(v => !v)} aria-label={`Account menu for ${name}`} aria-haspopup="dialog" aria-expanded={userOpen}>
+              {avatarUrl
+                ? <img src={avatarUrl} alt="" className="appnav__avatar" style={{ objectFit: 'cover' }} />
+                : <span className="appnav__avatar">{name[0]?.toUpperCase()}</span>}
+            </button>
+          ) : (
+            <button className="mnav__signin" onClick={onSignIn}>Sign In</button>
+          )}
+          {isPortal && (
+            <button className="mnav__icon" onClick={() => setMoreOpen(true)} aria-label="Menu" aria-haspopup="dialog" aria-expanded={moreOpen}><Ico name="Menu" /></button>
+          )}
+        </div>
+      </header>
+
+      {/* ── Phone: bottom bar (shoppers and guests) ── */}
+      {bottomLabels && (
+        <nav className="bnav" aria-label="Sections">
+          {bottomItems.map(item => (
+            <Link key={item.label} to={item.to} className={'bnav__tab' + (isActive(item, pathname) ? ' is-on' : '')} aria-current={isActive(item, pathname) ? 'page' : undefined}>
+              <Ico name={item.icon || item.label} />
+              <span>{item.label === 'Dashboard' ? 'Home' : item.label === 'Live demo' ? 'Demo' : item.label}</span>
+            </Link>
+          ))}
+          <button className={'bnav__tab' + (moreOpen ? ' is-on' : '')} onClick={() => setMoreOpen(true)} aria-haspopup="dialog" aria-expanded={moreOpen}>
+            <Ico name="More" /><span>More</span>
+          </button>
+        </nav>
+      )}
+
+      {/* ── Phone: More sheet ── */}
+      {moreOpen && createPortal(
+        <div className="msheet" role="dialog" aria-modal="true" aria-label="More">
+          <div className="msheet__scrim" onClick={() => setMoreOpen(false)} />
+          <div className="msheet__panel">
+            <div className="msheet__head">
+              <span className="msheet__title">{isPortal ? 'Menu' : 'More'}</span>
+              <button className="msheet__x" onClick={() => setMoreOpen(false)} aria-label="Close">×</button>
+            </div>
+            <div className="msheet__list">
+              {(isPortal ? items : moreItems).map(item => item.hash ? (
+                <button key={item.label} className="msheet__item" onClick={() => { setMoreOpen(false); goHash(item.hash) }}>
+                  <Ico name={item.icon || item.label} /><span>{titleCase(item.label)}</span>
+                </button>
+              ) : (
+                <Link key={item.label} to={item.to} className={'msheet__item' + (isActive(item, pathname) ? ' is-on' : '')}>
+                  <Ico name={item.icon || item.label} /><span>{titleCase(item.label)}</span>
+                </Link>
+              ))}
+            </div>
+            <div className="msheet__theme" role="group" aria-label="Theme">
+              <button className={theme !== 'onyx' ? 'is-on' : ''} onClick={() => onThemeChange?.('light')} aria-pressed={theme !== 'onyx'}>{SUN}<span>Light</span></button>
+              <button className={theme === 'onyx' ? 'is-on' : ''} onClick={() => onThemeChange?.('onyx')} aria-pressed={theme === 'onyx'}>{MOON}<span>Dark</span></button>
+            </div>
+            {!user && (
+              <div className="msheet__auth">
+                <button className="btn btn--solid btn--full" onClick={() => { setMoreOpen(false); onSignUp() }}>Try It Free</button>
+                <button className="btn btn--ghost btn--full" onClick={() => { setMoreOpen(false); onSignIn() }}>Sign In</button>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
+
       {/* Notifications */}
-      <Popover anchorRef={bellRef} open={notifOpen} onClose={() => setNotifOpen(false)} label="Notifications" wide>
+      <Popover anchorRef={phone ? mBellRef : bellRef} open={notifOpen} onClose={() => setNotifOpen(false)} label="Notifications" wide>
         <div className="npop__head">
           <span className="npop__title">
             {plan === 'business' ? 'Pending orders' : isAdminOrMaster ? 'Reports' : 'Notifications'}
@@ -422,7 +542,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
 
       {/* Account */}
       {user && (
-        <Popover anchorRef={userRef} open={userOpen} onClose={() => setUserOpen(false)} label="Account">
+        <Popover anchorRef={phone ? mUserRef : userRef} open={userOpen} onClose={() => setUserOpen(false)} label="Account">
           <div className="apop__head">
             <span className="apop__name">{name}</span>
             <span className="apop__email">{user.email}</span>
