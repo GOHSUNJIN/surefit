@@ -1,7 +1,8 @@
 export const PLAN_COLORS = {
-  master:   { bg: '#4a0080', color: '#fff' },
-  admin:    { bg: '#9a7a3a', color: '#fff' },
-  business: { bg: '#1a3a5c', color: '#fff' },
-  member:   { bg: 'var(--accent)', color: '#fff' },
-  free:     { bg: '#5c4a3a', color: '#fff' },
+  // Seoul minimal: one orange family, Free stays neutral
+  master:   { bg: '#B85A24', color: '#fff' },
+  admin:    { bg: '#B85A24', color: '#fff' },
+  business: { bg: '#F6E3D6', color: '#A3501F' },
+  member:   { bg: '#F6E3D6', color: '#A3501F' },
+  free:     { bg: '#EAE4D8', color: '#5E574D' },
 }

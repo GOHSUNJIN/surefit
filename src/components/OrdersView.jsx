@@ -24,31 +24,31 @@ const STATUS_PREV = {
 }
 
 const STATUS_STYLE = {
-  pending:   { bg: '#fffbe6', color: '#a16207', border: '#fde68a' },
-  confirmed: { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
-  shipped:   { bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe' },
-  delivered: { bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' },
-  returned:  { bg: '#f9fafb', color: '#6b7280', border: '#e5e7eb' },
-  cancelled: { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+  // Seoul minimal: orange family for open orders, quiet tones for end states
+  pending:   { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
+  confirmed: { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
+  shipped:   { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
+  delivered: { bg: '#E3EEE5', color: '#3F7A4A', border: '#E3EEE5' },
+  returned:  { bg: '#EAE4D8', color: '#5E574D', border: '#EAE4D8' },
+  cancelled: { bg: '#F7E6E2', color: '#A23A2A', border: '#F7E6E2' },
 }
 
 const ACTION_LABEL = {
-  confirmed: 'Confirm', shipped: 'Ship', delivered: 'Deliver', cancelled: 'Cancel', returned: 'Mark returned',
+  confirmed: 'Confirm', shipped: 'Ship', delivered: 'Deliver', cancelled: 'Cancel', returned: 'Mark Returned',
 }
 
 function StatusBadge({ status }) {
   const s = STATUS_STYLE[status] || STATUS_STYLE.pending
   return (
     <span style={{
-      fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em',
-      textTransform: 'uppercase', padding: '3px 8px',
+      fontSize: 12, fontWeight: 600, padding: '3px 9px',
       background: s.bg, color: s.color, border: `1px solid ${s.border}`,
       display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0,
-    }}>{status}</span>
+    }}>{status ? status[0].toUpperCase() + status.slice(1) : ''}</span>
   )
 }
 
-/* ── Receipt modal (admin view — same visual as buyer receipt + buyer info) ── */
+/* ── Receipt modal (admin view. Same visual as buyer receipt + buyer info) ── */
 export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
   const { groupId, orders, delivery_fee, created_at, status, buyerEmail } = group
   const ref     = (groupId || '').slice(-8).toUpperCase()
@@ -85,7 +85,7 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
       </div>`).join('')
     const w = window.open('', '_blank')
     w.document.write(`<!DOCTYPE html><html lang="en"><head>
-<meta charset="UTF-8"><title>Receipt · SureFit #${ref}</title>
+<meta charset="UTF-8"><title>Receipt, SureFit #${ref}</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#f2efe8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px 80px}
@@ -132,7 +132,7 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
     ${totalDiscount > 0 ? `<div class="pr"><span>Discount</span><span class="pr-val">−S$${totalDiscount.toFixed(2)}</span></div>` : ''}
     <div class="pr"><span>Merchandise</span><span class="pr-val">S$${merchandiseTotal.toFixed(2)}</span></div>
     <div class="pr"><span>Delivery</span><span class="pr-val">S$${delivery_fee.toFixed(2)}</span></div>
-    <div class="pr-total"><span class="pr-total-lbl">Total paid</span><span class="pr-total-val">S$${grandTotal.toFixed(2)}</span></div>
+    <div class="pr-total"><span class="pr-total-lbl">Order Total</span><span class="pr-total-val">S$${grandTotal.toFixed(2)}</span></div>
     <div class="pr-gst">Inclusive of 9% GST where applicable</div>
   </div>
   <div class="ft"><span>surefit-nine.vercel.app</span><span>Thank you for your order</span></div>
@@ -209,7 +209,7 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
           ))}
         </div>
 
-        {/* Buyer section — admin only */}
+        {/* Buyer section. Admin only */}
         <div className="om-receipt-buyer">
           <div className="om-receipt-buyer__title">Buyer</div>
           {buyerEmail && (
@@ -254,7 +254,7 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
         <div className="receipt-card__pricing">
           {totalDiscount > 0 && (
             <div className="receipt-card__price-row receipt-card__price-row--discount">
-              <span>Discount applied</span><span>−S${totalDiscount.toFixed(2)}</span>
+              <span>Discount Applied</span><span>−S${totalDiscount.toFixed(2)}</span>
             </div>
           )}
           <div className="receipt-card__price-row">
@@ -264,7 +264,7 @@ export function AdminReceiptModal({ group, profile, profileLoading, onClose }) {
             <span>Delivery</span><span>S${delivery_fee.toFixed(2)}</span>
           </div>
           <div className="receipt-card__total">
-            <span>Total paid</span>
+            <span>Order Total</span>
             <span>S${grandTotal.toFixed(2)}</span>
           </div>
           <div className="receipt-card__gst">Inclusive of 9% GST where applicable</div>
@@ -347,9 +347,9 @@ export default function OrdersView({ plan, userId }) {
     async function load() {
       const { data: { session } } = await supabase.auth.getSession()
       const res  = await fetch('/api/orders', { headers: { Authorization: `Bearer ${session?.access_token}` } })
-      const json = await res.json()
-      if (!res.ok) { setError(json.error); setLoading(false); return }
-      setOrders(json.orders)
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) { setError(json.error || 'Could not load orders. Refresh to try again.'); setLoading(false); return }
+      setOrders(Array.isArray(json.orders) ? json.orders : [])
       setLoading(false)
     }
     load()
@@ -554,9 +554,9 @@ export default function OrdersView({ plan, userId }) {
             {search && <button className="om-search-clear" onClick={() => { setSearch(''); resetPage() }}>×</button>}
           </div>
           <select className="om-date-select" value={dateFilter} onChange={e => { setDateFilter(e.target.value); resetPage() }}>
-            <option value="all">All time</option>
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
+            <option value="all">All Time</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
             <option value="90d">Last 90 days</option>
           </select>
         </div>
@@ -567,7 +567,7 @@ export default function OrdersView({ plan, userId }) {
           <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="1" y="3" width="14" height="3" rx="0.5"/><path d="M2 6v7a1 1 0 001 1h10a1 1 0 001-1V6M6 10h4"/>
           </svg>
-          {showArchived ? 'Active orders' : `Archived${archivedCount > 0 ? ` · ${archivedCount}` : ''}`}
+          {showArchived ? 'Active Orders' : `Archived${archivedCount > 0 ? ` ${archivedCount}` : ''}`}
         </button>
       </div>
 
@@ -585,7 +585,7 @@ export default function OrdersView({ plan, userId }) {
               className={'om-filter-tab' + (isActive ? ' is-active' : '')}
               style={isActive && style ? { color: style.color, borderColor: style.border, background: style.bg } : {}}
             >
-              {s}{count > 0 && <span className="om-filter-tab__count">{count}</span>}
+              {s[0].toUpperCase() + s.slice(1)}{count > 0 && <span className="om-filter-tab__count">{count}</span>}
             </button>
           )
         })}
@@ -600,7 +600,7 @@ export default function OrdersView({ plan, userId }) {
             <line x1="13" y1="21" x2="27" y2="21" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
             <line x1="13" y1="27" x2="21" y2="27" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
-          <div style={{ fontFamily: 'var(--display)', fontSize: 17, fontWeight: 300, color: 'var(--ink)', marginBottom: 6 }}>No orders yet</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 17, fontWeight: 300, color: 'var(--ink)', marginBottom: 6 }}>No Orders Yet</div>
           <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>Orders will appear here when customers complete purchases.</div>
         </div>
       ) : filtered.length === 0 ? (
@@ -643,12 +643,12 @@ export default function OrdersView({ plan, userId }) {
                 {/* Order info */}
                 <div className="om-row__info">
                   <div className="om-row__name om-row__name--mono">#{group.groupId.slice(-8).toUpperCase()}</div>
-                  <div className="om-row__sub">{group.orders.length} item{group.orders.length !== 1 ? 's' : ''} · {itemSummary}</div>
+                  <div className="om-row__sub">{group.orders.length} item{group.orders.length !== 1 ? 's' : ''}, {itemSummary}</div>
                 </div>
 
                 {/* Buyer + date */}
                 <div className="om-row__buyer-col">
-                  <div className="om-row__buyer-email">{group.buyerEmail || '—'}</div>
+                  <div className="om-row__buyer-email">{group.buyerEmail || '–'}</div>
                   <div className="om-row__date">{dateStr}</div>
                 </div>
 
@@ -695,10 +695,10 @@ export default function OrdersView({ plan, userId }) {
                   )}
                   {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     contactSent.has(group.groupId) ? (
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#2a7a4a', padding: '4px 8px' }}>Sent ✓</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#2a7a4a', padding: '4px 8px' }}>Sent</span>
                     ) : (
                       <button className="om-btn om-btn--ghost" onClick={() => setContactOrder({ id: group.orders[0]?.id, groupId: group.groupId, name: group.orders[0]?.product_brand || group.orders[0]?.product_name })} title="Contact seller">
-                        Contact seller
+                        Contact Seller
                       </button>
                     )
                   )}
@@ -728,9 +728,9 @@ export default function OrdersView({ plan, userId }) {
       {/* ── Pagination ── */}
       {totalPages > 1 && (
         <div className="om-pagination">
-          <button className="om-page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>← Prev</button>
-          <span className="om-page-info">{page} / {totalPages} · {filtered.length} orders</span>
-          <button className="om-page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Next →</button>
+          <button className="om-page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous</button>
+          <span className="om-page-info">{page} / {totalPages}, {filtered.length} orders</span>
+          <button className="om-page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Next</button>
         </div>
       )}
 
@@ -764,7 +764,7 @@ export default function OrdersView({ plan, userId }) {
                   <div key={o.id} className="orders-modal__item">
                     <div className="orders-modal__item-name">{o.product_name}</div>
                     <div className="orders-modal__item-meta">
-                      {[o.product_brand, o.size && `Size ${o.size}`, o.color, `×${o.quantity ?? 1}`].filter(Boolean).join(' · ')}
+                      {[o.product_brand, o.size && `Size ${o.size}`, o.color, `×${o.quantity ?? 1}`].filter(Boolean).join(', ')}
                     </div>
                     <div className="orders-modal__item-price">S${Number(o.total_price).toFixed(2)}</div>
                   </div>
@@ -778,7 +778,7 @@ export default function OrdersView({ plan, userId }) {
                 <div className="orders-modal__section-title">Buyer</div>
                 <div className="orders-modal__row">
                   <span className="orders-modal__label">Email</span>
-                  <span className="orders-modal__val">{selectedGroup.buyerEmail || '—'}</span>
+                  <span className="orders-modal__val">{selectedGroup.buyerEmail || '–'}</span>
                 </div>
                 {profileLoading ? (
                   <div className="orders-modal__row">
@@ -850,9 +850,9 @@ export default function OrdersView({ plan, userId }) {
           onClick={() => { setContactOrder(null); setContactMsg('') }}>
           <div style={{ background: 'var(--surface)', width: '100%', maxWidth: 420, padding: 28, boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}
             onClick={e => e.stopPropagation()}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Contact seller</div>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--ink-3)', marginBottom: 12 }}>Contact Seller</div>
             <p style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 16 }}>
-              Send a message to <strong>{contactOrder.name}</strong>. Your email address will be shared with the seller so they can reply.
+              Send a Message to <strong>{contactOrder.name}</strong>. Your email address will be shared with the seller so they can reply.
             </p>
             <textarea
               style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--hairline)', padding: '10px', fontSize: 13, fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none', lineHeight: 1.6 }}

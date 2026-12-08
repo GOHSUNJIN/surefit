@@ -678,7 +678,11 @@ export function Topbar({ plan }) {
   const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <div className="portal-topbar">
-      <Link to={homeFor(plan)} className="portal-logo"><span className="dot" />SureFit</Link>
+      <Link to={homeFor(plan)} className="portal-logo" aria-label="SureFit home"><Logo size={24} /></Link>
+      <span className="portal-topbar__ctx">
+        {plan === 'business' ? 'Business Portal' : 'Admin Portal'}
+        <span className="portal-topbar__han" lang="ko">{plan === 'business' ? '브랜드 포털' : '관리자 포털'}</span>
+      </span>
       <div className="portal-topbar__right">
         <span className="portal-topbar__date">{date}</span>
         <span className={`pbadge pbadge--${plan ?? 'free'}`}>{PLAN_LABEL[plan] || 'Free'}</span>

@@ -28,7 +28,7 @@ function BroadcastHistory() {
     <div style={{ padding: '40px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>
   )
   if (!logs.length) return (
-    <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>No broadcasts sent yet</div>
+    <div style={{ padding: '60px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>No Broadcasts Sent Yet</div>
   )
 
   return (
@@ -110,7 +110,7 @@ export default function BroadcastView({ onLog }) {
       if (!res.ok || json.error) { setError(json.error || 'Failed to send'); return }
       setResult(json)
       logActivity('admin.broadcast.sent', 'broadcast', null, subject, { segment, sent: json.sent, total: json.total })
-      onLog?.('Broadcast sent', `"${subject}" → ${SEGMENTS.find(s => s.value === segment)?.label}, ${json.sent} sent`)
+      onLog?.('Broadcast sent', `"${subject}" to ${SEGMENTS.find(s => s.value === segment)?.label}, ${json.sent} sent`)
       setSubject('')
       setBody('')
       setImageUrl('')
@@ -123,9 +123,9 @@ export default function BroadcastView({ onLog }) {
 
   const SEGMENTS = [
     { value: 'all',      label: 'Everyone' },
-    { value: 'members',  label: 'Members only' },
-    { value: 'business', label: 'Business accounts' },
-    { value: 'free',     label: 'Free users' },
+    { value: 'members',  label: 'Members Only' },
+    { value: 'business', label: 'Business Accounts' },
+    { value: 'free',     label: 'Free Users' },
   ]
 
   return (
@@ -187,7 +187,7 @@ export default function BroadcastView({ onLog }) {
           onChange={e => { setSubject(e.target.value); setConfirmed(false) }}
           onBlur={() => setTouched(t => ({ ...t, subject: true }))}
           maxLength={120}
-          placeholder="Summer sale — 20% off everything"
+          placeholder="Summer sale, 20% off everything"
           style={touched.subject && !subject.trim() && body.trim() ? { borderColor: '#c0392b' } : {}}
         />
         {touched.subject && !subject.trim() && body.trim() && (
@@ -202,7 +202,7 @@ export default function BroadcastView({ onLog }) {
           onChange={e => { setBody(e.target.value); setConfirmed(false) }}
           onBlur={() => setTouched(t => ({ ...t, body: true }))}
           rows={8} maxLength={4000}
-          placeholder="Write your email body here. Plain text — line breaks are preserved."
+          placeholder="Write your email body here. Plain text. Line breaks are kept."
           style={touched.body && !body.trim() && subject.trim() ? { borderColor: '#c0392b' } : {}}
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
@@ -257,7 +257,7 @@ export default function BroadcastView({ onLog }) {
           </div>
         ) : !confirmed ? (
           <button className="btn btn--solid" onClick={handleSend} style={{ fontSize: 12, padding: '9px 22px' }}>
-            Send broadcast
+            Send Broadcast
           </button>
         ) : (
           <>
@@ -265,7 +265,7 @@ export default function BroadcastView({ onLog }) {
             <button className="btn btn--ghost" onClick={() => setConfirmed(false)} style={{ fontSize: 11, padding: '7px 14px' }}>Cancel</button>
             <button className="btn btn--solid" onClick={handleSend}
               style={{ fontSize: 11, padding: '7px 14px', background: '#c0392b', borderColor: '#c0392b' }}>
-              Confirm send
+              Confirm Send
             </button>
           </>
         )}

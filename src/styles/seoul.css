@@ -718,3 +718,156 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
   .orders-page__hero { flex-direction: row; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
   .orders-page__hero > div:first-child { text-align: left; }
 }
+
+/* ============================================================
+   Phase 4: business portal and admin
+   ============================================================ */
+.app-shell:not(.is-store) {
+  --mono: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --display: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+}
+/* Quiet labels: the words come from the code in Title Case, so no forced caps */
+.app-shell:not(.is-store) :is(.portal-main, .psidebar) :not(h1, h2, .portal__header-title, .portal__content-title),
+.orders-modal, .orders-modal *, .rmodal, .rmodal *, .pf, .pf *, .om-receipt, .om-receipt *, .brand-product-modal, .brand-product-modal * {
+  text-transform: none !important; letter-spacing: 0 !important;
+}
+
+/* Sidebar */
+.app-shell:not(.is-store) .psidebar { background: var(--card); border-right: 1px solid var(--line-soft); }
+.psidebar__item { border-radius: 0 !important; font-size: 15px; color: var(--ink-2); }
+.psidebar__item:hover { background: var(--surface) !important; color: var(--ink) !important; }
+.psidebar__item.is-on { background: var(--accent-tint) !important; color: var(--accent-text) !important; font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.psidebar__item.is-on svg { color: var(--accent); }
+.psidebar__bell, .psidebar__search, .psidebar__collapse, .psidebar__user, .psidebar__theme, .theme-toggle { border-radius: 0 !important; }
+.psidebar__bell { border-color: var(--line) !important; }
+.psidebar__kbd { border-radius: 0 !important; }
+.psidebar__user { border-color: var(--line-soft) !important; background: var(--surface) !important; }
+.psidebar__user .avatar, .psidebar__avatar { border-radius: 0 !important; background: var(--accent-btn) !important; color: #fff !important; }
+
+/* Plan badges: one orange family instead of navy, brown and plum */
+.pbadge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 0 !important; }
+.pbadge--free { background: var(--surface-2); color: var(--ink-2); }
+.pbadge--member, .pbadge--business, .pbadge--admin, .pbadge--master { background: var(--accent-tint); color: var(--accent-text); }
+
+/* Top bar: context instead of a second logo */
+.portal-topbar { background: color-mix(in oklab, var(--surface) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-soft); gap: 14px; }
+.portal-topbar .portal-logo { display: none; }
+.portal-topbar__ctx { font-size: 15px; font-weight: 600; color: var(--ink); display: flex; align-items: baseline; gap: 8px; }
+.portal-topbar__han { font-size: 13px; font-weight: 400; color: var(--accent-text); }
+.portal-topbar__date { font-size: 14px; color: var(--ink-3); }
+
+/* Page heads */
+.portal__han { margin: 0 0 6px; font-size: 15px; font-weight: 500; color: var(--accent-text); }
+.portal__header-title { font-weight: 600 !important; letter-spacing: -0.03em !important; font-size: clamp(34px, 4.4vw, 52px) !important; line-height: 1.05; }
+.portal__content-title { font-weight: 600 !important; letter-spacing: -0.03em !important; font-size: clamp(32px, 4vw, 48px) !important; margin: 0 0 8px !important; }
+.portal__content-title::after { content: none; }
+.portal__content-sub { font-size: 16px; color: var(--ink-2); }
+.portal__section-title { font-size: 18px !important; font-weight: 600; color: var(--ink) !important; letter-spacing: -0.01em !important; }
+
+/* Cards: white, square, no outlines */
+.portal__kpi, .portal__stat, .portal__action, .portal__goal, .biz-onboarding, .portal__sparkline, .biz-rev-chart, .settings-card, .prod-card,
+.biz-table-wrap, .users-list, .admin-logs__table, .rpt-list, .aorders-list, .aom-kpi, .aom-biz, .om-table, .biz-return-card {
+  background: var(--card) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none;
+}
+.portal__kpi--clickable:hover, .portal__action:hover { box-shadow: 0 12px 30px rgba(26, 24, 21, 0.07) !important; transform: none; }
+.portal__kpi-label, .portal__kpi__label, .portal__stat__label { font-size: 14px !important; font-weight: 500; color: var(--ink-2) !important; }
+.portal__kpi__num, .portal__stat__num { font-weight: 600 !important; letter-spacing: -0.03em !important; color: var(--ink); }
+.portal__kpi__sub { font-size: 14px !important; color: var(--accent-text) !important; }
+.portal__meta-strip { background: var(--card) !important; border: 0 !important; border-radius: 0 !important; }
+.portal__meta-item { border-color: var(--line-soft) !important; }
+.portal__meta-num { font-weight: 600; color: var(--ink); }
+.portal__meta-label { font-size: 14px !important; color: var(--ink-2) !important; }
+.portal__action__icon { border-radius: 0 !important; background: var(--accent-tint) !important; color: var(--accent-text) !important; }
+.portal__action__title, .portal__action-title { font-size: 16px; font-weight: 600; }
+.portal__action__desc, .portal__action-desc { font-size: 14px; color: var(--ink-2); }
+
+/* Onboarding */
+.biz-onboarding__title { font-size: 18px; font-weight: 600; }
+.biz-onboarding__sub, .biz-onboarding__subtitle { font-size: 14px !important; color: var(--ink-2) !important; }
+.biz-onboarding__dismiss { font-size: 14px !important; font-weight: 600; color: var(--accent-text) !important; }
+.biz-onboarding__step { border: 0 !important; background: var(--surface) !important; border-radius: 0 !important; margin-bottom: 8px; }
+.biz-onboarding__step:hover { background: var(--accent-tint) !important; }
+.biz-onboarding__step-num { border-radius: 0 !important; background: var(--card) !important; color: var(--accent-text) !important; border: 0 !important; font-weight: 600; }
+.biz-onboarding__step-label { font-size: 15px; font-weight: 600; }
+.biz-onboarding__step-sub { font-size: 14px; color: var(--ink-2); }
+.biz-onboarding__step-arrow { color: var(--accent); display: grid; place-items: center; }
+
+/* Buttons inside the portal: orange and white */
+.app-shell:not(.is-store) .portal-main .btn, .orders-modal .btn, .pf .btn, .rmodal .btn { border-radius: 0 !important; font-weight: 600; }
+.app-shell:not(.is-store) .portal-main :is(.btn--solid, .btn-solid, .btn--primary, .btn--ink),
+.orders-modal :is(.btn--solid, .btn--primary), .pf :is(.btn--solid, .btn--primary) {
+  background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important;
+}
+.app-shell:not(.is-store) .portal-main :is(.btn--solid, .btn-solid, .btn--primary, .btn--ink):hover { background: var(--accent-btn-hover) !important; }
+.app-shell:not(.is-store) .portal-main :is(.btn--ghost, .btn-ghost, .btn--outline) { background: var(--card) !important; border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; }
+.app-shell:not(.is-store) .portal-main :is(.btn--ghost, .btn-ghost, .btn--outline):hover { background: var(--accent-btn) !important; color: #fff !important; }
+.om-btn, .aom-btn, .prod-card__action, .prod-card__btn { border-radius: 0 !important; font-size: 13px !important; font-weight: 600; }
+.om-btn { border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; background: var(--card) !important; }
+.om-btn:hover { background: var(--accent-btn) !important; color: #fff !important; }
+.om-btn--danger, .om-btn--cancel { border-color: var(--line) !important; color: var(--ink-2) !important; }
+.om-btn--danger:hover, .om-btn--cancel:hover { background: #A23A2A !important; border-color: #A23A2A !important; color: #fff !important; }
+
+/* Chips, tabs and filters: square, orange when on */
+.app-shell:not(.is-store) .portal-main :is(.biz-orders-tabs button, .users-toolbar button, .rpt-tab, .prod-toolbar button, .aom-filters button, .om-chip, .om-filter, .chip, .biz-chip, .admin-logs__chip, .users-filter, .pf-tab, .settings-tab, .portal__tab, .portal__range button, .biz-range button) {
+  border-radius: 0 !important; font-size: 14px !important; font-weight: 500;
+}
+.app-shell:not(.is-store) .portal-main :is(.is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):is(button, .chip, .rpt-tab) {
+  background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important;
+}
+.app-shell:not(.is-store) .portal-main :is(input[type="search"], input[type="text"], input[type="email"], input[type="number"], input[type="url"], select, textarea) {
+  border-radius: 0 !important; font-size: 15px; border-color: var(--line) !important; background-color: var(--card) !important;
+}
+.app-shell:not(.is-store) .portal-main :is(input, select, textarea):focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-tint) !important; outline: none; }
+.app-shell:not(.is-store) .portal-main input[type="checkbox"] { accent-color: var(--accent-btn); }
+
+/* Tables: fewer rules, readable header */
+.biz-table th, .users-list__head, .admin-logs__table th, .om-table th, .aom-table th { background: var(--surface) !important; font-size: 13px !important; font-weight: 600; color: var(--ink-2) !important; border: 0 !important; }
+.biz-table td, .admin-logs__table td, .om-row, .users-list__row, .aom-order { border-color: var(--line-soft) !important; font-size: 14px; }
+.om-row:hover, .users-list__row:hover { background: var(--surface) !important; }
+.om-row__ref, .om-row__id { font-weight: 600; }
+.om-row__sub, .om-row__buyer-email, .users-email { font-size: 13px !important; color: var(--ink-3) !important; }
+.om-status, .order-status, .status-pill, .pf-status-badge, .prod-card__badge, .prod-card__status, .biz-status, .aom-status, .users-plan, .plan-badge {
+  border-radius: 0 !important; font-size: 12px !important; font-weight: 600;
+}
+
+/* Listing cards */
+.prod-card { padding: 0 !important; }
+.prod-card__image { border-radius: 0 !important; background: var(--surface); }
+.prod-card__body, .prod-card__info { padding: 14px 16px !important; }
+.prod-card__brand { font-size: 13px !important; color: var(--ink-3) !important; }
+.prod-card__name { font-size: 16px !important; font-weight: 600; }
+.prod-card__stats, .prod-card__stat-grid { background: var(--surface) !important; border: 0 !important; border-radius: 0 !important; }
+.prod-card__stat-val { font-weight: 600; }
+.prod-card__stat-lbl { font-size: 12px !important; color: var(--ink-3) !important; }
+.prod-card__actions { border-top: 1px solid var(--line-soft) !important; }
+
+/* Charts in brand colours */
+.biz-rev-chart__bar { background: var(--accent) !important; opacity: 0.35; }
+.biz-rev-chart__col:hover .biz-rev-chart__bar { opacity: 0.9; }
+.biz-rev-chart__title { font-size: 16px !important; font-weight: 600; color: var(--ink) !important; }
+.biz-rev-chart__lbl { font-size: 12px !important; }
+
+/* Settings */
+.settings-card__title, .settings-card__head { font-size: 17px !important; font-weight: 600; }
+.settings-card__hint { font-size: 14px !important; color: var(--ink-2) !important; }
+.settings-row { border-color: var(--line-soft) !important; }
+.settings-footer { border-color: var(--line-soft) !important; }
+.settings-card__header, .settings-card__top { background: var(--surface) !important; border: 0 !important; }
+
+/* Modals used by the portal */
+.orders-modal, .rmodal__panel, .brand-product-modal__panel, .pf { border-radius: 0 !important; }
+.orders-modal { border: 0 !important; box-shadow: 0 30px 80px rgba(26, 24, 21, 0.18) !important; }
+
+/* Gate page */
+.biz-gate__title { font-weight: 600 !important; letter-spacing: -0.03em !important; }
+
+/* Phones keep the existing top bar and bottom nav, so the portal bar stays hidden there */
+.biz-status-chip, .prod-card__live-chip { border-radius: 0 !important; font-size: 12px !important; font-weight: 600; padding: 3px 8px !important; background: var(--surface-2) !important; color: var(--ink-2) !important; border: 0 !important; }
+.biz-status-chip.is-live, .prod-card__live-chip.is-live { background: #E3EEE5 !important; color: #3F7A4A !important; }
+.biz-cat-chip, .biz-table .cat-chip, .prod-card__cat { border-radius: 0 !important; font-size: 12px !important; }
+.portal__meta-label { font-size: 14px !important; }
+.om-filter-tab { border-radius: 0 !important; font-size: 14px !important; }
+.om-filter-tab.is-active { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important; }
+.om-filter-tab__count { border-radius: 0 !important; }
+.aom-filters__label { font-size: 13px !important; color: var(--ink-3) !important; }
+.biz-orders-tabs button.is-active, .biz-orders-tabs .is-active { background: var(--accent-btn) !important; color: #fff !important; }

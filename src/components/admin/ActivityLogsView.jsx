@@ -54,9 +54,9 @@ const PLAN_BADGE_COLORS = {
 
 const DATE_RANGE_OPTIONS = [
   { key: '24h', label: 'Last 24h' },
-  { key: '7d',  label: 'Last 7 days' },
-  { key: '30d', label: 'Last 30 days' },
-  { key: 'all', label: 'All time' },
+  { key: '7d',  label: 'Last 7 Days' },
+  { key: '30d', label: 'Last 30 Days' },
+  { key: 'all', label: 'All Time' },
 ]
 
 const ACTION_TYPE_OPTIONS = [
@@ -67,7 +67,7 @@ const ACTION_TYPE_OPTIONS = [
 ]
 
 function timeAgo(dateStr) {
-  if (!dateStr) return '—'
+  if (!dateStr) return '–'
   const diff = Date.now() - new Date(dateStr).getTime()
   const s = Math.floor(diff / 1000)
   if (s < 60)  return 'just now'
@@ -111,7 +111,7 @@ function MetadataPreview({ metadata }) {
       {entries.map(([k, v]) => (
         <span key={k} className="admin-logs__meta-kv">
           <span className="admin-logs__meta-key">{k}</span>
-          <span className="admin-logs__meta-val">{String(v ?? '—').slice(0, 40)}</span>
+          <span className="admin-logs__meta-val">{String(v ?? '–').slice(0, 40)}</span>
         </span>
       ))}
       {Object.keys(metadata).length > 3 && (
@@ -143,14 +143,14 @@ function Pagination({ page, totalPages, onPage }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 28, flexWrap: 'wrap' }}>
       <button style={{ ...btnStyle(false), opacity: page === 1 ? 0.35 : 1 }}
-        disabled={page === 1} onClick={() => onPage(page - 1)}>← Prev</button>
+        disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</button>
       {pages.map((p, i) =>
         p === '...'
           ? <span key={`e${i}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', padding: '0 4px' }}>…</span>
           : <button key={p} style={btnStyle(p === page)} onClick={() => onPage(p)}>{p}</button>
       )}
       <button style={{ ...btnStyle(false), opacity: page === totalPages ? 0.35 : 1 }}
-        disabled={page === totalPages} onClick={() => onPage(page + 1)}>Next →</button>
+        disabled={page === totalPages} onClick={() => onPage(page + 1)}>Next</button>
     </div>
   )
 }
@@ -227,7 +227,7 @@ export default function ActivityLogsView({ user, plan }) {
           <input className="admin-logs__search" type="search" placeholder="Search actor or target…"
             value={search} onChange={e => setSearch(e.target.value)} />
           {search && (
-            <button className="admin-logs__search-clear" onClick={() => setSearch('')} aria-label="Clear search">×</button>
+            <button className="admin-logs__search-clear" onClick={() => setSearch('')} aria-label="Clear Search">×</button>
           )}
         </div>
 
@@ -255,11 +255,11 @@ export default function ActivityLogsView({ user, plan }) {
 
         <div className="admin-logs__toolbar-divider" />
 
-        <button className="admin-logs__sort-btn" onClick={() => setSortAsc(v => !v)} title={sortAsc ? 'Oldest first' : 'Newest first'}>
+        <button className="admin-logs__sort-btn" onClick={() => setSortAsc(v => !v)} title={sortAsc ? 'Oldest First' : 'Newest First'}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path d="M2 4l4-3 4 3M2 8l4 3 4-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          {sortAsc ? 'Oldest first' : 'Newest first'}
+          {sortAsc ? 'Oldest First' : 'Newest First'}
         </button>
 
         <button className="admin-logs__sort-btn" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading} title="Refresh logs">
@@ -298,14 +298,14 @@ export default function ActivityLogsView({ user, plan }) {
               <path d="M10 10h12M10 15h12M10 20h7" stroke="var(--ink-3)" strokeWidth="1.3" strokeLinecap="round"/>
             </svg>
           </div>
-          <div className="admin-logs__empty-title">No activity logs</div>
+          <div className="admin-logs__empty-title">No Activity Logs</div>
           <div className="admin-logs__empty-sub">
             {search ? `No results for "${search}"` : 'No actions recorded for the selected filters.'}
           </div>
           {(search || actionType !== 'all' || dateRange !== 'all') && (
             <button className="btn btn--ghost" style={{ fontSize: 12, marginTop: 16 }}
               onClick={() => { setSearch(''); setActionType('all'); setDateRange('7d') }}>
-              Clear filters
+              Clear Filters
             </button>
           )}
         </div>
@@ -313,8 +313,8 @@ export default function ActivityLogsView({ user, plan }) {
         <>
           <div className="admin-logs__count">
             {total} {total === 1 ? 'entry' : 'entries'}
-            {actionType !== 'all' && ` · ${ACTION_TYPE_OPTIONS.find(o => o.key === actionType)?.label}`}
-            {totalPages > 1 && <span style={{ color: 'var(--ink-3)' }}> · page {page} of {totalPages}</span>}
+            {actionType !== 'all' && `, ${ACTION_TYPE_OPTIONS.find(o => o.key === actionType)?.label}`}
+            {totalPages > 1 && <span style={{ color: 'var(--ink-3)' }}>, page {page} of {totalPages}</span>}
           </div>
 
           <div className="admin-logs__table-wrap">
@@ -336,7 +336,7 @@ export default function ActivityLogsView({ user, plan }) {
                     </td>
                     <td className="admin-logs__td admin-logs__td--actor">
                       <div className="admin-logs__actor">
-                        <span className="admin-logs__actor-email">{log.actor_email || log.actor_id?.slice(0, 8) || '—'}</span>
+                        <span className="admin-logs__actor-email">{log.actor_email || log.actor_id?.slice(0, 8) || '–'}</span>
                         {log.actor_plan && <PlanBadgeInline plan={log.actor_plan} />}
                       </div>
                     </td>
@@ -353,7 +353,7 @@ export default function ActivityLogsView({ user, plan }) {
                             <span className="admin-logs__target-id">{log.target_id.slice(0, 8)}…</span>
                           )}
                         </span>
-                      ) : <span className="admin-logs__empty-cell">—</span>}
+                      ) : <span className="admin-logs__empty-cell">–</span>}
                     </td>
                     <td className="admin-logs__td admin-logs__td--details">
                       <MetadataPreview metadata={log.metadata} />

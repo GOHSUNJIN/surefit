@@ -261,8 +261,8 @@ export default function BlogView() {
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 32, paddingBottom: 20, borderBottom: '1px solid var(--hairline)' }}>
-          <button className="btn btn--ghost" style={{ padding: '6px 14px', fontSize: 13 }} onClick={() => setView('list')}>← Back</button>
-          <span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 20 }}>{editing ? 'Edit post' : 'New post'}</span>
+          <button className="btn btn--ghost" style={{ padding: '6px 14px', fontSize: 13 }} onClick={() => setView('list')}>Back</button>
+          <span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 20 }}>{editing ? 'Edit Post' : 'New post'}</span>
           {/* Edit / Preview tabs */}
           <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid var(--hairline)', borderRadius: 4, overflow: 'hidden' }}>
             <button
@@ -308,7 +308,7 @@ export default function BlogView() {
                   <div style={{ width: 1, background: 'var(--hairline)', margin: '0 4px' }} />
                   <button type="button" style={{ ...toolbarBtnStyle, fontWeight: 700 }} onClick={insertBold} title="Bold">B</button>
                   <div style={{ width: 1, background: 'var(--hairline)', margin: '0 4px' }} />
-                  <button type="button" style={toolbarBtnStyle} onClick={insertDivider} title="Divider">—</button>
+                  <button type="button" style={toolbarBtnStyle} onClick={insertDivider} title="Divider">Rule</button>
                   <button
                     type="button"
                     style={{ ...toolbarBtnStyle, color: inlineUploading ? 'var(--ink-3)' : 'var(--ink-2)' }}
@@ -365,7 +365,7 @@ export default function BlogView() {
 
                 <Field label="Author">
                   <div style={{ fontSize: 13, color: 'var(--ink-2)', padding: '9px 12px', border: '1px solid var(--hairline)', borderRadius: 4, background: 'color-mix(in srgb, var(--surface) 60%, var(--hairline))', userSelect: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {form.author || '—'}
+                    {form.author || '–'}
                   </div>
                 </Field>
 
@@ -379,7 +379,7 @@ export default function BlogView() {
                   />
                 </Field>
 
-                <Field label="Cover image" hint="Optional — shown at top of post and in listing">
+                <Field label="Cover Image" hint="Optional. Shown at the top of the post and in the listing.">
                   {form.cover_image_url ? (
                     <div style={{ position: 'relative' }}>
                       <img src={form.cover_image_url} alt="Cover" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 4, display: 'block' }} />
@@ -403,7 +403,7 @@ export default function BlogView() {
               <div style={{ padding: '0 16px 16px' }}>
                 <button className="btn btn--solid btn--full" onClick={handleSave} disabled={saving}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  {saving ? <><Spinner /> Saving…</> : editing ? 'Save changes' : 'Publish post'}
+                  {saving ? <><Spinner /> Saving…</> : editing ? 'Save Changes' : 'Publish post'}
                 </button>
               </div>
             </div>
@@ -417,8 +417,8 @@ export default function BlogView() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>{loading ? '—' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}</div>
-        <button className="btn btn--solid" style={{ fontSize: 13, padding: '8px 18px' }} onClick={openNew}>+ New post</button>
+        <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>{loading ? '–' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}</div>
+        <button className="btn btn--solid" style={{ fontSize: 13, padding: '8px 18px' }} onClick={openNew}>New Post</button>
       </div>
 
       {loading ? (
@@ -447,7 +447,7 @@ export default function BlogView() {
                   }
                 </td>
                 <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 11, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {post.author || '—'}
+                  {post.author || '–'}
                 </td>
                 <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
                   {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -455,7 +455,7 @@ export default function BlogView() {
                 <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
                   {post.updated_at && post.updated_at !== post.created_at
                     ? new Date(post.updated_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
-                    : '—'}
+                    : '–'}
                 </td>
                 <td style={{ padding: '12px 0', whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {post.published && (
@@ -480,9 +480,9 @@ export default function BlogView() {
         </table>
         {Math.ceil(posts.length / PAGE_SIZE) > 1 && (
           <div className="pagination" style={{ marginTop: 20 }}>
-            <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
+            <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
             <span className="pagination__info">{page} / {Math.ceil(posts.length / PAGE_SIZE)}</span>
-            <button className="pagination__btn" onClick={() => setPage(p => Math.min(Math.ceil(posts.length / PAGE_SIZE), p + 1))} disabled={page === Math.ceil(posts.length / PAGE_SIZE)}>Next →</button>
+            <button className="pagination__btn" onClick={() => setPage(p => Math.min(Math.ceil(posts.length / PAGE_SIZE), p + 1))} disabled={page === Math.ceil(posts.length / PAGE_SIZE)}>Next</button>
           </div>
         )}
         </div>

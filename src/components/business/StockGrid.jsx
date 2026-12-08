@@ -7,7 +7,7 @@ const byOrder = (sizes) => [...sizes].sort((a, b) => ALL_SIZES.indexOf(a) - ALL_
 export default function StockGrid({ product, onScalarClick }) {
   const [activeIdx, setActiveIdx] = useState(0)
 
-  // Variants always take priority — checked first so the unlimited path never interferes
+  // Variants always take priority. Checked first so the unlimited path never interferes
   if (product.variants?.length) {
     const v = product.variants[Math.min(activeIdx, product.variants.length - 1)]
     const varSizes = byOrder(v.sizes?.length ? v.sizes : ALL_SIZES)
@@ -64,7 +64,7 @@ export default function StockGrid({ product, onScalarClick }) {
     )
   }
 
-  // No size tracking — unlimited (null) or scalar stock_qty
+  // No size tracking. Unlimited (null) or scalar stock_qty
   const qty = product.stock_qty
   if (qty === null) {
     const sizes = byOrder(product.sizes?.length ? product.sizes : ALL_SIZES)

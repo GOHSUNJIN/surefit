@@ -85,7 +85,7 @@ function InventoryTable({ variants, onChange, allSizes = ALL_SIZES }) {
                             onChange={e => setQty(vi, s, e.target.value)}
                             placeholder="∞"
                           />
-                        : <span className="pf-inv-table__dash">—</span>
+                        : <span className="pf-inv-table__dash">–</span>
                       }
                     </td>
                   )
@@ -127,7 +127,7 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
           <thead>
             <tr>
               <th className="pf-inv-table__th pf-inv-table__th--size">Size</th>
-              <th className="pf-inv-table__th pf-inv-table__th--color">Stock qty</th>
+              <th className="pf-inv-table__th pf-inv-table__th--color">Stock Qty</th>
               <th className="pf-inv-table__th pf-inv-table__th--status">Status</th>
             </tr>
           </thead>
@@ -147,9 +147,9 @@ function SizeStockEditor({ sizeStock = {}, onChange, sizes = ALL_SIZES }) {
                     />
                   </td>
                   <td className="pf-inv-table__cell pf-inv-table__cell--badge">
-                    {st === 'oos'       && <span className="pf-status-badge pf-status-badge--oos">Out of stock</span>}
+                    {st === 'oos'       && <span className="pf-status-badge pf-status-badge--oos">Out of Stock</span>}
                     {st === 'low'       && <span className="pf-status-badge pf-status-badge--low">Low</span>}
-                    {st === 'ok'        && <span className="pf-status-badge pf-status-badge--ok">In stock</span>}
+                    {st === 'ok'        && <span className="pf-status-badge pf-status-badge--ok">In Stock</span>}
                     {st === 'unlimited' && <span className="pf-status-badge pf-status-badge--unlimited">Unlimited</span>}
                   </td>
                 </tr>
@@ -221,13 +221,13 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
         {imageUrls.map((url, i) => (
           <div key={i + ':' + url} className="pf-vrow__img-slot">
             <img src={url} alt="" />
-            <button type="button" className="pf-vrow__img-remove" onClick={() => removeExisting(i)} aria-label="Remove photo">×</button>
+            <button type="button" className="pf-vrow__img-remove" onClick={() => removeExisting(i)} aria-label="Remove Photo">×</button>
           </div>
         ))}
         {pendingFiles.map((p, i) => (
           <div key={i} className="pf-vrow__img-slot pf-vrow__img-slot--pending">
             <img src={p.preview} alt="" />
-            <button type="button" className="pf-vrow__img-remove" onClick={() => removePending(i)} aria-label="Remove photo">×</button>
+            <button type="button" className="pf-vrow__img-remove" onClick={() => removePending(i)} aria-label="Remove Photo">×</button>
           </div>
         ))}
         {canAddMore && (
@@ -259,7 +259,7 @@ function VariantRow({ variant, onUpdate, onRemove, allSizes }) {
         </div>
       </div>
 
-      <button type="button" className="pf-vrow__remove" onClick={onRemove} aria-label="Remove colour">
+      <button type="button" className="pf-vrow__remove" onClick={onRemove} aria-label="Remove Colour">
         <svg width="10" height="10" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
         </svg>
@@ -301,7 +301,7 @@ function VariantManager({ variants, onChange, category }) {
     <div className="pf-variants">
       {variants.length === 0 && (
         <div className="pf-variants__empty">
-          No colour variations yet. Pick from the palette below — each colour can have its own photo and size availability.
+          No colour variations yet. Pick from the palette below. Each colour can have its own photo and size availability.
         </div>
       )}
 
@@ -309,7 +309,7 @@ function VariantManager({ variants, onChange, category }) {
         <div className="pf-vrow-header">
           <span style={{ minWidth: 112 }}>Colour</span>
           <span style={{ minWidth: 80 }}>Photos (up to 4)</span>
-          <span style={{ flex: 1 }}>Available sizes</span>
+          <span style={{ flex: 1 }}>Available Sizes</span>
         </div>
       )}
 
@@ -321,13 +321,13 @@ function VariantManager({ variants, onChange, category }) {
 
       <div className="pf-palette">
         <div className="pf-palette__header">
-          <div className="pf-palette__label">Add colour</div>
+          <div className="pf-palette__label">Add Colour</div>
           <button
             type="button"
             className="pf-palette__swatch pf-palette__swatch--custom"
             title="Pick a colour"
             onClick={handleCustomPick}
-            aria-label="Pick a colour"
+            aria-label="Pick a Colour"
           >
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
               <line x1="6" y1="1" x2="6" y2="11" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
@@ -429,7 +429,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                 {fields.map(f => (
                   <td key={f}>
                     {readOnly
-                      ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[f] || <span style={{ opacity: 0.3 }}>—</span>}</span>
+                      ? <span style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{row[f] || <span style={{ opacity: 0.3 }}>–</span>}</span>
                       : <input
                           className={'pf__input' + (rowError && !String(row[f] ?? '').trim() ? ' pf__input--error' : '')}
                           value={row[f] ?? ''}
@@ -447,7 +447,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                       className="pf-guide-remove-btn"
                       onClick={() => removeSize(size)}
                       disabled={isRequired}
-                      title={isRequired ? 'Required — set in Colours tab' : `Remove ${size}`}
+                      title={isRequired ? 'Required. Set in Colours tab' : `Remove ${size}`}
                       aria-label={`Remove ${size}`}
                     >×</button>
                   </td>
@@ -611,7 +611,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       </div>
 
       {/* ── Step progress bar ── */}
-      <div className="pf__steps" aria-label="Setup progress">
+      <div className="pf__steps" aria-label="Setup Progress">
         <div className="pf__steps-track" aria-hidden="true">
           <div className="pf__steps-track-fill" style={{ width: `${seqProgress}%` }} />
         </div>
@@ -673,7 +673,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               </div>
             )}
             <div className="pf__field">
-              <label className="pf__label">Product name *</label>
+              <label className="pf__label">Product Name *</label>
               <input className={`pf__input${nameError ? ' pf__input--error' : ''}`} value={form.name}
                 onChange={e => { set('name', e.target.value); if (e.target.value.trim()) setNameError(false) }}
                 placeholder="Product name" autoFocus={!form.name} />
@@ -692,7 +692,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                   }}
                   required
                 >
-                  <option value="" disabled>Select a business</option>
+                  <option value="" disabled>Select a Business</option>
                   {businesses.map(b => (
                     <option key={b.user_id} value={b.user_id}>{b.display_name}</option>
                   ))}
@@ -713,7 +713,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               {priceError && <p className="pf__field-error">Price is required</p>}
             </div>
             <div className="pf__field">
-              <label className="pf__label">Sale price <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
+              <label className="pf__label">Sale Price <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
               <div className={`pf__input-prefix-wrap${form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) ? ' pf__input-prefix-wrap--error' : ''}`}>
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.sale_price || ''}
@@ -725,7 +725,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             {!!form.sale_price && (
             <div className="pf__field">
-              <label className="pf__label">Sale ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
+              <label className="pf__label">Sale Ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
               <input className="pf__input" type="datetime-local" value={form.sale_ends_at || ''}
                 onChange={e => set('sale_ends_at', e.target.value)} />
             </div>
@@ -761,7 +761,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             {form.category !== 'Shoes' && (
             <div className="pf__field">
-              <label className="pf__label">Fabric type <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 11 }}>affects fit scoring</span></label>
+              <label className="pf__label">Fabric Type <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 11 }}>affects fit scoring</span></label>
               <select key={form.category} className="pf__input" value={form.fabric_type || 'woven'} onChange={e => set('fabric_type', e.target.value)}>
                 <option value="woven">Woven (cotton, denim, linen)</option>
                 <option value="stretch">Stretch (jersey, spandex, modal)</option>
@@ -784,7 +784,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           </div>
           <div className="pf__continue-row">
             <button type="button" className="pf__continue-btn" onClick={() => setTab('colours')}>
-              Continue to Colours →
+              Continue to Colours
             </button>
           </div>
         </div>
@@ -799,7 +799,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           <VariantManager variants={form.variants} onChange={v => set('variants', v)} category={form.category} />
           <div className="pf__continue-row">
             <button type="button" className="pf__continue-btn" onClick={() => setTab('guide')}>
-              Continue to Size Guide →
+              Continue to Size Guide
             </button>
           </div>
         </div>
@@ -810,17 +810,17 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
         <div className="pf__panel">
           {form.variants.length > 0 ? (
             <>
-              <p className="pf__section-hint">Set stock per colour and size. Sizes marked — are not offered in that colour.</p>
+              <p className="pf__section-hint">Set stock per colour and size. Sizes marked with a dash are not offered in that colour.</p>
               <InventoryTable variants={form.variants} onChange={v => set('variants', v)} allSizes={allSizesForCategory} />
             </>
           ) : (
             <div className="pf__no-colours-warning">
-              Add at least one colourway to manage inventory — stock is tracked per colour and size.
+              Add at least one colourway to manage inventory. Stock is tracked per colour and size.
             </div>
           )}
           <div className="pf__continue-row">
             <button type="button" className="pf__continue-btn" onClick={() => setTab('publishing')}>
-              Continue to Publishing →
+              Continue to Publishing
             </button>
           </div>
         </div>
@@ -833,7 +833,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
           <div className="pf__mode-toggle">
             <button type="button"
               className={'pf__mode-btn' + (sizeGuideMode === 'default' ? ' is-on' : '')}
-              onClick={() => setSizeGuideMode('default')}>Brand default</button>
+              onClick={() => setSizeGuideMode('default')}>Brand Default</button>
             <button type="button"
               className={'pf__mode-btn' + (sizeGuideMode === 'custom' ? ' is-on' : '')}
               onClick={() => setSizeGuideMode('custom')}>Custom for this product</button>
@@ -851,13 +851,13 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               ? <SizeGuideEditor key="default" guide={effectiveBrandGuide} readOnly category={form.category} />
               : <p style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', margin: '12px 0 0', lineHeight: 1.6 }}>
                   No brand default set.{isBusiness && onEditBrandGuide && (
-                    <> <button type="button" onClick={onEditBrandGuide} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--ink-2)', textDecoration: 'underline', font: 'inherit', fontSize: 12 }}>Set brand default →</button></>
+                    <> <button type="button" onClick={onEditBrandGuide} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--ink-2)', textDecoration: 'underline', font: 'inherit', fontSize: 12 }}>Set Brand Default</button></>
                   )}
                 </p>
           }
           <div className="pf__continue-row">
             <button type="button" className="pf__continue-btn" onClick={() => setTab('publishing')}>
-              Continue to Publishing →
+              Continue to Publishing
             </button>
           </div>
         </div>
@@ -868,13 +868,13 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
         <div className="pf__panel">
           {blockers.length > 0 && (
             <div className="pf__blockers">
-              <p className="pf__blockers-title">Why isn't my product live?</p>
+              <p className="pf__blockers-title">Why Isn't My Product Live?</p>
               <ul className="pf__blockers-list">
                 {blockers.map((b, i) => (
                   <li key={i} className="pf__blocker-item">
                     <span className="pf__blocker-msg">{b.msg}</span>
                     <button type="button" className="pf__blocker-fix" onClick={() => setTab(b.tab)}>
-                      Fix it →
+                      Fix It
                     </button>
                   </li>
                 ))}
@@ -909,7 +909,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
                 </svg>
                 <div className="pf__draft-warning__body">
                   <p className="pf__draft-warning__text">
-                    This product is currently <strong>featured</strong>. Setting it to draft will remove the featured tag — it won't be restored when you publish again.
+                    This Product Is Currently <strong>featured</strong>. Setting it to draft will remove the featured tag. It won't be restored when you publish again.
                   </p>
                   <div className="pf__draft-warning__btns">
                     <button type="button" className="pf__draft-warning__confirm"
@@ -961,11 +961,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
       <div className="pf__actions">
         {onDelete && !confirmDelete && (
           <button type="button" className="pf__delete-btn"
-            onClick={() => setConfirmDelete(true)} disabled={saving}>Delete product</button>
+            onClick={() => setConfirmDelete(true)} disabled={saving}>Delete Product</button>
         )}
         {onDelete && confirmDelete && (
           <div className="pf__delete-confirm">
-            <span className="pf__delete-confirm__label">Delete this product?</span>
+            <span className="pf__delete-confirm__label">Delete This Product?</span>
             <button type="button" className="pf__delete-confirm__no"
               onClick={() => setConfirmDelete(false)}>No</button>
             <button type="button" className="pf__delete-final" onClick={onDelete}>Yes, delete</button>

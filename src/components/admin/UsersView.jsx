@@ -28,9 +28,9 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
       const res = await fetch('/api/admin-users', {
         headers: { Authorization: `Bearer ${token}` },
       })
-      const json = await res.json()
-      if (!res.ok) { setError(json.error); setLoading(false); return }
-      setUsers(json.users)
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) { setError(json.error || 'Could not load users. Refresh to try again.'); setLoading(false); return }
+      setUsers(Array.isArray(json.users) ? json.users : [])
       setLoading(false)
     }
     load()
@@ -53,7 +53,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
       return
     }
     setUsers(u => u.map(x => x.id === userId ? { ...x, plan } : x))
-    onLog?.('Plan changed', `${target?.email || userId}: ${target?.plan || '?'} → ${plan}`)
+    onLog?.('Plan changed', `${target?.email || userId}: ${target?.plan || '?'} to ${plan}`)
   }
 
   const handleDelete = async (userId) => {
@@ -149,7 +149,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   color: active ? s.color : 'var(--ink-3)',
                   cursor: 'pointer', transition: 'all 120ms',
                 }}
-              >{p}</button>
+              >{p ? p[0].toUpperCase() + p.slice(1) : ''}</button>
             )
           })}
         </div>
@@ -158,7 +158,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
         </span>
         <button className="btn btn--solid" onClick={() => setShowCreate(true)}
           style={{ marginLeft: 'auto', fontSize: 12, padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-          <IcoPlus /> Create user
+          <IcoPlus /> Create User
         </button>
       </div>
 
@@ -167,7 +167,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           <span />
           <span>User</span>
           <span>Plan</span>
-          <span>Change plan</span>
+          <span>Change Plan</span>
           <span>Actions</span>
         </div>
 
@@ -206,7 +206,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   className="users-email users-email--copy"
                   onClick={() => { navigator.clipboard.writeText(u.email).catch(() => {}); setCopiedEmail(u.id); setTimeout(() => setCopiedEmail(null), 1800) }}
                   title="Copy email"
-                >{copiedEmail === u.id ? '✓ copied' : u.email}</button>
+                >{copiedEmail === u.id ? 'Copied' : u.email}</button>
                 <div className="users-presence">
                   {(() => {
                     const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 2 * 60 * 1000
@@ -232,7 +232,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
 
               <div>
                 {isTargetMaster ? (
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>—</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>–</span>
                 ) : (
                   <div className="plan-select-wrap">
                     <select
@@ -242,7 +242,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                       disabled={saving === u.id || isSelf}
                       style={{ '--plan-bg': 'var(--surface)', '--plan-color': 'var(--ink)', opacity: isSelf ? 0.4 : 1 }}
                     >
-                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
+                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p ? p[0].toUpperCase() + p.slice(1) : ''}</option>)}
                     </select>
                     {saving === u.id
                       ? <span className="plan-select__spinner">…</span>
@@ -270,7 +270,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
 
         {filtered.length === 0 && (
           <div style={{ padding: '48px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            No users found
+            No Users Found
           </div>
         )}
       </div>
@@ -281,15 +281,15 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1}
             style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', color: page === 1 ? 'var(--ink-3)' : 'var(--ink)', opacity: page === 1 ? 0.4 : 1 }}
-          >← Prev</button>
+          >Previous</button>
           <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-            {page} / {pageCount} · {filtered.length} users
+            {page} / {pageCount}, {filtered.length} users
           </span>
           <button
             onClick={() => setPage(p => Math.min(pageCount, p + 1))}
             disabled={page === pageCount}
             style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', color: page === pageCount ? 'var(--ink-3)' : 'var(--ink)', opacity: page === pageCount ? 0.4 : 1 }}
-          >Next →</button>
+          >Next</button>
         </div>
       )}
     </div>

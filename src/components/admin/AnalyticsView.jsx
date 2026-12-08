@@ -75,10 +75,10 @@ export default function AnalyticsView() {
       {/* Summary stats */}
       <div className="portal__stats" style={{ margin: '0 0 40px' }}>
         {[
-          { label: 'Total products', value: products.length },
-          { label: 'Total views',    value: totalViews.toLocaleString() },
-          { label: 'Total saves',    value: totalSaves },
-          { label: 'Total users',    value: totalUsers },
+          { label: 'Total Products', value: products.length },
+          { label: 'Total Views',    value: totalViews.toLocaleString() },
+          { label: 'Total Saves',    value: totalSaves },
+          { label: 'Total Users',    value: totalUsers },
         ].map(({ label, value }) => (
           <div key={label} className="portal__stat">
             <div className="portal__stat__num">{value}</div>
@@ -132,8 +132,8 @@ export default function AnalyticsView() {
       <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
         Showing {filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''}
         {categoryFilter !== 'All' && ` in ${categoryFilter}`}
-        {statusFilter !== 'all' && ` · ${statusFilter}`}
-        {' · '}ranked by {sortBy}
+        {statusFilter !== 'all' && `, ${statusFilter}`}
+        {', '}ranked by {sortBy}
       </div>
 
       {/* Top products table */}
@@ -183,7 +183,7 @@ export default function AnalyticsView() {
       {/* Plan distribution + Category breakdown */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 40, alignItems: 'start' }}>
         <div>
-          <div className="portal__section-title">User plan distribution</div>
+          <div className="portal__section-title">User Plan Distribution</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {PLANS.map(p => {
               const count = planCounts[p] || 0
@@ -197,7 +197,7 @@ export default function AnalyticsView() {
                     background: s.bg, color: s.color, textAlign: 'center', padding: '3px 0',
                   }}>{p}</span>
                   <div style={{ flex: 1, height: 6, background: 'var(--hairline)', borderRadius: 3 }}>
-                    <div style={{ height: '100%', width: `${pct}%`, background: 'var(--ink)', borderRadius: 3, minWidth: count > 0 ? 4 : 0 }} />
+                    <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 0, minWidth: count > 0 ? 4 : 0 }} />
                   </div>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-2)', width: 28, textAlign: 'right' }}>{count}</span>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', width: 32, textAlign: 'right' }}>{pct}%</span>
@@ -208,7 +208,7 @@ export default function AnalyticsView() {
         </div>
 
         <div>
-          <div className="portal__section-title">Products by category</div>
+          <div className="portal__section-title">Products by Category</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {Object.entries(catCounts).sort((a, b) => b[1] - a[1]).map(([cat, count]) => {
               const pct = products.length > 0 ? Math.round((count / products.length) * 100) : 0

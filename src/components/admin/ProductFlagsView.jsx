@@ -153,8 +153,8 @@ export default function ProductFlagsView() {
           onChange={e => setSortBy(e.target.value)}
           style={{ ...mono, fontSize: 11, padding: '7px 10px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', cursor: 'pointer' }}
         >
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
         </select>
       </div>
 
@@ -169,7 +169,7 @@ export default function ProductFlagsView() {
           {/* Result count */}
           <div style={{ ...mono, fontSize: 10, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
             {filtered.length} {filtered.length === 1 ? 'flag' : 'flags'}
-            {totalPages > 1 && ` · page ${page} of ${totalPages}`}
+            {totalPages > 1 && `, page ${page} of ${totalPages}`}
           </div>
 
           {/* Flag list */}
@@ -205,7 +205,7 @@ export default function ProductFlagsView() {
                           {reporterName[0]?.toUpperCase()}
                         </div>
                       )}
-                      <span style={{ ...mono, fontSize: 10, color: 'var(--ink-3)' }}>{reporterName} · {timeAgo(f.created_at)}</span>
+                      <span style={{ ...mono, fontSize: 10, color: 'var(--ink-3)' }}>{reporterName}, {timeAgo(f.created_at)}</span>
                     </div>
                   </div>
                   <div style={{ flexShrink: 0 }}>

@@ -97,7 +97,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
           </div>
           <div className="rmodal__meta-row">
             <span className="rmodal__meta-label">Submitted</span>
-            <span className="rmodal__meta-val">{dateStr} · {timeStr}</span>
+            <span className="rmodal__meta-val">{dateStr}, {timeStr}</span>
           </div>
           {report.status === 'resolved' && report.resolved_at && (
             <div className="rmodal__meta-row">
@@ -164,10 +164,10 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               style={{ fontSize: 12, padding: '7px 18px' }}
               onClick={() => { setShowCompose(true); setSendResult(null) }}
             >
-              Email reporter
+              Email Reporter
             </button>
             {sendResult?.ok && (
-              <span style={{ color: '#2a7a4a', fontFamily: 'var(--mono)', fontSize: 11 }}>Email sent ✓</span>
+              <span style={{ color: '#2a7a4a', fontFamily: 'var(--mono)', fontSize: 11 }}>Email Sent</span>
             )}
           </div>
         ))}
@@ -180,7 +180,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               disabled={resolving === report.id}
             >
               {resolving === report.id ? 'Saving…' : 'Mark resolved'}
-              {resolving !== report.id && <span className="btn__arrow">→</span>}
+              
             </button>
           ) : (
             <div className="rmodal__resolved-row">
@@ -323,10 +323,10 @@ export default function ReportsView({ currentUser }) {
           {pageCount > 1 && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 28 }}>
               <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>← Prev</button>
+                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>Previous</button>
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>{page} / {pageCount}</span>
               <button onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}
-                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next →</button>
+                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next</button>
             </div>
           )}
         </>
