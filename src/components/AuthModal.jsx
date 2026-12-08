@@ -154,23 +154,23 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
 
           <div className="modal__aside-body">
             <div className="modal__aside-quote">
-              <span className="modal__aside-italic">"It just<br/>fits."</span>
-              <span className="modal__aside-by">— 94% of members, week one.</span>
+              <span className="modal__aside-italic">Wear it<br/>before you buy it.</span>
+              <span className="modal__aside-by">— Four measurements. Every piece scored.</span>
             </div>
           </div>
 
           <div className="modal__aside-meta">
             <div>
-              <div className="modal__aside-meta-num">2.4M</div>
-              <div className="modal__aside-meta-lbl">try-ons</div>
+              <div className="modal__aside-meta-num">4</div>
+              <div className="modal__aside-meta-lbl">measurements</div>
             </div>
             <div>
-              <div className="modal__aside-meta-num">120+</div>
-              <div className="modal__aside-meta-lbl">labels</div>
+              <div className="modal__aside-meta-num">1</div>
+              <div className="modal__aside-meta-lbl">free twin</div>
             </div>
             <div>
-              <div className="modal__aside-meta-num">−38%</div>
-              <div className="modal__aside-meta-lbl">returns</div>
+              <div className="modal__aside-meta-num">3</div>
+              <div className="modal__aside-meta-lbl">twins on Member</div>
             </div>
           </div>
         </aside>
