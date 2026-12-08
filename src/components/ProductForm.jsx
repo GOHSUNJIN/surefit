@@ -434,7 +434,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
                           className={'pf__input' + (rowError && !String(row[f] ?? '').trim() ? ' pf__input--error' : '')}
                           value={row[f] ?? ''}
                           onChange={e => onChange?.({ ...guide, [size]: { ...savedRow, [f]: e.target.value } })}
-                          style={{ width: '100%', fontSize: 12, padding: '6px 8px' }}
+                          style={{ width: '100%' }}
                           placeholder={ph[f] || ''}
                         />
                     }
@@ -461,7 +461,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         <div className="pf-guide-footer">
           <div className="pf-guide-add-sizes">
             {hiddenSizes.length > 0 && (
-              <span className="pf-guide-add-sizes__label">Add size:</span>
+              <span className="pf-guide-add-sizes__label">Add Size</span>
             )}
             {hiddenSizes.map(s => (
               <button key={s} type="button" className="pf-guide-add-sizes__btn" onClick={() => addSize(s)}>{s}</button>

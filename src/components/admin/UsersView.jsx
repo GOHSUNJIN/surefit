@@ -185,7 +185,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
               <div>
                 <div className="users-name">
                   {u.plan === 'business' && u.display_name
-                    ? <Link to={`/brand/${u.id}`} state={{ from: 'users' }} style={{ color: 'inherit', textDecoration: 'none', borderBottom: '1px solid var(--hairline)' }}>{u.display_name}</Link>
+                    ? <Link to={`/brand/${u.id}`} state={{ from: 'users' }} className="users-name__link">{u.display_name}</Link>
                     : (u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>)
                   }
                   {isSelf && <span className="users-self-tag">You</span>}
@@ -209,6 +209,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                     )
                   })()}
                 </div>
+                {u.created_at && <div className="users-created">Joined {new Date(u.created_at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' })}</div>}
                 {creatorLabel && (
                   <div className="users-created">
                     Created by {creatorLabel}

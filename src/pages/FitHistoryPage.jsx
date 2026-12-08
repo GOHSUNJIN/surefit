@@ -9,22 +9,22 @@ import { parseGuide } from '../lib/parseGuide.js'
 
 const FIT_FILTERS = [
   { key: 'all',   label: 'All' },
-  { key: 'good',  label: 'Good Fit' },
-  { key: 'fair',  label: 'Fair Fit' },
-  { key: 'poor',  label: 'Poor Fit' },
+  { key: 'good',  label: 'Great' },
+  { key: 'fair',  label: 'Decent' },
+  { key: 'poor',  label: 'Risky' },
   { key: 'none',  label: 'No Score' },
 ]
 
 const SCORE_LABELS = {
-  good: 'Good fit',
-  ok:   'Fair fit',
-  poor: 'Poor fit',
+  good: 'Great fit',
+  ok:   'Decent fit',
+  poor: 'Risky fit',
 }
 
 const SCORE_COLORS = {
-  good: 'var(--accent-btn)',
-  ok:   'var(--accent-text)',
-  poor: 'var(--ink-3)',
+  good: 'var(--ink)',
+  ok:   'var(--ink-2)',
+  poor: 'var(--accent-text)',
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -45,9 +45,9 @@ function scoreColorHex(score) {
 
 function scoreLabelText(score) {
   if (score == null) return null
-  if (score >= 85)   return 'Good fit'
-  if (score >= 68)   return 'Fair fit'
-  return 'Poor fit'
+  if (score >= 85)   return 'Great fit'
+  if (score >= 68)   return 'Decent fit'
+  return 'Risky fit'
 }
 
 function computeItemScore(order, productGuideMap, bodyTwin) {
@@ -69,7 +69,16 @@ function buildVerdict(score, order, productGuideMap, bodyTwin) {
   const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
   // Point to a better size rather than repeating the best size's verdict.
   if (!result?.recommendedSize || result.recommendedSize === order.size) return null
-  return `size ${result.recommendedSize} would fit better`
+  const next = stepToward(order.size, result.recommendedSize)
+  return `size ${next} would fit better`
+}
+
+const SIZE_STEPS = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+// Point one size towards the best fit, never jump two
+function stepToward(from, to) {
+  const a = SIZE_STEPS.indexOf(from), b = SIZE_STEPS.indexOf(to)
+  if (a === -1 || b === -1 || a === b) return to
+  return SIZE_STEPS[a + (b > a ? 1 : -1)]
 }
 
 function betterSize(order, productGuideMap, bodyTwin) {
@@ -78,7 +87,7 @@ function betterSize(order, productGuideMap, bodyTwin) {
   const guide = prod && parseGuide(prod.size_guide)
   if (!guide || !guide[order.size]) return null
   const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-  return result?.recommendedSize && result.recommendedSize !== order.size ? result.recommendedSize : null
+  return result?.recommendedSize && result.recommendedSize !== order.size ? stepToward(order.size, result.recommendedSize) : null
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -90,7 +99,7 @@ function FitScoreBadge({ score }) {
     )
   }
   const tone = score >= 85 ? 'good' : score >= 68 ? 'ok' : 'poor'
-  const word = tone === 'good' ? 'Good' : tone === 'ok' ? 'Fair' : 'Poor'
+  const word = tone === 'good' ? 'Great' : tone === 'ok' ? 'Decent' : 'Risky'
   return (
     <span className={`fit-history__badge fit-history__badge--${tone}`} aria-label={`Fit score ${score}, ${word.toLowerCase()} fit`}>
       {score}<small>{word}</small>
@@ -422,7 +431,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                         {order.size && (
                           <span className="fit-history__attr">Size {order.size}</span>
                         )}
-                        {order.color && (
+                        {order.color && !/^#|^rgb/i.test(order.color) && (
                           <span className="fit-history__attr" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <span style={{
                               width: 10, height: 10, borderRadius: 0,

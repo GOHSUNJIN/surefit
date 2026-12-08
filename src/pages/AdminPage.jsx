@@ -1,4 +1,4 @@
-import { Stat, Switch, StatusBadge } from '../components/ui/index.jsx'
+import { Stat, Switch, StatusBadge, BarList } from '../components/ui/index.jsx'
 import TodoList from '../components/ui/TodoList.jsx'
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
@@ -176,6 +176,7 @@ export default function AdminPage({ user, plan, displayName }) {
         gmv: orders.filter(o => o.status !== 'cancelled').reduce((t, o) => t + parseFloat(o.total_price || 0), 0),
         orderGroups: new Set(orders.filter(o => o.status !== 'cancelled').map(o => o.group_id || o.id)).size,
         returns: (returnsRes.returnRequests || []).length,
+        deliveredGroups: new Set(orders.filter(o => o.status === 'delivered').map(o => o.group_id || o.id)).size,
         fitRatings: orders.filter(o => o.fit_feedback).length,
         trueToSize: (() => { const f = orders.filter(o => o.fit_feedback); return f.length ? Math.round(f.filter(o => o.fit_feedback === 'up').length / f.length * 100) : null })(),
         recentOrders: [...orders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5),
@@ -262,9 +263,9 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="admin-home-body">
               <div className="ui-stats">
                 <Stat label="Sales" value={loading ? '–' : `S$${(stats.gmv || 0).toFixed(0)}`} sub={`${stats.orderGroups || 0} order${stats.orderGroups !== 1 ? 's' : ''}, ${stats.pendingOrders || 0} pending`} onClick={() => nav('orders')} />
-                <Stat label="Return Rate" value={loading ? '–' : `${stats.orderGroups ? Math.round((stats.returns || 0) / stats.orderGroups * 100) : 0}%`} sub={`${stats.returns || 0} return request${stats.returns !== 1 ? 's' : ''}`} onClick={() => nav('orders')} />
+                <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered order${stats.deliveredGroups !== 1 ? 's' : ''}` : 'Shows after the first delivery'} onClick={() => nav('orders')} />
                 <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}${stats.trueToSize < 70 ? ', below the 70% target' : ''}` : 'No fit ratings yet'} tone={stats.trueToSize != null && stats.trueToSize < 70 ? 'accent' : undefined} />
-                <Stat label="Customers" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}, staff not counted`} onClick={() => nav('users')} />
+                <Stat label="Customers" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.planCounts?.free || 0} free, ${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
               </div>
               <div className="ui-stats ui-stats--quiet">
                 <Stat label="Live Products" value={loading ? '–' : stats.liveProducts} sub={`${stats.products} total, ${stats.newProducts} new`} onClick={() => nav('products')} />
@@ -278,22 +279,12 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="admin-panels">
               <section className="admin-panel" aria-label="Users by Plan">
                 <div className="admin-panel__head">
-                  <p className="admin-panel__title">Users by Plan<span lang="ko">플랜별 회원</span></p>
+                  <p className="admin-panel__title">Customers by Plan<span lang="ko">플랜별 회원</span></p>
                   <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => nav('users')}>Manage Users</button>
                 </div>
-                <ul className="admin-plans">
-                  {['free', 'member', 'business', 'admin', 'master'].map(p => {
-                    const n = stats.planCounts?.[p] || 0
-                    const max = Math.max(1, ['free', 'member', 'business', 'admin', 'master'].reduce((t, k) => t + (stats.planCounts?.[k] || 0), 0))
-                    return (
-                      <li key={p}>
-                        <span className="admin-plans__k">{p[0].toUpperCase() + p.slice(1)}</span>
-                        <span className="admin-plans__bar" aria-hidden="true"><i style={{ width: `${(n / max) * 100}%` }} /></span>
-                        <span className="admin-plans__v">{loading ? '–' : n}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <BarList scale="total" rows={['free', 'member', 'business'].map(p => ({ label: p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1), value: stats.planCounts?.[p] || 0 }))}
+                  format={v => `${v}`} empty="No customers yet." />
+                <p className="admin-panel__note">Staff accounts: {(stats.planCounts?.admin || 0) + (stats.planCounts?.master || 0)}, not counted above.</p>
               </section>
               <section className="admin-panel" aria-label="Platform">
                 <div className="admin-panel__head">

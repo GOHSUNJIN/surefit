@@ -268,7 +268,7 @@ export default function ActivityLogsView({ user, plan }) {
       ) : logs.length === 0 ? (
         <EmptyState
           title={search ? 'No Matching Logs' : 'No Activity Logs'}
-          body={search ? `Nothing matches "${search}".` : 'No actions recorded for the selected filters.'}
+          body={search ? `Nothing matches "${search}".` : (actionType !== 'all' || dateRange !== 'all') ? 'Nothing logged for these filters.' : 'Staff and seller actions appear here as they happen, starting from when logging was switched on.'}
           action={(search || actionType !== 'all' || dateRange !== 'all') ? (
             <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setSearch(''); setActionType('all'); setDateRange('all') }}>Clear Filters</button>
           ) : null} />

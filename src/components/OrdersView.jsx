@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
-import { EmptyState } from './ui/index.jsx'
+import { EmptyState, StatusBadge as SharedStatus } from './ui/index.jsx'
 
 const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'returned', 'cancelled']
 
@@ -39,14 +39,7 @@ const ACTION_LABEL = {
 }
 
 function StatusBadge({ status }) {
-  const s = STATUS_STYLE[status] || STATUS_STYLE.pending
-  return (
-    <span style={{
-      fontSize: 12, fontWeight: 600, padding: '3px 9px',
-      background: s.bg, color: s.color, border: `1px solid ${s.border}`,
-      display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0,
-    }}>{status ? status[0].toUpperCase() + status.slice(1) : ''}</span>
-  )
+  return <SharedStatus status={status}>{status ? status[0].toUpperCase() + status.slice(1) : ''}</SharedStatus>
 }
 
 /* ── Receipt modal (admin view. Same visual as buyer receipt + buyer info) ── */

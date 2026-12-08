@@ -835,6 +835,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                         </button>
                       )
                     )}
+                    {group.status === 'delivered' && !returnRequests[group.groupId] && (
+                      <button className="order-card__btn" onClick={() => setReturnModal(group.groupId)}>Request a Return</button>
+                    )}
                     {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
                       <button className={'order-card__btn' + (group.orders.some(o => fitFeedback[o.id]?.rating === 'down' || o.fit_feedback === 'down') ? '' : ' order-card__btn--filled')} onClick={() => handleReorder(group)}>
                         Reorder
@@ -860,13 +863,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       </div>
                     )
                   }
-                  return (
-                    <div className="order-card__return-section">
-                      <button className="order-card__btn order-card__btn--danger" onClick={() => setReturnModal(group.groupId)}>
-                        Request a Return
-                      </button>
-                    </div>
-                  )
+                  return null
                 })()}
                 {group.status === 'delivered' && group.orders.map(o => {
                   const fb = fitFeedback[o.id]

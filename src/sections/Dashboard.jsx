@@ -92,7 +92,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
       if (diff === 0) { right++; catHits[p.category] = (catHits[p.category] || 0) + 1 }
       else if (diff < 0) smaller++
       else larger++
-      if (diff !== 0 && !suggestion) suggestion = { product: p, size: r.recommendedSize }
+      if (diff !== 0 && !suggestion) suggestion = { product: p, size: rank[rank.indexOf(o.size) + (diff > 0 ? 1 : -1)] || r.recommendedSize }
     }
     if (!checked) return null
     const bestCat = Object.entries(catHits).sort((a, b) => b[1] - a[1])[0]?.[0]
@@ -131,8 +131,8 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
   const strip = [
     { l: 'Catalog', s: bodyTwin && counts.scored ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog' },
     { l: 'Saved', s: savedCount != null ? (isMember ? `${savedCount} saved` : `${savedCount} of 10 saves`) : 'Pieces you saved', to: '/saved' },
-    { l: 'History', s: 'Recently viewed', to: '/history' },
-    isMember ? { l: 'Fit History', s: 'Your past fits', to: '/fit-history' } : { l: 'Orders', s: 'Track your requests', to: '/orders' },
+    { l: 'Orders', s: 'Track your requests', to: '/orders' },
+    isMember ? { l: 'Fit History', s: 'Your past fits', to: '/fit-history' } : { l: 'History', s: 'Recently viewed', to: '/history' },
   ]
   const topFits = products.filter(p => Number.isFinite(fitById[p.id])).map(p => ({ p, f: fitById[p.id] })).sort((a, b) => b.f - a.f).slice(0, 8)
   const pct = (n) => counts.scored ? `${Math.max(2, Math.round((n / counts.scored) * 100))}%` : '0%'
@@ -203,7 +203,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                     <span className={useCm ? 'is-on' : ''}>cm</span><span className={!useCm ? 'is-on' : ''}>in</span>
                   </button>
                 )}
-                {isMember && <span className="dtwin__count">{Math.max(bodyTwins.length, bodyTwin ? 1 : 0)} of {maxTwins}</span>}
+                {isMember && <span className="dtwin__count">{Math.max(bodyTwins.length, bodyTwin ? 1 : 0)} of {maxTwins} Twins</span>}
               </span>
             </div>
             {bodyTwin ? (
@@ -274,8 +274,8 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
               <p className="dcard__title">{bodyTwin ? 'Scores appear as labels add size charts.' : 'Add your twin to see what fits.'}</p>
             )}
             <div className="dcard__actions">
-              <button className={'dbtn ' + (isMember && insights?.suggestion ? 'dbtn--line' : 'dbtn--solid')} onClick={() => (bodyTwin ? navigate(counts.scored ? '/catalog?fit=1' : '/catalog') : onEditTwin?.())}>
-                {bodyTwin && counts.scored ? `Browse the ${fitCount} That Fit` : bodyTwin ? 'Browse the Catalog' : 'Set Up Body Twin'}
+              <button className={'dbtn ' + ((isMember && insights?.suggestion) || !bodyTwin ? 'dbtn--line' : 'dbtn--solid')} onClick={() => (bodyTwin ? navigate(counts.scored ? '/catalog?fit=1' : '/catalog') : navigate('/demo'))}>
+                {bodyTwin && counts.scored ? `Browse the ${fitCount} That Fit` : bodyTwin ? 'Browse the Catalog' : 'Try the Live Demo'}
               </button>
             </div>
           </section>

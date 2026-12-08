@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
-import { PLANS } from '../../lib/planUtils.js'
 import { Stat, Panel, BarList, Tabs, StatusBadge } from '../ui/index.jsx'
 
 const TOP_N_OPTIONS = [5, 10, 20, 50]
@@ -53,6 +52,7 @@ export default function AnalyticsView() {
     const orders = data.orders.filter(o => o.status !== 'cancelled' && inRange(o.created_at))
     const groups = new Set(orders.map(o => o.group_id || o.id)).size
     const returns = data.returns.filter(r => inRange(r.created_at)).length
+    const delivered = new Set(orders.filter(o => o.status === 'delivered').map(o => o.group_id || o.id)).size
     const fb = orders.filter(o => o.fit_feedback)
     const byProduct = {}
     for (const o of orders) {
@@ -69,7 +69,8 @@ export default function AnalyticsView() {
       gmv: orders.reduce((t, o) => t + parseFloat(o.total_price || 0), 0),
       groups,
       units: orders.reduce((t, o) => t + (o.quantity || 1), 0),
-      returnRate: groups ? Math.round((returns / groups) * 100) : 0,
+      returnRate: delivered ? Math.round((returns / delivered) * 100) : null,
+      delivered,
       returns,
       trueToSize: fb.length ? Math.round((fb.filter(o => o.fit_feedback === 'up').length / fb.length) * 100) : null,
       fitRatings: fb.length,
@@ -81,7 +82,6 @@ export default function AnalyticsView() {
   if (loading || !view) return <p className="ui-barlist__empty" style={{ padding: '40px 0' }}>Loading analytics…</p>
 
   const { products, planCounts } = data
-  const totalUsers = Object.values(planCounts).reduce((s, n) => s + n, 0)
   const categories = ['All', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
   const catCounts = {}
   products.forEach(p => { if (p.category) catCounts[p.category] = (catCounts[p.category] || 0) + 1 })
@@ -104,7 +104,7 @@ export default function AnalyticsView() {
       <div className="ui-stats" style={{ marginBottom: 16 }}>
         <Stat label="Sales" value={`S$${view.gmv.toFixed(0)}`} sub={rangeLabel} />
         <Stat label="Orders" value={view.groups} sub={`${view.units} unit${view.units !== 1 ? 's' : ''}`} />
-        <Stat label="Return Rate" value={`${view.returnRate}%`} sub={`${view.returns} return request${view.returns !== 1 ? 's' : ''}`} />
+        <Stat label="Return Rate" value={view.returnRate == null ? '–' : `${view.returnRate}%`} sub={view.delivered ? `${view.returns} of ${view.delivered} delivered order${view.delivered !== 1 ? 's' : ''}` : 'Shows after the first delivery'} />
         <Stat label="True to Size" value={view.trueToSize == null ? '–' : `${view.trueToSize}%`} sub={view.fitRatings ? `From ${view.fitRatings} fit rating${view.fitRatings !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={view.trueToSize != null && view.trueToSize < 70 ? 'accent' : undefined} />
       </div>
 
@@ -112,8 +112,9 @@ export default function AnalyticsView() {
         <Panel title="Sales by Label" ko="브랜드별 매출">
           <BarList rows={view.brands} format={v => `S$${v.toFixed(0)}`} empty="Sales by label show here after the first orders." />
         </Panel>
-        <Panel title="Users by Plan" ko="플랜별 회원">
-          <BarList scale="total" rows={PLANS.map(p => ({ label: titleCase(p), value: planCounts[p] || 0 }))} format={v => `${v} (${totalUsers ? Math.round((v / totalUsers) * 100) : 0}%)`} />
+        <Panel title="Customers by Plan" ko="플랜별 회원">
+          <BarList scale="total" rows={['free', 'member', 'business'].map(p => ({ label: p === 'business' ? 'Seller' : titleCase(p), value: planCounts[p] || 0 }))} format={v => `${v}`} />
+          <p className="admin-panel__note">Staff accounts: {(planCounts.admin || 0) + (planCounts.master || 0)}, not counted above.</p>
         </Panel>
         <Panel title="Products by Category" ko="카테고리별 상품">
           <BarList rows={Object.entries(catCounts).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }))} empty="No products yet." />

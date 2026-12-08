@@ -92,7 +92,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
   const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
-  const [bizAnalyticsPeriod, setBizAnalyticsPeriod] = useState('all')
+  const [bizAnalyticsPeriod, setBizAnalyticsPeriod] = useState('30d')
   const [analyticsReturns, setAnalyticsReturns] = useState([])
   const [newBadgeDays, setNewBadgeDays] = useState(30)
   const [quickStockId, setQuickStockId] = useState(null)
@@ -1138,7 +1138,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         done: !loading && products.length > 0,
                         action: navProducts,
                       },
-                    ].map(step => (
+                    ].sort((x, y) => Number(x.done) - Number(y.done)).map(step => (
                       <button key={step.num} className={`biz-onboarding__step${step.done ? ' is-done' : ''}`} onClick={step.action}>
                         <div className="biz-onboarding__step-num">
                           {step.done
@@ -1153,6 +1153,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         {!step.done && <div className="biz-onboarding__step-arrow"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></div>}
                       </button>
                     ))}
+                  </div>
+                  <div className="biz-onboarding__foot">
+                    <button type="button" className="ui-btn ui-btn--primary ui-btn--sm"
+                      onClick={!brandProfileDone ? navProfile : !(hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide)) ? navSizeGuide : navProducts}>
+                      Continue Setup
+                    </button>
                   </div>
                 </div>
               )}
@@ -1390,7 +1396,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const periodRevenueTotal = liveOrders.reduce((t, o) => t + parseFloat(o.total_price || 0), 0)
           const periodGroups = new Set(liveOrders.map(o => o.group_id || o.id)).size
           const periodReturnGroups = analyticsReturns.filter(rr => !periodCutoff || (rr.created_at && new Date(rr.created_at) >= periodCutoff)).length
-          const returnRate = periodGroups ? Math.round((periodReturnGroups / periodGroups) * 100) : 0
+          const deliveredGroups = new Set(liveOrders.filter(o => o.status === 'delivered').map(o => o.group_id || o.id)).size
+          const returnRate = deliveredGroups ? Math.round((periodReturnGroups / deliveredGroups) * 100) : null
           const fb = liveOrders.filter(o => o.fit_feedback)
           const trueToSize = fb.length ? Math.round((fb.filter(o => o.fit_feedback === 'up').length / fb.length) * 100) : null
           const returnsBySize = {}
@@ -1421,7 +1428,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="ui-stats" style={{ marginBottom: 16 }}>
                 <Stat label="Revenue" value={`S$${periodRevenueTotal.toFixed(0)}`} sub={rangeLabel} />
                 <Stat label="Orders" value={periodGroups} sub={(() => { const u = liveOrders.reduce((t, o) => t + (o.quantity || 1), 0); return `${u} unit${u !== 1 ? 's' : ''}` })()} />
-                <Stat label="Return Rate" value={`${returnRate}%`} sub={`${periodReturnGroups} return${periodReturnGroups !== 1 ? 's' : ''}`} />
+                <Stat label="Return Rate" value={returnRate == null ? '–' : `${returnRate}%`} sub={returnRate == null ? 'Shows after your first delivery' : `${periodReturnGroups} of ${deliveredGroups} delivered order${deliveredGroups !== 1 ? 's' : ''}`} />
                 <Stat label="True to Size" value={trueToSize == null ? '–' : `${trueToSize}%`} sub={fb.length ? `From ${fb.length} fit rating${fb.length !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={trueToSize != null && trueToSize >= 80 ? 'accent' : undefined} />
               </div>
 
@@ -1493,8 +1500,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                   <span className="ptable__name"><span>{p.name}</span><small>{p.category}</small></span>
                                 </button>
                               </td>
-                              <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
-                              <td className="ptable__num">{p.saves}</td>
+                              <td className="ptable__num">{p.view_count ? p.view_count.toLocaleString() : '–'}</td>
+                              <td className="ptable__num">{p.saves || '–'}</td>
                               <td className="ptable__num">{p.periodOrders || '–'}</td>
                               <td className="ptable__num">{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
                               <td className="ptable__num">{p.periodReturns || '–'}</td>
@@ -2347,7 +2354,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 </span>
                                 <span className="ptable__name">
                                   <span>{p.name}</span>
-                                  <small>{p.category}{p.featured ? ', Featured' : ''}</small>
+                                  <small>{p.category}{p.featured && <StatusBadge status="featured" className="ptable__feat">Featured</StatusBadge>}</small>
                                 </span>
                               </button>
                             </td>
@@ -2365,8 +2372,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 <StatusBadge status={live ? 'live' : 'draft'}>{live ? 'Live' : 'Draft'}</StatusBadge>
                               </button>
                             </td>
-                            <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
-                            <td className="ptable__num">{oc?.orders || 0}</td>
+                            <td className="ptable__num">{p.view_count ? p.view_count.toLocaleString() : '–'}</td>
+                            <td className="ptable__num">{oc?.orders || '–'}</td>
                             <td className="ptable__act">
                               <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setMode({ edit: p }); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>Edit</button>
                               <details className="ptable__more">
