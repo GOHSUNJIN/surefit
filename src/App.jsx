@@ -325,16 +325,26 @@ export default function App() {
   // shopper is holding. Browsers can no longer change stock directly.
   const MAX_LINE_QTY = 10
   const cartStockApi = async (body, token) => {
-    const accessToken = token || (await supabase.auth.getSession()).data.session?.access_token
-    if (!accessToken) return null
-    try {
+    const send = async (accessToken) => {
       const res = await fetch('/api/checkout-order', {
         method: 'POST',
         keepalive: true,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify(body),
       })
-      return await res.json()
+      return { status: res.status, data: await res.json().catch(() => null) }
+    }
+    try {
+      const accessToken = token || (await supabase.auth.getSession()).data.session?.access_token
+      if (!accessToken) return null
+      let r = await send(accessToken)
+      // A stale sign-in token gets one refresh and retry.
+      if ((r.status === 401 || r.status === 403) && !token) {
+        const { data } = await supabase.auth.refreshSession()
+        if (data.session?.access_token) r = await send(data.session.access_token)
+      }
+      if (r.status === 401 || r.status === 403) return { ok: false, unauthorized: true }
+      return r.data
     } catch { return null }
   }
 
@@ -350,10 +360,13 @@ export default function App() {
     cartStockApi({ action: 'release_all' }, token)
   }
 
+  // Only a confirmed hold ({ ok: true }) lets the item into the bag.
   const reserveFailed = (data, alreadyHeld = 0) => {
     if (!data) { showToast('Could not check stock. Please try again.', 'error'); return true }
+    if (data.unauthorized) { showToast('Please sign in again to add to your bag.', 'error'); return true }
     if (data.limit) { showToast(`You can add up to ${MAX_LINE_QTY} of this item`, 'error'); return true }
-    if (data.ok === false) {
+    if (data.ok !== true && data.available == null) { showToast(data.error || 'Could not check stock. Please try again.', 'error'); return true }
+    if (data.ok !== true) {
       const left = alreadyHeld + (data.available ?? 0)
       showToast(left === 0 ? 'Out of stock' : `Only ${left} available`, 'error')
       return true
