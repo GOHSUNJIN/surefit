@@ -9,7 +9,7 @@ export function CTA({ onSignUp, freeSignupsOpen = true }) {
         <p className="lcta__lede">Build your body twin in 90 seconds. First ten try-ons on the house.</p>
         <div className="lcta__row">
           <button className="lcta__btn" onClick={freeSignupsOpen ? onSignUp : undefined} disabled={!freeSignupsOpen}>
-            {freeSignupsOpen ? 'Create your twin →' : 'Registrations closed'}
+            {freeSignupsOpen ? 'Create your twin' : 'Registrations closed'}
           </button>
           <button className="lcta__demo" onClick={() => scrollTo('tryon')}>Try the live demo</button>
         </div>

@@ -289,14 +289,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
           {plan === 'member' && (
             <div className="acct-modal__aside-info">
               <div className="acct-modal__aside-info-label">Member Plan</div>
-              <div className="acct-modal__aside-info-sub">Unlimited try-ons, 3 body twins and paste-any-link import.</div>
+              <div className="acct-modal__aside-info-sub">Unlimited saves, an advanced fit score and early access.</div>
             </div>
           )}
 
           {(plan === 'free' || !plan) && (
             <div className="acct-modal__aside-info">
               <div className="acct-modal__aside-info-label">Upgrade to Member</div>
-              <div className="acct-modal__aside-info-sub">Unlimited try-ons and a detailed fit map.</div>
+              <div className="acct-modal__aside-info-sub">Unlimited saves, an advanced fit score and early access.</div>
               <div className="acct-modal__aside-price">S$9 <span>a month</span></div>
               <button type="button" className="btn btn--solid acct-modal__aside-cta" onClick={() => { onClose(); onUpgrade?.() }}>See Member Plan</button>
             </div>
@@ -539,14 +539,14 @@ export default function AccountModal({ open, user, displayName, avatarUrl, plan,
                   <div className="acct-modal__upgrade-card">
                     <div className="acct-modal__upgrade-title">Upgrade to Member</div>
                     <div className="acct-modal__upgrade-sub">
-                      Unlimited try-ons, 3 body twins, paste-any-link import and a detailed fit map.
+                      Unlimited saves, an advanced fit score, priority new drops and early access.
                     </div>
                     <div className="acct-modal__upgrade-price">
                       <span className="acct-modal__upgrade-price-num">S$9</span>
                       <span className="acct-modal__upgrade-price-period">a month, cancel anytime</span>
                     </div>
                     <button type="button" className="btn btn--solid btn--full" onClick={() => { onClose(); onUpgrade?.() }}>
-                      Start 14-Day Trial
+                      See Member Plan
                     </button>
                   </div>
                 )}

@@ -203,7 +203,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
 
     const w = window.open('', '_blank')
     w.document.write(`<!DOCTYPE html><html lang="en"><head>
-<meta charset="UTF-8"><title>Receipt · SureFit #${ref}</title>
+<meta charset="UTF-8"><title>Receipt, SureFit #${ref}</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Helvetica Neue',Arial,sans-serif;background:#f2efe8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px 80px}

@@ -33,7 +33,7 @@ export function Hero({ onSignUp, freeSignupsOpen = true }) {
         </div>
         <div className="lhero__stage">
           <div>
-            <div className="lhero__eyebrow">New · Real-time fit AI</div>
+            <div className="lhero__eyebrow">New, Real-time fit AI</div>
             <h1 className="lhero__title">Wear it<br /><em>before</em><br />you buy it.</h1>
             <p className="lhero__lede">Build a body twin from four measurements. See any garment draped on you, in seconds.</p>
             <div className="lhero__cta">
@@ -44,9 +44,9 @@ export function Hero({ onSignUp, freeSignupsOpen = true }) {
             </div>
           </div>
           <div className="lhero__index" aria-label="SureFit at a glance">
-            <div className="lhero__stat"><div className="lhero__stat-num">{stats ? stats.pieces : '—'}</div><div className="lhero__stat-lbl">Pieces live</div></div>
-            <div className="lhero__stat"><div className="lhero__stat-num">{stats ? stats.brands.length : '—'}</div><div className="lhero__stat-lbl">Independent labels</div></div>
-            <div className="lhero__stat"><div className="lhero__stat-num">{stats ? stats.categories : '—'}</div><div className="lhero__stat-lbl">Categories</div></div>
+            <div className="lhero__stat"><div className="lhero__stat-num">{stats ? stats.pieces : '–'}</div><div className="lhero__stat-lbl">Pieces live</div></div>
+            <div className="lhero__stat"><div className="lhero__stat-num">{stats ? stats.brands.length : '–'}</div><div className="lhero__stat-lbl">Independent labels</div></div>
+            <div className="lhero__stat"><div className="lhero__stat-num">{stats ? stats.categories : '–'}</div><div className="lhero__stat-lbl">Categories</div></div>
             <div className="lhero__stat"><div className="lhero__stat-num">4</div><div className="lhero__stat-lbl">Measurements to start</div></div>
           </div>
         </div>
@@ -87,8 +87,8 @@ export function StickyCta({ onSignUp, freeSignupsOpen = true }) {
   return (
     <div className={'stickycta' + (show ? ' is-show' : '')} aria-hidden={!show}>
       <div className="stickycta__inner">
-        <span className="stickycta__txt"><b>Try SureFit free</b> · no card needed</span>
-        <button className="stickycta__btn" onClick={onSignUp} tabIndex={show ? 0 : -1}>Try it free →</button>
+        <span className="stickycta__txt"><b>Try SureFit free</b>, no card needed</span>
+        <button className="stickycta__btn" onClick={onSignUp} tabIndex={show ? 0 : -1}>Try it free</button>
       </div>
     </div>
   )

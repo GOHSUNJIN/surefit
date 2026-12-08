@@ -480,7 +480,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             </svg>
           </div>
           <div className="catalog-page__empty-title">
-            {fitFilter && !search ? 'Nothing fits your twin' : search ? <>Nothing for <em>"{search}"</em></> : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
+            {fitFilter && !search ? 'Nothing fits your twin' : search ? `Nothing for "${search}"` : `No ${activeCategory !== 'All' ? activeCategory.toLowerCase() + ' ' : ''}pieces found`}
           </div>
           <div className="catalog-page__empty-sub">
             {fitFilter && !search ? 'Items scoring below 60 are hidden. Try a different category, or turn off the fit filter.' : search ? 'Try different keywords or remove a filter below.' : 'Try a different category or price range.'}

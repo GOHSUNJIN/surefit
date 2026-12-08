@@ -139,7 +139,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       const list = prods || []
       setBrand(profile || (list[0] ? { display_name: list[0].brand } : null))
       setGuestBrandGuide(profile?.default_size_guide || null)
-      // If viewer is owner/admin, Effect 2 fetches the full list (incl. drafts) — skip here to avoid a race.
+      // If viewer is owner/admin, Effect 2 fetches the full list (incl. drafts). Skip here to avoid a race.
       const viewerCanEdit = plan === 'admin' || plan === 'master' || (user?.id === brandId && plan === 'business')
       if (!viewerCanEdit) setProducts(list)
       if (list.length > 0) {
@@ -323,10 +323,10 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
   }
 
   const hasSocials = !isOwner && brand?.social_links && Object.values(brand.social_links).some(v => v?.trim())
-  const brandName = isOwner ? (editName || '—') : (brand?.display_name || '—')
+  const brandName = isOwner ? (editName || '–') : (brand?.display_name || '–')
   useMetaTags({
     title: brand ? brandName : null,
-    description: brand?.brand_bio ? `${brandName} — ${brand.brand_bio}` : brand ? `Shop ${brandName} on SureFit` : null,
+    description: brand?.brand_bio ? `${brandName}. ${brand.brand_bio}` : brand ? `Shop ${brandName} on SureFit` : null,
     image: brand?.avatar_url || brand?.brand_cover_url || null,
   })
   const initial = brandName[0]?.toUpperCase()
@@ -355,7 +355,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       {/* Owner bar */}
       {isOwner && !loading && (
         <div className="brand-page__owner-bar">
-          <span className="brand-page__owner-label">Your brand page · click to edit</span>
+          <span className="brand-page__owner-label">Your brand page. Click to edit.</span>
           <div className="brand-page__owner-actions">
             <button className="brand-page__owner-btn brand-page__owner-btn--primary" onClick={() => setEditProduct({})}>+ Add product</button>
           </div>
@@ -386,7 +386,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
               <button
                 className="brand-page__cover-remove"
                 onClick={e => { e.stopPropagation(); setEditCoverUrl(null); persistProfile({ brand_cover_url: null }) }}
-                aria-label="Remove cover"
+                aria-label="Remove Cover"
               >×</button>
             )}
           </div>
@@ -439,7 +439,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       <button
                         className="brand-page__avatar-remove"
                         onClick={() => { setEditAvatarUrl(null); onAvatarChange?.(null); persistProfile({ avatar_url: null }) }}
-                        aria-label="Remove profile picture"
+                        aria-label="Remove Profile Picture"
                       >×</button>
                     )}
                   </div>
@@ -474,7 +474,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     />
                   ) : (
                     <h1 className="brand-page__name">
-                      {loading ? <span style={{ opacity: 0.2 }}>———</span> : brandName}
+                      {loading ? <span style={{ opacity: 0.2 }}>…</span> : brandName}
                     </h1>
                   )}
                 </div>
@@ -597,7 +597,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   <rect x="1" y="7.25" width="10" height="1.5" rx="0.75" fill="currentColor"/>
                   <rect x="1" y="11.5" width="6" height="1.5" rx="0.75" fill="currentColor"/>
                 </svg>
-                Size guide
+                Size Guide
                 <svg width="8" height="8" viewBox="0 0 12 12" fill="none" aria-hidden="true" style={{ transform: guideOpen ? 'rotate(180deg)' : 'none', transition: 'transform 150ms' }}>
                   <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
@@ -724,7 +724,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
           </div>
         ) : filtered.length === 0 ? (
           <div className="catalog-page__empty">
-            <div className="catalog-page__empty-title">No pieces yet</div>
+            <div className="catalog-page__empty-title">No Pieces Yet</div>
             {isOwner && products.length === 0 ? (
               <>
                 <div className="catalog-page__empty-sub">Start building your catalog by adding your first product.</div>
@@ -734,7 +734,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
               <>
                 <div className="catalog-page__empty-sub">Nothing in this category.</div>
                 {activeCategory !== 'All' && (
-                  <button className="btn btn--ghost" onClick={() => setActiveCategory('All')}>Show all</button>
+                  <button className="btn btn--ghost" onClick={() => setActiveCategory('All')}>Show All</button>
                 )}
               </>
             )}
@@ -765,7 +765,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       <button
                         className="cproduct__edit"
                         onClick={e => { e.stopPropagation(); setEditProduct(product) }}
-                        aria-label="Edit product"
+                        aria-label="Edit Product"
                       >
                         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                           <path d="M11.5 2.5l2 2L5 13H3v-2L11.5 2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
@@ -790,7 +790,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       className="cproduct__quickview"
                       onClick={e => { e.stopPropagation(); user ? (setSelected(product), onAddToHistory?.(product)) : onSignUp?.() }}
                     >
-                      Quick view
+                      Quick View
                     </button>
                   </div>
                   <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${product.id}`, { state: { from: brand?.display_name || 'Brand', backTo: `/brand/${brandId}` } })}>
@@ -898,7 +898,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                     </ul>
                   )}
                   <div className="bp-save-result__actions">
-                    <button type="button" className="pf__actions-cancel" onClick={() => setSaveResult(null)}>Keep editing</button>
+                    <button type="button" className="pf__actions-cancel" onClick={() => setSaveResult(null)}>Keep Editing</button>
                     <button type="button" className="pf__actions-save" onClick={() => { setEditProduct(null); setSaveResult(null) }}>Done</button>
                   </div>
                 </div>

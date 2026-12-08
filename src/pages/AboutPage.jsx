@@ -16,8 +16,8 @@ export default function AboutPage() {
           <span className="catalog-page__sep">/</span>
           <span>About</span>
         </div>
-        <div className="section__kicker" style={{ marginBottom: 18 }}><span>ABOUT</span></div>
-        <h1 className="info-page__title">We built the fit<br /><em>layer for fashion.</em></h1>
+        <p className="page-han" lang="ko">브랜드 소개</p>
+        <h1 className="info-page__title">We Built the Fit Layer for Fashion</h1>
         <p className="info-page__lede">
           SureFit is a Singapore-based technology company on a mission to eliminate sizing uncertainty from online fashion retail.
         </p>
@@ -25,16 +25,16 @@ export default function AboutPage() {
 
       <div className="info-page__body">
         <div className="info-page__section">
-          <h2>The problem we're solving</h2>
+          <h2>The Problem We're Solving</h2>
           <p>
-            Over 30% of all online fashion orders are returned — and sizing is the number one reason. Shoppers can't tell how a garment will actually fit their body. Size charts are inconsistent. Model photos are misleading. The result is billions in wasted returns, unhappy customers, and enormous environmental cost.
+            Over 30% of all online fashion orders are returned, and sizing is the number one reason. Shoppers can't tell how a garment will actually fit their body. Size charts are inconsistent. Model photos are misleading. The result is billions in wasted returns, unhappy customers, and enormous environmental cost.
           </p>
         </div>
 
         <div className="info-page__section">
-          <h2>What we do</h2>
+          <h2>What We Do</h2>
           <p>
-            SureFit lets shoppers build a precise digital body twin from four measurements taken in under 90 seconds. They can then virtually try on any garment in our catalog — and get a detailed fit score that accounts for cut, fabric, and personal preference.
+            SureFit lets shoppers build a precise digital body twin from four measurements taken in under 90 seconds. They can then virtually try on any garment in our catalog. And get a detailed fit score that accounts for cut, fabric, and personal preference.
           </p>
           <p>
             For brands and multi-label retailers, we provide a white-label fit widget, returns analytics, and a business portal to manage listings, track orders, and reach shoppers who are already primed to buy.
@@ -42,9 +42,9 @@ export default function AboutPage() {
         </div>
 
         <div className="info-page__section">
-          <h2>Our team</h2>
+          <h2>Our Team</h2>
           <p>
-            We're a small, focused team based in Singapore. We care deeply about craft — in software, in fashion, and in how the two interact.
+            We're a small, focused team based in Singapore. We care deeply about craft: in software, in fashion and in how the two interact.
           </p>
         </div>
 
@@ -58,7 +58,7 @@ export default function AboutPage() {
       </div>
 
       <div className="info-page__cta">
-        <Link to="/catalog" className="btn btn--solid">Browse the catalog <span className="btn__arrow">→</span></Link>
+        <Link to="/catalog" className="btn btn--solid">Browse the catalog</Link>
         <Link to="/plans" className="btn btn--ghost">View plans</Link>
       </div>
     </div>

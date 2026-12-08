@@ -75,14 +75,14 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
 
         <div className="history-page__hero">
           <div>
-            <div className="section__kicker" style={{ marginBottom: 18 }}><span>BROWSE HISTORY</span></div>
-            <h1 className="history-page__title">Recently<br/><em>viewed.</em></h1>
+            <p className="page-han" lang="ko">최근 본 상품</p>
+            <h1 className="history-page__title">Recently Viewed</h1>
           </div>
           {historyItems.length > 0 && (
             <div className="history-page__hero-right">
               <div className="history-page__big-num">{historyItems.length}</div>
               <div className="history-page__num-label">{historyItems.length === 1 ? 'item' : 'items'} in history</div>
-              <button className="history-page__clear-btn" onClick={onClearHistory}>Clear history</button>
+              <button className="history-page__clear-btn" onClick={onClearHistory}>Clear History</button>
             </div>
           )}
         </div>
@@ -96,10 +96,10 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
             <path d="M32 20v13l8 5" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M14 32a18 18 0 013-10" stroke="var(--hairline)" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
-          <div className="saved-page__empty-title">No history yet</div>
+          <div className="saved-page__empty-title">No History Yet</div>
           <div className="saved-page__empty-sub">Items you view will appear here.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            Browse catalog <span className="btn__arrow">→</span>
+            Browse Catalog
           </Link>
         </div>
       ) : (
@@ -119,9 +119,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
           )}
           {groups.length === 0 ? (
             <div className="saved-page__empty" style={{ paddingTop: 40 }}>
-              <div className="saved-page__empty-title">Nothing fits your twin</div>
+              <div className="saved-page__empty-title">Nothing Fits Your Twin</div>
               <div className="saved-page__empty-sub">Try adjusting your fit preference or browse more.</div>
-              <button className="btn btn--ghost" onClick={() => setFitFilter(false)} style={{ fontSize: 13 }}>Show all history</button>
+              <button className="btn btn--ghost" onClick={() => setFitFilter(false)} style={{ fontSize: 13 }}>Show All History</button>
             </div>
           ) : (
           <>
@@ -146,7 +146,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         <button
                           className="history-item__remove"
                           onClick={e => { e.stopPropagation(); onRemoveHistory?.(item.id) }}
-                          aria-label="Remove from history"
+                          aria-label="Remove from History"
                         >×</button>
                         <div className="cproduct__visual-inner" />
                         {item.garment_image_url
@@ -158,9 +158,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                         {fitScoreMap[item.id] != null && (
                           <span
                             className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[item.id].score)}`}
-                            title={`${SCORE_LABEL[scoreColor(fitScoreMap[item.id].score)]} · Size ${fitScoreMap[item.id].size}`}
+                            title={`${SCORE_LABEL[scoreColor(fitScoreMap[item.id].score)]}, Size ${fitScoreMap[item.id].size}`}
                           >
-                            {fitScoreMap[item.id].score} · {fitScoreMap[item.id].size}
+                            {fitScoreMap[item.id].score} in {fitScoreMap[item.id].size}
                           </span>
                         )}
                         {plan !== 'admin' && plan !== 'master' && plan !== 'business' && (
@@ -180,7 +180,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
                           className="cproduct__quickview"
                           onClick={e => { e.stopPropagation(); setSelected(item) }}
                         >
-                          Quick view
+                          Quick View
                         </button>
                       </div>
                       <div className="cproduct__meta" style={{ cursor: 'pointer' }} onClick={() => navigate(`/product/${item.id}`, { state: { from: 'History', backTo: '/history' } })}>
@@ -228,9 +228,9 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
           </div>
           {pageCount > 1 && (
             <div className="pagination">
-              <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
-              <span className="pagination__info">{page} / {pageCount} · {filteredItems.length} items</span>
-              <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next →</button>
+              <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
+              <span className="pagination__info">{page} / {pageCount}, {filteredItems.length} items</span>
+              <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next</button>
             </div>
           )}
           </>

@@ -30,7 +30,7 @@ export function FeaturedProducts({ onSignUp }) {
               <Link key={p.id} to={`/product/${p.id}`} className="ftile">
                 <ProductThumb product={p} className="ftile__visual" hanClass="ftile__han">
                   {tag && <span className="ftile__tag">{tag}</span>}
-                  <span className="ftile__fit"><span className="ftile__fit-num">—</span><span className="ftile__fit-lbl">Fit · locked</span></span>
+                  <span className="ftile__fit"><span className="ftile__fit-num">–</span><span className="ftile__fit-lbl">Fit, locked</span></span>
                 </ProductThumb>
                 <div className="ftile__meta">
                   <div className="ftile__brand">{p.brand}</div>
@@ -41,7 +41,7 @@ export function FeaturedProducts({ onSignUp }) {
             )
           })}
         </div>
-        <div className="lfeat__foot"><span>Fit scores unlock when you build your body twin.</span><button className="lfeat__link" onClick={onSignUp}>Build your twin →</button></div>
+        <div className="lfeat__foot"><span>Fit scores unlock when you build your body twin.</span><button className="lfeat__link" onClick={onSignUp}>Build your twin</button></div>
       </div>
     </>
   )

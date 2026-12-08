@@ -24,15 +24,15 @@ export default function LicensePage() {
           <span className="catalog-page__sep">/</span>
           <span>Licensing</span>
         </div>
-        <div className="section__kicker" style={{ marginBottom: 18 }}><span>LICENSING</span></div>
-        <h1 className="info-page__title">What you can<br /><em>and cannot do.</em></h1>
+        <p className="page-han" lang="ko">라이선스</p>
+        <h1 className="info-page__title">What You Can and Cannot Do</h1>
         <p className="info-page__lede">Last updated: May 2026</p>
       </div>
 
       <div className="info-page__body">
 
         <div className="info-page__section">
-          <h2>Platform licence</h2>
+          <h2>Platform Licence</h2>
           <p>
             SureFit is a proprietary software platform operated by SureFit Pte. Ltd. Access to the platform is
             granted under a limited, non-exclusive, non-transferable licence tied to your account and plan.
@@ -42,7 +42,7 @@ export default function LicensePage() {
         </div>
 
         <div className="info-page__section">
-          <h2>What you can do</h2>
+          <h2>What You Can Do</h2>
           <ul>
             <li>Browse the catalog, save items, and make purchases as a registered user.</li>
             <li>List and sell products on the platform under a Business plan.</li>
@@ -52,7 +52,7 @@ export default function LicensePage() {
         </div>
 
         <div className="info-page__section">
-          <h2>What you cannot do</h2>
+          <h2>What You Cannot Do</h2>
           <ul>
             <li>Scrape, crawl, or systematically extract data from the platform.</li>
             <li>Reproduce SureFit's UI, branding, or source code in any other product.</li>
@@ -62,21 +62,21 @@ export default function LicensePage() {
         </div>
 
         <div className="info-page__section">
-          <h2>Product content</h2>
+          <h2>Product Content</h2>
           <p>
             Product images, descriptions, and brand assets uploaded by sellers remain the intellectual property
             of the respective brand or seller. By uploading content to SureFit, sellers grant SureFit a
             non-exclusive licence to display that content on the platform and in marketing materials.
           </p>
           <p>
-            User-generated content — including reviews, ratings, and photos — is licensed by the submitting
+            User-generated content, including reviews, ratings and photos, is licensed by the submitting
             user to SureFit for display on the platform. We will not sell or license your content to third
             parties without your consent.
           </p>
         </div>
 
         <div className="info-page__section">
-          <h2>Open-source acknowledgements</h2>
+          <h2>Open-source Acknowledgements</h2>
           <p>
             SureFit is built on open-source software. The following packages are used under their respective
             licences, which permit use in commercial products.

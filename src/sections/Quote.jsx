@@ -12,7 +12,7 @@ export function Quote() {
             <div className="rd-quote__avatar">IM</div>
             <div>
               <div className="rd-quote__name">Iris Mehta</div>
-              <div className="rd-quote__role">Editor · Folio Quarterly · Member '24</div>
+              <div className="rd-quote__role">Editor, Folio Quarterly, Member '24</div>
             </div>
           </div>
         </div>

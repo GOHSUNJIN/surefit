@@ -46,7 +46,7 @@ export default function ReviewForm({ productId, user, onSubmitted, initialRating
   return (
     <form onSubmit={handleSubmit} className="pp-review-form">
       <div>
-        <div className="product-page__label" style={{ marginBottom: 10 }}>Your rating</div>
+        <div className="product-page__label" style={{ marginBottom: 10 }}>Your Rating</div>
         <Stars rating={rating} interactive onRate={setRating} size="lg" />
       </div>
       <textarea
@@ -67,7 +67,7 @@ export default function ReviewForm({ productId, user, onSubmitted, initialRating
         ) : (
           <button type="button" className="pp-photo-upload-btn" onClick={() => fileRef.current?.click()}>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="1" y="3" width="14" height="11" rx="1.5"/><circle cx="8" cy="8.5" r="2.3"/><path d="M5 3l1-2h4l1 2"/></svg>
-            Add photo
+            Add Photo
           </button>
         )}
         <input ref={fileRef} type="file" accept="image/*" onChange={handleImage} style={{ display: 'none' }} />

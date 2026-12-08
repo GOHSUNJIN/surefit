@@ -321,13 +321,13 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
       })
       for (const g of groups) {
         const buyer = g.buyer_email?.split('@')[0] || g.buyer_email
-        const summary = g.items.map(o => `${o.product_name}${o.size ? ` · ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`).join(', ')
+        const summary = g.items.map(o => `${o.product_name}${o.size ? `, ${o.size}` : ''}${o.quantity > 1 ? ` ×${o.quantity}` : ''}`).join(', ')
         out.push({ key: g.key, title: `Order from ${buyer}`, sub: `#${String(g.key).slice(0, 8).toUpperCase()}`, body: summary, when: g.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(g.ids) })
       }
       return out
     }
     if (isAdminOrMaster) {
-      return pendingOrdersList.map(r => ({ key: r.id, title: r.title, body: [r.category, r.user_name].filter(Boolean).join(' · '), when: r.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(r.id) }))
+      return pendingOrdersList.map(r => ({ key: r.id, title: r.title, body: [r.category, r.user_name].filter(Boolean).join(', '), when: r.created_at, onClick: () => { setNotifOpen(false); onNotificationClick?.() }, onDismiss: dismiss(r.id) }))
     }
     return pendingOrdersList.map(n => ({
       key: n.id, title: n.type === 'cart_expired' ? 'Cart expired' : 'SureFit', body: n.title, when: n.created_at,
@@ -560,7 +560,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                   <span className="npop__dot" style={{ background: 'var(--ink-3)' }} />
                   <span className="npop__txt">
                     <span className="npop__t">{item.product?.name || 'Bag item'}</span>
-                    <span className="npop__b">{[item.size && `Size ${item.size}`, 'moves to Saved when the timer ends'].filter(Boolean).join(' · ')}</span>
+                    <span className="npop__b">{[item.size && `Size ${item.size}`, 'moves to Saved when the timer ends'].filter(Boolean).join(', ')}</span>
                   </span>
                 </button>
               ))}
@@ -588,7 +588,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
         </div>
         {isPortal && (
           <Link to={plan === 'business' ? '/orders' : '/reports'} className="npop__foot" onClick={() => setNotifOpen(false)}>
-            {plan === 'business' ? 'View all orders →' : 'View all reports →'}
+            {plan === 'business' ? 'View all orders' : 'View all reports'}
           </Link>
         )}
       </Popover>
@@ -657,7 +657,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
                 </label>
                 {switchError && <div className="swmodal__err">{switchError}</div>}
                 <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={switchingCreds}>
-                  {switchingCreds ? 'Switching…' : 'Switch account'}{!switchingCreds && <span className="btn__arrow">→</span>}
+                  {switchingCreds ? 'Switching…' : 'Switch Account'}
                 </button>
               </form>
             )}

@@ -16,25 +16,25 @@ export default function PrivacyPage() {
           <span className="catalog-page__sep">/</span>
           <span>Privacy</span>
         </div>
-        <div className="section__kicker" style={{ marginBottom: 18 }}><span>PRIVACY &amp; DATA</span></div>
-        <h1 className="info-page__title">Your data,<br /><em>your control.</em></h1>
+        <p className="page-han" lang="ko">개인정보 처리방침</p>
+        <h1 className="info-page__title">Your Data, Your Control</h1>
         <p className="info-page__lede">Last updated: May 2026</p>
       </div>
 
       <div className="info-page__body">
         <div className="info-page__section">
-          <h2>What we collect</h2>
+          <h2>What We Collect</h2>
           <p>We collect the minimum data necessary to provide the SureFit service:</p>
           <ul>
-            <li><strong>Account data</strong> — your email address and display name when you sign up.</li>
-            <li><strong>Body twin measurements</strong> — height, chest, waist, and hip measurements you enter voluntarily. These are stored securely and used solely to generate fit scores.</li>
-            <li><strong>Order data</strong> — details of purchases you make through the platform, including your shipping address.</li>
-            <li><strong>Usage data</strong> — pages visited, products viewed, and try-on interactions, used to improve recommendations.</li>
+            <li><strong>Account data</strong>: your email address and display name when you sign up.</li>
+            <li><strong>Body twin measurements</strong>: height, chest, waist, and hip measurements you enter voluntarily. These are stored securely and used solely to generate fit scores.</li>
+            <li><strong>Order data</strong>: details of purchases you make through the platform, including your shipping address.</li>
+            <li><strong>Usage data</strong>: pages visited, products viewed, and try-on interactions, used to improve recommendations.</li>
           </ul>
         </div>
 
         <div className="info-page__section">
-          <h2>How we use your data</h2>
+          <h2>How We Use Your Data</h2>
           <ul>
             <li>To provide fit scores and virtual try-on functionality.</li>
             <li>To process and fulfill your orders.</li>
@@ -45,14 +45,14 @@ export default function PrivacyPage() {
         </div>
 
         <div className="info-page__section">
-          <h2>Data storage</h2>
+          <h2>Data Storage</h2>
           <p>
             Your data is stored on Supabase infrastructure hosted in secure, redundant data centres. Body twin measurements are encrypted at rest. We retain your data for as long as your account is active.
           </p>
         </div>
 
         <div className="info-page__section">
-          <h2>Your rights</h2>
+          <h2>Your Rights</h2>
           <p>You have the right to:</p>
           <ul>
             <li>Access all data we hold about you.</li>

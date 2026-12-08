@@ -57,7 +57,7 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
               <circle cx="28" cy="28" r="24" stroke="var(--accent)" strokeWidth="1.4"/>
               <path d="M18 28l8 8 14-14" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            <h3 className="mcard__title" style={{ marginTop: 18 }}>Address saved</h3>
+            <h3 className="mcard__title" style={{ marginTop: 18 }}>Address Saved</h3>
             <p className="mcard__sub">Auto-filled at every checkout. You're all set.</p>
           </div>
         </div>
@@ -74,13 +74,13 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
           <button className="mcard__x" onClick={onClose} aria-label="Close">×</button>
         </div>
         <div className="mcard__body">
-          <h3 className="mcard__title">Where do we <em>send it?</em></h3>
+          <h3 className="mcard__title">Where Should We Send It?</h3>
           <p className="mcard__sub">{required ? 'Required to complete your purchase.' : 'Saved once, auto-filled at every checkout.'}</p>
 
           <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="modal__name-phone">
               <label className="field">
-                <span className="field__lbl">Full name</span>
+                <span className="field__lbl">Full Name</span>
                 <input type="text" value={form.full_name} onChange={set('full_name')} placeholder="Jane Doe" autoFocus />
               </label>
               <label className="field">
@@ -97,13 +97,13 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
             <label className="field">
               <span className="field__lbl">
                 Unit / floor
-                <span style={{ opacity: 0.5, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}> — optional</span>
+                <span style={{ opacity: 0.6, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}> (optional)</span>
               </span>
               <input type="text" value={form.address_line2} onChange={set('address_line2')} placeholder="#12-34" />
             </label>
 
             <label className="field">
-              <span className="field__lbl">Postal code</span>
+              <span className="field__lbl">Postal Code</span>
               <input type="text" value={form.postal_code} onChange={set('postal_code')} placeholder="123456" maxLength={6} />
             </label>
 
@@ -113,7 +113,7 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
               fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', letterSpacing: '0.06em',
             }}>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2"/><path d="M8 5v3l2 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-              Singapore only · more regions coming soon
+              Singapore only for now. More regions are coming.
             </div>
 
             {error && <div style={{ fontSize: 13, color: 'var(--accent)' }}>{error}</div>}
@@ -126,7 +126,6 @@ export default function ShippingModal({ open, user, required, onClose, onSaved }
               style={{ marginTop: 4 }}
             >
               {loading ? 'Saving…' : 'Save Address'}
-              {!loading && <span className="btn__arrow">→</span>}
             </button>
 
             {!required && (

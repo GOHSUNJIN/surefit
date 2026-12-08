@@ -24,8 +24,8 @@ export default function SizingGuidePage() {
           <span className="catalog-page__sep">/</span>
           <span>Sizing Guide</span>
         </div>
-        <div className="section__kicker" style={{ marginBottom: 18 }}><span>SIZING GUIDE</span></div>
-        <h1 className="info-page__title">Find your<br /><em>perfect fit.</em></h1>
+        <p className="page-han" lang="ko">사이즈 가이드</p>
+        <h1 className="info-page__title">Find Your Fit</h1>
         <p className="info-page__lede">
           All measurements are in centimetres. For the most accurate result, set up your body twin and let SureFit calculate your fit score automatically.
         </p>
@@ -33,7 +33,7 @@ export default function SizingGuidePage() {
 
       <div className="info-page__body">
         <div className="info-page__section">
-          <h2>How to measure</h2>
+          <h2>How to Measure</h2>
           <div className="sizing-guide__tips">
             <div className="sizing-guide__tip">
               <div className="sizing-guide__tip-label">CHEST</div>
@@ -41,7 +41,7 @@ export default function SizingGuidePage() {
             </div>
             <div className="sizing-guide__tip">
               <div className="sizing-guide__tip-label">WAIST</div>
-              <p>Measure around your natural waist — approximately 2–3 cm above your belly button, at the narrowest point.</p>
+              <p>Measure around your natural waist, about 2–3 cm above your belly button, at the narrowest point.</p>
             </div>
             <div className="sizing-guide__tip">
               <div className="sizing-guide__tip-label">HIP</div>
@@ -55,7 +55,7 @@ export default function SizingGuidePage() {
         </div>
 
         <div className="info-page__section">
-          <h2>Standard size chart</h2>
+          <h2>Standard Size Chart</h2>
           <div className="sizing-guide__table-wrap">
             <table className="sizing-guide__table">
               <thead>
@@ -80,24 +80,24 @@ export default function SizingGuidePage() {
             </table>
           </div>
           <p style={{ marginTop: 16, fontSize: 13, color: 'var(--ink-3)' }}>
-            These are general guidelines. Individual brands may size differently — always check the specific brand's size guide on each product listing.
+            These are general guidelines. Individual brands may size differently. Always check the specific brand's size guide on each product listing.
           </p>
         </div>
 
         <div className="info-page__section">
-          <h2>Between sizes?</h2>
+          <h2>Between Sizes?</h2>
           <p>If your measurements fall between two sizes, consider the garment type:</p>
           <ul>
-            <li>For structured pieces (blazers, tailored trousers) — size up for comfort.</li>
-            <li>For fitted pieces (bodycon, slim fit) — size up if any measurement exceeds the smaller size.</li>
-            <li>For oversized or relaxed fits — you can go with either size.</li>
+            <li>For structured pieces (blazers, tailored trousers): size up for comfort.</li>
+            <li>For fitted pieces (bodycon, slim fit): size up if any measurement exceeds the smaller size.</li>
+            <li>For oversized or relaxed fits: you can go with either size.</li>
           </ul>
           <p>Your SureFit body twin takes all of this into account when calculating your fit score.</p>
         </div>
       </div>
 
       <div className="info-page__cta">
-        <Link to="/catalog" className="btn btn--solid">Shop the catalog <span className="btn__arrow">→</span></Link>
+        <Link to="/catalog" className="btn btn--solid">Shop the Catalog</Link>
         <Link to="/help" className="btn btn--ghost">Help Center</Link>
       </div>
     </div>

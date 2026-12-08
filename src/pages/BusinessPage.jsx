@@ -2535,7 +2535,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             </svg>
                             <div style={{ flex: 1 }}>
                               <div className="prod-card__draft-warn__text">
-                                This Product Is <strong>featured</strong>. Setting to draft will permanently remove the featured tag.
+                                This Product Is <strong>featured</strong>: setting to draft will permanently remove the featured tag.
                               </div>
                               <div className="prod-card__draft-warn__btns">
                                 <button type="button" className="prod-card__draft-warn__yes"
@@ -2615,7 +2615,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.3"/>
                   <path d="M10 6v4m0 3v.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>
-                <span className="bulk-bar__warn">Some selected products are <strong>featured</strong>. Unpublishing will remove their featured tags.</span>
+                <span className="bulk-bar__warn">Some selected products are <strong>featured</strong>: unpublishing will remove their featured tags.</span>
                 <button className="bulk-bar__btn bulk-bar__btn--confirm" onClick={() => handleBulkPublish(false)}>Yes, unpublish</button>
                 <button className="bulk-bar__btn" onClick={() => setConfirmBulkUnpublish(false)}>Cancel</button>
               </>

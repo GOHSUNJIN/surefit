@@ -13,16 +13,16 @@ function feetInchesToCm(feet, inches) {
 
 function validateMeasurements(heightCm, chestCm, waistCm, hipCm, inseamCm, shoulderCm) {
   const w = []
-  if (heightCm < 100 || heightCm > 250) w.push('Height looks unusual — expected 100–250 cm')
-  if (chestCm  <  60 || chestCm  > 200) w.push('Chest measurement looks unusual — expected 60–200 cm')
-  if (waistCm  <  40 || waistCm  > 180) w.push('Waist measurement looks unusual — expected 40–180 cm')
-  if (hipCm    <  60 || hipCm    > 200) w.push('Hip measurement looks unusual — expected 60–200 cm')
-  if (waistCm >= chestCm && chestCm > 0) w.push('Waist looks wider than chest — double-check your measurements')
-  if (hipCm > chestCm + 65 && chestCm > 0) w.push('Hip seems very large relative to chest — double-check')
-  if (chestCm > 130) w.push('Chest over 130 cm — did you mean to enter inches?')
-  if (waistCm > 115) w.push('Waist over 115 cm — did you mean to enter inches?')
-  if (inseamCm && (inseamCm < 30 || inseamCm > 130)) w.push('Inseam looks unusual — expected 30–130 cm (about 12–51 in)')
-  if (shoulderCm && (shoulderCm < 25 || shoulderCm > 75)) w.push('Shoulder width looks unusual — expected 25–75 cm (about 10–30 in)')
+  if (heightCm < 100 || heightCm > 250) w.push('Height looks unusual. Expected 100–250 cm')
+  if (chestCm  <  60 || chestCm  > 200) w.push('Chest measurement looks unusual. Expected 60–200 cm')
+  if (waistCm  <  40 || waistCm  > 180) w.push('Waist measurement looks unusual. Expected 40–180 cm')
+  if (hipCm    <  60 || hipCm    > 200) w.push('Hip measurement looks unusual. Expected 60–200 cm')
+  if (waistCm >= chestCm && chestCm > 0) w.push('Waist looks wider than chest. Double-check your measurements')
+  if (hipCm > chestCm + 65 && chestCm > 0) w.push('Hip seems very large relative to chest. Double-check')
+  if (chestCm > 130) w.push('Chest over 130 cm. Did you mean to enter inches?')
+  if (waistCm > 115) w.push('Waist over 115 cm. Did you mean to enter inches?')
+  if (inseamCm && (inseamCm < 30 || inseamCm > 130)) w.push('Inseam looks unusual. Expected 30–130 cm (about 12–51 in)')
+  if (shoulderCm && (shoulderCm < 25 || shoulderCm > 75)) w.push('Shoulder width looks unusual. Expected 25–75 cm (about 10–30 in)')
   return w
 }
 
@@ -102,11 +102,11 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
   }
 
   const fmtMeasure = (cm, u = listUnit) => {
-    if (!cm) return '—'
+    if (!cm) return '–'
     return u === 'metric' ? `${cm} cm` : `${Math.round(cm * CM_TO_IN)}"`
   }
   const fmtHeightU = (cm, u = listUnit) => {
-    if (!cm) return '—'
+    if (!cm) return '–'
     if (u === 'metric') return `${cm} cm`
     const fi = cmToFeetInches(cm)
     return `${fi.feet}'${fi.inches}"`
@@ -234,7 +234,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
       const { error } = await supabase.from('body_twins').update(payload).eq('id', editingTwin.id)
       if (error) {
         setView('form')
-        setSaveError('Failed to save — please try again.')
+        setSaveError('Failed to save. Please try again.')
         return
       }
       const updated = { ...editingTwin, ...payload }
@@ -247,7 +247,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
       const { data, error } = await supabase.from('body_twins').insert(payload).select()
       if (error || !data?.[0]) {
         setView('form')
-        setSaveError('Failed to save — please try again.')
+        setSaveError('Failed to save. Please try again.')
         return
       }
       const newTwin = data[0]
@@ -293,7 +293,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                 <path d="M18 28l8 8 14-14" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <h3 className="mcard__title" style={{ marginTop: 18 }}>Twin saved</h3>
+            <h3 className="mcard__title" style={{ marginTop: 18 }}>Twin Saved</h3>
             <p className="mcard__sub">
               {editingTwin ? 'Your measurements have been updated.' : 'Fit scores across the catalog now reflect your body.'}
             </p>
@@ -315,7 +315,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
           </div>
           <div className="mcard__body">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <h3 className="mcard__title" style={{ margin: 0 }}>Body twins</h3>
+              <h3 className="mcard__title" style={{ margin: 0 }}>Body Twins</h3>
               <div className="btwin-unit-toggle">
                 {['metric', 'imperial'].map(u => (
                   <button key={u} type="button" className={'btwin-unit-btn' + (listUnit === u ? ' is-on' : '')} onClick={() => toggleListUnit(u)}>
@@ -383,11 +383,11 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                     </div>
                     <div className="btwin-paywall__text">
                       <div className="btwin-paywall__title">Multiple twins is a member feature</div>
-                      <div className="btwin-paywall__desc">Upgrade to add unlimited twins — for a partner, kids, or different fits.</div>
+                      <div className="btwin-paywall__desc">Member holds up to 3 twins, for a partner, kids or different fits.</div>
                     </div>
                     <div className="btwin-paywall__btns">
-                      <a href="/plans" className="btn btn--solid" style={{ fontSize: 12, padding: '8px 18px' }}>Upgrade to Member →</a>
-                      <button type="button" className="btwin-paywall__dismiss" onClick={() => setShowPaywall(false)}>Not now</button>
+                      <a href="/plans" className="btn btn--solid" style={{ fontSize: 12, padding: '8px 18px' }}>Upgrade to Member</a>
+                      <button type="button" className="btwin-paywall__dismiss" onClick={() => setShowPaywall(false)}>Not Now</button>
                     </div>
                   </div>
                 ) : (
@@ -402,7 +402,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                         : <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M7 1v12M1 7h12"/></svg>
                       }
                     </span>
-                    <span>Add another twin</span>
+                    <span>Add Another Twin</span>
                     {!isMember && twins.length >= FREE_TWIN_LIMIT && <span className="btwin-add__badge">Member</span>}
                   </button>
                 )}
@@ -431,17 +431,16 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
           {twins.length > 0 && (
             <button type="button" className="btwin-back" onClick={() => { setView('list'); setShowPaywall(false) }}>
               <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 2L3 7l6 5"/></svg>
-              All twins
+              All Twins
             </button>
           )}
 
           <h3 className="mcard__title" style={{ marginTop: twins.length > 0 ? 14 : 0 }}>
-            {editingTwin ? 'Update your ' : 'Build your '}
-            <em>twin.</em>
+            {editingTwin ? 'Update Your Body Twin' : 'Build Your Body Twin'}
           </h3>
           <p className="mcard__sub">Four measurements. Built once. Fit scores on every product.</p>
 
-          {/* Stats row — first time only */}
+          {/* Stats row. First time only */}
           {!editingTwin && twins.length === 0 && (
             <div className="mcard__stats">
               <div className="mcard__stat"><span className="mcard__stat-n">92%</span><span className="mcard__stat-l">fit accuracy</span></div>
@@ -496,17 +495,17 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
               )}
             </div>
 
-            {/* Required measurements — 3-col grid */}
+            {/* Required measurements. 3-col grid */}
             <div className="btwin-meas-row">
               <MF label="Chest" hint="Fullest part of chest" value={chest} onChange={setChest} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 24 : 60} max={unit === 'imperial' ? 72 : 180} guide="Wrap the tape around the fullest part of your chest, arms relaxed at your sides." compact />
-              <MF label="Waist" hint="Natural waist" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50} max={unit === 'imperial' ? 60 : 150} guide="Measure your natural waist — the narrowest part of your torso, just above the belly button." compact />
+              <MF label="Waist" hint="Natural waist" value={waist} onChange={setWaist} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 20 : 50} max={unit === 'imperial' ? 60 : 150} guide="Measure your natural waist. The narrowest part of your torso, just above the belly button." compact />
               <MF label="Hip"   hint="Fullest part of hips" value={hip} onChange={setHip} unit={unit === 'imperial' ? 'in' : 'cm'} min={unit === 'imperial' ? 28 : 70} max={unit === 'imperial' ? 72 : 180} guide="Stand with feet together, wrap tape around the fullest part of your hips and seat." compact />
             </div>
 
-            {/* Optional measurements — collapsible */}
+            {/* Optional measurements. Collapsible */}
             <div className="btwin-opt-section">
               <button type="button" className="btwin-opt-toggle" onClick={() => setOptionalOpen(v => !v)}>
-                <span>Optional measurements</span>
+                <span>Optional Measurements</span>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: optionalOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms' }}>
                   <path d="M2 4l4 4 4-4"/>
                 </svg>
@@ -522,7 +521,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
 
             {/* Fit preference */}
             <div className="btwin-pref">
-              <span className="btwin-pref__lbl">Preferred fit</span>
+              <span className="btwin-pref__lbl">Preferred Fit</span>
               <div className="btwin-pref__opts">
                 {['relaxed', 'regular', 'fitted'].map(p => (
                   <button key={p} type="button" className={'btwin-pref__opt' + (fitPref === p ? ' is-on' : '')} onClick={() => setFitPref(p)}>
@@ -542,7 +541,7 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
                   </div>
                 ))}
                 <button type="button" className="btwin-warn__override" onClick={() => { setWarnings([]); handleSave(true) }}>
-                  Looks right — save anyway
+                  Looks Right, Save Anyway
                 </button>
               </div>
             )}
@@ -555,7 +554,6 @@ export default function BodyTwinModal({ open, user, plan, onClose, onSaved, init
 
             <button type="button" className="btn btn--solid btn--full btn--lg" onClick={() => handleSave()} style={{ marginTop: 4 }}>
               {editingTwin ? 'Save Changes' : 'Save My Twin'}
-              <span className="btn__arrow">→</span>
             </button>
 
             {twins.length === 0 && (

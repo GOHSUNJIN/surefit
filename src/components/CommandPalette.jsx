@@ -31,10 +31,10 @@ export default function CommandPalette({ open, onClose, user, plan, theme, onThe
       .filter(i => i.to)
       .map(i => ({ type: 'Go to', label: i.label, run: () => navigate(i.to) }))
     if (user && !isPortal) {
-      items.push({ type: 'Action', label: 'Edit body twin', run: () => onEditTwin?.() })
-      items.push({ type: 'Action', label: 'Open bag', run: () => onOpenCart?.() })
+      items.push({ type: 'Action', label: 'Edit Body Twin', run: () => onEditTwin?.() })
+      items.push({ type: 'Action', label: 'Open Bag', run: () => onOpenCart?.() })
     }
-    if (user) items.push({ type: 'Action', label: 'Account settings', run: () => onOpenAccount?.() })
+    if (user) items.push({ type: 'Action', label: 'Account Settings', run: () => onOpenAccount?.() })
     items.push({ type: 'Theme', label: theme === 'onyx' ? 'Switch to light mode' : 'Switch to dark mode', run: () => onThemeChange?.(theme === 'onyx' ? 'light' : 'onyx') })
     for (const p of products || []) {
       items.push({ type: 'Product', label: p.name, sub: p.brand, run: () => navigate(`/product/${p.id}`) })

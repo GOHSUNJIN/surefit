@@ -871,3 +871,110 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .om-filter-tab__count { border-radius: 0 !important; }
 .aom-filters__label { font-size: 13px !important; color: var(--ink-3) !important; }
 .biz-orders-tabs button.is-active, .biz-orders-tabs .is-active { background: var(--accent-btn) !important; color: #fff !important; }
+
+/* ============================================================
+   Phase 5: remaining shopper pages, member home and modals
+   ============================================================ */
+.dash, .saved-page, .history-page, .fit-history, .plans-page, .help-page, .info-page, .report-page, .brand-page, .sizing-guide, .modal, .mcard, .btwin, .cmdk, .cpal, .ship-modal {
+  --mono: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --display: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+}
+:is(.dash, .saved-page, .history-page, .fit-history, .plans-page, .help-page, .info-page, .report-page, .brand-page, .sizing-guide, .modal, .mcard, .btwin) :not(h1, h2, h3, [class*="__title"], [class*="greeting"], [class*="__num"], [class*="__amount"]) {
+  text-transform: none !important; letter-spacing: 0 !important;
+}
+.page-han, .dash__han { margin: 0 0 8px; font-size: 15px; font-weight: 500; color: var(--accent-text); letter-spacing: 0 !important; }
+.section__kicker { font-size: 15px !important; font-weight: 600; color: var(--accent-text) !important; letter-spacing: 0 !important; text-transform: none !important; }
+.section__kicker::before, .section__kicker::after { display: none !important; }
+
+/* Page titles: one weight, no italic accent, no trailing period */
+:is(.saved-page__title, .history-page__title, .fit-history__title, .plans-page__title, .help-page__title, .info-page__title, .report-page__title, .plans-biz__title, .dash__greeting, .modal__title, .mcard__title) {
+  font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif !important;
+  font-weight: 600 !important; letter-spacing: -0.03em !important; line-height: 1.08 !important; color: var(--ink);
+}
+:is(.saved-page__title, .history-page__title, .fit-history__title, .plans-page__title, .help-page__title, .info-page__title, .report-page__title, .dash__greeting) { font-size: clamp(34px, 4.4vw, 52px) !important; }
+:is(.modal__title, .mcard__title) { font-size: 28px !important; }
+:is(.saved-page__title, .history-page__title, .fit-history__title, .plans-page__title, .help-page__title, .info-page__title, .report-page__title, .plans-biz__title, .dash__greeting, .modal__title, .mcard__title) em { font-style: normal !important; color: inherit !important; }
+.dash__greeting .nm { color: inherit; }
+:is(.saved-page__head, .history-page__head, .fit-history__head, .plans-page__head, .help-page__head, .info-page__head) { border-bottom: 0 !important; }
+
+/* Member home */
+.dash__nudge { background: var(--accent-tint) !important; color: var(--ink) !important; border-radius: 0 !important; padding: 16px 20px !important; }
+.dash__nudge span { font-size: 15px; }
+.dash__nudge .btn-solid { background: var(--accent-btn) !important; color: #fff !important; border-radius: 0 !important; font-weight: 600; }
+.dstrip { border-radius: 0 !important; border: 0 !important; background: var(--card) !important; }
+.dstrip.hi { box-shadow: inset 0 0 0 1.5px var(--accent) !important; }
+.dstrip__icon { border-radius: 0 !important; background: var(--accent-tint) !important; color: var(--accent-text) !important; }
+.dstrip__label { font-size: 15px; font-weight: 600; }
+.dstrip__sub { font-size: 13px !important; color: var(--ink-3); }
+.dcard { border-radius: 0 !important; background: var(--card) !important; color: var(--ink) !important; border: 0 !important; }
+.dcard__kicker { font-size: 16px !important; font-weight: 600; opacity: 1 !important; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.dcard__kicker-sub { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.dcard__title { font-weight: 600 !important; font-size: 22px !important; }
+.dcard__desc { opacity: 1 !important; color: var(--ink-2); font-size: 14px !important; }
+.dcard__foot { font-size: 14px !important; font-weight: 600; color: var(--accent-text) !important; opacity: 1 !important; }
+.dcard--studio { background: var(--surface-3) !important; box-shadow: inset 0 0 0 1px var(--line-soft); }
+.dstudio__title { font-weight: 600 !important; font-size: 24px !important; }
+.dstudio__sub { opacity: 1 !important; color: var(--ink-2); font-size: 14px !important; }
+.dstudio__prog-row { color: var(--accent-text) !important; font-size: 13px !important; font-weight: 600; }
+.dstudio__cta { background: var(--card) !important; border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; border-radius: 0 !important; font-size: 14px !important; font-weight: 600; padding: 10px 16px !important; }
+.dstudio__cta:hover { background: var(--accent-btn) !important; color: #fff !important; filter: none; }
+.dtwin__count, .dtwin__unit, .dtwin__tab { border-radius: 0 !important; font-size: 12px !important; }
+.dtwin__tab.is-on { background: var(--accent-btn) !important; color: #fff !important; border-color: var(--accent-btn) !important; }
+.dtwin__spec { border-color: var(--line-soft) !important; }
+.dtwin__spec-k { font-size: 13px !important; color: var(--ink-2) !important; }
+.dtwin__spec-v { font-weight: 600 !important; font-size: 19px !important; }
+.dtwin__pref button { border-radius: 0 !important; font-size: 13px !important; }
+.dtwin__pref button.is-on { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important; }
+.dtwin__rowlbl { font-size: 13px !important; color: var(--ink-2); }
+.dcard--fit .dfit__num { color: var(--accent-text) !important; font-weight: 600 !important; }
+.dcard--fit .dfit__of { color: var(--ink-2) !important; opacity: 1 !important; }
+.dcard--fit .dfit__seg { background: var(--surface-2) !important; border-radius: 0 !important; }
+.dcard--fit .dfit__seg i, .dcard--fit .dfit__legend i { background: var(--accent) !important; border-radius: 0 !important; }
+.dcard--fit .dfit__legend { color: var(--ink-2) !important; font-size: 13px !important; }
+.dcard--fit .dfit__cta { color: var(--accent-text) !important; }
+.dshelf__title { font-size: 18px !important; font-weight: 600; color: var(--ink) !important; }
+.dshelf__more { font-size: 14px !important; font-weight: 600; color: var(--accent-text) !important; }
+.rd-empty { background: var(--card) !important; border: 0 !important; border-radius: 0 !important; }
+.rd-empty__title { font-size: 20px; font-weight: 600; }
+
+/* Plans */
+.plans-card { background: var(--card) !important; border: 0 !important; border-radius: 0 !important; }
+.plans-card--member { background: var(--card) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 2px var(--accent) !important; }
+.plans-card--member :is(.plans-card__tier, .plans-card__per, .plans-card__tagline) { color: var(--ink-2) !important; }
+.plans-card--member .plans-card__amount { color: var(--ink) !important; }
+.plans-card__amount { font-family: 'Pretendard Variable', Pretendard, sans-serif !important; font-weight: 600 !important; letter-spacing: -0.03em !important; }
+.plans-card__badge { background: var(--accent-btn) !important; color: #fff !important; border-radius: 0 !important; font-size: 12px !important; font-weight: 600; }
+.plans-card__tier { font-size: 15px !important; font-weight: 600; color: var(--ink) !important; }
+.plans-card .btn, .plans-page .btn { border-radius: 0 !important; font-weight: 600; }
+.plans-card--member .btn, .plans-card--member .btn--solid, .plans-card--member .btn-solid { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important; }
+.plans-compare, .plans-compare th, .plans-compare td { border-color: var(--line-soft) !important; }
+.plans-compare { background: var(--card) !important; border-radius: 0 !important; }
+.plans-compare th { background: var(--surface) !important; font-size: 13px !important; color: var(--ink-2) !important; }
+.plans-trust { background: var(--surface-2) !important; font-size: 14px !important; border-radius: 0 !important; }
+.plans-biz { background: var(--card) !important; border-radius: 0 !important; border: 0 !important; }
+
+/* Saved, history, help, info pages */
+.saved-page__empty-title { font-size: 22px !important; font-weight: 600; }
+.saved-page__empty-sub { font-size: 15px !important; color: var(--ink-2); }
+.saved-page__filters button, .saved-page__filter, .history-page button.chip, .fit-history__chip { border-radius: 0 !important; font-size: 14px !important; }
+.saved-page .cproduct, .history-page .cproduct, .brand-page .cproduct { border-radius: 0 !important; }
+.saved-page .cproduct__img, .history-page .cproduct__img, .brand-page .cproduct__img { border-radius: 0 !important; }
+.help-faq, .help-faq__item { border-color: var(--line-soft) !important; }
+.help-faq__q { font-size: 16px !important; font-weight: 500; }
+.help-cat__title, .help-page h3 { font-size: 17px !important; font-weight: 600; color: var(--ink) !important; }
+.info-page__lede { font-size: 15px; color: var(--ink-2); }
+.info-page h2 { font-weight: 600 !important; letter-spacing: -0.02em !important; }
+
+/* Modals: auth, body twin, address */
+.modal__card, .mcard { border-radius: 0 !important; }
+.modal__aside { background: var(--accent-tint) !important; color: var(--ink) !important; }
+.modal__aside-italic { font-style: normal !important; font-weight: 600; color: var(--ink) !important; }
+.modal__aside-by { color: var(--ink-2) !important; }
+.modal__step-n { color: var(--accent-text) !important; font-weight: 600; }
+:is(.modal, .mcard) :is(input, select, textarea) { border-radius: 0 !important; }
+:is(.modal, .mcard) :is(.btn, .btn-solid, .btn-ghost) { border-radius: 0 !important; font-weight: 600; text-transform: none !important; letter-spacing: 0 !important; }
+:is(.modal, .mcard) :is(.btn--solid, .btn-solid, .btn--primary) { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important; }
+:is(.modal, .mcard) :is(.btn--ghost, .btn-ghost) { background: var(--card) !important; border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; }
+.mcard__sub { font-size: 15px; color: var(--ink-2); }
+.dshelf__title { text-transform: none !important; letter-spacing: 0 !important; }
+.info-page h2, .sizing-guide h2 { text-transform: none !important; letter-spacing: -0.01em !important; font-size: 22px !important; color: var(--ink) !important; font-family: 'Pretendard Variable', Pretendard, sans-serif !important; }

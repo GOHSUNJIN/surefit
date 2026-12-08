@@ -59,8 +59,8 @@ export default function BlogPage() {
           <span className="catalog-page__sep">/</span>
           <span>Blog</span>
         </div>
-        <div className="section__kicker" style={{ marginBottom: 18 }}><span>BLOG</span></div>
-        <h1 className="info-page__title">Stories from<br /><em>SureFit.</em></h1>
+        <p className="page-han" lang="ko">블로그</p>
+        <h1 className="info-page__title">Stories From SureFit</h1>
         {!loading && total > 0 && (
           <p className="info-page__lede">Thoughts on fashion, fit, and technology.</p>
         )}
@@ -121,7 +121,7 @@ export default function BlogPage() {
                   <path d="M24 14v10l7 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
                 </svg>
                 <p>We're working on our first posts.</p>
-                <p>Check back soon — or follow us on Instagram for the latest updates.</p>
+                <p>Check back soon, or follow us on Instagram for the latest updates.</p>
               </div>
             )}
           </div>
@@ -149,7 +149,7 @@ export default function BlogPage() {
                     {post.excerpt && (
                       <p style={{ fontSize: 14, color: 'var(--ink-2)', lineHeight: 1.6, margin: 0 }}>{post.excerpt}</p>
                     )}
-                    <span style={{ fontSize: 13, color: 'var(--accent)', marginTop: 4 }}>Read more →</span>
+                    <span style={{ fontSize: 13, color: 'var(--accent)', marginTop: 4 }}>Read more</span>
                   </div>
                 </Link>
               ))}
@@ -166,7 +166,7 @@ export default function BlogPage() {
                   className="btn btn--ghost"
                   style={{ fontSize: 13, padding: '8px 18px', opacity: page === 0 ? 0.35 : 1 }}
                 >
-                  ← Previous
+                  Previousious
                 </button>
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>
                   {page + 1} / {totalPages}
@@ -177,7 +177,7 @@ export default function BlogPage() {
                   className="btn btn--ghost"
                   style={{ fontSize: 13, padding: '8px 18px', opacity: page >= totalPages - 1 ? 0.35 : 1 }}
                 >
-                  Next →
+                  Next
                 </button>
               </div>
             )}
@@ -187,7 +187,7 @@ export default function BlogPage() {
 
       {!loading && total === 0 && !query && (
         <div className="info-page__cta">
-          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="btn btn--solid">Follow on Instagram <span className="btn__arrow">→</span></a>
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="btn btn--solid">Follow on Instagram</a>
           <Link to="/about" className="btn btn--ghost">About us</Link>
         </div>
       )}

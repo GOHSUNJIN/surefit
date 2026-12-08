@@ -4,13 +4,13 @@ import { supabase } from '../lib/supabase.js'
 import { useMetaTags } from '../lib/useMetaTags.js'
 
 const COMPARE = [
-  { label: 'Full catalog access', free: true,       member: true },
-  { label: 'Body twin profile',   free: true,       member: true },
-  { label: 'Saved items',         free: 'Up to 10', member: 'Unlimited' },
-  { label: 'Fit score',           free: 'Basic',    member: 'Advanced' },
+  { label: 'Full Catalog Access', free: true,       member: true },
+  { label: 'Body Twin Profile',   free: true,       member: true },
+  { label: 'Saved Items',         free: 'Up to 10', member: 'Unlimited' },
+  { label: 'Fit Score',           free: 'Basic',    member: 'Advanced' },
   { label: 'AI try-on',           free: false,      member: 'Soon' },
-  { label: 'Priority new drops',  free: false,      member: true },
-  { label: 'Early access',        free: false,      member: true },
+  { label: 'Priority New Drops',  free: false,      member: true },
+  { label: 'Early Access',        free: false,      member: true },
 ]
 
 function Check() {
@@ -23,7 +23,7 @@ function Check() {
 
 function Val({ v }) {
   if (v === true)  return <span className="plans-compare__check"><Check /></span>
-  if (v === false) return <span className="plans-compare__dash">—</span>
+  if (v === false) return <span className="plans-compare__dash">–</span>
   return <span className="plans-compare__text">{v}</span>
 }
 
@@ -51,7 +51,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
   }
   useMetaTags({
     title: 'Plans & Pricing',
-    description: 'Free, member, or business — find the SureFit plan that fits how you shop or sell. Unlimited try-ons, advanced fit scores, and brand tools.',
+    description: 'Free, Member or Business: find the SureFit plan that fits how you shop or sell, with advanced fit scores and brand tools.',
   })
 
   return (
@@ -59,8 +59,8 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
 
       <div className="plans-page__head">
         <div>
-          <div className="section__kicker"><span>MEMBERSHIP</span></div>
-          <h1 className="plans-page__title">Wear it before<br/><em>you buy it.</em></h1>
+          <p className="page-han" lang="ko">멤버십</p>
+          <h1 className="plans-page__title">Know Your Fit Before You Buy</h1>
         </div>
         <p className="plans-page__sub">
           Start free. Upgrade when you're ready.<br/>
@@ -81,11 +81,11 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
           <div className="plans-card__cta">
             {user ? (
               plan === 'free' ? (
-                <div className="plans-card__current">Your current plan</div>
+                <div className="plans-card__current">Your Current Plan</div>
               ) : null
             ) : (
               <button className="btn btn--ghost btn--full btn--lg" onClick={onSignUp}>
-                Get started free <span className="btn__arrow">→</span>
+                Get Started Free
               </button>
             )}
           </div>
@@ -93,7 +93,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
 
         {/* ── Member ── */}
         <div className="plans-card plans-card--member">
-          <div className="plans-card__badge">Most popular</div>
+          <div className="plans-card__badge">Most Popular</div>
           <div className="plans-card__tier">Member</div>
           <div className="plans-card__price">
             <span className="plans-card__amount">S$9</span>
@@ -102,14 +102,13 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
           <p className="plans-card__tagline">The complete SureFit experience.</p>
           <div className="plans-card__cta">
             {plan === 'member' ? (
-              <div className="plans-card__current plans-card__current--member">Active plan</div>
+              <div className="plans-card__current plans-card__current--member">Active Plan</div>
             ) : (
               <button
                 className="btn btn--inverted btn--full btn--lg"
                 onClick={user ? onUpgrade : onSignUp}
               >
                 {user ? 'Upgrade to Member' : 'Get started'}
-                <span className="btn__arrow">→</span>
               </button>
             )}
           </div>
@@ -136,17 +135,17 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
       <div className="plans-trust">
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          No credit card required
+          No Credit Card Required
         </div>
         <div className="plans-trust__sep" />
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          Cancel anytime
+          Cancel Anytime
         </div>
         <div className="plans-trust__sep" />
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          Instant access
+          Instant Access
         </div>
       </div>
 
@@ -161,15 +160,15 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
         <div className="plans-biz">
           <div className="plans-biz__left">
-            <div className="section__kicker"><span>SELL ON SUREFIT</span></div>
-            <h2 className="plans-biz__title">Bring your brand<br/><em>to market.</em></h2>
+            <div className="section__kicker"><span>Sell on SureFit</span></div>
+            <h2 className="plans-biz__title">Bring Your Brand to Market</h2>
             <p className="plans-biz__sub">List products, manage inventory, and reach shoppers who already know their size.</p>
           </div>
           <div className="plans-biz__right">
             {!businessSignupsOpen ? (
               <div className="plans-biz__closed">
                 <span className="plans-biz__closed-dot" />
-                Applications currently closed — check back soon.
+                Applications currently closed. Check back soon.
               </div>
             ) : applyDone ? (
               <div className="plans-biz__done">
@@ -178,14 +177,14 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
                   <path d="M6 11l4 4 6-6" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
                 <div>
-                  <div style={{ fontWeight: 500, fontSize: 14 }}>Application received</div>
+                  <div style={{ fontWeight: 500, fontSize: 14 }}>Application Received</div>
                   <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 4 }}>We'll review it and get back to you within a few days.</div>
                 </div>
               </div>
             ) : applyOpen ? (
               <form className="plans-biz__form" onSubmit={handleApply}>
                 <div className="biz-form__field" style={{ margin: '0 0 12px' }}>
-                  <label className="biz-form__label">Brand name <span style={{ color: 'var(--accent)' }}>*</span></label>
+                  <label className="biz-form__label">Brand Name <span style={{ color: 'var(--accent)' }}>*</span></label>
                   <input
                     className="biz-form__input"
                     value={applyForm.brandName}
@@ -225,14 +224,13 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button type="submit" className="btn btn--solid" disabled={applying} style={{ flex: 1 }}>
                     {applying ? 'Sending…' : user ? 'Submit application' : 'Sign up to apply'}
-                    {!applying && <span className="btn__arrow">→</span>}
                   </button>
                   <button type="button" className="btn btn--ghost" onClick={() => setApplyOpen(false)}>Cancel</button>
                 </div>
               </form>
             ) : (
               <button className="btn btn--ghost btn--lg" onClick={() => user ? setApplyOpen(true) : onSignUp?.()}>
-                Apply to sell <span className="btn__arrow">→</span>
+                Apply to Sell
               </button>
             )}
           </div>

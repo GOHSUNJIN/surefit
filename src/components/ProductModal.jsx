@@ -14,7 +14,7 @@ const FALLBACK_SIZES = ['XS', 'S', 'M', 'L', 'XL']
 const PATH_LABEL = { '/': 'Home', '/catalog': 'Products', '/saved': 'Saved', '/history': 'History' }
 
 function fmtGuide(val) {
-  if (val === null || val === undefined || val === '') return '—'
+  if (val === null || val === undefined || val === '') return '–'
   const s = String(val).trim()
   if (/[–\-]/.test(s) && /\d/.test(s)) return s.replace('-', '–')
   const n = parseFloat(s)
@@ -206,7 +206,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             <p className="pmodal__desc">{product.description}</p>
           )}
 
-          {/* Colourway — always shown when colours exist */}
+          {/* Colourway. Always shown when colours exist */}
           {colorVariants.length > 0 && (
             <div className="pmodal__section">
               <div className="pmodal__row-head">
@@ -229,7 +229,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
           <div className="pmodal__section">
             <div className="pmodal__row-head">
               <span className="pmodal__label" style={{ color: sizeError ? 'var(--accent)' : undefined }}>
-                {sizeError ? 'Select a size' : (size ? `Size — ${size}` : 'Size')}
+                {sizeError ? 'Select a size' : (size ? `Size ${size}` : 'Size')}
               </span>
             </div>
             <div className="pmodal__sizes">
@@ -267,7 +267,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
             <div className="pp-stock-nudge" style={{ marginTop: -8, marginBottom: 8 }}>
               {stockQty === 0
                 ? `Size ${size} is out of stock`
-                : `Only ${stockQty} left in size ${size} — order soon`}
+                : `Only ${stockQty} left in size ${size}`}
             </div>
           )}
 
@@ -310,7 +310,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
                                   {guideSchema.fields.map(f => <td key={f}>{fmtGuide(sizeGuide[s][f])}</td>)}
                                   {fitResult && (
                                     <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
-                                      {sizeScore ? sizeScore.overall : '—'}
+                                      {sizeScore ? sizeScore.overall : '–'}
                                     </td>
                                   )}
                                 </tr>

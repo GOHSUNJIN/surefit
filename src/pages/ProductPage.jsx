@@ -562,7 +562,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   if (!product) return (
     <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <div style={{ fontSize: 14, color: 'var(--ink-3)' }}>Product not found.</div>
-      <Link to="/catalog" className="btn btn--ghost">← Back to catalog</Link>
+      <Link to="/catalog" className="btn btn--ghost">Back to catalog</Link>
     </div>
   )
 
@@ -1037,7 +1037,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                                 <div key={m} className="pp-fit-compare__card-row">
                                   <span className="pp-fit-compare__card-name">{m.charAt(0).toUpperCase() + m.slice(1)}</span>
                                   <div className={`pp-fit-compare__card-val pp-fit-compare__card-val--${labelColor(row?.label)}`}>
-                                    <span className="pp-fit-compare__card-ease">{row ? `${row.ease >= 0 ? '+' : ''}${row.ease} cm` : '—'}</span>
+                                    <span className="pp-fit-compare__card-ease">{row ? `${row.ease >= 0 ? '+' : ''}${row.ease} cm` : '–'}</span>
                                     <span className="pp-fit-compare__card-lbl">{row?.label || ''}</span>
                                   </div>
                                 </div>
@@ -1105,7 +1105,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                                     {guideSchema.fields.map(f => <td key={f}>{cvt(sizeGuide[s][f], f)}</td>)}
                                     {fitResult && (
                                       <td className={sizeScore ? `pp-size-fit pp-size-fit--${scoreColor(sizeScore.overall)}` : ''}>
-                                        {sizeScore ? sizeScore.overall : '—'}
+                                        {sizeScore ? sizeScore.overall : '–'}
                                       </td>
                                     )}
                                   </tr>
@@ -1253,7 +1253,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               )}
             </div>
 
-            {/* Inventory — visible to owner / admin / master */}
+            {/* Inventory. Visible to owner / admin / master */}
             {canEdit && (
               <div className="pp-inventory">
                 <div className="pp-inventory__head">
