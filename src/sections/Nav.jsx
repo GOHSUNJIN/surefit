@@ -601,10 +601,10 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             <span className="apop__email">{user.email}</span>
           </div>
           <div className="apop__list">
-            {isShopper && <button className="apop__item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>Edit body twin</button>}
-            <button className="apop__item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>Account settings</button>
-            <button className="apop__item" onClick={openSwitcher}>Switch account</button>
-            <button className="apop__item apop__item--out" onClick={() => { setUserOpen(false); onSignOut() }}>Sign out</button>
+            {isShopper && <button className="apop__item" onClick={() => { setUserOpen(false); onEditTwin?.() }}>Edit Body Twin</button>}
+            <button className="apop__item" onClick={() => { setUserOpen(false); onOpenAccount?.() }}>Account Settings</button>
+            <button className="apop__item" onClick={openSwitcher}>Switch Account</button>
+            <button className="apop__item apop__item--out" onClick={() => { setUserOpen(false); onSignOut() }}>Sign Out</button>
           </div>
         </Popover>
       )}

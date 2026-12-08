@@ -70,15 +70,15 @@ function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
     <div className="return-modal-overlay" onClick={e => e.target === e.currentTarget && !uploading && onClose()}>
       <div className="return-modal">
         <div className="return-modal__hd">
-          <div className="return-modal__title">Request a return</div>
-          <button className="return-modal__x" onClick={onClose} disabled={uploading} aria-label="Close">×</button>
+          <div className="return-modal__title">Request a Return<span className="return-modal__han" lang="ko">반품 신청</span></div>
+          <button className="return-modal__x" onClick={onClose} disabled={uploading} aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
         </div>
         <div className="return-modal__ref">
-          Order #{group.groupId.slice(-8).toUpperCase()} · {group.orders.length} {group.orders.length === 1 ? 'item' : 'items'}
+          Order #{group.groupId.slice(-8).toUpperCase()}, {group.orders.length} {group.orders.length === 1 ? 'item' : 'items'}
         </div>
 
         <div className="return-modal__field">
-          <label className="return-modal__label">Reason *</label>
+          <label className="return-modal__label">Reason</label>
           <select className="return-modal__select" value={reasonType} onChange={e => setReasonType(e.target.value)}>
             <option value="">Select a reason…</option>
             {RETURN_REASON_TYPES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -86,7 +86,7 @@ function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
         </div>
 
         <div className="return-modal__field">
-          <label className="return-modal__label">Description *</label>
+          <label className="return-modal__label">What Happened</label>
           <textarea
             className="return-modal__textarea"
             placeholder="Describe the issue in detail…"
@@ -99,7 +99,7 @@ function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
         </div>
 
         <div className="return-modal__field">
-          <label className="return-modal__label">Photos (optional, up to 3)</label>
+          <label className="return-modal__label">Photos <span className="return-modal__opt">(optional, up to 3)</span></label>
           <div className="return-modal__imgs">
             {previews.map((src, i) => (
               <div key={i} className="return-modal__img-thumb">
@@ -110,7 +110,7 @@ function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
             {images.length < 3 && (
               <button className="return-modal__img-add" onClick={() => fileRef.current?.click()} type="button">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
-                <span>Add photo</span>
+                <span>Add Photo</span>
               </button>
             )}
           </div>
@@ -126,7 +126,7 @@ function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
             onClick={handleSubmit}
             disabled={uploading || !reasonType || reasonText.trim().length < 10}
           >
-            {uploading ? 'Submitting…' : 'Submit request'}
+            {uploading ? 'Sending…' : 'Send Request'}
           </button>
         </div>
       </div>
@@ -134,11 +134,12 @@ function ReturnRequestModal({ group, user, onClose, onSubmitted }) {
   )
 }
 
+// Seoul minimal: one orange for progress, quiet tones for end states
 const STEP_COLORS = {
-  pending:   '#f59e0b',
-  confirmed: '#2563eb',
-  shipped:   '#7c3aed',
-  delivered: '#16a34a',
+  pending:   '#A3501F',
+  confirmed: '#A3501F',
+  shipped:   '#A3501F',
+  delivered: '#3F7A4A',
 }
 
 const STATUS_LABEL = {
@@ -146,8 +147,8 @@ const STATUS_LABEL = {
   confirmed: { label: 'Confirmed', color: STEP_COLORS.confirmed },
   shipped:   { label: 'Shipped',   color: STEP_COLORS.shipped },
   delivered: { label: 'Delivered', color: STEP_COLORS.delivered },
-  returned:  { label: 'Returned',  color: '#6b7280' },
-  cancelled: { label: 'Cancelled', color: '#dc2626' },
+  returned:  { label: 'Returned',  color: '#8A8275' },
+  cancelled: { label: 'Cancelled', color: '#A23A2A' },
 }
 
 const STATUS_COLOR = {
@@ -155,8 +156,8 @@ const STATUS_COLOR = {
   confirmed: STEP_COLORS.confirmed,
   shipped:   STEP_COLORS.shipped,
   delivered: STEP_COLORS.delivered,
-  returned:  '#6b7280',
-  cancelled: '#dc2626',
+  returned:  '#8A8275',
+  cancelled: '#A23A2A',
 }
 const STATUS_TEXT = {
   pending: 'Pending', confirmed: 'Confirmed',
@@ -180,7 +181,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
     : null
   const grandTotal = merchandiseTotal + delivery_fee
   const brands = [...new Set(orders.map(o => o.product_brand).filter(Boolean))]
-  const brandsLabel = brands.length > 2 ? `${brands.slice(0, 2).join(', ')} & more` : brands.join(', ') || '—'
+  const brandsLabel = brands.length > 2 ? `${brands.slice(0, 2).join(', ')} & more` : brands.join(', ') || 'None'
   const itemCount = orders.reduce((s, o) => s + Number(o.quantity || 1), 0)
 
   const handlePrint = () => {
@@ -271,7 +272,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
     ${unitSubtotal == null || totalDiscount === 0 ? `<div class="pr"><span class="pr-lbl">Merchandise</span><span class="pr-val">S$${merchandiseTotal.toFixed(2)}</span></div>` : ''}
     <div class="pr"><span class="pr-lbl">Delivery</span><span class="pr-val">S$${delivery_fee.toFixed(2)}</span></div>
     <div class="pr-total">
-      <span class="pr-total-lbl">Total paid</span>
+      <span class="pr-total-lbl">Order total</span>
       <span class="pr-total-val">S$${grandTotal.toFixed(2)}</span>
     </div>
     <div class="pr-gst">Inclusive of 9% GST where applicable</div>
@@ -309,10 +310,10 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
               </svg>
               SureFit
             </div>
-            <button className="receipt-card__x" onClick={onClose} aria-label="Close">×</button>
+            <button className="receipt-card__x" onClick={onClose} aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
           </div>
           <div className="receipt-card__status-row">
-            <span className="receipt-card__status-chip" style={{ color: sColor, borderColor: sColor }}>
+            <span className="receipt-card__status-chip" style={{ color: sColor }}>
               <span className="receipt-card__status-dot" style={{ background: sColor }} />{sText}
             </span>
           </div>
@@ -390,7 +391,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
           )}
           {totalDiscount > 0 && (
             <div className="receipt-card__price-row receipt-card__price-row--discount">
-              <span>Discount applied</span><span>−S${totalDiscount.toFixed(2)}</span>
+              <span>Discount Applied</span><span>−S${totalDiscount.toFixed(2)}</span>
             </div>
           )}
           {(unitSubtotal == null || totalDiscount === 0) && (
@@ -402,7 +403,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
             <span>Delivery</span><span>S${delivery_fee.toFixed(2)}</span>
           </div>
           <div className="receipt-card__total">
-            <span>Total paid</span>
+            <span>Order Total</span>
             <span>S${grandTotal.toFixed(2)}</span>
           </div>
           <div className="receipt-card__gst">Inclusive of 9% GST where applicable</div>
@@ -435,6 +436,7 @@ function ReceiptModal({ group, onClose, bodyTwin, productGuideMap }) {
 }
 
 const TIMELINE_STEPS = ['pending', 'confirmed', 'shipped', 'delivered']
+const STEP_TEXT = { pending: 'Placed', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered' }
 
 function OrderTimeline({ status }) {
   if (status === 'cancelled') return null
@@ -445,12 +447,13 @@ function OrderTimeline({ status }) {
       {TIMELINE_STEPS.map((s, i) => {
         const isDone = i <= currentIdx
         return (
-          <div key={s} style={{ display: 'flex', alignItems: 'center' }}>
+          <div key={s} className="order-timeline__step">
             <div
               className={'order-timeline__dot' + (isDone ? ' is-done' : '')}
               style={isDone ? { background: STEP_COLORS[status], borderColor: STEP_COLORS[status] } : undefined}
-              title={s.charAt(0).toUpperCase() + s.slice(1)}
+              title={STEP_TEXT[s]}
             />
+            <span className={'order-timeline__lbl' + (isDone ? ' is-done' : '')}>{STEP_TEXT[s]}</span>
             {i < TIMELINE_STEPS.length - 1 && (
               <div
                 className={'order-timeline__line' + (i < currentIdx ? ' is-done' : '')}
@@ -470,11 +473,11 @@ function FitFeedbackPanel({ onSubmit, onClose }) {
       <span className="fit-fb-inline__q">How'd it fit?</span>
       <button className="fit-fb-inline__btn fit-fb-inline__btn--up" onClick={() => onSubmit('up')}>
         <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 2v10M3 7l5-5 5 5"/></svg>
-        Fits well
+        Fits Well
       </button>
       <button className="fit-fb-inline__btn fit-fb-inline__btn--down" onClick={() => onSubmit('down')}>
         <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 14V4M3 9l5 5 5-5"/></svg>
-        Off fit
+        Doesn't Fit
       </button>
       <button className="fit-fb-inline__x" onClick={onClose} aria-label="Cancel">×</button>
     </div>
@@ -638,13 +641,13 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
 
         <div className="orders-page__hero">
           <div>
-            <div className="section__kicker" style={{ marginBottom: 18 }}><span>MY ORDERS</span></div>
-            <h1 className="orders-page__title">Your<br/><em>orders.</em></h1>
+            <p className="orders-page__han" lang="ko">주문 내역</p>
+            <h1 className="orders-page__title">My Orders</h1>
           </div>
           {!loading && orderGroups.length > 0 && (
             <div className="orders-page__hero-right">
               <div className="orders-page__big-num">{active.length}</div>
-              <div className="orders-page__num-label">{active.length === 1 ? 'order' : 'orders'} active</div>
+              <div className="orders-page__num-label">{active.length === 1 ? 'active order' : 'active orders'}</div>
             </div>
           )}
         </div>
@@ -714,7 +717,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             <input
               className="orders-page__search"
               type="search"
-              placeholder="Search by ref, product, brand…"
+              placeholder="Search orders"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -745,21 +748,21 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             <path d="M14 26h36l-4 26H18L14 26z" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinejoin="round"/>
             <path d="M27 36h10M32 32v8" stroke="var(--hairline)" strokeWidth="1.2" strokeLinecap="round"/>
           </svg>
-          <div className="saved-page__empty-title">No orders yet</div>
-          <div className="saved-page__empty-sub">Find something you love, try it on with your body twin, then buy with confidence.</div>
+          <div className="saved-page__empty-title">No Orders Yet</div>
+          <div className="saved-page__empty-sub">Find a piece that scores well on your body twin and it shows up here once you order.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            Browse catalog <span className="btn__arrow">→</span>
+            Browse the Catalog
           </Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="saved-page__empty" style={{ paddingTop: 48 }}>
           <div className="saved-page__empty-title">
-            {search ? `No results for "${search}"` : tab === 'archived' ? 'No archived orders' : 'No active orders'}
+            {search ? `No Results for "${search}"` : tab === 'archived' ? 'No Archived Orders' : 'No Active Orders'}
           </div>
           <div className="saved-page__empty-sub">
             {search ? 'Try a different search term.' : tab === 'archived' ? 'Cancelled orders will appear here.' : 'All orders are archived.'}
           </div>
-          {search && <button className="btn btn--ghost" onClick={() => setSearch('')}>Clear search</button>}
+          {search && <button className="btn btn--ghost" onClick={() => setSearch('')}>Clear Search</button>}
         </div>
       ) : (
         <div className="orders-page__list">
@@ -775,8 +778,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             return (
               <div key={group.groupId} className={'order-card' + (group.status === 'cancelled' ? ' order-card--archived' : '')}>
                 <div className="order-card__header">
-                  <button className="order-card__ref order-card__ref--copy" onClick={() => copyRef(group.groupId, ref)} title="Copy order ref">
-                    {copiedRef === group.groupId ? '✓ Copied' : `#${ref}`}
+                  <button className="order-card__ref order-card__ref--copy" onClick={() => copyRef(group.groupId, ref)} title="Copy order number">
+                    {copiedRef === group.groupId ? 'Copied' : `#${ref}`}
                   </button>
                   <span className="order-card__status-badge" style={{ color: statusMeta.color }}>
                     <span className="order-card__status-dot" style={{ background: statusMeta.color }} />
@@ -806,7 +809,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       {group.orders.map(o => (
                         <Link key={o.id} to={`/product/${o.product_id}`} className="order-card__product-link">
                           {o.product_name}
-                          {o.size && <span className="order-card__product-size">· {o.size}</span>}
+                          {o.size && <span className="order-card__product-size">Size {o.size}</span>}
                         </Link>
                       ))}
                     </div>
@@ -817,7 +820,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   <OrderTimeline status={group.status} />
                   {group.status === 'shipped' && group.tracking_url && (
                     <a href={group.tracking_url} target="_blank" rel="noreferrer" className="order-card__tracking-link">
-                      Track shipment →
+                      Track Shipment
                     </a>
                   )}
                 </div>
@@ -832,12 +835,12 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                             className="order-card__btn order-card__btn--danger order-card__btn--filled"
                             onClick={() => handleCancelOrder(group.groupId)}
                             disabled={cancelling}
-                          >{cancelling ? '…' : 'Confirm?'}</button>
-                          <button className="order-card__btn" onClick={() => setConfirmCancel(null)} aria-label="Dismiss">×</button>
+                          >{cancelling ? 'Cancelling…' : 'Yes, Cancel'}</button>
+                          <button className="order-card__btn" onClick={() => setConfirmCancel(null)}>Keep Order</button>
                         </div>
                       ) : (
                         <button className="order-card__btn order-card__btn--danger" onClick={() => setConfirmCancel(group.groupId)}>
-                          Cancel order
+                          Cancel Order
                         </button>
                       )
                     )}
@@ -852,9 +855,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   const rr = returnRequests[group.groupId]
                   if (rr) {
                     const RR_STATUS = {
-                      pending:  { label: 'Return pending review', color: '#f59e0b' },
-                      approved: { label: 'Return approved', color: '#16a34a' },
-                      rejected: { label: 'Return declined', color: '#dc2626' },
+                      pending:  { label: 'Return under review', color: '#A3501F' },
+                      approved: { label: 'Return approved', color: '#3F7A4A' },
+                      rejected: { label: 'Return declined', color: '#A23A2A' },
                     }
                     const s = RR_STATUS[rr.status] || RR_STATUS.pending
                     return (
@@ -869,7 +872,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   return (
                     <div className="order-card__return-section">
                       <button className="order-card__btn order-card__btn--danger" onClick={() => setReturnModal(group.groupId)}>
-                        Request return
+                        Request a Return
                       </button>
                     </div>
                   )
@@ -881,8 +884,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                     <div key={o.id} className="order-card__fit-section">
                       {fb && !isOpen ? (
                         <div className="order-row__fit-fb-done">
-                          <span style={{ color: fb.rating === 'up' ? '#16a34a' : '#dc2626' }}>
-                            {fb.rating === 'up' ? '↑ Fits well' : '↓ Off fit'}
+                          <span style={{ color: fb.rating === 'up' ? '#3F7A4A' : '#A23A2A' }}>
+                            {fb.rating === 'up' ? 'You said it fits well' : "You said it doesn't fit"}
                           </span>
                           <button
                             className="order-row__fit-fb-edit"
@@ -897,7 +900,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                         />
                       ) : (
                         <button className="order-row__fit-fb-btn" onClick={() => setFeedbackOpen(o.id)}>
-                          Rate fit: {o.product_name}
+                          Rate the Fit of {o.product_name}
                         </button>
                       )}
                     </div>
@@ -910,9 +913,9 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
       )}
       {pageCount > 1 && (
         <div className="pagination">
-          <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>← Prev</button>
-          <span className="pagination__info">{page} / {pageCount} · {filtered.length} orders</span>
-          <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next →</button>
+          <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
+          <span className="pagination__info">Page {page} of {pageCount}, {filtered.length} orders</span>
+          <button className="pagination__btn" onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}>Next</button>
         </div>
       )}
       {receipt && <ReceiptModal group={receipt} onClose={() => setReceipt(null)} bodyTwin={bodyTwin} productGuideMap={productGuideMap} />}

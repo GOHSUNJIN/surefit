@@ -837,7 +837,7 @@ export default function App() {
       <div className={'app-shell' + (user ? ' is-authed' : ' is-guest') + (plan === 'business' || plan === 'admin' || plan === 'master' ? '' : ' is-store')}>
       {!isBusinessGate && <Nav theme={theme} onThemeChange={setTheme} onOpenSearch={() => setCmdkOpen(true)} onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
       <div className="portal-main">
-      {user && plan && !isBusinessGate && <Topbar plan={plan} />}
+      {user && ['business', 'admin', 'master'].includes(plan) && !isBusinessGate && <Topbar plan={plan} />}
       {showTwinBanner && (
         <div className="rd-twin-banner" role="region" aria-label="Body twin">
           <p className="rd-twin-banner__text">
