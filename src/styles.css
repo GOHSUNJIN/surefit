@@ -47,7 +47,8 @@
 *::-webkit-scrollbar { display: none; }
 * { scrollbar-width: none; }
 textarea { resize: none; }
-html, body { overflow-x: hidden; }
+/* clip (not hidden) so the sticky sidebar and top bar keep working */
+html, body { overflow-x: clip; }
 html, body { margin: 0; padding: 0; }
 body {
   background: var(--surface);
