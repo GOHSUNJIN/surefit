@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { releaseOrderStock, stockTarget, productSizes, PRODUCT_STOCK_COLUMNS } from './_stock.js'
 
 const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -242,11 +243,29 @@ export default async function handler(req, res) {
       const { orderId: cid, newSize } = req.body
       if (!cid || !newSize?.trim()) return res.status(400).json({ error: 'Missing fields' })
       const trimmedSize = newSize.trim().slice(0, 20)
-      const { data: cOrder } = await supabaseAdmin.from('orders').select('user_id, status').eq('id', cid).single()
+      const { data: cOrder } = await supabaseAdmin.from('orders').select('user_id, status, product_id, size, color, quantity').eq('id', cid).single()
       if (!cOrder || cOrder.user_id !== regularUser.id) return res.status(403).json({ error: 'Forbidden' })
       if (cOrder.status !== 'pending') return res.status(400).json({ error: 'Only pending orders can have their size changed' })
+      if (trimmedSize === cOrder.size) return res.status(200).json({ ok: true })
+
+      // Move the stock: take the new size first, then give back the old one.
+      const { data: cProd } = await supabaseAdmin.from('products').select(PRODUCT_STOCK_COLUMNS).eq('id', cOrder.product_id).single()
+      const sizes = productSizes(cProd)
+      if (sizes && !sizes.includes(trimmedSize)) return res.status(400).json({ error: `Size ${trimmedSize} isn't available for this item` })
+      const newTarget = stockTarget(cProd, trimmedSize, cOrder.color)
+      if (newTarget) {
+        const { data: r, error: rErr } = await supabaseAdmin.rpc('reserve_stock', {
+          p_id: String(cOrder.product_id), p_qty: cOrder.quantity, p_size: newTarget.size, p_color: newTarget.color,
+        })
+        if (rErr) return res.status(500).json({ error: 'Stock check failed. Please try again.' })
+        if (!r?.ok) return res.status(400).json({ error: r?.available ? `Only ${r.available} left in size ${trimmedSize}` : `Size ${trimmedSize} is out of stock` })
+      }
       const { error: cErr } = await supabaseAdmin.from('orders').update({ size: trimmedSize, updated_at: new Date().toISOString() }).eq('id', cid)
-      if (cErr) return res.status(500).json({ error: cErr.message })
+      if (cErr) {
+        if (newTarget) await supabaseAdmin.rpc('release_stock', { p_id: String(cOrder.product_id), p_qty: cOrder.quantity, p_size: newTarget.size, p_color: newTarget.color })
+        return res.status(500).json({ error: cErr.message })
+      }
+      await releaseOrderStock(supabaseAdmin, [cOrder])
       logActivity(regularUser.id, regularUser.email, 'free', 'user.order.size_changed', cid, null, { newSize: trimmedSize })
       return res.status(200).json({ ok: true })
     }
@@ -261,15 +280,19 @@ export default async function handler(req, res) {
 
       if (groupId) {
         const { data: groupOrders } = await supabaseAdmin.from('orders')
-          .select('id, user_id, status').eq('group_id', groupId)
+          .select('id, user_id, status, product_id, size, color, quantity').eq('group_id', groupId)
         if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
         if (!groupOrders.every(o => o.user_id === regularUser.id))
           return res.status(403).json({ error: 'Forbidden' })
         if (!groupOrders.every(o => o.status === 'pending'))
           return res.status(400).json({ error: 'Only pending orders can be cancelled' })
-        const { error } = await supabaseAdmin.from('orders')
-          .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('group_id', groupId)
+        // Only rows this request actually moved to cancelled give stock back.
+        const { data: cancelled, error } = await supabaseAdmin.from('orders')
+          .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+          .eq('group_id', groupId).eq('status', 'pending')
+          .select('product_id, size, color, quantity')
         if (error) return res.status(500).json({ error: error.message })
+        await releaseOrderStock(supabaseAdmin, cancelled || [])
         logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', groupId, null, { group: true })
         return res.status(200).json({ ok: true })
       }
@@ -277,9 +300,12 @@ export default async function handler(req, res) {
         .select('user_id, status').eq('id', orderId).single()
       if (!order || order.user_id !== regularUser.id) return res.status(403).json({ error: 'Forbidden' })
       if (order.status !== 'pending') return res.status(400).json({ error: 'Only pending orders can be cancelled' })
-      const { error } = await supabaseAdmin.from('orders')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', orderId)
+      const { data: cancelled, error } = await supabaseAdmin.from('orders')
+        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+        .eq('id', orderId).eq('status', 'pending')
+        .select('product_id, size, color, quantity')
       if (error) return res.status(500).json({ error: error.message })
+      await releaseOrderStock(supabaseAdmin, cancelled || [])
       logActivity(regularUser.id, regularUser.email, 'free', 'user.order.cancelled', orderId, null, {})
       return res.status(200).json({ ok: true })
     }
@@ -292,9 +318,18 @@ export default async function handler(req, res) {
       if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
       if (!isAdmin && !groupOrders.every(o => o.owner_id === caller.user.id))
         return res.status(403).json({ error: 'Forbidden' })
+      // Stock goes back only when an order that was still holding it
+      // (pending or confirmed) is cancelled.
+      const holding = ['pending', 'confirmed']
+      const toRelease = status === 'cancelled'
+        ? await supabaseAdmin.from('orders').update({ status, updated_at: new Date().toISOString() })
+            .eq('group_id', groupId).in('status', holding).select('product_id, size, color, quantity')
+        : { data: [] }
+      if (toRelease.error) return res.status(500).json({ error: toRelease.error.message })
       const { error } = await supabaseAdmin.from('orders')
         .update({ status, updated_at: new Date().toISOString() }).eq('group_id', groupId)
       if (error) return res.status(500).json({ error: error.message })
+      await releaseOrderStock(supabaseAdmin, toRelease.data || [])
       logActivity(caller.user.id, caller.user.email, caller.plan,
         isAdmin ? 'admin.order.status_changed' : 'business.order.status_changed',
         groupId, null, { status, group: true })
@@ -332,9 +367,19 @@ export default async function handler(req, res) {
     if (!isAdmin) {
       if (!order || order.owner_id !== caller.user.id) return res.status(403).json({ error: 'Forbidden' })
     }
+    let toRelease = []
+    if (status === 'cancelled') {
+      const { data: moved, error: mErr } = await supabaseAdmin.from('orders')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', orderId).in('status', ['pending', 'confirmed'])
+        .select('product_id, size, color, quantity')
+      if (mErr) return res.status(500).json({ error: mErr.message })
+      toRelease = moved || []
+    }
     const { error } = await supabaseAdmin.from('orders')
       .update({ status, updated_at: new Date().toISOString() }).eq('id', orderId)
     if (error) return res.status(500).json({ error: error.message })
+    await releaseOrderStock(supabaseAdmin, toRelease)
     logActivity(caller.user.id, caller.user.email, caller.plan,
       isAdmin ? 'admin.order.status_changed' : 'business.order.status_changed',
       orderId, order?.product_name, { status })

@@ -1,3 +1,5 @@
+import { TONE_MAP } from '../lib/products.js'
+import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase, logActivity } from '../lib/supabase.js'
@@ -2414,7 +2416,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                         <div className="prod-card__image" style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`)}>
                           {p.garment_image_url
                             ? <img src={p.garment_image_url} alt={p.name} />
-                            : <div className="prod-card__image-empty" />
+                            : <div className="prod-card__image-empty" style={{ background: TONE_MAP[p.category] || '#3a3530' }}><GarmentSilhouette type={p.category} /></div>
                           }
                           <div className="prod-card__select" onClick={e => e.stopPropagation()}>
                             <input

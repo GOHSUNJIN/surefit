@@ -33,7 +33,7 @@ export default async function handler(req, res) {
     const { data, error } = await supabaseAdmin
       .from('discount_codes')
       .select('*')
-      .ilike('code', code.trim())
+      .eq('code', String(code).trim().toUpperCase())
       .eq('active', true)
       .limit(1)
       .single()

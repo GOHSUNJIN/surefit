@@ -18,6 +18,9 @@ DECLARE
   v_variants jsonb;
   v_variant  jsonb;
 BEGIN
+  IF p_qty IS NULL OR p_qty <= 0 THEN
+    RAISE EXCEPTION 'quantity must be a positive whole number';
+  END IF;
   PERFORM 1 FROM products WHERE id::text = p_id FOR UPDATE;
 
   -- Variant-level stock (colour + size)
@@ -95,6 +98,9 @@ DECLARE
   v_qty      integer;
   v_variants jsonb;
 BEGIN
+  IF p_qty IS NULL OR p_qty <= 0 THEN
+    RAISE EXCEPTION 'quantity must be a positive whole number';
+  END IF;
   -- Variant-level stock (colour + size)
   IF p_color IS NOT NULL AND p_size IS NOT NULL THEN
     SELECT COALESCE(variants, '[]'::jsonb)
@@ -210,7 +216,8 @@ CREATE INDEX IF NOT EXISTS activity_logs_action_idx     ON public.activity_logs 
 
 ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY IF NOT EXISTS "admins_can_read_logs" ON public.activity_logs
+DROP POLICY IF EXISTS "admins_can_read_logs" ON public.activity_logs;
+CREATE POLICY "admins_can_read_logs" ON public.activity_logs
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM public.subscriptions
@@ -218,8 +225,9 @@ CREATE POLICY IF NOT EXISTS "admins_can_read_logs" ON public.activity_logs
     )
   );
 
-CREATE POLICY IF NOT EXISTS "authenticated_can_insert_logs" ON public.activity_logs
-  FOR INSERT WITH CHECK (true);
+-- Logs are inserted by /api/activity-logs with the service role, so there is
+-- deliberately no INSERT policy for browsers.
+DROP POLICY IF EXISTS "authenticated_can_insert_logs" ON public.activity_logs;
 
 
 -- ── storage: return-images upload policy ──────────────────────

@@ -59,33 +59,25 @@ function StepVisual({ which }) {
 
 export function HowItWorks() {
   const steps = [
-    { n: '01', t: 'Build your twin', d: 'Enter four measurements. We generate a private body model — yours alone, never shared with brands or third parties.' },
+    { n: '01', t: 'Build your twin', d: 'Enter four measurements. We generate a private body model, yours alone, never shared with brands or third parties.' },
     { n: '02', t: 'Drop in any garment', d: 'Browse partner catalogs or paste a product link. SureFit reads the spec sheet and renders the drape in real time.' },
-    { n: '03', t: 'Read the fit', d: 'Length, ease, stretch, shoulder slope. Get an objective fit score and the size most likely to land — before checkout.' },
+    { n: '03', t: 'Read the fit', d: 'Length, ease, stretch, shoulder slope. Get an objective fit score and the size most likely to land, before checkout.' },
   ]
   return (
-    <section className="how" id="how">
-      <div className="section__head">
-        <div className="section__kicker"><span>HOW IT WORKS</span></div>
-        <h2 className="section__title">
-          <span>Three steps.</span>
-          <span className="section__title-italic">No guesswork.</span>
-        </h2>
-      </div>
-      <div className="how__steps">
-        {steps.map(s => (
-          <div className="how__step" key={s.n}>
-            <div className="how__step-num">{s.n}</div>
-            <div>
-              <h3 className="how__step-title">{s.t}</h3>
-              <p className="how__step-desc">{s.d}</p>
+    <>
+      <div className="shead" id="how"><div className="shead__kicker">How it works</div><h2 className="shead__title">Three steps. <em>No guesswork.</em></h2></div>
+      <div className="rd-how">
+        <div className="rd-how__grid">
+          {steps.map(s => (
+            <div className="hstep" key={s.n}>
+              <div className="hstep__num">{s.n}</div>
+              <h3 className="hstep__title">{s.t}</h3>
+              <p className="hstep__desc">{s.d}</p>
+              <div className="hstep__viz" aria-hidden="true"><StepVisual which={s.n} /></div>
             </div>
-            <div className="how__step-visual" aria-hidden="true">
-              <StepVisual which={s.n} />
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
-    </section>
+    </>
   )
 }
