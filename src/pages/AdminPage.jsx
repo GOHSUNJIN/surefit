@@ -263,8 +263,8 @@ export default function AdminPage({ user, plan, displayName }) {
               <div className="ui-stats">
                 <Stat label="Sales" value={loading ? '–' : `S$${(stats.gmv || 0).toFixed(0)}`} sub={`${stats.orderGroups || 0} order${stats.orderGroups !== 1 ? 's' : ''}, ${stats.pendingOrders || 0} pending`} onClick={() => nav('orders')} />
                 <Stat label="Return Rate" value={loading ? '–' : `${stats.orderGroups ? Math.round((stats.returns || 0) / stats.orderGroups * 100) : 0}%`} sub={`${stats.returns || 0} return request${stats.returns !== 1 ? 's' : ''}`} onClick={() => nav('orders')} />
-                <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone="accent" />
-                <Stat label="Users" value={loading ? '–' : stats.users} sub={`${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
+                <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}${stats.trueToSize < 70 ? ', below the 70% target' : ''}` : 'No fit ratings yet'} tone={stats.trueToSize != null && stats.trueToSize < 70 ? 'accent' : undefined} />
+                <Stat label="Customers" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}, staff not counted`} onClick={() => nav('users')} />
               </div>
               <div className="ui-stats ui-stats--quiet">
                 <Stat label="Live Products" value={loading ? '–' : stats.liveProducts} sub={`${stats.products} total, ${stats.newProducts} new`} onClick={() => nav('products')} />

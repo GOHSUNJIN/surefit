@@ -141,7 +141,7 @@ export default function ProductFlagsView() {
       {loading ? (
         <div style={{ padding: '60px 0', textAlign: 'center', ...mono, fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>
       ) : filtered.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M5 19V3M5 4h11l-2.5 4L16 12H5" /></svg>}
           title={search ? 'No Matching Flags' : tab === 'open' ? 'No Open Flags' : 'No Dismissed Flags'}
           body={search ? `Nothing matches "${search}".` : tab === 'open' ? 'Listings shoppers report as wrong show up here.' : 'Flags you dismiss are kept here.'}
           action={search ? <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setSearch('')}>Clear Search</button> : null} />

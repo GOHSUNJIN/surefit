@@ -21,6 +21,8 @@ const STRIP_ICONS = {
   Saved: <path d="M11 18L3.5 10.5a5 5 0 017-7.1 5 5 0 017 7.1L11 18z" />,
   History: <><circle cx="11" cy="11" r="8" /><path d="M11 7v4l3 2" /></>,
   Plans: <path d="M11 3l2.4 5.2 5.6.8-4 4 .9 5.7L11 16l-4.9 2.7.9-5.7-4-4 5.6-.8z" />,
+  'Fit History': <polyline points="2 16 7 10 11 13 18 5" />,
+  Orders: <><path d="M4 7h14l-1.2 11H5.2z" /><path d="M8 7V5.5a3 3 0 016 0V7" /></>,
 }
 const LOCK = <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><rect x="2" y="5" width="8" height="6" rx="1" /><path d="M4 5V3.5a2 2 0 014 0V5" /></svg>
 
@@ -130,8 +132,9 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
     { l: 'Catalog', s: bodyTwin && counts.scored ? `${fitCount} fit you` : 'Browse pieces', to: '/catalog' },
     { l: 'Saved', s: savedCount != null ? (isMember ? `${savedCount} saved` : `${savedCount} of 10 saves`) : 'Pieces you saved', to: '/saved' },
     { l: 'History', s: 'Recently viewed', to: '/history' },
-    { l: 'Plans', s: isMember ? 'Member' : 'Free plan', to: '/plans' },
+    isMember ? { l: 'Fit History', s: 'Your past fits', to: '/fit-history' } : { l: 'Orders', s: 'Track your requests', to: '/orders' },
   ]
+  const topFits = products.filter(p => Number.isFinite(fitById[p.id])).map(p => ({ p, f: fitById[p.id] })).sort((a, b) => b.f - a.f).slice(0, 8)
   const pct = (n) => counts.scored ? `${Math.max(2, Math.round((n / counts.scored) * 100))}%` : '0%'
 
   return (
@@ -158,6 +161,38 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
         </nav>
 
         <div className="dash__cards">
+          {isMember && (
+            <section className="dcard dcard--insight" aria-label="Fit Insights">
+              <div className="dcard__kicker"><span className="dcard__ko" lang="ko">핏 인사이트</span>Fit Insights<span className="dcard__kicker-sub">From your past orders, with advanced scoring</span></div>
+              {insights ? (
+                <>
+                  <p className="dins__lead">
+                    {insights.right === insights.checked
+                      ? <>You usually pick the right size. <b>Keep going with your body twin's picks.</b></>
+                      : insights.smaller >= insights.larger
+                        ? <>You usually need <b>one size smaller</b> than you order. Scores already account for this.</>
+                        : <>You usually need <b>one size larger</b> than you order. Scores already account for this.</>}
+                  </p>
+                  <dl className="dins__facts">
+                    <div><dt>Best Size Picked</dt><dd>{insights.right} of {insights.checked} orders</dd></div>
+                    {(insights.smaller > 0 || insights.larger > 0) && <div><dt>Better a Size {insights.smaller >= insights.larger ? 'Down' : 'Up'}</dt><dd>{Math.max(insights.smaller, insights.larger)} of {insights.checked} orders</dd></div>}
+                    {insights.bestCat && <div><dt>Fits You Best</dt><dd>{insights.bestCat}</dd></div>}
+                    <div><dt>Your Fit Ratings</dt><dd>{insights.rated ? `${insights.ratedUp} of ${insights.rated} true to size` : 'None yet'}</dd></div>
+                  </dl>
+                  <div className="dcard__actions">
+                    {insights.suggestion && <Link to={`/product/${insights.suggestion.product.id}?size=${insights.suggestion.size}`} className="dbtn dbtn--solid">Shop Size {insights.suggestion.size}</Link>}
+                    <Link to="/fit-history" className="dbtn dbtn--line">Open Fit History</Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="dcard__desc">After your first order, this shows which sizes fit you best and where to size up or down.</p>
+                  <div className="dcard__actions"><Link to="/catalog" className="dbtn dbtn--line">Browse the Catalog</Link></div>
+                </>
+              )}
+            </section>
+          )}
+
           {/* Body twin */}
           <section className="dcard dcard--twin" aria-label="Body Twin">
             <div className="dtwin__hd2">
@@ -168,7 +203,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                     <span className={useCm ? 'is-on' : ''}>cm</span><span className={!useCm ? 'is-on' : ''}>in</span>
                   </button>
                 )}
-                <span className="dtwin__count">{Math.max(bodyTwins.length, bodyTwin ? 1 : 0)} of {maxTwins}</span>
+                {isMember && <span className="dtwin__count">{Math.max(bodyTwins.length, bodyTwin ? 1 : 0)} of {maxTwins}</span>}
               </span>
             </div>
             {bodyTwin ? (
@@ -227,54 +262,25 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
               <>
                 <div className="dfit__row"><span className="dfit__num">{fitCount}</span><span className="dfit__of">of {counts.scored} catalog pieces fit you now</span></div>
                 <div className="dfit__seg" aria-hidden="true">
-                  {counts.great > 0 && <i style={{ width: pct(counts.great) }} />}{counts.decent > 0 && <i style={{ width: pct(counts.decent), opacity: 0.55 }} />}{counts.risky > 0 && <i style={{ width: pct(counts.risky), opacity: 0.22 }} />}
+                  {counts.great > 0 && <i className="is-great" style={{ width: pct(counts.great) }} />}{counts.decent > 0 && <i className="is-decent" style={{ width: pct(counts.decent) }} />}{counts.risky > 0 && <i className="is-risky" style={{ width: pct(counts.risky) }} />}
                 </div>
                 <div className="dfit__legend">
-                  <span><i /><b>{counts.great}</b> Great</span>
-                  <span><i style={{ opacity: 0.55 }} /><b>{counts.decent}</b> Decent</span>
-                  <span><i style={{ opacity: 0.22 }} /><b>{counts.risky}</b> Risky</span>
+                  <span><i className="is-great" /><b>{counts.great}</b> Great</span>
+                  <span><i className="is-decent" /><b>{counts.decent}</b> Decent</span>
+                  <span><i className="is-risky" /><b>{counts.risky}</b> Risky</span>
                 </div>
               </>
             ) : (
               <p className="dcard__title">{bodyTwin ? 'Scores appear as labels add size charts.' : 'Add your twin to see what fits.'}</p>
             )}
             <div className="dcard__actions">
-              <button className="dbtn dbtn--solid" onClick={() => (bodyTwin ? navigate(counts.scored ? '/catalog?fit=1' : '/catalog') : onEditTwin?.())}>
+              <button className={'dbtn ' + (isMember && insights?.suggestion ? 'dbtn--line' : 'dbtn--solid')} onClick={() => (bodyTwin ? navigate(counts.scored ? '/catalog?fit=1' : '/catalog') : onEditTwin?.())}>
                 {bodyTwin && counts.scored ? `Browse the ${fitCount} That Fit` : bodyTwin ? 'Browse the Catalog' : 'Set Up Body Twin'}
               </button>
             </div>
           </section>
 
-          {isMember ? (
-            <section className="dcard dcard--insight" aria-label="Fit Insights">
-              <div className="dcard__kicker"><span className="dcard__ko" lang="ko">핏 인사이트</span>Fit Insights<span className="dcard__kicker-sub">From your past orders, with advanced scoring</span></div>
-              {insights ? (
-                <>
-                  <p className="dins__lead">
-                    {insights.right === insights.checked
-                      ? <>You picked the best size on <b>all {insights.checked}</b> orders.</>
-                      : insights.smaller >= insights.larger
-                        ? <>On <b>{insights.smaller} of {insights.checked}</b> orders, one size smaller would have fit better.</>
-                        : <>On <b>{insights.larger} of {insights.checked}</b> orders, one size larger would have fit better.</>}
-                  </p>
-                  <dl className="dins__facts">
-                    <div><dt>Best Size Picked</dt><dd>{insights.right} of {insights.checked}</dd></div>
-                    {insights.bestCat && <div><dt>Fits You Best</dt><dd>{insights.bestCat}</dd></div>}
-                    <div><dt>Your Fit Ratings</dt><dd>{insights.rated ? `${insights.ratedUp} of ${insights.rated} true to size` : 'None yet'}</dd></div>
-                  </dl>
-                  <div className="dcard__actions">
-                    {insights.suggestion && <Link to={`/product/${insights.suggestion.product.id}?size=${insights.suggestion.size}`} className="dbtn dbtn--solid">Shop Size {insights.suggestion.size}</Link>}
-                    <Link to="/fit-history" className="dbtn dbtn--line">Open Fit History</Link>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="dcard__desc">After your first order, this shows which sizes fit you best and where to size up or down.</p>
-                  <div className="dcard__actions"><Link to="/catalog" className="dbtn dbtn--line">Browse the Catalog</Link></div>
-                </>
-              )}
-            </section>
-          ) : (
+          {!isMember && (
             <section className="dcard dcard--plan is-free" aria-label="Free and Member">
               <div className="dcard__kicker"><span className="dcard__ko" lang="ko">멤버십</span>Free and Member</div>
               <p className="dins__lead">Member adds Fit Insights from your past orders, advanced scoring and up to 3 body twins for S$9 a month.</p>
@@ -289,7 +295,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                 </tbody>
               </table>
               <div className="dcard__actions">
-                <button className="dbtn dbtn--solid" onClick={onUpgrade}>See Member Plan</button>
+                <button className="dbtn dbtn--line" onClick={onUpgrade}>See Member Plan</button>
               </div>
             </section>
           )}
@@ -306,7 +312,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
 
         <div className="dshelf">
           <div className="dshelf__hd">
-            <span className="dshelf__title">Recently Viewed</span>
+            <span className="dshelf__title">{recentlyViewed.length || !topFits.length ? 'Recently Viewed' : 'Best Fits for You'}</span>
             <Link to="/catalog" className="dshelf__more">Browse All</Link>
           </div>
           {recentlyViewed.length > 0 ? (
@@ -325,6 +331,19 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
                   </Link>
                 )
               })}
+            </div>
+          ) : topFits.length > 0 ? (
+            <div className="dshelf__scroll">
+              {topFits.map(({ p, f }) => (
+                <Link key={p.id} to={`/product/${p.id}`} className="dshelf__item">
+                  <ProductThumb product={p} className="dshelf__img" hanClass="dshelf__han">
+                    <span className="dshelf__fit" style={{ '--fc': f >= 85 ? 'var(--accent-btn)' : 'var(--accent-text)' }}>{f}</span>
+                  </ProductThumb>
+                  <div className="dshelf__brand">{p.brand}</div>
+                  <div className="dshelf__name">{p.name}</div>
+                  <div className="dshelf__price">S${effectivePrice(p)}</div>
+                </Link>
+              ))}
             </div>
           ) : (
             <div className="rd-empty dshelf__empty">

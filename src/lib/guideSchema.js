@@ -22,7 +22,7 @@ const APPAREL_SCHEMA = {
     XL: { chest: '96', waist: '78', hip: '102' },
   },
   sizes:         APPAREL_SIZES,
-  templateLabel: 'Load SG standard sizing',
+  templateLabel: 'Load Singapore Standard Sizes',
 }
 
 const PANTS_SCHEMA = {
@@ -44,7 +44,7 @@ const PANTS_SCHEMA = {
     XL: { waist: '78', hip: '102', inseam: '82' },
   },
   sizes:         APPAREL_SIZES,
-  templateLabel: 'Load SG standard sizing',
+  templateLabel: 'Load Singapore Standard Sizes',
 }
 
 const SHORTS_SCHEMA = {
@@ -66,7 +66,7 @@ const SHORTS_SCHEMA = {
     XL: { waist: '78', hip: '102' },
   },
   sizes:         APPAREL_SIZES,
-  templateLabel: 'Load SG standard sizing',
+  templateLabel: 'Load Singapore Standard Sizes',
 }
 
 export const GUIDE_SCHEMAS = {

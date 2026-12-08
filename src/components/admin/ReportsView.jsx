@@ -293,7 +293,7 @@ export default function ReportsView({ currentUser }) {
           Loading…
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 4h16v11h-8l-4 3v-3H3z" /></svg>}
           title={tab === 'open' ? 'No Open Reports' : 'No Resolved Reports'}
           body={tab === 'open' ? 'Bug reports and feedback from users show up here.' : 'Reports you resolve are kept here.'} />
       ) : (

@@ -87,6 +87,7 @@ export function Tabs({ items, value, onChange, label = 'Views', className }) {
 // live / done = ink, action = orange outline, promo = solid orange, off / draft = neutral, danger = red text
 const STATUS = {
   live: 'ink', done: 'ink', delivered: 'ink', active: 'ink',
+  confirmed: 'progress', shipped: 'progress', processing: 'progress',
   pending: 'action', action: 'action', low: 'action', open: 'action', review: 'action',
   featured: 'promo', promo: 'promo', new: 'promo',
   draft: 'off', off: 'off', closed: 'off', archived: 'off', neutral: 'off',
@@ -134,9 +135,10 @@ export function Stat({ label, value, sub, onClick, tone }) {
 }
 
 // Bar list: label, bar scaled to the largest value, value. For small distributions.
-export function BarList({ rows, format = v => v, empty = 'No data yet.' }) {
-  const max = Math.max(0, ...rows.map(r => r.value))
-  if (!rows.length || max === 0) return <p className="ui-barlist__empty">{empty}</p>
+export function BarList({ rows, format = v => v, empty = 'No data yet.', scale = 'max' }) {
+  const top = Math.max(0, ...rows.map(r => r.value))
+  const max = scale === 'total' ? rows.reduce((t, r) => t + r.value, 0) : top
+  if (!rows.length || top === 0) return <p className="ui-barlist__empty">{empty}</p>
   return (
     <ul className="ui-barlist">
       {rows.map(r => (

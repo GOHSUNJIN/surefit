@@ -165,7 +165,7 @@ export default function ActivityLogsView({ user, plan }) {
 
   const [actionType, setActionType] = useState('all')
   const [search, setSearch]         = useState('')
-  const [dateRange, setDateRange]   = useState('7d')
+  const [dateRange, setDateRange]   = useState('all')
   const [sortAsc, setSortAsc]       = useState(false)
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -270,7 +270,7 @@ export default function ActivityLogsView({ user, plan }) {
           title={search ? 'No Matching Logs' : 'No Activity Logs'}
           body={search ? `Nothing matches "${search}".` : 'No actions recorded for the selected filters.'}
           action={(search || actionType !== 'all' || dateRange !== 'all') ? (
-            <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setSearch(''); setActionType('all'); setDateRange('7d') }}>Clear Filters</button>
+            <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setSearch(''); setActionType('all'); setDateRange('all') }}>Clear Filters</button>
           ) : null} />
       ) : (
         <>

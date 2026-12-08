@@ -1167,11 +1167,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <TodoList
                     loading={loading}
                     items={[
-                      { key: 'confirm', count: groupsBy('pending'), label: 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
-                      { key: 'ship', count: groupsBy('confirmed'), label: 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
-                      { key: 'returns', count: pendingReturns, label: 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
-                      { key: 'stock', count: lowStock, label: 'Pieces Low or Out of Stock', action: 'Update Stock', onClick: navProducts },
-                      { key: 'draft', count: notLive, label: 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
+                      { key: 'confirm', count: groupsBy('pending'), label: groupsBy('pending') === 1 ? 'Order to Confirm' : 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
+                      { key: 'ship', count: groupsBy('confirmed'), label: groupsBy('confirmed') === 1 ? 'Order to Ship' : 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
+                      { key: 'returns', count: pendingReturns, label: pendingReturns === 1 ? 'Return Request' : 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
+                      { key: 'stock', count: lowStock, label: lowStock === 1 ? 'Piece Low or Out of Stock' : 'Pieces Low or Out of Stock', action: 'Update Stock', onClick: navProducts },
+                      { key: 'draft', count: notLive, label: notLive === 1 ? 'Piece Not Live Yet' : 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
                     ]}
                   />
                 )
@@ -1180,13 +1180,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               {/* ── Numbers ── */}
               <div className="biz-home-body">
                 <div className="ui-stats">
-                  <Stat label="Confirmed Revenue" value={`S$${totalCurrentRevenue.toFixed(0)}`} sub={`S$${Math.max(0, totalProjectedRevenue - totalCurrentRevenue).toFixed(0)} pending delivery`} />
+                  <Stat label="Revenue" value={`S$${totalProjectedRevenue.toFixed(0)}`} sub={`S$${totalCurrentRevenue.toFixed(0)} delivered, the rest on its way`} />
                   <Stat label="Units Sold" value={totalUnits} sub={`${totalOrders} order${totalOrders !== 1 ? 's' : ''}`} onClick={navOrders} />
                   <Stat label="Live Products" value={loading ? '–' : liveCount} sub={`${products.length - liveCount} not live yet`} onClick={navProducts} />
                   <Stat label="Views" value={totalViews.toLocaleString()} sub={`${totalSaves} save${totalSaves !== 1 ? 's' : ''}`} onClick={navAnalytics} />
                 </div>
                 <Panel title="Revenue, Last 7 Days" ko="최근 7일 매출" className="biz-chart7"
-                  action={<span className="biz-chart7__total">S${sparkData.reduce((a, b) => a + b, 0).toFixed(0)}</span>}>
+                  action={<span className="biz-chart7__head"><span className="biz-chart7__total">S${sparkData.reduce((a, b) => a + b, 0).toFixed(0)}</span>{!revenueGoal && !goalEditing && <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => { setGoalDraft(''); setGoalEditing(true) }}>Set Monthly Goal</button>}</span>}>
                   {hasSparkData ? (
                     <div className="biz-chart7__plot" role="img" aria-label={`Revenue by day: ${sparkDays.map((d, i) => `${d.toLocaleDateString('en-SG', { weekday: 'short' })} S$${sparkData[i].toFixed(0)}`).join(', ')}`}>
                       <div className="biz-chart7__axis" aria-hidden="true"><span>S${maxSpark.toFixed(0)}</span><span>S$0</span></div>
@@ -1282,15 +1282,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 14px' }} onClick={() => setGoalEditing(false)}>Cancel</button>
                     </form>
                   </div>
-                ) : (
-                  <button
-                    className="portal__goal"
-                    onClick={() => { setGoalDraft(''); setGoalEditing(true) }}
-                    style={{ width: '100%', textAlign: 'left', cursor: 'pointer', border: '1px dashed var(--hairline)', background: 'none' }}
-                  >
-                    <span className="portal__goal__label">Set Monthly Goal</span>
-                  </button>
-                )
+                ) : null
               )}
 
             </>
@@ -1488,7 +1480,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <p className="ui-barlist__empty">No views, saves or orders in this range yet. Rankings appear once shoppers find your pieces.</p>
                 ) : (
                   <div className="ptable-wrap">
-                    <table className="ptable">
+                    <table className="ptable ptable--cards ptable--biz-an">
                       <thead><tr><th>Product</th><th className="ptable__num">Views</th><th className="ptable__num">Saves</th><th className="ptable__num">Orders</th><th className="ptable__num">Revenue</th><th className="ptable__num">Returns</th><th className="ptable__num">True to Size</th><th>Status</th></tr></thead>
                       <tbody>
                         {filtered.map(p => {

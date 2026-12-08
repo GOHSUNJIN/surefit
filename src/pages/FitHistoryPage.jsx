@@ -428,7 +428,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                               width: 10, height: 10, borderRadius: 0,
                               background: order.color, border: '1px solid var(--hairline)', flexShrink: 0,
                             }} />
-                            {/^#|^rgb/i.test(order.color) ? 'Colour' : order.color}
+                            {/^#|^rgb/i.test(order.color) ? <span className="sr-only">Colour</span> : order.color}
                           </span>
                         )}
                         {category && (

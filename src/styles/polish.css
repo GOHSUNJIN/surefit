@@ -403,7 +403,8 @@
 .fit-history__badge--ok { box-shadow: inset 0 0 0 1.5px var(--accent-btn); color: var(--accent-text) !important; }
 .fit-history__badge--poor { box-shadow: inset 0 0 0 1.5px var(--ink-3); color: var(--ink-2) !important; }
 .dtwin__spec-v:has(> :only-child), .dtwin__spec-v { white-space: nowrap; }
-[data-theme="onyx"] :is(.biz-onboarding__bar, .admin-plans__bar, .dfit__seg, .portal__goal) { background-color: #3A352E !important; }
+[data-theme="onyx"] :is(.biz-onboarding__bar, .admin-plans__bar, .dfit__seg) { background-color: #3A352E !important; }
+[data-theme="onyx"] .portal__goal { background: var(--card) !important; border-color: var(--line) !important; }
 [data-theme="onyx"] .dfit__legend i[style*="0.22"] { opacity: 0.45 !important; }
 [data-theme="onyx"] :is(.biz-status-chip.is-live, .prod-card__live-chip.is-live) { background: var(--ink) !important; color: #141210 !important; }
 [data-theme="onyx"] :is(.order-timeline__dot.is-done, .order-timeline__line.is-done) { background: var(--ink) !important; border-color: var(--ink) !important; }
@@ -662,3 +663,80 @@
 .app-shell:not(.is-store) .psidebar__nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .app-shell:not(.is-store) .psidebar__item { min-height: 36px; padding-top: 7px !important; padding-bottom: 7px !important; }
 .psidebar__group { margin: 10px 12px 2px; }
+
+/* ── Round 5 ─────────────────────────────────────────────────── */
+/* Status tones */
+.ui-status--progress { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.order-card__status-badge { display: inline-flex !important; align-items: center; min-height: 24px; padding: 0 8px !important; font-size: 12px !important; font-weight: 600 !important; gap: 0 !important; background: var(--surface-2) !important; color: var(--ink-2) !important; }
+.order-card__status-badge.is-pending { background: var(--card) !important; color: var(--accent-text) !important; box-shadow: inset 0 0 0 1.5px var(--accent-btn); }
+.order-card__status-badge:is(.is-confirmed, .is-shipped) { background: var(--card) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.order-card__status-badge.is-delivered { background: var(--ink) !important; color: var(--surface) !important; }
+[data-theme="onyx"] .order-card__status-badge.is-delivered { color: #141210 !important; }
+.order-card__status-dot { display: none !important; }
+
+/* Fit score card: legend colours that can be told apart, action right under them */
+.dfit__seg i.is-great, .dfit__legend i.is-great { background: var(--accent-btn) !important; opacity: 1 !important; }
+.dfit__seg i.is-decent, .dfit__legend i.is-decent { background: var(--ink) !important; opacity: 1 !important; }
+.dfit__seg i.is-risky, .dfit__legend i.is-risky { background: var(--ink-3) !important; opacity: 0.5 !important; }
+.dcard--fit .dcard__actions { margin-top: 0; padding-top: 24px; }
+.dtwin__tab--lock { border-style: solid !important; }
+
+/* Fit history: worst fit gets the most attention */
+.fit-history__badge--good { background: var(--ink) !important; color: var(--surface) !important; box-shadow: none !important; }
+[data-theme="onyx"] .fit-history__badge--good { color: #141210 !important; }
+.fit-history__badge--ok { background: var(--card) !important; box-shadow: inset 0 0 0 1.5px var(--accent-btn) !important; color: var(--accent-text) !important; }
+.fit-history__badge--poor { background: var(--accent-btn) !important; color: #FFFFFF !important; box-shadow: none !important; }
+.fit-history__shop { width: auto !important; align-self: flex-start; flex: none; }
+.fit-history__feedback { font-size: 12px !important; color: var(--ink-3) !important; }
+.fit-history__feedback--down { color: var(--ink-2) !important; }
+
+/* Tables become cards on phone */
+@media (max-width: 760px) {
+  .ptable--cards thead { display: none; }
+  .ptable--cards, .ptable--cards tbody, .ptable--cards tr, .ptable--cards td { display: block; width: 100%; box-sizing: border-box; }
+  .ptable--cards tr { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+  .ptable--cards td { padding: 0 !important; border: 0 !important; text-align: left !important; }
+  .ptable--cards td:first-child { grid-column: 1 / -1; }
+  .ptable--cards td.ptable__num { display: flex !important; flex-direction: column; gap: 2px; font-weight: 600; }
+  .ptable--cards td.ptable__num::before { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .ptable--cards td:last-child { grid-column: 1 / -1; }
+  .ptable--biz-an td:nth-child(2)::before { content: "Views"; }
+  .ptable--biz-an td:nth-child(3)::before { content: "Saves"; }
+  .ptable--biz-an td:nth-child(4)::before { content: "Orders"; }
+  .ptable--biz-an td:nth-child(5)::before { content: "Revenue"; }
+  .ptable--biz-an td:nth-child(6)::before { content: "Returns"; }
+  .ptable--biz-an td:nth-child(7)::before { content: "True to Size"; }
+  .ptable--adm-an td:nth-child(2) { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); }
+  .ptable--adm-an td:nth-child(3)::before { content: "Views"; }
+  .ptable--adm-an td:nth-child(4)::before { content: "Saves"; }
+  .ptable--adm-an td:nth-child(5)::before { content: "Orders"; }
+  .ptable--adm-an td:nth-child(6)::before { content: "Revenue"; }
+  .ptable__prod { min-width: 0 !important; }
+  .biz-analytics .portal__content-header { flex-direction: column; align-items: stretch !important; }
+  .biz-analytics .ui-tabs { width: 100%; }
+  .biz-analytics .ui-tab { flex: 1; justify-content: center; }
+  /* Size guide editor: scroll sideways, keep inputs readable */
+  .pf-guide-table-scroll, .sge, .size-guide-editor, [class*="guide-table"] { overflow-x: auto; }
+  [class*="guide-table"] input, .pf-guide-table input { min-width: 64px; }
+  /* Products: cards on phone, no layout toggle */
+  .prod-viewtoggle { display: none !important; }
+  .prod-toolbar__select-all { margin-left: 0 !important; border-left: 0 !important; padding-left: 0 !important; }
+  /* Admin phone */
+  .todo__item .ui-btn { margin-left: 0 !important; }
+  .admin-recent li { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+.pf-guide-table input, [class*="guide-table"] input { color: var(--ink) !important; }
+
+/* One tab rule */
+.app-shell:not(.is-store) .portal-main .rpt-header { border-bottom: 0 !important; }
+.app-shell:not(.is-store) .portal-main .rpt-header__tabs { flex: 1; }
+
+/* Switch keeps its shape at every size */
+.ui-switch { width: 44px !important; height: 24px !important; min-width: 44px !important; min-height: 24px !important; max-height: 24px; padding: 0 !important; }
+
+/* Seller chart: solid bars, goal link in the header */
+.biz-chart7__bar { background: var(--accent-btn) !important; opacity: 0.55; }
+.biz-chart7__col.is-today .biz-chart7__bar { opacity: 1; }
+.biz-chart7__head { display: flex; align-items: center; gap: 16px; }
+.users-toolbar input { padding-left: 40px !important; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B6458' stroke-width='1.5'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 14px center !important; }
+@media (max-width: 760px) { .pf-guide-table { min-width: 560px; } }

@@ -775,10 +775,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   <button className="order-card__ref order-card__ref--copy" onClick={() => copyRef(group.groupId, ref)} title="Copy order number">
                     {copiedRef === group.groupId ? 'Copied' : `#${ref}`}
                   </button>
-                  <span className="order-card__status-badge" style={{ color: statusMeta.color }}>
-                    <span className="order-card__status-dot" style={{ background: statusMeta.color }} />
-                    {statusMeta.label}
-                  </span>
+                  <span className={`order-card__status-badge is-${group.status}`}>{statusMeta.label}</span>
                   <span className="order-card__date">
                     {new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </span>
@@ -839,7 +836,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       )
                     )}
                     {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
-                      <button className="order-card__btn order-card__btn--filled" onClick={() => handleReorder(group)}>
+                      <button className={'order-card__btn' + (group.orders.some(o => fitFeedback[o.id]?.rating === 'down' || o.fit_feedback === 'down') ? '' : ' order-card__btn--filled')} onClick={() => handleReorder(group)}>
                         Reorder
                       </button>
                     )}

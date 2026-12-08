@@ -105,7 +105,7 @@ export default function AnalyticsView() {
         <Stat label="Sales" value={`S$${view.gmv.toFixed(0)}`} sub={rangeLabel} />
         <Stat label="Orders" value={view.groups} sub={`${view.units} unit${view.units !== 1 ? 's' : ''}`} />
         <Stat label="Return Rate" value={`${view.returnRate}%`} sub={`${view.returns} return request${view.returns !== 1 ? 's' : ''}`} />
-        <Stat label="True to Size" value={view.trueToSize == null ? '–' : `${view.trueToSize}%`} sub={view.fitRatings ? `From ${view.fitRatings} fit rating${view.fitRatings !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone="accent" />
+        <Stat label="True to Size" value={view.trueToSize == null ? '–' : `${view.trueToSize}%`} sub={view.fitRatings ? `From ${view.fitRatings} fit rating${view.fitRatings !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={view.trueToSize != null && view.trueToSize < 70 ? 'accent' : undefined} />
       </div>
 
       <div className="ui-panels" style={{ marginBottom: 16 }}>
@@ -113,7 +113,7 @@ export default function AnalyticsView() {
           <BarList rows={view.brands} format={v => `S$${v.toFixed(0)}`} empty="Sales by label show here after the first orders." />
         </Panel>
         <Panel title="Users by Plan" ko="플랜별 회원">
-          <BarList rows={PLANS.map(p => ({ label: titleCase(p), value: planCounts[p] || 0 }))} format={v => `${v} (${totalUsers ? Math.round((v / totalUsers) * 100) : 0}%)`} />
+          <BarList scale="total" rows={PLANS.map(p => ({ label: titleCase(p), value: planCounts[p] || 0 }))} format={v => `${v} (${totalUsers ? Math.round((v / totalUsers) * 100) : 0}%)`} />
         </Panel>
         <Panel title="Products by Category" ko="카테고리별 상품">
           <BarList rows={Object.entries(catCounts).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }))} empty="No products yet." />
@@ -156,7 +156,7 @@ export default function AnalyticsView() {
           <p className="ui-barlist__empty">No views, saves or orders in this range yet. The ranking appears once shoppers start browsing.</p>
         ) : (
           <div className="ptable-wrap">
-            <table className="ptable">
+            <table className="ptable ptable--cards ptable--adm-an">
               <thead><tr><th>Product</th><th>Label</th><th className="ptable__num">Views</th><th className="ptable__num">Saves</th><th className="ptable__num">Orders</th><th className="ptable__num">Revenue</th><th>Status</th></tr></thead>
               <tbody>
                 {ranked.map(p => (
