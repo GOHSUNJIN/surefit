@@ -8,7 +8,7 @@ const COMPARE = [
   { label: 'Body Twin Profile',   free: true,       member: true },
   { label: 'Saved Items',         free: 'Up to 10', member: 'Unlimited' },
   { label: 'Fit Score',           free: 'Basic',    member: 'Advanced' },
-  { label: 'AI try-on',           free: false,      member: 'Soon' },
+  { label: 'AI Try-On',           free: false,      member: 'Soon' },
   { label: 'Priority New Drops',  free: false,      member: true },
   { label: 'Early Access',        free: false,      member: true },
 ]
@@ -93,7 +93,6 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
 
         {/* ── Member ── */}
         <div className="plans-card plans-card--member">
-          <div className="plans-card__badge">Most Popular</div>
           <div className="plans-card__tier">Member</div>
           <div className="plans-card__price">
             <span className="plans-card__amount">S$9</span>

@@ -533,7 +533,7 @@ export default function OrdersView({ plan, userId }) {
             disabled={bulkConfirming}
             title="Confirm all pending orders at once"
           >
-            {bulkConfirming ? 'Confirming…' : `Confirm all pending (${groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length})`}
+            {bulkConfirming ? 'Confirming…' : `Confirm All Pending (${groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length})`}
           </button>
         </div>
       )}

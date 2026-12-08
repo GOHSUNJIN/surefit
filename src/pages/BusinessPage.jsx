@@ -1380,7 +1380,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const cats = ['All', ...[...new Set(products.map(p => p.category).filter(Boolean))].sort()]
           const totalViews = products.reduce((s, p) => s + (p.view_count || 0), 0)
           const totalSaves = Object.values(saveCounts).reduce((s, n) => s + n, 0)
-          const mostViewed = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]?.name || '–'
+          const topViewed = [...products].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0]
+          const mostViewed = topViewed && (topViewed.view_count || 0) > 0 ? topViewed.name : '–'
           const topSaveEntry = Object.entries(saveCounts).sort((a, b) => b[1] - a[1])[0]
           const mostSaved = topSaveEntry ? (products.find(p => p.id === topSaveEntry[0])?.name || '–') : '–'
 
@@ -1451,7 +1452,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="portal__content-sub">Views and saves across your catalog</div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  {[{ v: '7d', l: '7d' }, { v: '30d', l: '30d' }, { v: 'all', l: 'All time' }].map(({ v, l }) => (
+                  {[{ v: '7d', l: '7d' }, { v: '30d', l: '30d' }, { v: 'all', l: 'All Time' }].map(({ v, l }) => (
                     <button key={v} onClick={() => setAPeriod(v)} style={chip(aPeriod === v)}>{l}</button>
                   ))}
                 </div>
@@ -2474,13 +2475,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 const daysLeft = createdAt ? Math.ceil((createdAt.getTime() + newBadgeDays * 86400000 - Date.now()) / 86400000) : null
                                 return (
                                   <span className="prod-card__new-badge" title={daysLeft !== null ? `New badge expires in ${Math.max(0, daysLeft)} day${daysLeft !== 1 ? 's' : ''}` : ''}>
-                                    New{daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? `, ${daysLeft}d` : ''}
+                                    New{daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 ? ` ${daysLeft}d left` : ''}
                                   </span>
                                 )
                               })()}
                               {p.featured && <span className="prod-card__featured-badge">Featured</span>}
-                              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge" style={{ background: '#dc2626' }}>Sale</span>}
-                              {stockAlert === 'oos' && <span className="prod-card__new-badge prod-card__stock-badge--oos">OOS</span>}
+                              {p.sale_price && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date()) && <span className="prod-card__new-badge">Sale</span>}
+                              {stockAlert === 'oos' && <span className="prod-card__new-badge prod-card__stock-badge--oos">Out of Stock</span>}
                               {stockAlert === 'low' && <span className="prod-card__new-badge prod-card__stock-badge--low">Low Stock</span>}
                             </div>
                           </div>

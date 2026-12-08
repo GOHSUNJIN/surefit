@@ -10,7 +10,7 @@ import ProductModal from '../components/ProductModal.jsx'
 import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
-import { productHasSize, productHasAnyStock, getLowestStock } from '../lib/inventory.js'
+import { productHasSize, productHasAnyStock } from '../lib/inventory.js'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
@@ -434,7 +434,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             <p className="sfc__group-t">Colour</p>
             <div className="sfc__colour">
               <input type="color" aria-label="Pick a colour" value={colorFilter || '#c4652e'} onChange={e => setColorFilter(e.target.value)} />
-              {colorFilter ? <button className="sfc__textbtn" onClick={() => setColorFilter(null)}>Clear Colour</button> : <span className="sfc__muted">Any colour</span>}
+              {colorFilter ? <button className="sfc__textbtn" onClick={() => setColorFilter(null)}>Clear Colour</button> : <span className="sfc__muted">Any Colour</span>}
             </div>
           </div>
 
@@ -543,7 +543,17 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
             const saveCount = saveCounts[product.id] || 0
             const isBizView = plan === 'admin' || plan === 'master' || plan === 'business'
             const isOos = !isBizView && (product.stock_qty === 0 || (!product.variants?.length && !product.swatches?.length))
-            const lowestStock = !isBizView ? getLowestStock(product) : null
+            // Low-stock note: the shopper's own size when we know it, otherwise all sizes together
+            const stockOf = (sz) => {
+              const nums = []
+              for (const v of product.variants || []) if (v.size_stock) nums.push(...Object.entries(v.size_stock).filter(([k]) => !sz || k === sz).map(([, q]) => q))
+              if (!nums.length && product.size_stock) nums.push(...Object.entries(product.size_stock).filter(([k]) => !sz || k === sz).map(([, q]) => q))
+              const valid = nums.filter(q => typeof q === 'number')
+              return valid.length ? valid.reduce((a, b) => a + b, 0) : null
+            }
+            const fitSize = fitScoreMap[product.id]?.size
+            const lowCount = isBizView ? null : stockOf(fitSize || null)
+            const lowestStock = lowCount !== null && lowCount > 0 ? lowCount : null
             const isOnSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date())
             return (
               <div key={product.id} className={'cproduct' + (isOos ? ' is-oos' : '')}>
@@ -553,7 +563,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                     ? <img src={imgSrc(product.garment_image_url, 480)} alt={product.name} className="cproduct__img" loading="lazy" />
                     : <GarmentSilhouette type={product.category} />
                   }
-                  {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of stock</span></div>}
+                  {isOos && <div className="cproduct__oos-overlay"><span className="cproduct__oos-label">Out of Stock</span></div>}
                   <span className="cproduct__han">{product.han}</span>
                   {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                   {fitScoreMap[product.id] != null && (
@@ -561,7 +571,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
                       title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]}, size ${fitScoreMap[product.id].size}`}
                     >
-                      {FIT_TAG[scoreColor(fitScoreMap[product.id].score)]} {fitScoreMap[product.id].score}
+                      {FIT_TAG[scoreColor(fitScoreMap[product.id].score)]} {fitScoreMap[product.id].score} in {fitScoreMap[product.id].size}
                     </span>
                   )}
                   {canEdit(plan, product, user) && (
@@ -630,7 +640,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                         <span className="cproduct__price">S${product.price}</span>
                       )}
                       {lowestStock !== null && lowestStock <= 3 && (
-                        <div className="cproduct__stock-nudge">Only {lowestStock} left</div>
+                        <div className="cproduct__stock-nudge">Only {lowestStock} left{fitSize ? ` in ${fitSize}` : ''}</div>
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -648,7 +658,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                             )}
                           </div>
                         )
-                        : fitScoreMap[product.id] ? <span className="cproduct__yoursize">Your size {fitScoreMap[product.id].size}</span> : <span className="cproduct__cat">{product.category}</span>
+                        : <span className="cproduct__cat">{product.category}</span>
                       }
                     </div>
                   </div>

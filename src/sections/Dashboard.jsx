@@ -194,7 +194,7 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
 
           {/* Fit score */}
           <div className="dcard dcard--fit">
-            <div className="dcard__kicker">Fit Score{bodyTwin ? <span className="dcard__kicker-sub">Scored for {bodyTwin.name || 'My Twin'}</span> : null}</div>
+            <div className="dcard__kicker">Fit Score{bodyTwin ? <span className="dcard__kicker-sub">Scored for {bodyTwin.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}</span> : null}</div>
             <div className="dcard__body">
               {bodyTwin && counts.scored ? (
                 <>
@@ -203,9 +203,9 @@ export function Dashboard({ user, plan, onUpgrade, onEditTwin, bodyTwin, bodyTwi
                     <i style={{ width: pct(counts.great) }} /><i style={{ width: pct(counts.decent), opacity: 0.55 }} /><i style={{ width: pct(counts.risky), opacity: 0.22 }} />
                   </div>
                   <div className="dfit__legend">
-                    <span><i /><b>{counts.great}</b> great</span>
-                    <span><i style={{ opacity: 0.55 }} /><b>{counts.decent}</b> decent</span>
-                    <span><i style={{ opacity: 0.22 }} /><b>{counts.risky}</b> risky</span>
+                    <span><i /><b>{counts.great}</b> Great</span>
+                    <span><i style={{ opacity: 0.55 }} /><b>{counts.decent}</b> Decent</span>
+                    <span><i style={{ opacity: 0.22 }} /><b>{counts.risky}</b> Risky</span>
                   </div>
                 </>
               ) : (

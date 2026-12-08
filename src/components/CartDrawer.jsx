@@ -281,10 +281,10 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
               <div className="cart-timer__bar-fill" style={{ width: `${timerPct}%` }} />
             </div>
             <div className="cart-timer__row">
-              <span className="cart-timer__label">Bag held for</span>
+              <span className="cart-timer__label">Your sizes are reserved for</span>
               <span className="cart-timer__count">{formatMs(timerRemaining)}</span>
             </div>
-            <div className="cart-timer__hint">After that, items move to Saved.</div>
+            <div className="cart-timer__hint">Nobody else can buy them in that time. After that, items move to Saved.</div>
           </div>
         )}
 

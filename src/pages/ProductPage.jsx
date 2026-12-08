@@ -295,7 +295,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     const plan2 = ['admin','master','business']
     if (plan2.includes(plan)) return
     let cancelled = false
-    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,height_cm,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
+    supabase.from('body_twins').select('id,name,chest_cm,waist_cm,hip_cm,height_cm,shoulder_cm,inseam_cm,shoe_size_eu,fit_preference,is_active').eq('user_id', user.id).order('created_at', { ascending: true })
       .then(({ data }) => {
         if (cancelled) return
         const twins = data || []
@@ -788,9 +788,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <div className="product-page__section">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                   <div className="product-page__label" style={{ marginBottom: 0 }}>Colourway</div>
-                  {activeVariant?.color && (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-2)' }}>{activeVariant.color}</span>
-                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {colorVariants.map((v, i) => (
@@ -1247,7 +1244,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <button
                       onClick={() => setFlagOpen(true)}
                       style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em', textDecoration: 'underline' }}
-                    >Report product</button>
+                    >Report Product</button>
                   )}
                 </div>
               )}
@@ -1289,10 +1286,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
 
             {/* Product details */}
             <div className="product-page__details">
-              <div className="product-page__detail-row">
-                <span className="product-page__detail-key">Product ID</span>
-                <span className="product-page__detail-val">{product.id}</span>
-              </div>
+              {['admin', 'master', 'business'].includes(plan) && (
+                <div className="product-page__detail-row">
+                  <span className="product-page__detail-key">Product ID</span>
+                  <span className="product-page__detail-val">{product.id}</span>
+                </div>
+              )}
               <div className="product-page__detail-row">
                 <span className="product-page__detail-key">Category</span>
                 <span className="product-page__detail-val">{product.category}</span>
@@ -1337,7 +1336,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </select>
             )}
             {canReview && !myReview && !showReviewForm && !editingMyReview && (
-              <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a review</button>
+              <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a Review</button>
             )}
             {canReview && myReview && !editingMyReview && (
               <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit your review</button>
@@ -1356,7 +1355,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <div style={{ fontFamily: 'var(--display)', fontSize: 64, fontWeight: 200, lineHeight: 1, color: 'var(--ink)' }}>{avgRating}</div>
               <Stars rating={Math.round(avgRating)} />
               <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', marginTop: 8 }}>
-                {reviews.length} REVIEW{reviews.length !== 1 ? 'S' : ''}
+                {reviews.length} Review{reviews.length !== 1 ? 's' : ''}
               </div>
             </div>
             <div className="product-page__rating-bars" style={{ cursor: 'pointer' }}>
@@ -1414,11 +1413,13 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {reviewProfiles[r.user_id]?.display_name || 'Anonymous'}
                     </span>
                     {r.user_id === user?.id && (
-                      <span className="biz-badge" style={{ fontSize: 9 }}>you</span>
+                      <span className="biz-badge" style={{ fontSize: 11 }}>You</span>
                     )}
-                    <span className="pp-review-date">
-                      {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </span>
+                    {r.created_at && !Number.isNaN(new Date(r.created_at).getTime()) && (
+                      <span className="pp-review-date">
+                        {new Date(r.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                    )}
                     {(plan === 'admin' || plan === 'master') && (
                       confirmDeleteReview === r.id ? (
                         <>

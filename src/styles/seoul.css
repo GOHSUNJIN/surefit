@@ -1063,3 +1063,23 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .pp-quick-edit__btn { font-weight: 600; color: var(--accent-text) !important; }
 .product-page :is(.pp-review-sort, .pp-reviews__sort, [class*="sort"]) :is(button, option, span) { text-transform: none !important; letter-spacing: 0 !important; }
 .pp-review-sort, .pp-review-sort option { text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; border-radius: 0 !important; }
+@media (max-width: 640px) {
+  .portal__analytics-filters { display: flex; flex-direction: column; align-items: stretch !important; gap: 10px !important; }
+  .portal__analytics-filters > div { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 6px; max-width: 100%; }
+  .portal__analytics-filters > div > * { flex: 0 0 auto; }
+  .biz-table-wrap, .portal-page table { max-width: 100%; overflow-x: auto; display: block; }
+}
+/* One back-to-top button: the global one in the nav */
+.back-to-top { display: none !important; }
+.nav__scroll-top { border-radius: 0 !important; background: var(--card) !important; color: var(--accent-text) !important; border: 1.5px solid var(--accent-btn) !important; box-shadow: none !important; }
+.nav__scroll-top:hover { background: var(--accent-btn) !important; color: #fff !important; }
+@media (max-width: 860px) { .nav__scroll-top { bottom: 76px !important; } }
+@media (max-width: 640px) { .acct-modal__tabs { margin-right: 60px !important; padding-right: 0 !important; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; } .acct-modal__tab { flex: 0 0 auto; } }
+/* Ghost buttons are now outlined, so they need side padding again */
+.btn.btn--ghost { padding-left: 20px; padding-right: 20px; }
+.plans-biz { padding: clamp(24px, 4vw, 40px) !important; }
+/* Listing badges in the brand palette */
+.prod-card__new-badge, .prod-card__featured-badge { border-radius: 0 !important; font-size: 12px !important; font-weight: 600; padding: 3px 8px !important; background: var(--accent-tint) !important; color: var(--accent-text) !important; border: 0 !important; }
+.prod-card__featured-badge, .prod-card__stock-badge--low { background: var(--accent-btn) !important; color: #fff !important; }
+.prod-card__stock-badge--oos { background: var(--surface-2) !important; color: var(--ink-2) !important; }
+.cproduct__featured-badge, .cproduct__sale-badge { border-radius: 0 !important; }

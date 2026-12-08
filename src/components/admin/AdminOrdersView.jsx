@@ -197,7 +197,7 @@ function timeAgoReport(dateStr) {
 const AOM_STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
 const AOM_HEALTH   = ['all', 'critical', 'warning', 'ok']
 const AOM_SORTS    = [
-  { v: 'health',  l: 'Health priority' },
+  { v: 'health',  l: 'Health Priority' },
   { v: 'recent',  l: 'Most recent' },
   { v: 'orders',  l: 'Most orders' },
   { v: 'revenue', l: 'Revenue' },

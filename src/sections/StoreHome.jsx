@@ -187,7 +187,7 @@ function Ranking({ onSignUp }) {
               <div className="sf-card__meta">
                 <p className="sf-brand">{p.brand}</p>
                 <Link to={`/product/${p.id}`} className="sf-card__name">{p.name}</Link>
-                <p className="sf-card__row"><strong>S${effectivePrice(p)}</strong><span>Fit score after sign-up</span></p>
+                <p className="sf-card__row"><strong>S${effectivePrice(p)}</strong><span>Fit Score After Sign-Up</span></p>
               </div>
             </div>
           ))}
