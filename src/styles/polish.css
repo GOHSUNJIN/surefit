@@ -804,3 +804,5 @@
 .users-name__link:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .biz-btn-delete { color: #A23A2A !important; }
 [data-theme="onyx"] .biz-btn-delete { color: #E8907F !important; }
+.pf-guide-table { border: 0 !important; }
+.pf-guide-table .pf__input::placeholder { color: var(--ink-3) !important; opacity: 0.35 !important; font-style: italic; }
