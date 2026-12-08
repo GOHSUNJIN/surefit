@@ -1176,7 +1176,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       { key: 'confirm', count: groupsBy('pending'), label: groupsBy('pending') === 1 ? 'Order to Confirm' : 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
                       { key: 'ship', count: groupsBy('confirmed'), label: groupsBy('confirmed') === 1 ? 'Order to Ship' : 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
                       { key: 'returns', count: pendingReturns, label: pendingReturns === 1 ? 'Return Request' : 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
-                      { key: 'stock', count: lowStock, label: lowStock === 1 ? 'Piece Low or Out of Stock' : 'Pieces Low or Out of Stock', action: 'Update Stock', onClick: navProducts },
+                      { key: 'stock', count: lowStock, label: lowStock === 1 ? 'Piece Low or Out of Stock' : 'Pieces Low or Out of Stock', hint: 'A size has 3 or fewer left. Restock so shoppers can still buy it.', action: 'Update Stock', onClick: navProducts },
                       { key: 'draft', count: notLive, label: notLive === 1 ? 'Piece Not Live Yet' : 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
                     ]}
                   />
@@ -1188,7 +1188,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="ui-stats">
                   <Stat label="Revenue" value={`S$${totalProjectedRevenue.toFixed(0)}`} sub={totalProjectedRevenue > totalCurrentRevenue ? `S$${totalCurrentRevenue.toFixed(0)} delivered, S$${(totalProjectedRevenue - totalCurrentRevenue).toFixed(0)} in progress` : 'All delivered'} />
                   <Stat label="Units Sold" value={totalUnits} sub={`${totalOrders} order${totalOrders !== 1 ? 's' : ''}`} onClick={navOrders} />
-                  <Stat label="Live Products" value={loading ? '–' : liveCount} sub={`${products.length - liveCount} not live yet`} onClick={navProducts} />
+                  <Stat label="Live Products" value={loading ? '–' : liveCount} sub={products.length - liveCount ? `${products.length - liveCount} in draft` : 'All listings live'} onClick={navProducts} />
                   <Stat label="Views" value={totalViews.toLocaleString()} sub={`${totalSaves} save${totalSaves !== 1 ? 's' : ''}`} onClick={navAnalytics} />
                 </div>
                 <Panel title="Revenue, Last 7 Days" ko="최근 7일 매출" className="biz-chart7"
@@ -1621,13 +1621,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               return (<>
             <div className="portal__section-title" id="size-guide">Size Guide</div>
 
-            <div className="settings-card">
+            <div className="settings-card settings-card--guide">
               <div className="settings-card__head">
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                   <div>
                     <div className="settings-card__kicker">Default Measurements</div>
                     <div className="settings-card__hint">
-                      Applied to products set to "Brand default". Apparel covers tops, dresses, outerwear and knitwear; Bottoms covers trousers, shorts and denim; Shoes apply to all shoe products.
+                      Used for every product set to Brand Default. Enter the body measurement each size is cut for, in centimetres. Fit scores compare these with each shopper's body. Leave a row blank to hide it.
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -1694,7 +1694,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     )}
                   </>)
                 })() : (<>
-                  <p className="sge-intro">Enter the body measurement each size is cut for, in centimetres. Fit scores compare these with each shopper's body. Leave a row blank to hide it.</p>
                   <div className="sge-title">Apparel<small>Tops, dresses, outerwear and knitwear</small></div>
                   <SizeGuideEditor
                     guide={brandSizeGuide}
@@ -1722,7 +1721,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </p>
                 )}
                 {(sizeGuideEditing || !anyFilled) && (
-                  <div className="settings-footer settings-footer--sticky">
+                  <div className="settings-footer settings-footer--guide">
                     <button
                       type="button"
                       className="btn btn--solid"

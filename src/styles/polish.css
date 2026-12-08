@@ -865,3 +865,22 @@
 .admin-logs__period { margin-top: 8px; }
 .biz-btn-delete { color: var(--ink-2) !important; }
 .biz-btn-delete:hover, .biz-btn-delete.is-confirm { color: #A23A2A !important; border-color: #A23A2A !important; }
+/* Size guide card: one plain header, save bar at the end of the card */
+.settings-card--guide > .settings-card__head { background: none !important; border-bottom: 1px solid var(--line) !important; padding: 24px 24px 18px !important; }
+.settings-card--guide .settings-card__kicker { font-size: 16px !important; font-weight: 600 !important; color: var(--ink) !important; text-transform: none !important; letter-spacing: 0 !important; font-family: inherit !important; }
+.settings-card--guide .settings-card__hint { font-size: 14px !important; line-height: 1.5; color: var(--ink-2) !important; max-width: 680px; margin-top: 4px; }
+.settings-card--guide .sge-title:first-child { margin-top: 4px; }
+.settings-footer--guide { display: flex; gap: 8px; align-items: center; padding: 18px 0 0 !important; margin-top: 24px; border-top: 1px solid var(--line); }
+.settings-footer--guide .btn { font-size: 15px !important; min-height: 44px; padding: 0 22px !important; }
+/* One orange action per toolbar: the view toggle uses ink */
+.prod-viewtoggle button.is-on { background: var(--ink) !important; color: var(--surface) !important; border-color: var(--ink) !important; }
+[data-theme="onyx"] .prod-viewtoggle button.is-on { color: #141210 !important; }
+/* Admin top products on phone: name, label with status, then four numbers in one row */
+@media (max-width: 760px) {
+  .ptable--adm-an tr { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px 10px !important; }
+  .ptable--adm-an td:nth-child(2) { grid-column: 1 / 4 !important; grid-row: 2; align-self: center; }
+  .ptable--adm-an td:last-child { grid-column: 4 !important; grid-row: 2; justify-self: end; align-self: center; }
+  .ptable--adm-an td.ptable__num { font-size: 15px; }
+}
+.portal__section-title#size-guide { display: none; }
+.settings-card--guide > .settings-card__head { padding: 0 0 18px !important; margin: 0 0 20px !important; }
