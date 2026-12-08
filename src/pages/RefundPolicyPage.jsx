@@ -16,7 +16,6 @@ export default function RefundPolicyPage() {
           <span className="catalog-page__sep">/</span>
           <span>Refund Policy</span>
         </div>
-        <p className="page-han" lang="ko">환불 및 반품</p>
         <h1 className="info-page__title">Refunds and Returns</h1>
         <p className="info-page__lede">Last updated: June 2026. Governing law: Singapore.</p>
       </div>

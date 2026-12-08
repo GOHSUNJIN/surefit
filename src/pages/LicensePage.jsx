@@ -24,7 +24,6 @@ export default function LicensePage() {
           <span className="catalog-page__sep">/</span>
           <span>Licensing</span>
         </div>
-        <p className="page-han" lang="ko">라이선스</p>
         <h1 className="info-page__title">What You Can and Cannot Do</h1>
         <p className="info-page__lede">Last updated: May 2026</p>
       </div>

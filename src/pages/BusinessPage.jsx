@@ -1,3 +1,4 @@
+import TodoList from '../components/ui/TodoList.jsx'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -346,7 +347,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   }
 
   useEffect(() => {
-    if (view === 'orders' && ordersSubview === 'returns') fetchReturnRequests()
+    if ((view === 'orders' && ordersSubview === 'returns') || view === 'home') fetchReturnRequests()
   }, [view, ordersSubview, user])
 
   const handleResolveReturn = async (rrId, resolution) => {
@@ -1082,7 +1083,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <>
               <div className="portal__header">
                 <div className="portal__header-eyebrow">{dateStr}</div>
-                <p className="portal__han" lang="ko">브랜드 대시보드</p>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
               </div>
 
@@ -1146,6 +1146,32 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                 </div>
               )}
+
+              {/* ── To do ── */}
+              {(() => {
+                const groupsBy = (st) => new Set(rawOrders.filter(o => o.status === st).map(o => o.group_id || o.id)).size
+                const lowStock = products.filter(p => ['low', 'oos'].includes(getStockAlert(p))).length
+                const notLive = products.filter(p => !isProductLive(p)).length
+                const pendingReturns = returnRequests.filter(r => r.status === 'pending').length
+                return (
+                  <TodoList
+                    loading={loading}
+                    items={[
+                      { key: 'confirm', count: groupsBy('pending'), label: 'Orders to confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
+                      { key: 'ship', count: groupsBy('confirmed'), label: 'Orders to ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
+                      { key: 'returns', count: pendingReturns, label: 'Return requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
+                      { key: 'stock', count: lowStock, label: 'Pieces low or out of stock', action: 'Update Stock', onClick: navProducts },
+                      { key: 'draft', count: notLive, label: 'Pieces not live yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
+                    ]}
+                    links={[
+                      { label: 'Add Product', onClick: () => { setView('products'); setMode('add') } },
+                      { label: 'Brand Profile', onClick: navProfile },
+                      { label: 'Analytics', onClick: navAnalytics },
+                      { label: 'Settings', onClick: navSettings },
+                    ]}
+                  />
+                )
+              })()}
 
               {/* ── KPI row ── */}
               <div className="portal__kpi-row">
@@ -1286,55 +1312,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 ))}
               </div>
 
-              {/* ── Content ── */}
-              <div className="portal__content" style={{ paddingTop: 40 }}>
-                <div className="portal__section-title">Quick Actions</div>
-                <div className="portal__actions portal__actions--3col">
-                  <button className="portal__action" onClick={navOrders}>
-                    <div className="portal__action__icon"><IcoOrders /></div>
-                    <div>
-                      <div className="portal__action__title">Orders</div>
-                      <div className="portal__action__sub">Track and update order statuses</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={() => { setView('products'); setMode('add') }}>
-                    <div className="portal__action__icon"><IcoPlus /></div>
-                    <div>
-                      <div className="portal__action__title">Add Product</div>
-                      <div className="portal__action__sub">List a new item in the catalog</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navProducts}>
-                    <div className="portal__action__icon"><IcoProducts /></div>
-                    <div>
-                      <div className="portal__action__title">Manage Products</div>
-                      <div className="portal__action__sub">Edit, publish, or remove listings</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navAnalytics}>
-                    <div className="portal__action__icon"><IcoAnalytics /></div>
-                    <div>
-                      <div className="portal__action__title">Analytics</div>
-                      <div className="portal__action__sub">Revenue, views and saves</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navProfile}>
-                    <div className="portal__action__icon"><IcoProfile /></div>
-                    <div>
-                      <div className="portal__action__title">Brand Profile</div>
-                      <div className="portal__action__sub">Cover, logo, name and bio</div>
-                    </div>
-                  </button>
-                  <button className="portal__action" onClick={navSettings}>
-                    <div className="portal__action__icon"><IcoSettings /></div>
-                    <div>
-                      <div className="portal__action__title">Settings</div>
-                      <div className="portal__action__sub">Size guides, socials, discount codes</div>
-                    </div>
-                  </button>
-                </div>
-
-              </div>
             </>
           )
         })()}
@@ -1447,7 +1424,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__content" style={{ paddingTop: 48 }}>
               <div className="portal__content-header">
                 <div>
-                  <p className="portal__han" lang="ko">분석</p>
                   <div className="portal__content-title">Analytics</div>
                   <div className="portal__content-sub">Views and saves across your catalog</div>
                 </div>
@@ -1625,7 +1601,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">설정</p>
                 <div className="portal__content-title">Settings</div>
                 <div className="portal__content-sub">Manage your brand preferences and store settings</div>
               </div>
@@ -2043,7 +2018,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">주문 관리</p>
                 <div className="portal__content-title">Orders</div>
                 <div className="portal__content-sub">Track and manage orders for your products</div>
               </div>
@@ -2222,7 +2196,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">상품 관리</p>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
                   {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live

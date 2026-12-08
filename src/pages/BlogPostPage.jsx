@@ -93,7 +93,6 @@ export default function BlogPostPage() {
               Blog
             </Link>
           </div>
-          <p className="page-han" lang="ko">블로그</p>
           <h1 className="info-page__title">Post Not Found</h1>
         </div>
         <div className="info-page__cta">

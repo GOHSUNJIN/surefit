@@ -16,7 +16,6 @@ export default function AboutPage() {
           <span className="catalog-page__sep">/</span>
           <span>About</span>
         </div>
-        <p className="page-han" lang="ko">브랜드 소개</p>
         <h1 className="info-page__title">We Built the Fit Layer for Fashion</h1>
         <p className="info-page__lede">
           SureFit is a Singapore-based technology company on a mission to eliminate sizing uncertainty from online fashion retail.

@@ -16,7 +16,6 @@ export default function TermsPage() {
           <span className="catalog-page__sep">/</span>
           <span>Terms</span>
         </div>
-        <p className="page-han" lang="ko">이용약관</p>
         <h1 className="info-page__title">Terms of Service</h1>
         <p className="info-page__lede">Last updated: May 2026. Governing law: Singapore.</p>
       </div>

@@ -56,7 +56,6 @@ export default function HelpPage() {
         </div>
         <div className="help-page__title-row">
           <div>
-            <p className="page-han" lang="ko">고객센터</p>
             <h1 className="help-page__title">How Can We Help?</h1>
           </div>
           <p className="help-page__sub">

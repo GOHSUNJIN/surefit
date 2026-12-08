@@ -16,7 +16,6 @@ export default function PrivacyPage() {
           <span className="catalog-page__sep">/</span>
           <span>Privacy</span>
         </div>
-        <p className="page-han" lang="ko">개인정보 처리방침</p>
         <h1 className="info-page__title">Your Data, Your Control</h1>
         <p className="info-page__lede">Last updated: May 2026</p>
       </div>

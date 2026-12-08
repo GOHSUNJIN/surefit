@@ -15,6 +15,7 @@ import { getSizeStock } from '../lib/inventory.js'
 import { getSchema, getSizes } from '../lib/guideSchema.js'
 import { fmtGuide, fmtGuideIn } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
+import { FitRing } from '../components/ui/index.jsx'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -611,6 +612,17 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     ? { chest_cm: guestChest, waist_cm: guestWaist, hip_cm: guestHip, fit_preference: 'regular' }
     : null
   const guestResult = guestTwin ? fitScore(guestTwin, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular') : null
+  // Guests see a score straight away, worked out for a sample body (the same defaults as the Try Your Measurements panel)
+  const sampleResult = showGuestPanel && !guestTwin && !getSchema(product?.category).noFitScore
+    ? fitScore({ chest_cm: 91, waist_cm: 71, hip_cm: 97, fit_preference: 'regular' }, filteredSizeGuide, product?.category, product?.fabric_type || 'woven', 'regular')
+    : null
+  const heroFit = fitResult
+    ? { score: fitResult.score, size: bestInStockSize || fitSize, note: `Scored against ${bodyTwin?.name && bodyTwin.name !== 'Me' ? bodyTwin.name : 'your body twin'}` }
+    : guestResult
+      ? { score: guestResult.score, size: guestResult.recommendedSize, note: 'Scored against the measurements you entered' }
+      : sampleResult
+        ? { score: sampleResult.score, size: sampleResult.recommendedSize, note: 'Sample body: chest 91, waist 71, hip 97 cm', sample: true }
+        : null
 
   const handleNotifyOos = (s) => {
     if (!user) return
@@ -843,6 +855,18 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                     <path d="M8 5v3.5l2 1.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
                   </svg>
                   You ordered size {pastOrderSize} here before
+                </div>
+              )}
+              {heroFit && (
+                <div className={'pp-fit-hero' + (heroFit.sample ? ' is-sample' : '')}>
+                  <FitRing score={heroFit.score} size={72} animate label={`Fit score ${heroFit.score} out of 100 in size ${heroFit.size}`} />
+                  <div className="pp-fit-hero__txt">
+                    <div className="pp-fit-hero__title">{heroFit.sample ? `A typical body fits best in ${heroFit.size}` : `Fits you best in ${heroFit.size}`}</div>
+                    <div className="pp-fit-hero__note">{heroFit.note}</div>
+                    {heroFit.sample && (
+                      <button type="button" className="pp-fit-hero__cta" onClick={() => setShowGuestPreview(true)}>Use My Measurements</button>
+                    )}
+                  </div>
                 </div>
               )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>

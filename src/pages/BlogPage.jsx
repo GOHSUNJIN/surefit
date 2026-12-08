@@ -59,7 +59,6 @@ export default function BlogPage() {
           <span className="catalog-page__sep">/</span>
           <span>Blog</span>
         </div>
-        <p className="page-han" lang="ko">블로그</p>
         <h1 className="info-page__title">Stories From SureFit</h1>
         {!loading && total > 0 && (
           <p className="info-page__lede">Thoughts on fashion, fit, and technology.</p>

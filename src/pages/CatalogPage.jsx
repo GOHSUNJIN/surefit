@@ -11,6 +11,7 @@ import ProductSkeleton from '../components/ProductSkeleton.jsx'
 import { fitScore, scoreColor } from '../lib/fitScore.js'
 import { parseGuide, extractDefaultGuide } from '../lib/parseGuide.js'
 import { productHasSize, productHasAnyStock } from '../lib/inventory.js'
+import { FitRing } from '../components/ui/index.jsx'
 
 const imgSrc = (url, w = 600) => url?.includes('/storage/v1/') ? `${url}?width=${w}&quality=80` : url
 const SCORE_LABEL = { good: 'Great fit', ok: 'Decent fit', poor: 'May not fit' }
@@ -571,7 +572,8 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
                       className={`cproduct__fit-overlay cproduct__fit-overlay--${scoreColor(fitScoreMap[product.id].score)}`}
                       title={`${SCORE_LABEL[scoreColor(fitScoreMap[product.id].score)]}, size ${fitScoreMap[product.id].size}`}
                     >
-                      {FIT_TAG[scoreColor(fitScoreMap[product.id].score)]} {fitScoreMap[product.id].score} in {fitScoreMap[product.id].size}
+                      <FitRing score={fitScoreMap[product.id].score} size={38} />
+                      <span className="cproduct__fit-txt"><b>{FIT_TAG[scoreColor(fitScoreMap[product.id].score)]}</b><span>Size {fitScoreMap[product.id].size}</span></span>
                     </span>
                   )}
                   {canEdit(plan, product, user) && (

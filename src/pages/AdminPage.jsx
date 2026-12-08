@@ -1,3 +1,4 @@
+import TodoList from '../components/ui/TodoList.jsx'
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
@@ -125,12 +126,14 @@ export default function AdminPage({ user, plan, displayName }) {
   useEffect(() => {
     const load = async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      const [prodsRes, subsRes, settingsRes, ordersRes] = await Promise.all([
+      const [prodsRes, subsRes, settingsRes, ordersRes, reportsRes, flagsRes] = await Promise.all([
         supabase.from('products').select('id, is_new, published'),
         supabase.from('subscriptions').select('plan'),
         supabase.from('settings').select('maintenance_mode, business_signups_open').eq('id', 1).single(),
         fetch('/api/orders', { headers: { Authorization: `Bearer ${session?.access_token}` } })
           .then(r => r.json()).catch(() => ({ orders: [] })),
+        supabase.from('reports').select('id').eq('status', 'open'),
+        supabase.from('product_flags').select('id').eq('status', 'open'),
       ])
       const planCounts = {}
       subsRes.data?.forEach(s => { planCounts[s.plan] = (planCounts[s.plan] || 0) + 1 })
@@ -144,6 +147,9 @@ export default function AdminPage({ user, plan, displayName }) {
         planCounts,
         orders: orders.length,
         pendingOrders: orders.filter(o => o.status === 'pending').length,
+        stuckOrders: new Set(orders.filter(o => o.status === 'pending' && Date.now() - new Date(o.created_at).getTime() > 48 * 3600000).map(o => o.group_id || o.id)).size,
+        openReports: reportsRes.data?.length || 0,
+        openFlags: flagsRes.data?.length || 0,
         maintenanceMode: settingsRes.data?.maintenance_mode || false,
         businessSignupsOpen: settingsRes.data?.business_signups_open ?? true,
       })
@@ -217,11 +223,28 @@ export default function AdminPage({ user, plan, displayName }) {
           <>
             <div className="portal__header">
               <div className="portal__header-eyebrow">{dateStr}</div>
-              <p className="portal__han" lang="ko">관리자 대시보드</p>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
             </div>
 
             {/* ── KPI row ── */}
+              <TodoList
+                loading={loading}
+                items={[
+                  { key: 'stuck', count: stats.stuckOrders || 0, label: 'Orders waiting over 48 hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
+                  { key: 'reports', count: stats.openReports || 0, label: 'Open reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
+                  { key: 'flags', count: stats.openFlags || 0, label: 'Flagged products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
+                  { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders pending confirmation', action: 'View Orders', onClick: () => nav('orders') },
+                ]}
+                links={[
+                  { label: 'Users', onClick: () => nav('users') },
+                  { label: 'Products', onClick: () => nav('products') },
+                  { label: 'Analytics', onClick: () => nav('analytics') },
+                  { label: 'Blog', onClick: () => nav('blog') },
+                  { label: 'Broadcast', onClick: () => nav('broadcast') },
+                  { label: 'Activity Logs', onClick: () => nav('logs') },
+                  { label: 'Settings', onClick: () => nav('settings') },
+                ]}
+              />
             <div className="portal__kpi-row">
               <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('users')}>
                 <div className="portal__kpi__label">Total Users</div>
@@ -264,96 +287,8 @@ export default function AdminPage({ user, plan, displayName }) {
               </div>
             </div>
 
-            {/* ── Quick actions ── */}
-            <div className="portal__content" style={{ paddingTop: 40 }}>
-              <div className="portal__section-title">Quick Actions</div>
-              <div className="portal__actions portal__actions--3col">
-                <button className="portal__action" onClick={() => nav('orders')}>
-                  <div className="portal__action__icon"><IcoOrders /></div>
-                  <div>
-                    <div className="portal__action__title">Orders</div>
-                    <div className="portal__action__sub">Monitor all business order activity</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('reports')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M2 2h12v10H9l-3 3v-3H2z"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Reports</div>
-                    <div className="portal__action__sub">User-submitted bugs and feedback</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('flags')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M3 2v12M3 2l9 4-9 4"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Product Flags</div>
-                    <div className="portal__action__sub">User-reported product issues</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('users')}>
-                  <div className="portal__action__icon"><IcoUsers /></div>
-                  <div>
-                    <div className="portal__action__title">Users</div>
-                    <div className="portal__action__sub">Manage accounts and access levels</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('analytics')}>
-                  <div className="portal__action__icon"><IcoAnalytics /></div>
-                  <div>
-                    <div className="portal__action__title">Analytics</div>
-                    <div className="portal__action__sub">Platform-wide stats and reporting</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('products')}>
-                  <div className="portal__action__icon"><IcoProducts /></div>
-                  <div>
-                    <div className="portal__action__title">Products</div>
-                    <div className="portal__action__sub">Browse and manage the full catalog</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('blog')}>
-                  <div className="portal__action__icon"><IcoBlog /></div>
-                  <div>
-                    <div className="portal__action__title">Blog</div>
-                    <div className="portal__action__sub">Write, edit, and publish blog posts</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('broadcast')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
-                      <path d="M1 8h2M13 8h2M4.05 4.05l1.41 1.41M10.54 10.54l1.41 1.41M4.05 11.95l1.41-1.41M10.54 5.46l1.41-1.41"/>
-                      <circle cx="8" cy="8" r="3"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Broadcast</div>
-                    <div className="portal__action__sub">Send mass email to user segments</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('settings')}>
-                  <div className="portal__action__icon"><IcoSettings /></div>
-                  <div>
-                    <div className="portal__action__title">Settings</div>
-                    <div className="portal__action__sub">Announcements, access controls</div>
-                  </div>
-                </button>
-                <button className="portal__action" onClick={() => nav('logs')}>
-                  <div className="portal__action__icon">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><rect x="2" y="1" width="12" height="14" rx="1"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>
-                  </div>
-                  <div>
-                    <div className="portal__action__title">Activity Logs</div>
-                    <div className="portal__action__sub">Track actions by businesses and admins</div>
-                  </div>
-                </button>
-              </div>
+            {/* ── To do ── */}
+            <div className="portal__content" style={{ paddingTop: 32 }}>
 
             {activityLog.length > 0 && (() => {
               const SHOW_INIT = 10
@@ -395,7 +330,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">회원 관리</p>
                 <div className="portal__content-title">Users</div>
                 <div className="portal__content-sub">Manage plans and account access</div>
               </div>
@@ -409,7 +343,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">플랫폼 설정</p>
                 <div className="portal__content-title">Platform Settings</div>
                 <div className="portal__content-sub">Catalog and Access Controls</div>
               </div>
@@ -423,7 +356,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">분석</p>
                 <div className="portal__content-title">Analytics</div>
                 <div className="portal__content-sub">Platform-wide product and user statistics</div>
               </div>
@@ -437,7 +369,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">주문 현황</p>
                 <div className="portal__content-title">Order Monitor</div>
                 <div className="portal__content-sub">Read-only view of every business order, grouped by seller and sorted by health.</div>
               </div>
@@ -451,7 +382,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">신고 내역</p>
                 <div className="portal__content-title">Reports</div>
                 <div className="portal__content-sub">User-submitted bugs and feedback</div>
               </div>
@@ -465,7 +395,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">상품 신고</p>
                 <div className="portal__content-title">Product Flags</div>
                 <div className="portal__content-sub">User-reported product issues</div>
               </div>
@@ -479,7 +408,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">단체 메일</p>
                 <div className="portal__content-title">Broadcast</div>
                 <div className="portal__content-sub">Send a mass email to a segment of your users</div>
               </div>
@@ -493,7 +421,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">블로그</p>
                 <div className="portal__content-title">Blog</div>
                 <div className="portal__content-sub">Create and manage public blog posts</div>
               </div>
@@ -507,7 +434,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
-                <p className="portal__han" lang="ko">활동 기록</p>
                 <div className="portal__content-title">Activity Logs</div>
                 <div className="portal__content-sub">Track actions by businesses and admins</div>
               </div>

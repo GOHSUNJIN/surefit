@@ -16,7 +16,6 @@ export default function CareersPage() {
           <span className="catalog-page__sep">/</span>
           <span>Careers</span>
         </div>
-        <p className="page-han" lang="ko">채용</p>
         <h1 className="info-page__title">Build the Future of Fashion Fit</h1>
         <p className="info-page__lede">
           We're a small team doing ambitious work. If you care about craft, fashion and technology, we'd love to hear from you.

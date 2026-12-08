@@ -96,7 +96,6 @@ export default function ReportPage({ user, displayName }) {
 
         <div className="report-page__hero">
           <div>
-            <p className="page-han" lang="ko">의견 보내기</p>
             <h1 className="report-page__title">Tell Us What You Think</h1>
           </div>
           <p className="report-page__sub">

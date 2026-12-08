@@ -16,7 +16,6 @@ export default function PressPage() {
           <span className="catalog-page__sep">/</span>
           <span>Press</span>
         </div>
-        <p className="page-han" lang="ko">보도 자료</p>
         <h1 className="info-page__title">Press and Media</h1>
         <p className="info-page__lede">
           For press enquiries, interview requests, or media assets, contact us at{' '}
