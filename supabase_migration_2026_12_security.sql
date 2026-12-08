@@ -150,12 +150,42 @@ $$;
 
 
 -- ── 2. Only the API may call these ───────────────────────────
-REVOKE EXECUTE ON FUNCTION reserve_stock(text, int, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION release_stock(text, int, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION use_discount_code(uuid)              FROM PUBLIC, anon, authenticated;
-GRANT  EXECUTE ON FUNCTION reserve_stock(text, int, text, text) TO service_role;
-GRANT  EXECUTE ON FUNCTION release_stock(text, int, text, text) TO service_role;
-GRANT  EXECUTE ON FUNCTION use_discount_code(uuid)              TO service_role;
+-- use_discount_code counts each use of a code and enforces max_uses.
+-- (It was missing from some databases, so it's created here.)
+CREATE OR REPLACE FUNCTION use_discount_code(code_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  updated_rows integer;
+BEGIN
+  UPDATE discount_codes
+  SET used_count = used_count + 1
+  WHERE id = code_id
+    AND (max_uses IS NULL OR used_count < max_uses);
+  GET DIAGNOSTICS updated_rows = ROW_COUNT;
+  RETURN updated_rows > 0;
+END;
+$$;
+
+-- Revoke browser access from every version of these functions, including
+-- older overloads such as reserve_stock(uuid, integer) that some databases
+-- still have (some of those run as SECURITY DEFINER and skip RLS).
+DO $$
+DECLARE
+  f regprocedure;
+BEGIN
+  FOR f IN
+    SELECT p.oid::regprocedure
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.proname IN ('reserve_stock', 'release_stock', 'use_discount_code')
+  LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
+  END LOOP;
+END;
+$$;
 
 
 -- ── 3. Cart reservations ─────────────────────────────────────
