@@ -478,9 +478,9 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
       )}
       {!readOnly && (
         <p className="pf-guide-hint">
-          {schema.noFitScore ? 'Enter size conversion values for each EU size.' : 'Measurements in centimetres.'}
+          {schema.noFitScore ? 'Enter size conversion values for each EU size.' : 'Enter the body measurement each size fits, in centimetres, not the garment laid flat. Fit scores compare these with the shopper\'s body.'}
           {requiredSizes.length > 0
-            ? <> Sizes marked <span className="pf-guide-req-star">*</span> are required — they match the sizes available in your Colours tab.</>
+            ? <> Sizes marked <span className="pf-guide-req-star">*</span> are required. They match the sizes available in your Colours tab.</>
             : <> Leave blank to hide a row.</>
           }
         </p>

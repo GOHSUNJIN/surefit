@@ -1,5 +1,14 @@
 // ─── Ease tables ────────────────────────────────────────────────────────────
 // ease = garment_measurement_cm - body_measurement_cm
+//
+// Size charts come in two kinds:
+//   'body'    the body measurement each size is cut for ("M fits an 88 cm chest").
+//             This is what the SG template, the brand chart editor and the public
+//             Sizing Guide use, so it is the default.
+//   'garment' the finished garment measured flat x 2 (only the demo uses this).
+// A body chart is turned into a garment equivalent by adding the middle of the
+// category's ideal ease, so a body that matches a size exactly scores that size
+// at the top of its ideal range.
 // ideal  → 85–100 score
 // accept → 60–84 score
 // outside accept → 0–59 score (drops with distance)
@@ -71,8 +80,9 @@ const FABRIC_MULT = {
   knit:    0.88,
 }
 
-// Shifts ideal and acceptable ease ranges up (relaxed) or down (fitted)
-const PREF_SHIFT = { relaxed: 8, regular: 0, fitted: -8 }
+// Shifts ideal and acceptable ease ranges up (relaxed) or down (fitted).
+// 4 cm is one step on the SG chart, so relaxed sizes up by one and fitted down by one.
+const PREF_SHIFT = { relaxed: 4, regular: 0, fitted: -4 }
 
 
 // ─── Internal helpers ────────────────────────────────────────────────────────
@@ -118,7 +128,20 @@ function easeLabel(ease, ideal, accept, shift) {
   return 'Too loose'
 }
 
-function runSizeScore(bodyTwin, guide, table, shift, fabricMult) {
+// Words follow the score and the direction, so a size smaller than you is never
+// called "Relaxed" and one bigger than you is never called "Snug".
+function bodyBasisLabel(delta, score, m) {
+  if (score >= 85 && Math.abs(delta) <= 2) return 'Ideal'
+  if (m === 'inseam') {
+    if (delta < 0) return score >= 70 ? 'Slightly short' : 'Too short'
+    return score >= 70 ? 'Slightly long' : 'Too long'
+  }
+  if (delta < 0) return score >= 70 ? 'Snug' : score >= 50 ? 'Slightly tight' : 'Too tight'
+  if (delta > 0) return score >= 70 ? 'Relaxed' : score >= 50 ? 'Very loose' : 'Too loose'
+  return 'Ideal'
+}
+
+function runSizeScore(bodyTwin, guide, table, shift, fabricMult, basis = 'body') {
   const breakdown = {}
   let weightedScore = 0
   let totalWeight   = 0
@@ -133,13 +156,17 @@ function runSizeScore(bodyTwin, guide, table, shift, fabricMult) {
       continue
     }
 
-    const ease   = guideVal - bodyVal
     const ideal  = entry.ideal.map(v => v * fabricMult)
     const accept = entry.accept.map(v => v * fabricMult)
+    // For body charts, delta is how far the size sits from your body (+ = roomier).
+    const delta  = guideVal - bodyVal
+    const ease   = basis === 'garment' ? delta : delta + (ideal[0] + ideal[1]) / 2
     const score  = scoreMeasurement(ease, ideal, accept, shift)
-    const label  = easeLabel(ease, ideal, accept, shift)
+    const label  = basis === 'garment'
+      ? easeLabel(ease, ideal, accept, shift)
+      : bodyBasisLabel(m === 'inseam' ? delta : delta - shift, score, m)
 
-    breakdown[m]  = { ease: Math.round(ease * 10) / 10, label, score }
+    breakdown[m]  = { ease: Math.round(delta * 10) / 10, label, score }
     weightedScore += score * table.weights[m]
     totalWeight   += table.weights[m]
   }
@@ -154,15 +181,17 @@ function buildVerdict(score, breakdown) {
   if (!breakdown) return null
   const entries = Object.entries(breakdown).filter(([, v]) => v !== null)
   if (!entries.length) return null
-  if (score >= 88) return 'Great fit'
-  if (score >= 75) return 'Good fit'
-
   const [m, worst] = [...entries].sort((a, b) => a[1].score - b[1].score)[0]
-  const name = m.charAt(0).toUpperCase() + m.slice(1)
-  if (worst.label === 'Too tight' || worst.label === 'Slightly tight')
-    return `Runs snug in the ${name.toLowerCase()} — consider sizing up`
-  if (worst.label === 'Too loose' || worst.label === 'Very loose')
-    return `Runs large in the ${name.toLowerCase()} — consider sizing down`
+  if (worst.label === 'Too short') return score >= 75 ? 'Good fit, but short in the leg' : 'Short in the leg. Look for a longer length'
+  if (worst.label === 'Too long') return score >= 75 ? 'Good fit, but long in the leg' : 'Long in the leg. Plan to hem'
+  const tight = worst.label === 'Too tight' || worst.label === 'Slightly tight'
+  const loose = worst.label === 'Too loose' || worst.label === 'Very loose'
+  // A tight spot overrides a good average: a coat that won't close is not a good fit.
+  if (worst.label === 'Too tight') return `Tight in the ${m}. Consider sizing up`
+  if (score >= 88 && !tight && !loose) return 'Great fit'
+  if (score >= 75 && !tight && worst.label !== 'Too loose') return 'Good fit'
+  if (tight) return `Snug in the ${m}. Consider sizing up`
+  if (loose) return `Roomy in the ${m}. Consider sizing down`
   return 'Fair fit'
 }
 
@@ -174,7 +203,7 @@ function buildVerdict(score, breakdown) {
  * Returns the recommended size, overall score, per-measurement breakdown,
  * and scores for every size (used in the comparison toggle).
  */
-export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fitPreference = 'regular') {
+export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fitPreference = 'regular', basis = 'body') {
   if (!bodyTwin || !sizeGuide) return null
   const type = CATEGORY_TO_TYPE[category]
   if (type === null) return null
@@ -187,7 +216,7 @@ export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fi
 
   const allSizes = {}
   for (const size of sizes) {
-    allSizes[size] = runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult)
+    allSizes[size] = runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult, basis)
   }
 
   let bestSize  = null
@@ -211,14 +240,14 @@ export function fitScore(bodyTwin, sizeGuide, category, fabricType = 'woven', fi
 }
 
 /** Score a single specific size — used when showing a comparison panel. */
-export function scoreOneSize(bodyTwin, sizeGuide, size, category, fabricType = 'woven', fitPreference = 'regular') {
+export function scoreOneSize(bodyTwin, sizeGuide, size, category, fabricType = 'woven', fitPreference = 'regular', basis = 'body') {
   if (!bodyTwin || !sizeGuide || !size || !sizeGuide[size]) return null
   const type = CATEGORY_TO_TYPE[category]
   if (type === null) return null
   const table      = EASE_TABLES[type || 'casual_top']
   const shift      = PREF_SHIFT[fitPreference] ?? 0
   const fabricMult = FABRIC_MULT[fabricType]   ?? 1.0
-  return runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult)
+  return runSizeScore(bodyTwin, sizeGuide[size], table, shift, fabricMult, basis)
 }
 
 /** Colour bucket for a score — used to pick CSS modifier classes. */
@@ -233,6 +262,7 @@ export function labelColor(label) {
   if (!label) return 'neutral'
   if (label === 'Ideal')                                   return 'good'
   if (label === 'Snug' || label === 'Relaxed')             return 'ok'
+  if (label === 'Slightly short' || label === 'Slightly long') return 'ok'
   if (label === 'Slightly tight' || label === 'Very loose') return 'warn'
   return 'poor'
 }

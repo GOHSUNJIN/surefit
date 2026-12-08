@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src api",
-    "analyze": "vite build --mode analyze"
+    "analyze": "vite build --mode analyze",
+    "test": "node --test \"src/**/*.test.js\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

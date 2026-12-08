@@ -187,7 +187,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
     const results = {}
     for (const g of GARMENTS) {
       const guide = DEMO_SIZE_GUIDES[g.id]
-      const result = fitScore(bodyTwin, guide, DEMO_CATS[g.id], DEMO_FABRICS[g.id], bodyTwin.fit_preference || 'regular')
+      const result = fitScore(bodyTwin, guide, DEMO_CATS[g.id], DEMO_FABRICS[g.id], bodyTwin.fit_preference || 'regular', 'garment')
       if (result) results[g.id] = result
     }
     return results
