@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase.js'
+import { fitFeedbackFor, verifiedBuyersFor } from '../lib/orderStats.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
 import { TONE_MAP, HAN_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
@@ -328,21 +329,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     setPastOrderSize(null)
     if (!product) return
     let cancelled = false
-    supabase.from('orders')
-      .select('user_id, size')
-      .eq('product_id', product.id)
-      .eq('status', 'delivered')
-      .then(({ data }) => {
-        if (cancelled) return
-        const ids = new Set((data || []).map(o => o.user_id))
-        setVerifiedBuyerIds(ids)
-        if (user) {
-          setHasDeliveredOrder(ids.has(user.id))
-          const mine = (data || []).find(o => o.user_id === user.id)
-          if (mine?.size) setPastOrderSize(mine.size)
-        }
-      })
+    verifiedBuyersFor(product.id).then(ids => {
+      if (cancelled) return
+      setVerifiedBuyerIds(ids)
+      if (user) setHasDeliveredOrder(ids.has(user.id))
+    })
     if (user) {
+      supabase.from('orders')
+        .select('size')
+        .eq('product_id', product.id)
+        .eq('user_id', user.id)
+        .eq('status', 'delivered')
+        .limit(1)
+        .then(({ data }) => { if (!cancelled && data?.[0]?.size) setPastOrderSize(data[0].size) })
       supabase.from('orders')
         .select('id')
         .eq('product_id', product.id)
@@ -400,8 +399,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     if (!product) return
     setFitFeedbackStats(null)
-    supabase.from('orders').select('fit_feedback, fit_note').eq('product_id', id).not('fit_feedback', 'is', null)
-      .then(({ data }) => {
+    fitFeedbackFor([id])
+      .then((data) => {
         if (!data?.length) return
         const up = data.filter(o => o.fit_feedback === 'up').length
         const down = data.filter(o => o.fit_feedback === 'down').length
