@@ -1,34 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin, sendEmail, esc } from './_lib.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
 
-async function sendEmail(to, subject, html, text) {
-  if (!process.env.RESEND_API_KEY) return { ok: false, error: 'RESEND_API_KEY not configured' }
-  if (!to) return { ok: false, error: 'No recipient' }
-  try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: process.env.FROM_EMAIL || 'noreply@surefit.co',
-        to, subject, html, ...(text ? { text } : {}),
-      }),
-    })
-    if (!r.ok) {
-      const body = await r.json().catch(() => ({}))
-      return { ok: false, error: body?.message || `Resend ${r.status}` }
-    }
-    return { ok: true }
-  } catch (err) {
-    return { ok: false, error: err.message || 'Network error' }
-  }
-}
 
 function getSizeStock(product, size) {
   if (product.variants?.length) {
@@ -99,7 +71,7 @@ async function handleRestock(caller, sub, productId, res) {
 
   const productUrl = `${process.env.VITE_APP_URL || 'https://surefit.co'}/product/${product.id}`
   const imgTag = product.garment_image_url
-    ? `<img src="${product.garment_image_url}" alt="${product.name}" style="width:100%;max-width:280px;display:block;margin:0 auto 20px"/>`
+    ? `<img src="${esc(product.garment_image_url)}" alt="${esc(product.name)}" style="width:100%;max-width:280px;display:block;margin:0 auto 20px"/>`
     : ''
 
   for (const notif of fulfilled) {
@@ -114,7 +86,7 @@ async function handleRestock(caller, sub, productId, res) {
         ${imgTag}
         <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">Back in stock</h2>
         <p style="color:#555;margin-bottom:4px">
-          <strong>${product.name}</strong> by ${product.brand} is now available in size <strong>${notif.size}</strong>.
+          <strong>${esc(product.name)}</strong> by ${esc(product.brand)} is now available in size <strong>${notif.size}</strong>.
         </p>
         <p style="color:#888;font-size:13px;margin-bottom:24px">Sizes sell fast — grab yours before it's gone.</p>
         <a href="${productUrl}" style="display:inline-block;padding:12px 28px;background:#1a1a1a;color:#fff;text-decoration:none;font-family:monospace;font-size:12px;letter-spacing:0.08em">SHOP NOW</a>
@@ -251,7 +223,7 @@ async function handlePriceDrop(caller, sub, productId, res) {
   const displayPrice = product.sale_price ? `S$${product.sale_price}` : `S$${product.price}`
   const productUrl = `${process.env.VITE_APP_URL || 'https://surefit.co'}/product/${product.id}`
   const imgTag = product.garment_image_url
-    ? `<img src="${product.garment_image_url}" alt="${product.name}" style="width:100%;max-width:280px;display:block;margin:0 auto 20px"/>`
+    ? `<img src="${esc(product.garment_image_url)}" alt="${esc(product.name)}" style="width:100%;max-width:280px;display:block;margin:0 auto 20px"/>`
     : ''
 
   let sent = 0
@@ -277,7 +249,7 @@ async function handlePriceDrop(caller, sub, productId, res) {
         ${imgTag}
         <h2 style="font-weight:300;font-size:22px;margin-bottom:8px">It just got cheaper</h2>
         <p style="color:#555;margin-bottom:4px">
-          <strong>${product.name}</strong> by ${product.brand} is now <strong>${displayPrice}</strong>.
+          <strong>${esc(product.name)}</strong> by ${esc(product.brand)} is now <strong>${displayPrice}</strong>.
         </p>
         <p style="color:#888;font-size:13px;margin-bottom:24px">You saved this item — now's a great time to buy.</p>
         <a href="${productUrl}" style="display:inline-block;padding:12px 28px;background:#1a1a1a;color:#fff;text-decoration:none;font-family:monospace;font-size:12px;letter-spacing:0.08em">SHOP NOW</a>
@@ -339,6 +311,12 @@ export default async function handler(req, res) {
     if (!order) return res.status(404).json({ error: 'Order not found' })
     if (order.user_id !== caller.id) return res.status(403).json({ error: 'Forbidden' })
     if (!order.owner_id) return res.status(400).json({ error: 'No seller for this order' })
+    if (message.length > 2000) return res.status(400).json({ error: 'Keep messages under 2000 characters' })
+    // At most 5 messages per order a day, so a buyer can't flood a seller.
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+    const { count: sentToday } = await supabaseAdmin.from('activity_logs').select('id', { count: 'exact', head: true })
+      .eq('action', 'user.order.message_sent').eq('target_id', String(orderId)).gte('created_at', since)
+    if ((sentToday || 0) >= 5) return res.status(429).json({ error: 'You have sent 5 messages about this order today. Please wait for the seller to reply.' })
     const { data: ownerData } = await supabaseAdmin.auth.admin.getUserById(order.owner_id)
     const sellerEmail = ownerData?.user?.email
     if (!sellerEmail) return res.status(400).json({ error: 'Seller contact not available' })
@@ -357,14 +335,20 @@ export default async function handler(req, res) {
         <p style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-bottom:24px">SureFit · Order message</p>
         <p style="font-size:13px;color:#555;margin-bottom:4px">A buyer has sent you a message about their order:</p>
         <div style="padding:8px 0;border-bottom:1px solid #eee;margin-bottom:20px">
-          <strong style="font-size:14px">${order.product_name}</strong>
-          ${order.product_brand ? `<span style="color:#888;font-size:12px;margin-left:8px">${order.product_brand}</span>` : ''}
+          <strong style="font-size:14px">${esc(order.product_name)}</strong>
+          ${order.product_brand ? `<span style="color:#888;font-size:12px;margin-left:8px">${esc(order.product_brand)}</span>` : ''}
         </div>
         <p style="white-space:pre-wrap;font-size:14px;line-height:1.7;color:#333">${safeMsg}</p>
-        <p style="color:#aaa;font-size:11px;margin-top:32px">Reply directly to this email to respond to the buyer at ${caller.email}.</p>
-      </div>`
+        <p style="color:#aaa;font-size:11px;margin-top:32px">Reply to this email to answer the buyer at ${esc(caller.email)}.</p>
+      </div>`,
+      undefined,
+      { replyTo: caller.email }
     )
     if (!result.ok) return res.status(500).json({ error: result.error || 'Failed to send message' })
+    await supabaseAdmin.from('activity_logs').insert({
+      actor_id: caller.id, actor_email: caller.email, actor_plan: sub?.plan || 'free',
+      action: 'user.order.message_sent', target_type: 'order', target_id: String(orderId), target_name: order.product_name,
+    }).then(() => {}, () => {})
     return res.status(200).json({ ok: true })
   }
 

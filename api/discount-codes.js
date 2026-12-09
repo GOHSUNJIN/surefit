@@ -1,32 +1,13 @@
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin, rateLimit, clientIp, getUser, effectivePrice, listAllUsers } from './_lib.js'
+import { validDiscount } from './_orderRules.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
-
-const _rl = new Map()
-function rateLimit(ip, max = 20, windowMs = 60_000) {
-  const now = Date.now(); const e = _rl.get(ip)
-  if (!e || now - e.t > windowMs) { _rl.set(ip, { n: 1, t: now }); return false }
-  if (e.n >= max) return true
-  e.n++; return false
-}
-
-async function getUser(req) {
-  const token = req.headers.authorization?.replace('Bearer ', '')
-  if (!token) return null
-  const { data: { user } } = await supabaseAdmin.auth.getUser(token)
-  return user || null
-}
 
 export default async function handler(req, res) {
   const { action } = req.method === 'GET' ? req.query : (req.body || {})
 
   // ── Validate a code (any user, no auth required) ──────────
   if (action === 'validate') {
-    const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
-    if (rateLimit(ip)) return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
+    if (rateLimit(`code:${clientIp(req)}`, 20)) return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
     const { code, items } = req.body || {}
     if (!code) return res.status(400).json({ error: 'No code provided' })
 
@@ -47,17 +28,22 @@ export default async function handler(req, res) {
 
     const applicableItems = scope === 'global'
       ? allItems
-      : allItems.filter(i => i.product.owner_id === data.owner_id)
+      : allItems.filter(i => i?.product?.owner_id === data.owner_id)
 
     if (scope === 'business' && applicableItems.length === 0) {
       return res.status(400).json({ error: 'This code is not valid for the items in your cart' })
     }
 
-    function effectivePrice(p) {
-      if (p.sale_price != null && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date())) return p.sale_price
-      return p.price
+    if (data.once_per_user) {
+      const shopper = await getUser(req)
+      if (shopper) {
+        const { count } = await supabaseAdmin.from('orders').select('id', { count: 'exact', head: true })
+          .eq('user_id', shopper.id).eq('discount_code', data.code).neq('status', 'cancelled')
+        if ((count || 0) > 0) return res.status(400).json({ error: 'You have already used this code' })
+      }
     }
-    const applicableSubtotal = applicableItems.reduce((s, i) => s + effectivePrice(i.product) * i.qty, 0)
+    // Display only: checkout recomputes this from database prices.
+    const applicableSubtotal = applicableItems.reduce((s, i) => s + (Number(effectivePrice(i.product || {})) || 0) * (Number(i.qty) || 0), 0)
     const discountAmt = data.discount_type === 'percent'
       ? parseFloat((applicableSubtotal * data.discount_value / 100).toFixed(2))
       : Math.min(parseFloat(data.discount_value), applicableSubtotal)
@@ -102,9 +88,9 @@ export default async function handler(req, res) {
       .eq('plan', 'business')
     if (!bizSubs?.length) return res.status(200).json({ businesses: [] })
     const bizIds = bizSubs.map(s => s.user_id)
-    const [{ data: profiles }, { data: { users: authUsers } }] = await Promise.all([
+    const [{ data: profiles }, authUsers] = await Promise.all([
       supabaseAdmin.from('profiles').select('user_id, display_name, avatar_url').in('user_id', bizIds),
-      supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+      listAllUsers(),
     ])
     const businesses = bizIds.map(id => {
       const p = profiles?.find(x => x.user_id === id)
@@ -118,8 +104,15 @@ export default async function handler(req, res) {
   // ── Create a code ──────────────────────────────────────────
   if (action === 'create') {
     if (!['business', 'admin', 'master'].includes(plan)) return res.status(403).json({ error: 'Forbidden' })
-    const { code, discount_type, discount_value, max_uses, expires_at, scope, target_owner_id } = req.body
+    const { code, discount_type, discount_value, max_uses, expires_at, scope, target_owner_id, once_per_user } = req.body
     if (!code || !discount_type || !discount_value) return res.status(400).json({ error: 'Missing fields' })
+    const cleanCode = String(code).trim().toUpperCase()
+    if (!/^[A-Z0-9_-]{3,24}$/.test(cleanCode)) return res.status(400).json({ error: 'Codes are 3 to 24 letters, numbers, dashes or underscores' })
+    if (!validDiscount(discount_type, discount_value)) {
+      return res.status(400).json({ error: discount_type === 'percent' ? 'Percent off must be from 1 to 90' : 'Amount off must be more than S$0' })
+    }
+    const maxUses = max_uses ? parseInt(max_uses, 10) : null
+    if (maxUses !== null && !(maxUses >= 1)) return res.status(400).json({ error: 'Max uses must be 1 or more' })
 
     let codeScope = 'business'
     let ownerId = user.id
@@ -132,16 +125,18 @@ export default async function handler(req, res) {
     }
 
     const { data, error } = await supabaseAdmin.from('discount_codes').insert({
-      code: code.trim().toUpperCase(),
+      code: cleanCode,
       discount_type,
       discount_value: parseFloat(discount_value),
-      max_uses: max_uses ? parseInt(max_uses, 10) : null,
+      max_uses: maxUses,
+      ...(once_per_user ? { once_per_user: true } : {}),
       expires_at: expires_at || null,
       owner_id: ownerId,
       scope: codeScope,
       active: true,
       used_count: 0,
     }).select().single()
+    if (error?.code === '23505') return res.status(409).json({ error: `The code ${cleanCode} is already taken. Pick another.` })
     if (error) return res.status(500).json({ error: error.message })
     return res.status(200).json({ ok: true, code: data })
   }
@@ -161,7 +156,8 @@ export default async function handler(req, res) {
   // ── Toggle active ──────────────────────────────────────────
   if (action === 'toggle') {
     if (!['business', 'admin', 'master'].includes(plan)) return res.status(403).json({ error: 'Forbidden' })
-    const { id, active } = req.body
+    const { id } = req.body
+    const active = req.body.active === true
     const query = plan === 'business'
       ? supabaseAdmin.from('discount_codes').update({ active }).eq('id', id).eq('owner_id', user.id)
       : supabaseAdmin.from('discount_codes').update({ active }).eq('id', id)

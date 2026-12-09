@@ -1,9 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
+import { listAllUsers, esc, supabaseAdmin } from './_lib.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
 
 async function verifyAdmin(token) {
   if (!token) return null
@@ -69,34 +65,32 @@ export default async function handler(req, res) {
 
       if (recipientIds.length === 0) return res.status(200).json({ ok: true, sent: 0 })
 
-      const { data: listData, error: listError } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
-      if (listError) return res.status(500).json({ error: `Failed to fetch users: ${listError.message}` })
-
-      const emails = (listData?.users || [])
-        .filter(u => recipientIds.includes(u.id) && u.email)
-        .map(u => u.email)
+      let authUsers
+      try { authUsers = await listAllUsers() } catch (e) { return res.status(500).json({ error: `Failed to fetch users: ${e.message}` }) }
+      const wanted = new Set(recipientIds)
+      const emails = authUsers.filter(u => wanted.has(u.id) && u.email).map(u => u.email)
 
       if (emails.length === 0) return res.status(200).json({ ok: true, sent: 0, total: 0 })
 
-      const htmlBody = body.replace(/\n/g, '<br>')
-      let sent = 0
-      for (let i = 0; i < emails.length; i += 50) {
-        const batch = emails.slice(i, i + 50)
-        const resp = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            from: process.env.FROM_EMAIL || 'onboarding@resend.dev',
-            to: batch,
-            subject: subject.trim(),
-            html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a">
-              ${imageUrl ? `<img src="${imageUrl}" alt="" style="max-width:100%;display:block;margin-bottom:24px;">` : ''}
-              <p style="margin-bottom:24px">${htmlBody}</p>
+      const safeImage = /^https:\/\//.test(imageUrl || '') ? esc(imageUrl) : ''
+      const html = `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a">
+              ${safeImage ? `<img src="${safeImage}" alt="" style="max-width:100%;display:block;margin-bottom:24px;">` : ''}
+              <p style="margin-bottom:24px">${esc(body.trim()).replace(/\n/g, '<br>')}</p>
               <hr style="border:none;border-top:1px solid #eee;margin:32px 0"/>
               <p style="font-size:11px;color:#999">You're receiving this because you have a SureFit account. To unsubscribe, update your email preferences in account settings.</p>
-            </div>`,
-            text: body.trim(),
-          }),
+            </div>`
+      // Each person gets their own email, so nobody sees anyone else's address.
+      // Resend's batch endpoint takes up to 100 separate emails per call.
+      let sent = 0
+      for (let i = 0; i < emails.length; i += 100) {
+        const batch = emails.slice(i, i + 100).map(to => ({
+          from: process.env.FROM_EMAIL || 'onboarding@resend.dev',
+          to: [to], subject: subject.trim(), html, text: body.trim(),
+        }))
+        const resp = await fetch('https://api.resend.com/emails/batch', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(batch),
         }).catch(() => null)
         if (resp?.ok) sent += batch.length
       }

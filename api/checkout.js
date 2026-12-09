@@ -31,7 +31,7 @@ export default async function handler(req, res) {
       await stripe.subscriptions.cancel(sub.stripe_subscription_id)
       await supabase.from('subscriptions')
         .update({ plan: 'free', status: 'cancelled', updated_at: new Date().toISOString() })
-        .eq('user_id', user.id)
+        .eq('user_id', user.id).eq('plan', 'member')
       supabase.from('activity_logs').insert({
         actor_id: user.id, actor_email: user.email, actor_plan: 'member',
         action: 'user.subscription.cancelled', target_type: 'user',
@@ -57,6 +57,9 @@ export default async function handler(req, res) {
     .single()
   if (existingSub?.plan === 'member') {
     return res.status(400).json({ error: 'You are already a member.' })
+  }
+  if (existingSub?.plan && existingSub.plan !== 'free') {
+    return res.status(400).json({ error: 'Seller and staff accounts already have full access.' })
   }
 
   const appUrl = process.env.VITE_APP_URL || 'http://localhost:5173'

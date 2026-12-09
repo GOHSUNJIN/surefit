@@ -1,10 +1,10 @@
-import { createClient } from '@supabase/supabase-js'
-import { deleteUserData } from './_deleteUser.js'
+import { deleteUserData, openOrdersFor } from './_deleteUser.js'
+import { supabaseAdmin, listAllUsers } from './_lib.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
+const VALID_PLANS = ['free', 'member', 'business', 'admin', 'master']
+const STAFF = ['admin', 'master']
+// Plans an admin may hand out. Only a master may create or change staff.
+const canAssign = (callerIsMaster, plan) => VALID_PLANS.includes(plan) && (callerIsMaster || !STAFF.includes(plan))
 
 function logActivity(admin, action, target_type, target_id, target_name, metadata = null) {
   supabaseAdmin.from('activity_logs').insert({
@@ -34,17 +34,17 @@ export default async function handler(req, res) {
 
   // List users
   if (req.method === 'GET') {
-    const [{ data: authData, error }, { data: subs }, { data: profiles }] = await Promise.all([
-      supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+    let authUsers
+    try { authUsers = await listAllUsers() } catch (e) { return res.status(500).json({ error: e.message }) }
+    const [{ data: subs }, { data: profiles }] = await Promise.all([
       supabaseAdmin.from('subscriptions').select('user_id, plan'),
       supabaseAdmin.from('profiles').select('user_id, display_name, avatar_url, created_by, last_seen_at'),
     ])
-    if (error) return res.status(500).json({ error: error.message })
 
     const subsMap = Object.fromEntries((subs || []).map(s => [s.user_id, s.plan]))
     const profilesMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p]))
 
-    const users = (authData?.users || []).map(u => ({
+    const users = authUsers.map(u => ({
       id: u.id,
       email: u.email,
       display_name: profilesMap[u.id]?.display_name || null,
@@ -62,11 +62,11 @@ export default async function handler(req, res) {
   if (req.method === 'PATCH') {
     const { userId, plan } = req.body
     if (!userId || !plan) return res.status(400).json({ error: 'Missing userId or plan' })
-    const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
-    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot modify a master account' })
-    const VALID_PLANS = ['free', 'member', 'business', 'admin', 'master']
+    if (userId === admin.user.id) return res.status(400).json({ error: 'You cannot change your own plan' })
     if (!VALID_PLANS.includes(plan)) return res.status(400).json({ error: 'Invalid plan' })
-    if (plan === 'master' && !isMaster) return res.status(403).json({ error: 'Only master accounts can assign the master plan' })
+    const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
+    if (STAFF.includes(targetSub?.plan) && !isMaster) return res.status(403).json({ error: 'Only a master account can change staff accounts' })
+    if (!canAssign(isMaster, plan)) return res.status(403).json({ error: 'Only a master account can make someone staff' })
     const oldPlan = targetSub?.plan || 'free'
     const { error } = await supabaseAdmin.from('subscriptions').upsert(
       { user_id: userId, plan },
@@ -82,6 +82,9 @@ export default async function handler(req, res) {
   if (req.method === 'PUT') {
     const { email, password, plan = 'free', displayName } = req.body
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' })
+    if (String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' })
+    if (!VALID_PLANS.includes(plan)) return res.status(400).json({ error: 'Invalid plan' })
+    if (!canAssign(isMaster, plan)) return res.status(403).json({ error: 'Only a master account can create staff accounts' })
     const { data: { user: newUser }, error: createErr } = await supabaseAdmin.auth.admin.createUser({
       email, password, email_confirm: true,
     })
@@ -102,6 +105,12 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const { userId, redirectTo } = req.body
     if (!userId) return res.status(400).json({ error: 'Missing userId' })
+    const appUrl = process.env.VITE_APP_URL || ''
+    let safeRedirect = appUrl
+    try {
+      const h = new URL(redirectTo).hostname
+      if (h === 'localhost' || (h.endsWith('.vercel.app') && h.startsWith('surefit')) || (appUrl && h === new URL(appUrl).hostname)) safeRedirect = redirectTo
+    } catch { /* keep the app URL */ }
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
     if ((targetSub?.plan === 'master' || targetSub?.plan === 'admin') && !isMaster) return res.status(403).json({ error: 'Cannot impersonate an admin or master account' })
     const { data: { user: target }, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId)
@@ -109,7 +118,7 @@ export default async function handler(req, res) {
     const { data, error } = await supabaseAdmin.auth.admin.generateLink({
       type: 'magiclink',
       email: target.email,
-      options: { redirectTo: redirectTo || process.env.VITE_APP_URL || '' },
+      options: { redirectTo: safeRedirect },
     })
     if (error) return res.status(500).json({ error: error.message })
     await logActivity(admin, 'admin.user.impersonated', 'user', userId, target.email, { target_plan: targetSub?.plan })
@@ -118,10 +127,19 @@ export default async function handler(req, res) {
 
   // Delete user
   if (req.method === 'DELETE') {
-    const { userId } = req.body
+    const { userId, redirectTo } = req.body
     if (!userId) return res.status(400).json({ error: 'Missing userId' })
+    const appUrl = process.env.VITE_APP_URL || ''
+    let safeRedirect = appUrl
+    try {
+      const h = new URL(redirectTo).hostname
+      if (h === 'localhost' || (h.endsWith('.vercel.app') && h.startsWith('surefit')) || (appUrl && h === new URL(appUrl).hostname)) safeRedirect = redirectTo
+    } catch { /* keep the app URL */ }
+    if (userId === admin.user.id) return res.status(400).json({ error: 'You cannot delete your own account here' })
     const { data: targetSub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', userId).single()
-    if (targetSub?.plan === 'master' && !isMaster) return res.status(403).json({ error: 'Cannot delete a master account' })
+    if (STAFF.includes(targetSub?.plan) && !isMaster) return res.status(403).json({ error: 'Only a master account can delete staff accounts' })
+    const open = await openOrdersFor(userId, supabaseAdmin)
+    if (open > 0) return res.status(409).json({ error: `This account has ${open} open order${open !== 1 ? 's' : ''}. Cancel or complete ${open !== 1 ? 'them' : 'it'} first.` })
     const { data: { user: targetUser } } = await supabaseAdmin.auth.admin.getUserById(userId)
     const targetEmail = targetUser?.email
     await deleteUserData(userId, supabaseAdmin)

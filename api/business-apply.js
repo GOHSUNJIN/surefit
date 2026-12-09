@@ -1,18 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin, sendEmail, esc, rateLimit } from './_lib.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
-
-async function sendEmail(to, subject, html) {
-  if (!process.env.RESEND_API_KEY || !to) return
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.FROM_EMAIL || 'noreply@surefit.co', to, subject, html }),
-  }).catch(() => {})
-}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end()
@@ -38,6 +25,10 @@ export default async function handler(req, res) {
   const { brandName, category, website, pitch } = req.body
   if (!brandName?.trim()) return res.status(400).json({ error: 'Brand name is required.' })
   if (!pitch?.trim()) return res.status(400).json({ error: 'Please tell us about your brand.' })
+  if (String(brandName).length > 80 || String(pitch).length > 2000 || String(website || '').length > 200) {
+    return res.status(400).json({ error: 'Please shorten your answers.' })
+  }
+  if (rateLimit(`apply:${user.id}`, 3, 24 * 3600 * 1000)) return res.status(429).json({ error: 'You have already applied today.' })
 
   // Store application in notifications for admin review
   const { data: admins } = await supabaseAdmin
@@ -76,8 +67,8 @@ export default async function handler(req, res) {
       `New business application: ${brandName}`,
       `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;padding:32px 24px">
         <p style="font-family:monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-bottom:24px">SureFit · Business Application</p>
-        <h2 style="font-weight:300;font-size:22px;margin-bottom:16px">${brandName}</h2>
-        <pre style="font-size:13px;color:#333;white-space:pre-wrap;line-height:1.7;background:#f7f7f5;padding:16px;margin:0">${body}</pre>
+        <h2 style="font-weight:300;font-size:22px;margin-bottom:16px">${esc(brandName)}</h2>
+        <pre style="font-size:13px;color:#333;white-space:pre-wrap;line-height:1.7;background:#f7f7f5;padding:16px;margin:0">${esc(body)}</pre>
         <p style="color:#aaa;font-size:11px;margin-top:32px">Review this application in the SureFit admin panel → Users.</p>
       </div>`
     )

@@ -1,46 +1,21 @@
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin, esc, effectivePrice, sendEmail, rateLimit, clientIp } from './_lib.js'
 import { randomUUID } from 'crypto'
-import { cleanQty, stockTarget, CART_TTL_MINUTES, MAX_QTY_PER_LINE, PRODUCT_STOCK_COLUMNS } from './_stock.js'
+import { cleanQty, stockTarget, releaseOrderStock, CART_TTL_MINUTES, MAX_QTY_PER_LINE, PRODUCT_STOCK_COLUMNS } from './_stock.js'
+import { PENDING_ORDER_LIMIT, PENDING_EXPIRY_HOURS, priceOrder } from './_orderRules.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
-
-const _rl = new Map()
-function rateLimit(key, max = 5, windowMs = 60_000) {
-  const now = Date.now(); const e = _rl.get(key)
-  if (!e || now - e.t > windowMs) { _rl.set(key, { n: 1, t: now }); return false }
-  if (e.n >= max) return true
-  e.n++; return false
-}
 
 const DEFAULT_DELIVERY_FEE = 4.99
 
-function esc(s) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
-function effectivePrice(prod) {
-  if (prod.sale_price !== null && prod.sale_price !== undefined) {
-    if (!prod.sale_ends_at || new Date(prod.sale_ends_at) > new Date()) return prod.sale_price
-  }
-  return prod.price
-}
-
-async function sendEmail(to, subject, html, text) {
-  if (!process.env.RESEND_API_KEY || !to) return
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: process.env.FROM_EMAIL || 'orders@surefit.co',
-      to, subject, html, text,
-    }),
-  }).catch(err => console.error('[sendEmail]', err))
+// Pending orders hold stock until a seller acts. Cancel the ones nobody
+// confirmed in time, and give their stock back. It only touches stale rows, so it can
+// run on every checkout.
+async function sweepStalePending() {
+  const cutoff = new Date(Date.now() - PENDING_EXPIRY_HOURS * 3600 * 1000).toISOString()
+  const { data: stale } = await supabaseAdmin.from('orders')
+    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    .eq('status', 'pending').lt('created_at', cutoff)
+    .select('product_id, size, color, quantity')
+  if (stale?.length) await releaseOrderStock(supabaseAdmin, stale)
 }
 
 // ── Cart stock holds ─────────────────────────────────────────
@@ -96,9 +71,9 @@ async function handleCartAction(req, res, user) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
+  const ip = clientIp(req)
   const isCartAction = !!req.body?.action
-  if (isCartAction ? rateLimit(`cart:${ip}`, 60) : rateLimit(`order:${ip}`)) {
+  if (isCartAction ? rateLimit(`cart:${ip}`, 60) : rateLimit(`order:${ip}`, 5)) {
     return res.status(429).json({ error: 'Too many requests. Please wait a moment.' })
   }
 
@@ -109,6 +84,16 @@ export default async function handler(req, res) {
   if (authError || !user) return res.status(403).json({ error: 'Unauthorized' })
 
   if (isCartAction) return handleCartAction(req, res, user)
+
+  // Each shopper may only have a few orders waiting at once, so one account
+  // can't lock up a seller's stock.
+  await sweepStalePending().catch(err => console.error('[sweepStalePending]', err))
+  const { data: pendingRows } = await supabaseAdmin.from('orders')
+    .select('group_id').eq('user_id', user.id).eq('status', 'pending')
+  const pendingGroups = new Set((pendingRows || []).map(r => r.group_id)).size
+  if (pendingGroups >= PENDING_ORDER_LIMIT) {
+    return res.status(429).json({ error: `You have ${pendingGroups} orders waiting for sellers. Wait for one to be confirmed, or cancel one, before ordering again.` })
+  }
 
   const { items: rawItems, discountCode } = req.body
   if (!Array.isArray(rawItems) || rawItems.length === 0)
@@ -214,68 +199,55 @@ export default async function handler(req, res) {
     if (extra > 0 && (item || !usedKeys.has(key))) leftovers.push({ id: r.product_id, qty: extra, size: r.rpc_size, color: r.rpc_color })
   }
 
-  // ── Discount code validation ───────────────────────────────
-  let appliedDiscount = 0
-  let appliedCodeId = null
-  let discountScope = 'global'
-  let discountOwnerId = null
-  if (discountCode) {
-    const { data: dc } = await supabaseAdmin
-      .from('discount_codes')
-      .select('*')
-      .eq('code', String(discountCode).trim().toUpperCase())
-      .eq('active', true)
-      .limit(1)
-      .single()
-    if (dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)) {
-      discountScope = dc.scope || 'global'
-      discountOwnerId = dc.owner_id
-      const applicableItems = discountScope === 'global' ? items : items.filter(i => prodMap[i.product.id]?.owner_id === dc.owner_id)
-      const applicableSubtotal = applicableItems.reduce((s, i) => s + effectivePrice(prodMap[i.product.id]) * i.qty, 0)
-      appliedDiscount = dc.discount_type === 'percent'
-        ? parseFloat((applicableSubtotal * dc.discount_value / 100).toFixed(2))
-        : Math.min(parseFloat(dc.discount_value), applicableSubtotal)
-      appliedCodeId = dc.id
+  // ── Discount code ──────────────────────────────────────────
+  // Look the code up, then claim one use before saving the order. Claiming is
+  // atomic, so a code at its limit can't be used twice at the same moment.
+  let code = null
+  const typedCode = discountCode ? String(discountCode).trim().toUpperCase() : null
+  if (typedCode) {
+    const { data: dc } = await supabaseAdmin.from('discount_codes').select('*')
+      .eq('code', typedCode).eq('active', true).limit(1).maybeSingle()
+    const live = dc && !(dc.expires_at && new Date(dc.expires_at) < new Date()) && !(dc.max_uses !== null && dc.used_count >= dc.max_uses)
+    let usedBefore = false
+    if (live && dc.once_per_user) {
+      const { count } = await supabaseAdmin.from('orders').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).eq('discount_code', typedCode).neq('status', 'cancelled')
+      usedBefore = (count || 0) > 0
+    }
+    const scope = dc?.scope === 'global' ? 'global' : 'business'
+    const touches = live && (scope === 'global' || items.some(i => prodMap[i.product.id]?.owner_id === dc.owner_id))
+    if (touches && !usedBefore) {
+      const { data: claimedUse, error: codeErr } = await supabaseAdmin.rpc('use_discount_code', { code_id: dc.id })
+      if (!codeErr && claimedUse !== false) code = { id: dc.id, type: dc.discount_type, value: Number(dc.discount_value), scope, ownerId: dc.owner_id }
     }
   }
 
-  const subtotal = items.reduce((s, i) => s + effectivePrice(prodMap[i.product.id]) * i.qty, 0)
-  const applicableItems = discountScope === 'global' ? items : items.filter(i => prodMap[i.product.id]?.owner_id === discountOwnerId)
-  const applicableSubtotal = applicableItems.reduce((s, i) => s + effectivePrice(prodMap[i.product.id]) * i.qty, 0)
+  // Fetch per-seller delivery fees from profiles
+  const ownerIds = [...new Set(items.map(i => prodMap[i.product.id]?.owner_id).filter(Boolean))]
+  const { data: profilesData } = ownerIds.length
+    ? await supabaseAdmin.from('profiles').select('user_id, delivery_fee').in('user_id', ownerIds)
+    : { data: [] }
+  const fees = Object.fromEntries((profilesData || []).map(p => [p.user_id, p.delivery_fee ?? DEFAULT_DELIVERY_FEE]))
 
-  // ── Group items by seller; one delivery fee per seller ─────
-  const ownerGroupMap = {}
+  const priced = priceOrder(
+    items.map(i => ({ ownerId: prodMap[i.product.id].owner_id || null, unitPrice: Number(effectivePrice(prodMap[i.product.id])), qty: i.qty })),
+    code, fees, DEFAULT_DELIVERY_FEE,
+  )
+  const appliedDiscount = priced.discount
+  const appliedCode = appliedDiscount > 0 ? typedCode : null
+  const totalDelivery = priced.delivery
+
+  // One group (and one delivery fee) per seller.
+  const groupIds = {}
   for (const item of items) {
     const key = prodMap[item.product.id]?.owner_id || '__unknown__'
-    if (!ownerGroupMap[key]) ownerGroupMap[key] = { groupId: randomUUID(), items: [] }
-    ownerGroupMap[key].items.push(item)
+    if (!groupIds[key]) groupIds[key] = randomUUID()
   }
+  const numGroups = Object.keys(groupIds).length
 
-  // Fetch per-seller delivery fees from profiles
-  const uniqueOwnerIds = Object.keys(ownerGroupMap).filter(k => k !== '__unknown__')
-  const { data: profilesData } = uniqueOwnerIds.length
-    ? await supabaseAdmin.from('profiles').select('user_id, delivery_fee').in('user_id', uniqueOwnerIds)
-    : { data: [] }
-  const profileFeeMap = {}
-  for (const p of profilesData || []) profileFeeMap[p.user_id] = p.delivery_fee ?? DEFAULT_DELIVERY_FEE
-  const getDeliveryFee = (ownerId) => ownerId && ownerId !== '__unknown__'
-    ? (profileFeeMap[ownerId] ?? DEFAULT_DELIVERY_FEE)
-    : DEFAULT_DELIVERY_FEE
-
-  const numGroups = Object.keys(ownerGroupMap).length
-  const totalDelivery = parseFloat(
-    Object.keys(ownerGroupMap).reduce((s, k) => s + getDeliveryFee(k), 0).toFixed(2)
-  )
-
-  const records = items.map(item => {
+  const records = items.map((item, idx) => {
     const prod = prodMap[item.product.id]
     const key = prod.owner_id || '__unknown__'
-    const groupId = ownerGroupMap[key].groupId
-    const isApplicable = appliedDiscount > 0 && (discountScope === 'global' || prod.owner_id === discountOwnerId)
-    const lineTotal = effectivePrice(prod) * item.qty
-    const lineDiscount = isApplicable && applicableSubtotal > 0
-      ? parseFloat((appliedDiscount * lineTotal / applicableSubtotal).toFixed(2))
-      : 0
     return {
       user_id: user.id,
       buyer_email: user.email,
@@ -285,35 +257,33 @@ export default async function handler(req, res) {
       product_image_url: prod.garment_image_url || null,
       category: prod.category || null,
       owner_id: prod.owner_id || null,
-      group_id: groupId,
+      group_id: groupIds[key],
       quantity: item.qty,
       size: item.size || null,
       color: item.color || null,
       unit_price: effectivePrice(prod),
-      line_discount: lineDiscount,
-      total_price: parseFloat(Math.max(0, lineTotal - lineDiscount).toFixed(2)),
-      delivery_fee: getDeliveryFee(prod.owner_id || '__unknown__'),
-      discount_code: discountCode || null,
+      line_discount: priced.lines[idx].discount,
+      total_price: priced.lines[idx].total,
+      delivery_fee: priced.feeFor(key),
+      discount_code: appliedCode,
       status: 'pending',
     }
   })
 
+  // Give the code use back if the order can't be saved.
+  const giveBackCode = async () => {
+    if (code) await supabaseAdmin.rpc('release_discount_code', { code_id: code.id }).then(() => {}, () => {})
+  }
+
   const { data, error } = await supabaseAdmin.from('orders').insert(records).select()
-  if (error) return abort(500, 'Could not place your order. Please try again.')
+  if (error) { await giveBackCode(); return abort(500, 'Could not place your order. Please try again.') }
 
   for (const r of leftovers) {
     const { error: relErr } = await supabaseAdmin.rpc('release_stock', { p_id: r.id, p_qty: r.qty, p_size: r.size, p_color: r.color })
     if (relErr) console.error('[release leftover]', relErr)
   }
 
-  // ── Mark discount code used (atomic) ──────────────────────
-  if (appliedCodeId) {
-    // Query builders have no .catch(), so check the returned error instead.
-    const { error: codeErr } = await supabaseAdmin.rpc('use_discount_code', { code_id: appliedCodeId })
-    if (codeErr) console.error('[use_discount_code]', codeErr)
-  }
-
-  const grandTotal = subtotal - appliedDiscount + totalDelivery
+  const grandTotal = priced.total
   const itemRows = records
     .map(r => {
       const meta = [r.size, r.color].filter(Boolean).map(esc).join(' · ')
@@ -321,7 +291,7 @@ export default async function handler(req, res) {
     })
     .join('')
   const discountRow = appliedDiscount > 0
-    ? `<tr><td colspan="2" style="padding:8px 12px;color:#2a7a4b">Discount (${esc(discountCode)})</td><td style="padding:8px 12px;text-align:right;color:#2a7a4b">−S$${appliedDiscount.toFixed(2)}</td></tr>`
+    ? `<tr><td colspan="2" style="padding:8px 12px;color:#2a7a4b">Discount (${esc(appliedCode)})</td><td style="padding:8px 12px;text-align:right;color:#2a7a4b">−S$${appliedDiscount.toFixed(2)}</td></tr>`
     : ''
   const deliveryRow = `<tr><td colspan="2" style="padding:8px 12px;color:#555">Delivery (${numGroups} seller${numGroups > 1 ? 's' : ''})</td><td style="padding:8px 12px;text-align:right">S$${totalDelivery.toFixed(2)}</td></tr>`
 
@@ -336,7 +306,7 @@ export default async function handler(req, res) {
         <tfoot><tr><td colspan="2" style="padding:12px;font-weight:500">Total</td><td style="padding:12px;text-align:right;font-weight:600">S$${grandTotal.toFixed(2)}</td></tr></tfoot>
       </table>
     </div>`,
-    `Order received!\n\n${records.map(r => { const meta = [r.size, r.color].filter(Boolean).join(' · '); return `${r.product_name}${meta ? ` (${meta})` : ''} ×${r.quantity} — S$${(r.unit_price * r.quantity).toFixed(2)}` }).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${discountCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
+    `Order received!\n\n${records.map(r => { const meta = [r.size, r.color].filter(Boolean).join(' · '); return `${r.product_name}${meta ? ` (${meta})` : ''} ×${r.quantity} — S$${(r.unit_price * r.quantity).toFixed(2)}` }).join('\n')}${appliedDiscount > 0 ? `\nDiscount (${appliedCode}): −S$${appliedDiscount.toFixed(2)}` : ''}\nDelivery: S$${totalDelivery.toFixed(2)}\n\nTotal: S$${grandTotal.toFixed(2)}\n\nWe'll notify you when your order is confirmed.`
   )
 
   // Low stock alerts. Awaited so Vercel doesn't freeze the function before
@@ -377,10 +347,10 @@ export default async function handler(req, res) {
           title: notifTitle,
           body: notifBody,
         })
-      } catch {}
+      } catch (err) { console.error('[low stock alert]', err) }
     }
   })()
 
-  const groupIds = [...new Set(data.map(r => r.group_id))]
-  return res.status(200).json({ ok: true, count: data.length, groupIds })
+  const placedGroups = [...new Set(data.map(r => r.group_id))]
+  return res.status(200).json({ ok: true, count: data.length, groupIds: placedGroups })
 }

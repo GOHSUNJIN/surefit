@@ -68,3 +68,14 @@ export async function deleteUserData(userId, supabaseAdmin) {
   await supabaseAdmin.from('profiles').delete().eq('user_id', userId)
   await supabaseAdmin.from('subscriptions').delete().eq('user_id', userId)
 }
+
+// Orders still open for this person, as a buyer or as the seller.
+// Accounts with open orders must not be deleted, or the other side is stranded.
+export async function openOrdersFor(userId, supabaseAdmin) {
+  const open = ['pending', 'confirmed']
+  const [{ count: asBuyer }, { count: asSeller }] = await Promise.all([
+    supabaseAdmin.from('orders').select('id', { count: 'exact', head: true }).eq('user_id', userId).in('status', open),
+    supabaseAdmin.from('orders').select('id', { count: 'exact', head: true }).eq('owner_id', userId).in('status', open),
+  ])
+  return (asBuyer || 0) + (asSeller || 0)
+}

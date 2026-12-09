@@ -33,6 +33,12 @@ export default async function handler(req, res) {
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object
+    // Never turn a seller or staff account into a member.
+    const { data: current } = await supabase.from('subscriptions').select('plan').eq('user_id', session.metadata.supabase_uid).maybeSingle()
+    if (current?.plan && !['free', 'member'].includes(current.plan)) {
+      console.error('[webhook] skipped plan change for', current.plan, session.metadata.supabase_uid)
+      return res.status(200).json({ received: true, skipped: true })
+    }
     const { error } = await supabase.from('subscriptions').upsert({
       user_id: session.metadata.supabase_uid,
       stripe_customer_id: session.customer,
@@ -50,7 +56,7 @@ export default async function handler(req, res) {
   if (event.type === 'customer.subscription.deleted') {
     const { error } = await supabase.from('subscriptions')
       .update({ plan: 'free', status: 'cancelled', updated_at: new Date().toISOString() })
-      .eq('stripe_customer_id', event.data.object.customer)
+      .eq('stripe_customer_id', event.data.object.customer).eq('plan', 'member')
     if (error) {
       console.error('[webhook] subscription update failed:', error)
       return res.status(500).json({ error: 'Subscription sync failed' })

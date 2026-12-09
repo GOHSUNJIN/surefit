@@ -64,7 +64,7 @@ export default function CreateUserModal({ onClose, onCreated, adminPlan }) {
             <div className="biz-form__field">
               <label className="biz-form__label">Plan</label>
               <select className="biz-form__input" value={plan} onChange={e => setPlan(e.target.value)}>
-                {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p}</option>)}
+                {PLANS.filter(p => adminPlan === 'master' ? true : !['admin', 'master'].includes(p)).map(p => <option key={p} value={p}>{p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}</option>)}
               </select>
             </div>
             {error && <div style={{ fontSize: 12, color: 'red', fontFamily: 'var(--mono)' }}>{error}</div>}

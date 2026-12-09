@@ -85,7 +85,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [rawOrders, setRawOrders] = useState([])
   const [discountCodes, setDiscountCodes] = useState([])
   const [dcLoading, setDcLoading] = useState(false)
-  const [dcForm, setDcForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '' })
+  const [dcForm, setDcForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', once_per_user: false })
   const [dcSaving, setDcSaving] = useState(false)
   const [dcError, setDcError] = useState(null)
   const [bizAnalyticsSortBy, setBizAnalyticsSortBy] = useState('views')
@@ -381,7 +381,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     setDcSaving(false)
     if (json.error) { setDcError(json.error); return }
     logActivity('business.discount_code.created', 'discount_code', json.code?.id || dcForm.code, dcForm.code, { discount_type: dcForm.discount_type, discount_value: dcForm.discount_value })
-    setDcForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '' })
+    setDcForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', once_per_user: false })
     fetchDiscountCodes()
   }
 
@@ -1797,6 +1797,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <Field label="Max Uses" optional><input type="number" min="1" value={dcForm.max_uses} placeholder="No limit" onChange={e => setDcForm(f => ({ ...f, max_uses: e.target.value }))} /></Field>
                   <Field label="Ends On" optional><input type="date" value={dcForm.expires_at} onChange={e => setDcForm(f => ({ ...f, expires_at: e.target.value }))} /></Field>
                 </div>
+                <label className="ui-check"><input type="checkbox" checked={!!dcForm.once_per_user} onChange={e => setDcForm(f => ({ ...f, once_per_user: e.target.checked }))} /> Once per shopper</label>
                 {discountCodes.length > 0 && (
                   <List label="Your discount codes" className="ui-list--inset">
                     {discountCodes.slice((dcPage - 1) * DC_PAGE_SIZE, dcPage * DC_PAGE_SIZE).map(dc => {

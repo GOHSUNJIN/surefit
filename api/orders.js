@@ -1,10 +1,7 @@
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin, esc, sendEmail } from './_lib.js'
+import { canMoveStatus, withinReturnWindow, RETURN_WINDOW_DAYS } from './_orderRules.js'
 import { releaseOrderStock, stockTarget, productSizes, PRODUCT_STOCK_COLUMNS } from './_stock.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
 
 async function verifyPortalUser(token) {
   if (!token) return null
@@ -21,21 +18,6 @@ async function verifyAnyUser(token) {
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) return null
   return user
-}
-
-async function sendEmail(to, subject, html, text) {
-  if (!process.env.RESEND_API_KEY || !to) return
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: process.env.FROM_EMAIL || 'orders@surefit.co',
-      to, subject, html, text,
-    }),
-  }).catch(err => console.error('[sendEmail]', err))
 }
 
 const STATUS_EMAIL = {
@@ -69,10 +51,6 @@ const STATUS_EMAIL = {
 const VALID_STATUSES = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned']
 const VALID_REASON_TYPES = ['wrong_size', 'defective', 'changed_mind', 'not_as_described', 'other']
 
-function esc(s) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
 function logActivity(actorId, actorEmail, actorPlan, action, targetId, targetName, metadata) {
   supabaseAdmin.from('activity_logs').insert({
     actor_id: actorId, actor_email: actorEmail, actor_plan: actorPlan,
@@ -85,9 +63,10 @@ export default async function handler(req, res) {
   const token = req.headers.authorization?.replace('Bearer ', '')
   const caller = await verifyPortalUser(token)
 
+  // Everyone can act on their own purchases, including sellers and staff.
   let regularUser = null
-  if (!caller && (req.method === 'PATCH' || req.method === 'POST')) {
-    regularUser = await verifyAnyUser(token)
+  if (req.method === 'PATCH' || req.method === 'POST') {
+    regularUser = caller?.user || await verifyAnyUser(token)
   }
 
   if (!caller && !regularUser) return res.status(403).json({ error: 'Forbidden' })
@@ -110,16 +89,23 @@ export default async function handler(req, res) {
     if (trimmedReason.length > 500) {
       return res.status(400).json({ error: 'Description must be 500 characters or fewer' })
     }
+    // Only pictures uploaded to our own storage.
+    const storage = `${process.env.VITE_SUPABASE_URL}/storage/v1/`
     const safeImageUrls = Array.isArray(imageUrls)
-      ? imageUrls.slice(0, 3).filter(u => typeof u === 'string')
+      ? imageUrls.slice(0, 3).filter(u => typeof u === 'string' && u.startsWith(storage))
       : []
 
     const { data: groupOrders } = await supabaseAdmin.from('orders')
-      .select('id, user_id, status, owner_id').eq('group_id', groupId)
+      .select('id, user_id, status, owner_id, updated_at').eq('group_id', groupId)
     if (!groupOrders?.length) return res.status(404).json({ error: 'Order not found' })
     if (!groupOrders.every(o => o.user_id === authUser.id)) return res.status(403).json({ error: 'Forbidden' })
     if (!groupOrders.every(o => o.status === 'delivered')) {
       return res.status(400).json({ error: 'Only delivered orders can be returned' })
+    }
+    // updated_at is when the order was marked delivered; status can't change after that.
+    const deliveredAt = groupOrders.map(o => o.updated_at).sort().pop()
+    if (!withinReturnWindow(deliveredAt)) {
+      return res.status(400).json({ error: `Returns close ${RETURN_WINDOW_DAYS} days after delivery` })
     }
 
     const { data: existing } = await supabaseAdmin.from('return_requests')
@@ -274,8 +260,25 @@ export default async function handler(req, res) {
     if (!status || (!orderId && !groupId)) return res.status(400).json({ error: 'Missing orderId or groupId and status' })
     if (!VALID_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' })
 
-    // Regular buyers can only cancel pending orders
-    if (regularUser && !caller) {
+    // Buyers (anyone acting on their own purchase) can only cancel pending orders.
+    const ownPurchase = async () => {
+      if (!regularUser) return false
+      const q = groupId
+        ? supabaseAdmin.from('orders').select('user_id').eq('group_id', groupId)
+        : supabaseAdmin.from('orders').select('user_id').eq('id', orderId)
+      const { data: rows } = await q
+      return !!rows?.length && rows.every(r => r.user_id === regularUser.id)
+    }
+    const isSellerOfIt = async () => {
+      if (!caller) return false
+      if (isAdmin) return true
+      const q = groupId
+        ? supabaseAdmin.from('orders').select('owner_id').eq('group_id', groupId)
+        : supabaseAdmin.from('orders').select('owner_id').eq('id', orderId)
+      const { data: rows } = await q
+      return !!rows?.length && rows.every(r => r.owner_id === caller.user.id)
+    }
+    if (!(await isSellerOfIt()) && await ownPurchase()) {
       if (status !== 'cancelled') return res.status(403).json({ error: 'Forbidden' })
 
       if (groupId) {
@@ -310,26 +313,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true })
     }
 
-    // Portal users (admin/master/business)
+    // Portal users (admin/master/business) acting as the seller
+    if (!caller) return res.status(403).json({ error: 'Forbidden' })
     if (groupId) {
       const { data: groupOrders } = await supabaseAdmin.from('orders')
-        .select('id, owner_id, buyer_email, product_name, size, color, quantity, total_price, delivery_fee')
+        .select('id, owner_id, status, buyer_email, product_name, size, color, quantity, total_price, delivery_fee')
         .eq('group_id', groupId)
       if (!groupOrders?.length) return res.status(404).json({ error: 'Group not found' })
       if (!isAdmin && !groupOrders.every(o => o.owner_id === caller.user.id))
         return res.status(403).json({ error: 'Forbidden' })
+      const fromStatus = groupOrders[0].status
+      if (!groupOrders.every(o => o.status === fromStatus) || !canMoveStatus(fromStatus, status)) {
+        return res.status(400).json({ error: `An order that is ${fromStatus} can't be marked ${status}` })
+      }
       // Stock goes back only when an order that was still holding it
       // (pending or confirmed) is cancelled.
       const holding = ['pending', 'confirmed']
-      const toRelease = status === 'cancelled'
-        ? await supabaseAdmin.from('orders').update({ status, updated_at: new Date().toISOString() })
-            .eq('group_id', groupId).in('status', holding).select('product_id, size, color, quantity')
-        : { data: [] }
-      if (toRelease.error) return res.status(500).json({ error: toRelease.error.message })
-      const { error } = await supabaseAdmin.from('orders')
-        .update({ status, updated_at: new Date().toISOString() }).eq('group_id', groupId)
+      const { data: moved, error } = await supabaseAdmin.from('orders')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('group_id', groupId).eq('status', fromStatus)
+        .select('product_id, size, color, quantity')
       if (error) return res.status(500).json({ error: error.message })
-      await releaseOrderStock(supabaseAdmin, toRelease.data || [])
+      if (status === 'cancelled' && holding.includes(fromStatus)) await releaseOrderStock(supabaseAdmin, moved || [])
       logActivity(caller.user.id, caller.user.email, caller.plan,
         isAdmin ? 'admin.order.status_changed' : 'business.order.status_changed',
         groupId, null, { status, group: true })
@@ -338,7 +343,7 @@ export default async function handler(req, res) {
       if (tmpl && first?.buyer_email) {
         const itemRows = groupOrders.map(o => {
           const meta = [o.size, o.color].filter(Boolean).join(' · ')
-          return `<tr><td style="padding:6px 0">${o.product_name}${meta ? `<br><span style="font-size:11px;color:#888">${meta}</span>` : ''}</td><td style="padding:6px 0;text-align:right">×${o.quantity}</td><td style="padding:6px 0 6px 16px;text-align:right">S$${parseFloat(o.total_price).toFixed(2)}</td></tr>`
+          return `<tr><td style="padding:6px 0">${esc(o.product_name)}${meta ? `<br><span style="font-size:11px;color:#888">${esc(meta)}</span>` : ''}</td><td style="padding:6px 0;text-align:right">×${o.quantity}</td><td style="padding:6px 0 6px 16px;text-align:right">S$${parseFloat(o.total_price).toFixed(2)}</td></tr>`
         }).join('')
         const delivery = parseFloat(first.delivery_fee || 0)
         const grandTotal = groupOrders.reduce((s, o) => s + parseFloat(o.total_price), 0) + delivery
@@ -362,24 +367,19 @@ export default async function handler(req, res) {
     }
 
     const { data: order } = await supabaseAdmin.from('orders')
-      .select('owner_id, buyer_email, product_name, size, quantity, total_price')
+      .select('owner_id, status, buyer_email, product_name, size, quantity, total_price')
       .eq('id', orderId).single()
-    if (!isAdmin) {
-      if (!order || order.owner_id !== caller.user.id) return res.status(403).json({ error: 'Forbidden' })
+    if (!order) return res.status(404).json({ error: 'Order not found' })
+    if (!isAdmin && order.owner_id !== caller.user.id) return res.status(403).json({ error: 'Forbidden' })
+    if (!canMoveStatus(order.status, status)) {
+      return res.status(400).json({ error: `An order that is ${order.status} can't be marked ${status}` })
     }
-    let toRelease = []
-    if (status === 'cancelled') {
-      const { data: moved, error: mErr } = await supabaseAdmin.from('orders')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', orderId).in('status', ['pending', 'confirmed'])
-        .select('product_id, size, color, quantity')
-      if (mErr) return res.status(500).json({ error: mErr.message })
-      toRelease = moved || []
-    }
-    const { error } = await supabaseAdmin.from('orders')
-      .update({ status, updated_at: new Date().toISOString() }).eq('id', orderId)
+    const { data: moved, error } = await supabaseAdmin.from('orders')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', orderId).eq('status', order.status)
+      .select('product_id, size, color, quantity')
     if (error) return res.status(500).json({ error: error.message })
-    await releaseOrderStock(supabaseAdmin, toRelease)
+    if (status === 'cancelled') await releaseOrderStock(supabaseAdmin, moved || [])
     logActivity(caller.user.id, caller.user.email, caller.plan,
       isAdmin ? 'admin.order.status_changed' : 'business.order.status_changed',
       orderId, order?.product_name, { status })
@@ -396,7 +396,7 @@ export default async function handler(req, res) {
           <h2 style="font-weight:300;font-size:24px;margin-bottom:8px">${tmpl.headline}</h2>
           <p style="color:#666;margin-bottom:24px">${tmpl.line}</p>
           <div style="padding:16px;background:#f9f9f9;margin-bottom:16px;font-size:14px;line-height:1.6">
-            <strong>${order.product_name}</strong>${sizeLabel}<br/>
+            <strong>${esc(order.product_name)}</strong>${esc(sizeLabel)}<br/>
             <span style="color:#666">Qty: ${order.quantity} &nbsp;·&nbsp; Total: ${priceLabel}</span>
           </div>${fitNudge}
         </div>`,
