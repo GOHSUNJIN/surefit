@@ -248,6 +248,7 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="portal__header">
               <div className="portal__header-eyebrow"><span lang="ko">관리자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">What needs your attention across the shop today.</p>
             </div>
 
             {/* ── KPI row ── */}

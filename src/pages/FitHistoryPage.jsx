@@ -280,6 +280,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
           <div>
             <p className="page-han" lang="ko">핏 기록</p>
             <h1 className="fit-history__title">Fit History</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">How each piece you ordered fitted, and the size to pick next time.</p>
           </div>
           {!loading && totalOrders > 0 && (
             <div className="fit-history__hero-right">

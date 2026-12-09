@@ -77,6 +77,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
           <div>
             <p className="page-han" lang="ko">최근 본 상품</p>
             <h1 className="history-page__title">History</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">Pieces you opened recently, newest first.</p>
           </div>
           {historyItems.length > 0 && (
             <div className="history-page__hero-right">
@@ -91,7 +92,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
       {historyItems.length === 0 ? (
         <div className="saved-page__empty">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/><path d="M12 7v5l3 2"/>
           </svg>
           <div className="saved-page__empty-title">No History Yet</div>
           <div className="saved-page__empty-sub">Pieces you open show up here so you can find them again.</div>

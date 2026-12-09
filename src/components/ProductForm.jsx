@@ -764,11 +764,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <div className="pf__field">
               <label className="pf__label">Fabric Type</label>
               <select key={form.category} className="pf__input" value={form.fabric_type || 'woven'} onChange={e => set('fabric_type', e.target.value)}>
-                <option value="woven">Woven</option>
-                <option value="stretch">Stretch</option>
-                <option value="knit">Knit</option>
+                <option value="woven">Woven (cotton, denim)</option>
+                <option value="stretch">Stretch (jersey)</option>
+                <option value="knit">Knit (knitwear)</option>
               </select>
-              <p className="ui-field__hint">Woven: cotton, denim, linen. Stretch: jersey, modal. Knit: knitwear. Changes how strict the fit score is.</p>
+              <p className="ui-field__hint">Changes how strict the fit score is.</p>
             </div>
             )}
             <div className="pf__field">

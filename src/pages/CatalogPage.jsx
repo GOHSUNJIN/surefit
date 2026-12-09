@@ -298,6 +298,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
         <div>
           <p lang="ko" className="sf-ko">{bodyTwin ? '내 몸에 맞춘 상품' : '전체 상품'}</p>
           <h1 className="sfc__title">{activeCategory === 'All' ? 'Catalog' : activeCategory}</h1>
+          <p className="ui-pagehead__sub">{bodyTwin ? 'Every piece is scored against your body twin.' : 'Pieces from independent Seoul and Singapore labels.'}</p>
         </div>
         <div className="sfc__headside">
           {!loading && <span className="sfc__count">{filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}</span>}

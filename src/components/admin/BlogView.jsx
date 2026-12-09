@@ -403,7 +403,7 @@ export default function BlogView() {
   }
 
   /* ── List ── */
-  const fmt = d => new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
+  const fmt = d => new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '\u00a0')
   return (
     <div>
       <div className="ui-pagebar">

@@ -1,4 +1,4 @@
-import { EmptyState } from '../ui/index.jsx'
+import { EmptyState, Toolbar, SearchInput, Chip } from '../ui/index.jsx'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
@@ -125,30 +125,18 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           adminPlan={adminPlan}
         />
       )}
-      <div className="users-toolbar">
-        <input
-          className="biz-form__input"
-          type="search"
-          placeholder="Search name or email…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{ maxWidth: 260 }}
-        />
-        <div className="users-chips" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+      <div className="ui-pagebar">
+        <span className="ui-pagebar__count">{filtered.length} user{filtered.length !== 1 ? 's' : ''}</span>
+        <button type="button" className="ui-btn ui-btn--primary" onClick={() => setShowCreate(true)}><IcoPlus /> Create User</button>
+      </div>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search name or email" label="Search users" />
+        <div className="ui-chips" role="group" aria-label="Plan">
           {['all', 'free', 'member', 'business', 'staff'].map(p => (
-            <button key={p} type="button" className={'ui-chip ui-chip--sm' + (planFilter === p ? ' is-on' : '')} aria-pressed={planFilter === p} onClick={() => setPlanFilter(p)}>
-              {p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}
-            </button>
+            <Chip key={p} on={planFilter === p} onClick={() => setPlanFilter(p)}>{p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}</Chip>
           ))}
         </div>
-        <span className="users-count" style={{ whiteSpace: 'nowrap' }}>
-          {filtered.length} user{filtered.length !== 1 ? 's' : ''}
-        </span>
-        <button className="btn btn--solid" onClick={() => setShowCreate(true)}
-          style={{ marginLeft: 'auto', fontSize: 12, padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-          <IcoPlus /> Create User
-        </button>
-      </div>
+      </Toolbar>
 
       <div className="users-list">
         <div className="users-list__head">
@@ -198,7 +186,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   const ago = timeAgo(u.last_seen_at)
                   const parts = [
                     isOnline ? 'Online now' : ago ? `Seen ${ago}` : 'Never signed in',
-                    u.created_at ? `joined ${new Date(u.created_at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' })}` : null,
+                    u.created_at ? `joined ${new Date(u.created_at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' }).replace('Sept', 'Sep')}` : null,
                     creatorLabel ? `added by ${creatorLabel}` : null,
                   ].filter(Boolean)
                   return (

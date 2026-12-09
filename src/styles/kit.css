@@ -551,3 +551,89 @@ time, .ui-row__aside, .ui-row__meta time, .admin-logs__time, .om-row__date, .fit
 .app-shell .brand-page > .brand-page__owner-bar, .app-shell .brand-page > .brand-page__cover { width: auto !important; max-width: none !important; margin-left: 48px !important; margin-right: 48px !important; box-sizing: border-box; }
 @media (max-width: 900px) { .app-shell .brand-page > .brand-page__owner-bar, .app-shell .brand-page > .brand-page__cover { margin-left: 24px !important; margin-right: 24px !important; } }
 @media (max-width: 600px) { .app-shell .brand-page > .brand-page__owner-bar, .app-shell .brand-page > .brand-page__cover { margin-left: 16px !important; margin-right: 16px !important; } }
+
+/* ── Product page, round 4 ────────────────────────────────────────── */
+.pmodal__size.is-fit { box-shadow: inset 0 -2px 0 var(--ink-3) !important; outline: 0 !important; }
+.pp-size-score--good { color: var(--ink) !important; }
+.pp-size-score--ok { color: var(--ink-2) !important; }
+.pp-size-score--poor { color: var(--accent-text) !important; }
+.pp-quick-edit__meas { font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; color: var(--ink-2) !important; }
+.pp-quick-edit__btn { font-size: 13px !important; font-weight: 600 !important; color: var(--ink-2) !important; text-decoration: underline; text-underline-offset: 3px; background: none !important; border: 0 !important; }
+.pp-fit-verdict { font-size: 13px !important; font-family: inherit !important; letter-spacing: 0 !important; text-transform: none !important; }
+.pp-facts a, .product-page a.pp-link-btn, .pp-facts__row a { color: var(--ink) !important; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.pp-review-delete { font-size: 13px !important; color: var(--ink-2) !important; text-decoration: underline; font-family: inherit !important; }
+
+/* ── One shopper page container ───────────────────────────────────── */
+.app-shell :is(.plans-page, .report-page, .demo-page) { max-width: 1400px !important; padding-left: 32px !important; padding-right: 32px !important; margin-left: auto; margin-right: auto; }
+@media (max-width: 760px) { .app-shell :is(.plans-page, .report-page, .demo-page) { padding-left: 16px !important; padding-right: 16px !important; } }
+.report-form { background: var(--card); border: 1px solid var(--line-soft); padding: 24px; }
+.report-form__req { color: var(--ink-3) !important; }
+.report-form :is(input, textarea):focus { border-color: var(--ink) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent) !important; }
+.report-form .btn, .report-form button[type="submit"] { min-height: 44px !important; height: 44px; padding: 0 22px !important; font-size: 15px !important; }
+.tryon2__size-note { font-size: 13px !important; }
+
+/* ── Catalog page ─────────────────────────────────────────────────── */
+.app-shell .sfc__title { font-weight: 600 !important; letter-spacing: -0.02em !important; }
+.sfc__head .ui-pagehead__sub { margin-top: 10px; }
+.app-shell:not(.is-store) .portal-main .catalog-page { padding-left: var(--pp, 48px) !important; padding-right: var(--pp, 48px) !important; max-width: none !important; }
+.cproduct__tag--sale { background: var(--card) !important; color: var(--accent-text) !important; box-shadow: inset 0 0 0 1.5px var(--accent-btn) !important; border: 0 !important; }
+.app-shell .cproduct__edit { font-size: 13px !important; font-weight: 600 !important; color: var(--ink-2) !important; text-decoration: underline; text-underline-offset: 3px; font-family: inherit !important; }
+.app-shell .sfc__sort { min-height: 40px; padding: 0 36px 0 12px !important; font-size: 14px !important; border: 1px solid var(--line) !important; background-color: var(--card) !important; border-radius: 0 !important; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b655c' stroke-width='1.4'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; color: var(--ink) !important; }
+.users-list { background: var(--card) !important; border: 1px solid var(--line-soft) !important; display: block !important; gap: 0 !important; }
+.users-list__head { background: var(--card) !important; border-bottom: 1px solid var(--line-soft) !important; padding: 12px 20px !important; font-size: 13px !important; font-weight: 600 !important; color: var(--ink-3) !important; }
+.users-row { margin: 0 !important; background: var(--card) !important; box-shadow: none !important; border-left: 0 !important; border-right: 0 !important; }
+.users-row--self { background: var(--card) !important; }
+.ui-pagebar .ui-btn svg { margin-right: 6px; }
+@media (max-width: 760px) { .ui-pagebar .ui-btn, .portal__content-header .ui-btn, .portal__content-header .btn { width: auto !important; } .users-row > div:last-child { justify-content: flex-start !important; } }
+
+/* ── Storefront, round 4 ──────────────────────────────────────────── */
+.app-shell .brand-page > .brand-page__owner-bar { margin-top: 32px !important; }
+.brand-page__stat-item--cat { display: none !important; }
+.app-shell .brand-page .catalog-page__sort-wrap { border: 0 !important; background: none !important; padding: 0 !important; display: flex !important; align-items: center; gap: 8px; }
+.app-shell .brand-page .catalog-page__sort { min-width: 170px; min-height: 40px; padding: 0 36px 0 12px !important; border: 1px solid var(--line) !important; background-color: var(--card) !important; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b655c' stroke-width='1.4'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; color: var(--ink) !important; }
+.brand-page__identity { display: flex; align-items: center !important; gap: 20px !important; }
+.ui-pagehead__sub--inline { margin: 10px 0 0 !important; font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 60ch; }
+.history-page__head, .history-page__header, .fit-history__header, .fit-history-page .fit-history__head, .saved-page__head { border-bottom: 0 !important; }
+.fit-history-page .catalog-page__breadcrumb, .fit-history__crumb, .fit-history-page nav[aria-label="Breadcrumb"] { display: none !important; }
+.fit-history__breadcrumb { display: none !important; }
+
+/* ── Member dashboard, round 4 ────────────────────────────────────── */
+.app-shell .dshelf__more { color: var(--ink-2) !important; text-decoration: underline !important; text-underline-offset: 3px; font-weight: 600 !important; font-size: 14px !important; }
+.app-shell .dstudio-bar__badge { background: var(--surface-2) !important; color: var(--ink-2) !important; box-shadow: none !important; border: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.dshelf__scroll { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 16px !important; overflow: visible !important; }
+.dshelf__scroll > .dshelf__item { width: auto !important; min-width: 0 !important; flex: none !important; }
+@media (max-width: 900px) { .dshelf__scroll { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.app-shell :is(.dshelf__brand, .dshelf__item-brand) { font-size: 12px !important; font-weight: 600 !important; color: var(--ink-3) !important; text-transform: none !important; letter-spacing: 0 !important; font-family: inherit !important; }
+.app-shell :is(.dshelf__name, .dshelf__item-name) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
+
+/* ── One secondary and one disabled button style ──────────────────── */
+.app-shell :is(.pf__continue-btn, .brand-page__share, .ptable__more > button, .ptable__actions .ui-btn--outline + .ui-btn) { border: 1.5px solid var(--accent-btn) !important; color: var(--accent-text) !important; background: var(--card) !important; }
+.app-shell :is(.ui-btn, .btn, button):disabled { opacity: 0.45 !important; cursor: not-allowed !important; }
+.app-shell .ui-btn--primary:disabled, .app-shell .btn--solid:disabled { background: var(--accent-btn) !important; color: #fff !important; }
+
+/* ── One switch: ink track when on, grey track when off ───────────── */
+.app-shell .ui-switch, .app-shell .settings-toggle, .app-shell .sfc__knob { border-radius: 999px !important; }
+.app-shell .ui-switch { background: var(--surface-2) !important; border: 0 !important; }
+.app-shell .ui-switch .ui-switch__knob { border-radius: 50% !important; top: 3px !important; left: 3px !important; width: 18px !important; height: 18px !important; background: #fff !important; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+.app-shell:not(.is-store) .portal-main button.ui-switch.is-on, .app-shell .ui-switch.is-on { background: var(--ink) !important; }
+.app-shell .ui-switch.is-on .ui-switch__knob { transform: translateX(20px); background: var(--card) !important; }
+[data-theme="onyx"] .app-shell .ui-switch { background: #3A352E !important; }
+[data-theme="onyx"] .app-shell .ui-switch.is-on .ui-switch__knob { background: #141210 !important; }
+.app-shell .sfc__knob { background: var(--surface-2) !important; }
+.app-shell .sfc__knob span { border-radius: 50% !important; background: #fff !important; }
+.admin-logs__count { font-size: 13px !important; color: var(--ink-3) !important; margin: 0 0 10px !important; font-family: inherit !important; }
+.social-link-row--stacked { grid-template-columns: 40px 1fr !important; margin-bottom: 16px !important; }
+.social-link-row--stacked .social-link-name { grid-column: 1 / -1; margin-bottom: -2px; }
+.social-link-input { min-height: 40px !important; height: 40px; }
+.social-link-icon { height: 40px !important; }
+.app-shell .pf-guide-template-btn { background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; color: var(--ink-2) !important; text-decoration: underline; text-underline-offset: 3px; font-size: 14px !important; font-weight: 600 !important; }
+.app-shell .pf-guide-template-btn:hover { color: var(--ink) !important; }
+
+/* ── Line breaks, round 4 ─────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .pf__tabs { scroll-padding: 16px; mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .ui-tabs + .ui-stats, .portal__content-header + .ui-stats { margin-top: 0; }
+}
+.pf__field .ui-field__hint { max-width: none; }
+.order-card__item-title, .order-card__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+@media (max-width: 760px) { .biz-analytics .portal__content-header { gap: 8px !important; margin-bottom: 16px !important; } .biz-analytics .portal__content-header .ui-tabs { margin-bottom: 0; } }

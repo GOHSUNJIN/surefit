@@ -643,6 +643,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
           <div>
             <p className="orders-page__han" lang="ko">주문 내역</p>
             <h1 className="orders-page__title">My Orders</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">Track deliveries, rate the fit and request returns.</p>
           </div>
         </div>
       </div>

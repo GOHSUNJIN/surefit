@@ -245,7 +245,7 @@ export function AdminDiscountCodesView() {
     !bizSearch.trim() || b.label.toLowerCase().includes(bizSearch.toLowerCase())
   )
 
-  const fmtDate = d => d ? new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No end date'
+  const fmtDate = d => d ? new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '\u00a0') : 'no end date'
   const canCreate = form.code.trim() && form.discount_value && !(form.scope === 'business' && !form.target_owner_id)
   return (
     <div className="ui-sections">

@@ -91,6 +91,8 @@ function dateRangeFrom(key) {
   return null
 }
 
+const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'for', 'in', 'of', 'on', 'or', 'the', 'to'])
+const titleCase = t => String(t).split(' ').map((w, i) => i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 const humanAction = (key = '') => {
   const parts = key.split('.').slice(1)
   if (!parts.length) return key
@@ -289,7 +291,7 @@ export default function ActivityLogsView({ user, plan }) {
                       </div>
                     </td>
                     <td className="admin-logs__td admin-logs__td--action">
-                      <span className="admin-logs__action-label">{ACTION_LABELS[log.action] || humanAction(log.action)}</span>
+                      <span className="admin-logs__action-label">{titleCase(ACTION_LABELS[log.action] || humanAction(log.action))}</span>
                       <span className="admin-logs__action-key" title={log.action}>{log.action}</span>
                     </td>
                     <td className="admin-logs__td admin-logs__td--target">

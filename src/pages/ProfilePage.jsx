@@ -15,6 +15,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
       <header className="profile__head">
         <p className="page-han" lang="ko">내 정보</p>
         <h1 className="profile__title">Profile</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">Your account, body twin and activity.</p>
       </header>
 
       <div className="profile__grid">

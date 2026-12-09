@@ -28,7 +28,7 @@ function BroadcastHistory() {
   if (loading) return <p className="ui-loading">Loading broadcasts…</p>
   if (!logs.length) return <EmptyState title="No Broadcasts Yet" body="Emails you send from Compose are listed here." />
 
-  const fmt = d => new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
+  const fmt = d => new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '\u00a0')
   return (
     <List label="Sent broadcasts">
       {logs.map(log => (

@@ -194,7 +194,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
   const ease     = EASE[g.id][size]
   const verdict  = getVerdict(score, size, rec)
   const sc       = scoreColor(score)
-  const fitLabel = score >= 88 ? 'GREAT FIT' : score >= 78 ? 'GOOD FIT' : 'CHECK SIZE'
+  const fitLabel = score >= 88 ? 'Great' : score >= 78 ? 'Decent' : 'Risky'
   const twinLabel = bodyTwin ? formatTwinLabel(bodyTwin) : "5'7\", 34C, 27W, 37H"
 
   const liveBreakdown = liveResults?.[g.id]?.allSizes?.[size]?.breakdown
@@ -252,7 +252,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
         {/* Product header */}
         <div className="tryon2__prod-head">
           <div>
-            <div className="tryon2__prod-cat">{g.cat}</div>
+            <div className="tryon2__prod-cat">{g.cat.charAt(0) + g.cat.slice(1).toLowerCase()}</div>
             <div className="tryon2__prod-name">{g.name}</div>
           </div>
           <div className="tryon2__prod-price">S${g.price}</div>
@@ -280,7 +280,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
               </button>
             ))}
           </div>
-          <div className="tryon2__size-note">· = recommended for your body twin</div>
+          <div className="tryon2__size-note">The dot marks the best size for your body twin.</div>
         </div>
 
         {/* Fit breakdown */}

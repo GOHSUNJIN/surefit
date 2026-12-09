@@ -1413,11 +1413,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a Review</button>
             )}
             {canReview && myReview && !editingMyReview && (
-              <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit your review</button>
+              <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit Your Review</button>
             )}
             {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
               <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>
-                Buy This Piece to Review It
+                Buy this piece to leave a review.
               </span>
             )}
           </div>

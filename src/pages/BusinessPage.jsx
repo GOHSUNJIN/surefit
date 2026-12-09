@@ -1086,6 +1086,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="portal__header">
                 <div className="portal__header-eyebrow"><span lang="ko">판매자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">What needs your attention in your shop today.</p>
               </div>
 
               {/* ── Onboarding banner ── */}
@@ -1419,7 +1420,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div>
                   <div className="portal__content-ko" lang="ko">분석</div>
                   <div className="portal__content-title">Analytics</div>
-                  <div className="portal__content-sub">Sales, returns and fit for {rangeLabel.toLowerCase()}</div>
+                  <div className="portal__content-sub">Sales, returns and fit for {rangeLabel.toLowerCase()}.</div>
                 </div>
                 <Tabs label="Date range" value={aPeriod} onChange={setAPeriod}
                   items={[{ key: '7d', label: '7 Days' }, { key: '30d', label: '30 Days' }, { key: 'all', label: 'All Time' }]} />
@@ -1573,7 +1574,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       </svg>
                     )},
                   ].map(({ key, placeholder, icon }) => (
-                    <div key={key} className="social-link-row">
+                    <div key={key} className="social-link-row social-link-row--stacked">
                       <label className="social-link-name" htmlFor={`social-${key}`}>{({ instagram: 'Instagram', tiktok: 'TikTok', twitter: 'X', facebook: 'Facebook', website: 'Website' })[key]}</label>
                       <div className="social-link-icon">{icon}</div>
                       <div className="social-link-input-wrap">
@@ -1625,7 +1626,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div>
                     <div className="settings-card__kicker">Default Measurements</div>
                     <div className="settings-card__hint">
-                      Used for every product set to Brand Default. Enter the body measurement each size is cut for, in centimetres. Fit scores compare these with each shopper's body. Leave a row blank to hide it.
+                      Body measurements in centimetres for each size, used by every product set to Brand Default. Leave a row blank to hide it.
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -2007,7 +2008,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="portal__content-ko" lang="ko">상품 관리</div>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
-                  {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live
+                  {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live.
                 </div>
               </div>
               {mode === null && (
