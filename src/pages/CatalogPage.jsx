@@ -292,6 +292,10 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
   const catCounts = Object.fromEntries(CATEGORIES.map(c => [c, c === 'All' ? products.length : products.filter(p => p.category === c).length]))
   const toggleFits = () => { const next = !fitFilter; setFitFilter(next); if (next && sort !== 'fit-score') setSort('fit-score') }
 
+  // No products listed at all yet: show an opening note, not a failed search.
+  const shopEmpty = !loading && products.length === 0
+  const isSeller = plan === 'business' || plan === 'admin' || plan === 'master'
+
   return (
     <div className="catalog-page sfc">
       <div className="sfc__head">
@@ -300,7 +304,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <h1 className="sfc__title">{activeCategory === 'All' ? 'Catalog' : activeCategory}</h1>
           <p className="ui-pagehead__sub">{bodyTwin ? 'Every piece is scored against your body twin.' : 'Pieces from independent Seoul and Singapore labels.'}</p>
         </div>
-        <div className="sfc__headside">
+        {!shopEmpty && <div className="sfc__headside">
           {!loading && <span className="sfc__count">{filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}</span>}
           <label htmlFor="sfc-sort" className="sr-only">Sort</label>
           <select id="sfc-sort" className="sfc__sort" value={sort} onChange={e => setSort(e.target.value)}>
@@ -309,9 +313,32 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
           <button className="sfc__filters-btn" onClick={() => setFiltersOpen(v => !v)} aria-expanded={filtersOpen}>
             Filters{activeFilterCount > 0 && <span className="sfc__badge">{activeFilterCount}</span>}
           </button>
-        </div>
+        </div>}
       </div>
 
+      {shopEmpty ? (
+        <div className="sf-empty sfc__opening">
+          <p lang="ko" className="sf-ko">곧 공개됩니다</p>
+          <h2 className="sf-empty__title">New Labels Are on the Way</h2>
+          <p className="sf-empty__body">
+            {isSeller
+              ? 'Your pieces will be the first shoppers see. Add a product and upload its size chart once.'
+              : bodyTwin
+                ? 'The first Seoul and Singapore labels are uploading their size charts. Your body twin is ready, so every piece arrives already scored for you.'
+                : 'The first Seoul and Singapore labels are uploading their size charts. Build your body twin now and every piece arrives already scored for you.'}
+          </p>
+          <div className="sfc__opening-actions">
+            {isSeller ? (
+              <Link to="/products" className="sf-btn sf-btn--ink">Add Your First Product</Link>
+            ) : bodyTwin ? (
+              <Link to="/demo" className="sf-btn sf-btn--line">Preview the Demo</Link>
+            ) : (
+              <button className="sf-btn sf-btn--ink" onClick={user ? onSetupTwin : onSignUp}>Build Your Body Twin</button>
+            )}
+            {!isSeller && <Link to="/plans" className="ui-link">Sell on SureFit</Link>}
+          </div>
+        </div>
+      ) : (
       <div className="sfc__layout">
         <aside className={'sfc__rail' + (filtersOpen ? ' is-open' : '')} aria-label="Filters">
           <div className="catalog-page__search-wrap" style={{ position: 'relative' }}>
@@ -682,6 +709,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
 
         </section>
       </div>
+      )}
 
       <ProductModal
         product={selected}

@@ -313,6 +313,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
           <Link to="/demo" className="dbtn dbtn--line">Preview the Demo</Link>
         </div>
 
+        {products.length > 0 && (
         <div className="dshelf">
           <div className="dshelf__hd">
             <span className="dshelf__title">{recentlyViewed.length || !topFits.length ? 'Recently Viewed' : 'Best Fits for You'}</span>
@@ -355,6 +356,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   )

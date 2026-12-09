@@ -162,7 +162,7 @@ function Ranking({ onSignUp }) {
   const shown = items.filter(p => tab === 'All' || p.category === tab).slice(0, 8)
   return (
     <section className="sf-wrap sf-section sf-section--tight">
-      <SectionHead ko="주간 랭킹" en="This Week's Ranking" aside={items.length > 0 && (
+      <SectionHead ko={items.length ? '주간 랭킹' : '입점 예정'} en={items.length ? "This Week's Ranking" : 'First Labels Arriving'} aside={items.length > 0 && (
         <div role="tablist" aria-label="Category" className="sf-tabs">
           {cats.map(c => <button key={c} role="tab" aria-selected={c === tab} className={'sf-tab' + (c === tab ? ' is-on' : '')} onClick={() => setTab(c)}>{c}</button>)}
         </div>
@@ -172,7 +172,7 @@ function Ranking({ onSignUp }) {
           <p lang="ko" className="sf-ko">곧 공개됩니다</p>
           <p className="sf-empty__title">The first labels are listing their pieces</p>
           <p className="sf-empty__body">Build your body twin now and every piece arrives already scored for you.</p>
-          <Link to="/catalog" className="sf-btn sf-btn--line">Browse the Catalog</Link>
+          <button className="sf-btn sf-btn--line" onClick={onSignUp}>Build Your Body Twin</button>
         </div>
       ) : (
         <div className="sf-rank">
