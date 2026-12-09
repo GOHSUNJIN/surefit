@@ -180,7 +180,7 @@ export default function ReportPage({ user, displayName }) {
               className="btn btn--solid btn--lg"
               disabled={submitting || !title.trim() || !description.trim()}
             >
-              {submitting ? 'Submitting…' : 'Submit report'}
+              {submitting ? 'Submitting…' : 'Submit Report'}
             </button>
           </div>
 

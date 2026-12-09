@@ -1,4 +1,4 @@
-import { EmptyState, Toolbar, SearchInput, Tabs } from '../ui/index.jsx'
+import { EmptyState, Toolbar, SearchInput, Tabs, Chip } from '../ui/index.jsx'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
@@ -62,9 +62,9 @@ const DATE_RANGE_OPTIONS = [
 
 const ACTION_TYPE_OPTIONS = [
   { key: 'all',       label: 'All' },
-  { key: 'user.',     label: 'User' },
-  { key: 'admin.',    label: 'Admin' },
-  { key: 'business.', label: 'Business' },
+  { key: 'user.',     label: 'Shoppers' },
+  { key: 'admin.',    label: 'Staff' },
+  { key: 'business.', label: 'Sellers' },
 ]
 
 function timeAgo(dateStr) {
@@ -91,16 +91,9 @@ function dateRangeFrom(key) {
   return null
 }
 
+const PLAN_WORD = { free: 'Free', member: 'Member', business: 'Seller', admin: 'Admin', master: 'Master' }
 function PlanBadgeInline({ plan }) {
-  const color = PLAN_BADGE_COLORS[plan] || PLAN_BADGE_COLORS.free
-  return (
-    <span className="admin-logs__plan-badge" style={{
-      background: `color-mix(in srgb, ${color} 14%, transparent)`,
-      color, border: `1px solid color-mix(in srgb, ${color} 30%, transparent)`,
-    }}>
-      {plan || 'free'}
-    </span>
-  )
+  return <span className={'ui-plan' + (plan === 'admin' || plan === 'master' ? ' is-staff' : '')}>{PLAN_WORD[plan] || 'Free'}</span>
 }
 
 function MetadataPreview({ metadata }) {
@@ -111,7 +104,7 @@ function MetadataPreview({ metadata }) {
     <span className="admin-logs__meta-preview">
       {entries.map(([k, v]) => (
         <span key={k} className="admin-logs__meta-kv">
-          <span className="admin-logs__meta-key">{k}</span>
+          <span className="admin-logs__meta-key">{k.replace(/_/g, ' ')}:</span>{' '}
           <span className="admin-logs__meta-val">{String(v ?? '–').slice(0, 40)}</span>
         </span>
       ))}
@@ -206,39 +199,29 @@ export default function ActivityLogsView({ user, plan }) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const chipStyle = (active) => ({
-    fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.10em', textTransform: 'uppercase',
-    padding: '4px 10px', border: '1px solid', cursor: 'pointer', transition: 'all 120ms',
-    borderColor: active ? 'var(--ink)' : 'var(--hairline)',
-    background:  active ? 'var(--ink)' : 'transparent',
-    color:       active ? 'var(--surface)' : 'var(--ink-3)',
-  })
-
   return (
     <div className="admin-logs">
 
-      {/* Toolbar */}
+      <Tabs label="Period" value={dateRange} onChange={setDateRange} items={DATE_RANGE_OPTIONS.map(o => ({ key: o.key, label: o.label }))} />
       <div className="admin-logs__bar">
         <Toolbar>
           <SearchInput value={search} onChange={setSearch} placeholder="Search logs" label="Search actor or target" />
-          <div className="ui-toolbar__end">
-            <label className="biz-analytics__select"><span className="sr-only">Order</span>
-              <select value={sortAsc ? 'asc' : 'desc'} onChange={e => setSortAsc(e.target.value === 'asc')}>
-                <option value="desc">Newest First</option>
-                <option value="asc">Oldest First</option>
-              </select>
-            </label>
-            <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading}>Refresh</button>
-          </div>
+          <label className="biz-analytics__select"><span className="sr-only">Order</span>
+            <select value={sortAsc ? 'asc' : 'desc'} onChange={e => setSortAsc(e.target.value === 'asc')}>
+              <option value="desc">Newest First</option>
+              <option value="asc">Oldest First</option>
+            </select>
+          </label>
+          <button type="button" className="ui-link ui-toolbar__end" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
         </Toolbar>
-        <div className="admin-logs__chips" role="group" aria-label="Type">
-          {ACTION_TYPE_OPTIONS.map(opt => (
-            <button key={opt.key} className={'ui-chip ui-chip--sm' + ((actionType === opt.key) ? ' is-on' : '')} aria-pressed={actionType === opt.key} onClick={() => setActionType(opt.key)}>
-              {opt.label}
-            </button>
-          ))}
+        <div className="ui-filterrow" style={{ marginBottom: 20 }}>
+          <span className="ui-filterrow__label">Who</span>
+          <div className="ui-chips" role="group" aria-label="Who">
+            {ACTION_TYPE_OPTIONS.map(opt => (
+              <Chip key={opt.key} on={actionType === opt.key} onClick={() => setActionType(opt.key)}>{opt.label}</Chip>
+            ))}
+          </div>
         </div>
-        <Tabs label="Period" value={dateRange} onChange={setDateRange} className="admin-logs__period" items={DATE_RANGE_OPTIONS.map(o => ({ key: o.key, label: o.label }))} />
       </div>
 
       {/* Content */}

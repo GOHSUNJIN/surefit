@@ -102,7 +102,7 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
           <p className="plans-card__tagline">The complete SureFit experience.</p>
           <div className="plans-card__cta">
             {plan === 'member' ? (
-              <div className="plans-card__current plans-card__current--member">Active Plan</div>
+              <div className="plans-card__current plans-card__current--member">Your Current Plan</div>
             ) : (
               <button
                 className="btn btn--inverted btn--full btn--lg"

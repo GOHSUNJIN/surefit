@@ -193,26 +193,21 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                   onClick={() => { navigator.clipboard.writeText(u.email).catch(() => {}); setCopiedEmail(u.id); setTimeout(() => setCopiedEmail(null), 1800) }}
                   title="Copy email"
                 >{copiedEmail === u.id ? 'Copied' : u.email}</button>
-                <div className="users-presence">
-                  {(() => {
-                    const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 2 * 60 * 1000
-                    const ago = timeAgo(u.last_seen_at)
-                    return (
-                      <>
-                        <span className={'users-presence__dot' + (isOnline ? ' is-online' : '')} />
-                        <span className="users-presence__label">
-                          {isOnline ? 'Online' : ago ? `Last seen ${ago}` : 'Never seen'}
-                        </span>
-                      </>
-                    )
-                  })()}
-                </div>
-                {u.created_at && <div className="users-created">Joined {new Date(u.created_at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' })}</div>}
-                {creatorLabel && (
-                  <div className="users-created">
-                    Created by {creatorLabel}
-                  </div>
-                )}
+                {(() => {
+                  const isOnline = u.last_seen_at && (Date.now() - new Date(u.last_seen_at).getTime()) < 2 * 60 * 1000
+                  const ago = timeAgo(u.last_seen_at)
+                  const parts = [
+                    isOnline ? 'Online now' : ago ? `Seen ${ago}` : 'Never signed in',
+                    u.created_at ? `joined ${new Date(u.created_at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' })}` : null,
+                    creatorLabel ? `added by ${creatorLabel}` : null,
+                  ].filter(Boolean)
+                  return (
+                    <div className="users-presence">
+                      {isOnline && <span className="users-presence__dot is-online" aria-hidden="true" />}
+                      <span className="users-presence__label">{parts.join(', ')}</span>
+                    </div>
+                  )
+                })()}
               </div>
 
               <div>

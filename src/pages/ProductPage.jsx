@@ -15,7 +15,7 @@ import { getSizeStock } from '../lib/inventory.js'
 import { getSchema, getSizes, visibleFields } from '../lib/guideSchema.js'
 import { fmtGuide, fmtGuideIn } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
-import { FitRing } from '../components/ui/index.jsx'
+import { FitRing, EmptyState } from '../components/ui/index.jsx'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -107,9 +107,9 @@ function RecCard({ product, onClick }) {
           ? <img src={product.garment_image_url} alt={product.name} className="pp-rec-card__img" loading="lazy" />
           : <GarmentSilhouette type={product.category} />
         }
-        {product.is_new && <span className="cproduct__badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, right: 8 }}>New</span>}
-        {product.featured && <span className="cproduct__featured-badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, left: 8 }}>★</span>}
-        {isActiveSale && !product.featured && <span className="cproduct__sale-badge" style={{ top: 8, left: 8, fontSize: 8, padding: '2px 6px' }}>Sale</span>}
+        {(isActiveSale || product.featured || product.is_new) && (
+          <span className={'pp-rec-card__badge' + (isActiveSale ? ' is-sale' : '')}>{isActiveSale ? 'Sale' : product.featured ? 'Featured' : 'New'}</span>
+        )}
       </div>
       <div className="pp-rec-card__meta">
         <div className="pp-rec-card__brand">{product.brand}</div>
@@ -117,7 +117,7 @@ function RecCard({ product, onClick }) {
         {isActiveSale ? (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
             <span className="pp-rec-card__price" style={{ color: 'var(--accent-text)' }}>S${product.sale_price}</span>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${product.price}</span>
+            <span className="pp-rec-card__was">S${product.price}</span>
           </div>
         ) : (
           <div className="pp-rec-card__price">S${product.price}</div>
@@ -1387,13 +1387,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             </div>
 
-            {product.tags?.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 16 }}>
-                {product.tags.map(t => (
-                  <span key={t} className="biz-badge" style={{ fontSize: 10 }}>{t}</span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -1469,12 +1462,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         )}
 
         {!reviewsLoading && reviews.length === 0 && !showReviewForm && (
-          <div className="product-page__empty-reviews">
-            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true" style={{ opacity: 0.25, marginBottom: 12 }}>
-              <path d="M16 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L16 17l-5.6 3 1.1-6.2L7 9.5l6.2-.9z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
-            </svg>
-            <p style={{ margin: 0 }}>No reviews yet.{canReview ? ' Be the first.' : ''}</p>
-          </div>
+          <EmptyState title="No Reviews Yet"
+            body={canReview ? 'You bought this piece. Tell other shoppers how it fits.' : 'Reviews from shoppers who bought this piece show up here.'} />
         )}
 
         {sortedReviews.some(r => !r.body?.trim()) && (
@@ -1571,8 +1560,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recommendations */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recs.length > 0 && (
         <div className="product-page__recs">
-          <p lang="ko" className="sf-ko">함께 보면 좋은 상품</p>
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You May Also Like</h2>
+          <div className="product-page__section-head">
+            <div><p lang="ko" className="sf-ko">함께 보면 좋은 상품</p><h2 className="product-page__section-title">You May Also Like</h2></div>
+          </div>
           <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recs.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
@@ -1584,8 +1574,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* More from this brand */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && moreBrand.length > 0 && (
         <div className="product-page__recs">
-          <div className="product-page__section-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
-            <h2 className="product-page__section-title">More from {product.brand}</h2>
+          <div className="product-page__section-head">
+            <div><p lang="ko" className="sf-ko">같은 브랜드</p><h2 className="product-page__section-title">More from {product.brand}</h2></div>
             <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View Label</Link>
           </div>
           <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
@@ -1599,7 +1589,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recently viewed */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently Viewed</h2>
+          <div className="product-page__section-head">
+            <div><p lang="ko" className="sf-ko">최근 본 상품</p><h2 className="product-page__section-title">Recently Viewed</h2></div>
+          </div>
           <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recentlyViewed.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />

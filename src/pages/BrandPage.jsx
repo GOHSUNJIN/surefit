@@ -355,9 +355,9 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       {/* Owner bar */}
       {isOwner && !loading && (
         <div className="brand-page__owner-bar">
-          <span className="brand-page__owner-label">Your brand page. Click to edit.</span>
+          <span className="brand-page__owner-label">This is your public brand page. Click the cover, logo, name or bio to change it.</span>
           <div className="brand-page__owner-actions">
-            <button className="brand-page__owner-btn brand-page__owner-btn--primary" onClick={() => setEditProduct({})}>+ Add product</button>
+            <button className="brand-page__owner-btn brand-page__owner-btn--primary" onClick={() => setEditProduct({})}>Add Product</button>
           </div>
         </div>
       )}
@@ -378,7 +378,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
                       <circle cx="12" cy="13" r="4"/>
                     </svg>
-                    <span>{editCoverUrl ? 'Change cover' : 'Upload cover'}</span>
+                    <span>{editCoverUrl ? 'Change Cover' : 'Upload Cover'}</span>
                   </>
               }
             </div>
@@ -451,9 +451,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
 
                 {/* Name + kicker */}
                 <div style={{ minWidth: 0 }}>
-                  <div className="section__kicker" style={{ marginBottom: 10 }}>
-                    <span>BRAND PROFILE</span>
-                  </div>
+                  <p className="sf-ko brand-page__ko" lang="ko">브랜드</p>
                   {isOwner ? (
                     <input
                       className="profile-inline-input profile-inline-input--brand-name"
@@ -469,7 +467,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                           setProducts(prev => prev.map(p => ({ ...p, brand: name })))
                         }
                       }}
-                      placeholder="Your brand name"
+                      placeholder="Brand name"
                       maxLength={60}
                     />
                   ) : (
@@ -487,7 +485,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                   value={editBio}
                   onChange={e => setEditBio(e.target.value)}
                   onBlur={() => persistProfile({})}
-                  placeholder="A brief description of your brand…"
+                  placeholder="Describe your label in a sentence or two."
                   rows={3}
                   maxLength={280}
                   style={{ marginTop: 20 }}
@@ -728,7 +726,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
             {isOwner && products.length === 0 ? (
               <>
                 <div className="catalog-page__empty-sub">Start building your catalog by adding your first product.</div>
-                <button className="btn btn--solid" onClick={() => setEditProduct({})}>+ Add product</button>
+                <button className="btn btn--solid" onClick={() => setEditProduct({})}>Add Product</button>
               </>
             ) : (
               <>

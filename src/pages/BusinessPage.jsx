@@ -1531,20 +1531,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               </div>
             </div>
 
-            <div className="biz-orders-tabs">
-              {plan === 'business' && <button className={'biz-orders-tab' + (settingsTab === 'sizing' ? ' is-active' : '')} onClick={() => setSettingsTab('sizing')}>Size Guide</button>}
-              <button className={'biz-orders-tab' + (settingsTab === 'store' ? ' is-active' : '')} onClick={() => setSettingsTab('store')}>Store</button>
-              <button className={'biz-orders-tab' + (settingsTab === 'social' ? ' is-active' : '')} onClick={() => setSettingsTab('social')}>Social</button>
-            </div>
+            <Tabs label="Settings" value={settingsTab} onChange={setSettingsTab}
+              items={[...(plan === 'business' ? [{ key: 'sizing', label: 'Size Guide' }] : []), { key: 'store', label: 'Store' }, { key: 'social', label: 'Social Links' }]} />
 
             {settingsTab === 'social' && (<>
-            <div className="portal__section-title">Social Links</div>
 
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Social Media Presence</div>
+                <div className="settings-card__kicker">Social Links</div>
                 <div className="settings-card__hint">
-                  Links appear on your public brand profile. Use full URLs (e.g. https://instagram.com/yourbrand).
+                  Shown on your public brand page. Paste the full address, starting with https://.
                 </div>
               </div>
               <div className="settings-card__body--padded">
@@ -1760,7 +1756,6 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             })()}
 
             {settingsTab === 'store' && (<>
-            <div className="portal__section-title" style={{ marginTop: 0 }}>Delivery</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
                 <div className="settings-card__kicker">Delivery Fee</div>
@@ -1790,11 +1785,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
             </div>
-
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory Alerts</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Low-Stock Threshold</div>
+                <div className="settings-card__kicker">Low-Stock Alerts</div>
                 <div className="settings-card__hint">You'll receive an in-app notification when a size drops to or below this quantity. Set to 0 to disable alerts.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1819,11 +1812,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 </div>
               </div>
             </div>
-
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Revenue Goal</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Monthly Target</div>
+                <div className="settings-card__kicker">Monthly Revenue Goal</div>
                 <div className="settings-card__hint">Set a revenue target. A progress bar appears on your overview dashboard.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1855,10 +1846,9 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             </div>
 
             {/* Discount codes section */}
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Discount Codes</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Promo and Discount Codes</div>
+                <div className="settings-card__kicker">Discount Codes</div>
                 <div className="settings-card__hint">Create codes buyers can enter at checkout for a discount.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -2214,7 +2204,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                 ) : (
                   <>
-                    <div className="biz-section__title">Editing: {mode.edit.name}</div>
+                    <h2 className="pf-edit-title">Edit {mode.edit.name}</h2>
                     <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}

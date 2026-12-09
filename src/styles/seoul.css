@@ -802,12 +802,12 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .om-btn--danger { border-color: var(--line) !important; color: var(--ink-2) !important; }
 .om-btn--danger:hover { background: #A23A2A !important; border-color: #A23A2A !important; color: #fff !important; }
 
-/* Chips, tabs and filters: square, orange when on */
+/* Chips, tabs and filters: square, ink when on */
 .app-shell:not(.is-store) .portal-main :is(.biz-orders-tabs button, .users-toolbar button, .rpt-tab, .prod-toolbar button, .aom-filters button, .om-chip, .om-filter, .chip, .biz-chip, .admin-logs__chip, .users-filter, .pf-tab, .settings-tab, .portal__tab, .portal__range button, .biz-range button) {
   border-radius: 0 !important; font-size: 14px !important; font-weight: 500;
 }
 .app-shell:not(.is-store) .portal-main :is(.is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):is(button, .chip, .rpt-tab) {
-  background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important;
+  background: var(--ink) !important; border-color: var(--ink) !important; color: var(--surface) !important;
 }
 .app-shell:not(.is-store) .portal-main :is(input[type="search"], input[type="text"], input[type="email"], input[type="number"], input[type="url"], select, textarea) {
   border-radius: 0 !important; font-size: 15px; border-color: var(--line) !important; background-color: var(--card) !important;
