@@ -14,8 +14,11 @@ declare
 begin
   -- Pick real people and rows (as the database owner, before acting as anyone).
   select user_id into admin from subscriptions where plan in ('admin', 'master') limit 1;
-  select owner_id into seller from products where owner_id is not null
-    group by owner_id order by count(*) desc limit 1;
+  -- A seller who is not staff, so staff rights don't hide a problem.
+  select p.owner_id into seller from products p
+    where p.owner_id is not null
+      and not exists (select 1 from subscriptions s where s.user_id = p.owner_id and s.plan in ('admin', 'master'))
+    group by p.owner_id order by count(*) desc limit 1;
   select id::text into my_prod from products where owner_id = seller limit 1;
   select id::text into their_prod from products where owner_id is distinct from seller limit 1;
   select user_id, id::text into shopper, my_order from orders
@@ -23,7 +26,9 @@ begin
   select id::text into their_order from orders where user_id is distinct from shopper limit 1;
   select id::text into rep from reports limit 1;
   select exists (select 1 from information_schema.views where table_schema = 'public' and table_name = 'profiles_public') into has_view;
-  out := format(E'\nseller %s | shopper %s | admin %s\n', left(seller::text, 8), left(coalesce(shopper::text, 'none'), 8), left(coalesce(admin::text, 'none'), 8));
+  if seller is null then out := out || E'\n(no non-staff seller with products yet: seller checks skipped)'; end if;
+  if their_prod is null then out := out || E'\n(only one brand has products: cross-brand checks skipped)'; end if;
+  out := out || format(E'\nseller %s | shopper %s | admin %s\n', left(seller::text, 8), left(coalesce(shopper::text, 'none'), 8), left(coalesce(admin::text, 'none'), 8));
 
   -- ── Signed out ──────────────────────────────────────────────────
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
