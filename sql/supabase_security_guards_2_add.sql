@@ -128,6 +128,8 @@ create trigger sf_guard_reports before update on public.reports
 
 -- 6. Seller settings stay in range ──────────────────────────────
 update public.profiles set delivery_fee = 0 where delivery_fee < 0;
+alter table public.profiles add column if not exists low_stock_threshold int default 3;
+
 create or replace function public.sf_guard_profiles() returns trigger
 language plpgsql as $$
 begin
