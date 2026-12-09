@@ -222,7 +222,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
     supabase.from('subscriptions').select('user_id').eq('plan', 'business')
       .then(({ data: subs }) => {
         if (!subs?.length) return
-        supabase.from('profiles').select('user_id, display_name').in('user_id', subs.map(s => s.user_id))
+        supabase.from('profiles_public').select('user_id, display_name').in('user_id', subs.map(s => s.user_id))
           .then(({ data }) => { if (data) setBusinesses(data) })
       })
   }, [plan])
@@ -266,7 +266,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       let localBrandGuide = null
       let localBrandRaw = null
       if (prod?.owner_id) {
-        const { data: profile } = await supabase.from('profiles').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
+        const { data: profile } = await supabase.from('profiles_public').select('default_size_guide').eq('user_id', prod.owner_id).maybeSingle()
         localBrandRaw = profile?.default_size_guide || null
         localBrandGuide = extractDefaultGuide(localBrandRaw, prod?.category)
         setBrandDefaultGuide(localBrandGuide || null)
@@ -298,7 +298,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     if (!product?.owner_id) return
     let cancelled = false
-    supabase.from('profiles').select('delivery_fee').eq('user_id', product.owner_id).limit(1)
+    supabase.from('profiles_public').select('delivery_fee').eq('user_id', product.owner_id).limit(1)
       .then(({ data }) => { if (!cancelled) setSellerFee(data?.[0]?.delivery_fee ?? 4.99) })
     return () => { cancelled = true }
   }, [product?.owner_id])
@@ -366,7 +366,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         setReviews(data || [])
         if (data?.length) {
           const ids = [...new Set(data.map(r => r.user_id))]
-          const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', ids)
+          const { data: profiles } = await supabase.from('profiles_public').select('user_id, display_name, avatar_url').in('user_id', ids)
           setReviewProfiles(Object.fromEntries((profiles || []).map(p => [p.user_id, { display_name: p.display_name, avatar_url: p.avatar_url }])))
         }
         setReviewsLoading(false)
@@ -415,7 +415,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       if (!rows?.length) return []
       const withColour = rows.filter(p => p.variants?.length > 0 || p.swatches?.length > 0)
       const ownerIds = [...new Set(withColour.map(p => p.owner_id).filter(Boolean))]
-      const { data: profiles } = await supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
+      const { data: profiles } = await supabase.from('profiles_public').select('user_id, default_size_guide').in('user_id', ownerIds)
       const guideMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p.default_size_guide]))
       return withColour.filter(p => hasFilledGuide(parseGuide(p.size_guide)) || hasFilledGuide(extractDefaultGuide(guideMap[p.owner_id], p.category)))
     }

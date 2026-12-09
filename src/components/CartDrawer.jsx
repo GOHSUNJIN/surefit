@@ -125,7 +125,7 @@ export default function CartDrawer({ open, items, onClose, onRemove, onUpdateQty
   useEffect(() => {
     const ids = sellerGroups.map(g => g.ownerId).filter(id => id !== '__unknown__')
     if (!ids.length) return
-    supabase.from('profiles').select('user_id, delivery_fee').in('user_id', ids)
+    supabase.from('profiles_public').select('user_id, delivery_fee').in('user_id', ids)
       .then(({ data }) => {
         const map = {}
         for (const p of data || []) map[p.user_id] = p.delivery_fee ?? DEFAULT_DELIVERY_FEE

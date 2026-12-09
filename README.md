@@ -105,6 +105,9 @@ Run these SQL files in your Supabase SQL Editor (in order):
 2. `sql/supabase_stock_functions.sql` (RPCs, schema additions and storage policies)
 3. `sql/supabase_migration_2026_12_security.sql` (locks the stock and discount functions to the API, adds `cart_reservations`, fixes the activity log policies). Required by the current API code.
 4. `sql/supabase_security_guards_2_add.sql` (stops browser writes that should go through the API: order status and prices, plans, featuring, other people's notifications; adds once-per-shopper codes). Run `_1_check.sql` first and keep its output; `_3_rollback.sql` undoes it.
+5. `sql/supabase_hotfix_profiles.sql` (adds the `low_stock_threshold` column that step 4's profile guard needs).
+6. `sql/supabase_security_round2_1_add.sql` (private profiles with a public `profiles_public` view, product photo and review photo ownership, no fake seller replies, returns only through the API). `_2_rollback.sql` undoes it.
+7. `sql/supabase_security_smoke_test.sql` (optional check: acts as a real seller, shopper and admin, then undoes every change; every line should end in PASS).
 
 **Supabase Storage buckets required:**
 - `product-images` — product photos, avatars, garment images

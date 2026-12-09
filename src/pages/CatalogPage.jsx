@@ -156,7 +156,7 @@ export default function CatalogPage({ onSignUp, savedItems = [], onToggleSave, u
       })
     const ownerIds = [...new Set(products.map(p => p.owner_id).filter(Boolean))]
     if (ownerIds.length) {
-      supabase.from('profiles').select('user_id, avatar_url').in('user_id', ownerIds)
+      supabase.from('profiles_public').select('user_id, avatar_url').in('user_id', ownerIds)
         .then(({ data }) => {
           const map = {}
           data?.forEach(p => { if (p.avatar_url) map[p.user_id] = p.avatar_url })

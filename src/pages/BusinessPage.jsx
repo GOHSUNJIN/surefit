@@ -192,7 +192,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       if (isAdmin(plan)) {
         const ownerIds = [...new Set(data.map(p => p.owner_id).filter(Boolean))]
         if (ownerIds.length) {
-          supabase.from('profiles').select('user_id, default_size_guide').in('user_id', ownerIds)
+          supabase.from('profiles_public').select('user_id, default_size_guide').in('user_id', ownerIds)
             .then(({ data: profiles }) => {
               if (!profiles?.length) return
               const map = {}
@@ -213,7 +213,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
       .then(({ data: subs }) => {
         if (!subs?.length) return
         const ids = subs.map(s => s.user_id)
-        supabase.from('profiles').select('user_id, display_name').in('user_id', ids)
+        supabase.from('profiles_public').select('user_id, display_name').in('user_id', ids)
           .then(({ data }) => { if (data) setBusinesses(data) })
       })
   }, [plan])
@@ -306,7 +306,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
     if (!mode?.edit) { setEditBrandGuide({}); return }
     const ownerId = mode.edit.owner_id
     if (!ownerId) return  // own products use brandRawGuide directly from props
-    supabase.from('profiles').select('default_size_guide').eq('user_id', ownerId).limit(1)
+    supabase.from('profiles_public').select('default_size_guide').eq('user_id', ownerId).limit(1)
       .then(({ data }) => setEditBrandGuide(data?.[0]?.default_size_guide || {}))
   }, [mode?.edit?.id])
 
