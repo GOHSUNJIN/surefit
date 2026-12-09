@@ -676,3 +676,9 @@ textarea { resize: none !important; }
   color: inherit !important;
   opacity: 1;
 }
+
+/* Catalog before any product is listed */
+.sfc__opening { margin-top: 8px; padding: 72px 32px; border: 1px solid var(--line); }
+.sfc__opening .sf-empty__title { text-wrap: balance; }
+.sfc__opening .sf-empty__body { text-wrap: pretty; }
+.sfc__opening-actions { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: center; }
