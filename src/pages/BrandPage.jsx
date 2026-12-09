@@ -131,7 +131,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     setGuestBrandGuide(null)
     setBrandSizeGuide(null)
     Promise.all([
-      supabase.from('profiles').select('display_name, avatar_url, brand_bio, brand_cover_url, social_links, default_size_guide').eq('user_id', brandId).limit(1),
+      supabase.from('profiles_public').select('display_name, avatar_url, brand_bio, brand_cover_url, social_links, default_size_guide').eq('user_id', brandId).limit(1),
       supabase.from('products').select('*').eq('owner_id', brandId).eq('published', true).order('id'),
       supabase.from('subscriptions').select('plan').eq('user_id', brandId).single(),
     ]).then(async ([{ data: profileRows }, { data: prods }, { data: ownerSub }]) => {
@@ -185,7 +185,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
     if (!isOwner && plan !== 'admin' && plan !== 'master') return
     supabase.from('products').select('*').eq('owner_id', brandId).order('id')
       .then(({ data }) => { if (data) setProducts(data) })
-    supabase.from('profiles').select('default_size_guide').eq('user_id', brandId).limit(1)
+    supabase.from('profiles_public').select('default_size_guide').eq('user_id', brandId).limit(1)
       .then(({ data }) => { setBrandSizeGuide(data?.[0]?.default_size_guide || null) })
   }, [isOwner, plan, brandId])
 
