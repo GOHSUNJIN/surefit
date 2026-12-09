@@ -755,7 +755,7 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
                       : <GarmentSilhouette type={product.category} />
                     }
                     <span className="cproduct__han">{product.han}</span>
-                    {product.featured && <span className="cproduct__featured-badge">★ Featured</span>}
+                    {product.featured && <span className="cproduct__featured-badge">Featured</span>}
                     {canEditProducts && !isLive(product, brandSizeGuide || guestBrandGuide) && (
                       <span className="cproduct__draft-badge">Draft</span>
                     )}

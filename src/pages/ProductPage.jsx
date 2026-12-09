@@ -778,7 +778,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {(product.is_new || product.featured || isActiveSale) && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
                 {product.is_new && <span className="pp-new-inline-badge">New</span>}
-                {product.featured && <span className="pp-featured-inline-badge">★ Featured</span>}
+                {product.featured && <span className="pp-featured-inline-badge">Featured</span>}
                 {isActiveSale && <span className="pp-sale-inline-badge">Sale</span>}
               </div>
             )}

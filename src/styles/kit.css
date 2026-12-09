@@ -107,7 +107,6 @@ button.ui-row__title:hover { text-decoration: underline; text-underline-offset: 
 /* Every chip in the portals and shop uses one size */
 .app-shell :is(.ui-chip) { min-height: 36px; padding: 0 14px; font-size: 14px; font-weight: 500; }
 .ui-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-@media (max-width: 760px) { .ui-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ui-chips .ui-chip { flex: 0 0 auto; } }
 
 /* ── Pager ─────────────────────────────────────────────────────────── */
 .ui-pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 24px; }
@@ -165,7 +164,7 @@ button.ui-row__title:hover { text-decoration: underline; text-underline-offset: 
 .ui-filterrows { display: grid; gap: 10px; margin: 0 0 20px; }
 .ui-filterrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ui-filterrow__label { width: 56px; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--ink-3); }
-@media (max-width: 760px) { .ui-filterrow { flex-wrap: nowrap; } .ui-filterrow__label { width: auto; } .ui-filterrow .ui-chips { min-width: 0; } }
+@media (max-width: 760px) { .ui-filterrow { align-items: flex-start; } .ui-filterrow__label { width: 52px; padding-top: 9px; } .ui-filterrow .ui-chips { flex: 1; min-width: 0; } }
 
 /* ── Order Monitor rows ───────────────────────────────────────────── */
 .aom-list { background: var(--card) !important; border: 1px solid var(--line-soft) !important; border-radius: 0 !important; }
@@ -373,3 +372,38 @@ button.ui-row__title:hover { text-decoration: underline; text-underline-offset: 
 .report-form__label { font-family: inherit !important; font-size: 13px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
 .report-form__input, .report-form__textarea { min-height: 44px; font-size: 15px !important; border: 1px solid var(--line) !important; background: var(--card) !important; border-radius: 0 !important; }
 .report-form__char, .report-form__info { font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; color: var(--ink-3) !important; }
+
+/* ── One product card badge everywhere ────────────────────────────── */
+.cproduct__featured-badge { position: absolute !important; top: auto !important; right: auto !important; left: 10px !important; bottom: 10px !important; display: inline-flex !important; align-items: center; min-height: 24px; padding: 0 8px !important; background: var(--card) !important; color: var(--ink) !important; border: 0 !important; border-radius: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+
+/* Catalog-style filter chips (Saved, brand pages) match the shared chip */
+.catalog-page__filter { display: inline-flex !important; align-items: center; gap: 6px; min-height: 36px !important; padding: 0 14px !important; border: 1px solid var(--line) !important; background: var(--card) !important; color: var(--ink-2) !important; border-radius: 0 !important; font-family: inherit !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.catalog-page__filter.is-on { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--surface) !important; }
+[data-theme="onyx"] .catalog-page__filter.is-on { color: #141210 !important; }
+
+/* Editor tabs win over the portal's filled selected state */
+.app-shell:not(.is-store) .portal-main .pf__tab.is-on { background: none !important; color: var(--ink) !important; border-color: transparent !important; box-shadow: inset 0 -2px 0 var(--accent-btn) !important; }
+.pp-featured-inline-badge, .pmodal__badge--featured { display: inline-flex !important; align-items: center; min-height: 24px; padding: 0 8px !important; background: var(--surface-2) !important; color: var(--ink) !important; border: 0 !important; border-radius: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.app-shell:not(.is-store) .portal-main button.sfc__cat.is-on { background: none !important; border-color: transparent !important; color: var(--ink) !important; }
+.app-shell:not(.is-store) .portal-main button.sfc__opt.is-on { background: none !important; border-color: transparent !important; color: var(--ink) !important; }
+.app-shell .dtwin__unit > span { display: inline-grid; place-items: center; min-width: 32px; min-height: 28px; padding: 0 8px; font-family: inherit !important; font-size: 13px !important; font-weight: 600; color: var(--ink-3) !important; background: none !important; }
+.app-shell .dtwin__unit > span.is-on { background: var(--ink) !important; color: var(--surface) !important; }
+[data-theme="onyx"] .app-shell .dtwin__unit > span.is-on { color: #141210 !important; }
+.tryon2__prod-cat { text-transform: none !important; }
+
+/* ── Phone: editor tabs scroll, logs become cards, toolbar links align left ── */
+@media (max-width: 760px) {
+  .pf__tabs { flex-wrap: nowrap !important; }
+  .pf__tab { flex: 0 0 auto; white-space: nowrap; }
+  .pf__tab--extra { margin-left: 0 !important; }
+  .ui-toolbar .ui-toolbar__end { margin-left: 0; justify-self: start; }
+  .admin-logs__table-wrap { overflow: visible !important; border: 0 !important; background: none !important; }
+  .admin-logs__table, .admin-logs__table tbody { display: block; width: 100%; background: none; }
+  .admin-logs__table thead { display: none; }
+  .admin-logs__row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px 16px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line-soft); }
+  .admin-logs__td { display: block; padding: 0 !important; border: 0 !important; min-width: 0 !important; }
+  .admin-logs__td--action { grid-column: 1; grid-row: 1; }
+  .admin-logs__td--time { grid-column: 2; grid-row: 1; text-align: right; }
+  .admin-logs__td--actor, .admin-logs__td--target, .admin-logs__td--details { grid-column: 1 / -1; }
+  .admin-logs__actor { flex-direction: row !important; align-items: center !important; flex-wrap: wrap; }
+}
