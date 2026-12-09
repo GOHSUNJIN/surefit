@@ -1,17 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin, rateLimit, clientIp } from './_lib.js'
 
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
-
-const _rl = new Map()
-function rateLimit(ip, max = 30, windowMs = 60_000) {
-  const now = Date.now(); const e = _rl.get(ip)
-  if (!e || now - e.t > windowMs) { _rl.set(ip, { n: 1, t: now }); return false }
-  if (e.n >= max) return true
-  e.n++; return false
-}
 
 async function getAuthedUser(token) {
   if (!token) return null
@@ -57,11 +45,16 @@ export default async function handler(req, res) {
 
   // POST: insert a log entry (any authenticated user, rate-limited)
   if (req.method === 'POST') {
-    const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'
-    if (rateLimit(ip)) return res.status(429).json({ error: 'Too many requests' })
+    if (rateLimit(`log:${clientIp(req)}`, 30)) return res.status(429).json({ error: 'Too many requests' })
 
     const { action, target_type, target_id, target_name, metadata } = req.body
     if (!action) return res.status(400).json({ error: 'Missing action' })
+    // People can only log actions for their own role, so a shopper can't
+    // write a fake "admin" entry.
+    const prefix = String(action).split('.')[0]
+    const allowed = { user: true, business: ['business', 'admin', 'master'].includes(authed.plan), admin: ['admin', 'master'].includes(authed.plan) }
+    if (!allowed[prefix] || String(action).length > 80) return res.status(400).json({ error: 'Invalid action' })
+    if (metadata && JSON.stringify(metadata).length > 2000) return res.status(400).json({ error: 'Details too long' })
 
     const { error } = await supabaseAdmin.from('activity_logs').insert({
       actor_id: authed.user.id,
@@ -70,7 +63,7 @@ export default async function handler(req, res) {
       action,
       target_type: target_type || null,
       target_id: target_id ? String(target_id) : null,
-      target_name: target_name || null,
+      target_name: target_name ? String(target_name).slice(0, 200) : null,
       metadata: metadata || null,
     })
     if (error) return res.status(500).json({ error: error.message })

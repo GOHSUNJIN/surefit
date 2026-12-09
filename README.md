@@ -102,8 +102,9 @@ npm run dev   # http://localhost:5173
 
 Run these SQL files in your Supabase SQL Editor (in order):
 1. `supabase_migrations.sql` (all tables and RLS policies; not in this repo, keep your own copy)
-2. `supabase_stock_functions.sql` (RPCs, schema additions and storage policies)
-3. `supabase_migration_2026_12_security.sql` (locks the stock and discount functions to the API, adds `cart_reservations`, fixes the activity log policies). Required by the current API code.
+2. `sql/supabase_stock_functions.sql` (RPCs, schema additions and storage policies)
+3. `sql/supabase_migration_2026_12_security.sql` (locks the stock and discount functions to the API, adds `cart_reservations`, fixes the activity log policies). Required by the current API code.
+4. `sql/supabase_security_guards_2_add.sql` (stops browser writes that should go through the API: order status and prices, plans, featuring, other people's notifications; adds once-per-shopper codes). Run `_1_check.sql` first and keep its output; `_3_rollback.sql` undoes it.
 
 **Supabase Storage buckets required:**
 - `product-images` — product photos, avatars, garment images

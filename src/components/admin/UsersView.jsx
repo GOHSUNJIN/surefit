@@ -151,7 +151,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           const isTargetMaster = u.plan === 'master'
           const isTargetAdmin = u.plan === 'admin'
           const locked = isTargetMaster && !isMaster
-          const canDelete = !isSelf && !locked && (!isTargetAdmin || isMaster)
+          const canDelete = !isSelf && !locked && (!(isTargetAdmin || isTargetMaster) || isMaster)
           const initial = (u.display_name || u.email || '?')[0].toUpperCase()
           const creator = u.created_by ? sortedUsers.find(x => x.id === u.created_by) : null
           const creatorLabel = creator
@@ -208,10 +208,10 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                       aria-label={`Plan for ${u.display_name || u.email}`}
                       value={u.plan}
                       onChange={e => setPendingPlan({ id: u.id, plan: e.target.value })}
-                      disabled={saving === u.id || isSelf}
+                      disabled={saving === u.id || isSelf || (isTargetAdmin && !isMaster)}
                       style={{ '--plan-bg': 'var(--surface)', '--plan-color': 'var(--ink)', opacity: isSelf ? 0.4 : 1 }}
                     >
-                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}</option>)}
+                      {PLANS.filter(p => isMaster ? true : !['admin', 'master'].includes(p) || p === u.plan).map(p => <option key={p} value={p}>{p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}</option>)}
                     </select>
                     {saving === u.id
                       ? <span className="plan-select__spinner">…</span>

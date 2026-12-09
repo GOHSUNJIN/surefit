@@ -637,3 +637,33 @@ time, .ui-row__aside, .ui-row__meta time, .admin-logs__time, .om-row__date, .fit
 .pf__field .ui-field__hint { max-width: none; }
 .order-card__item-title, .order-card__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 @media (max-width: 760px) { .biz-analytics .portal__content-header { gap: 8px !important; margin-bottom: 16px !important; } .biz-analytics .portal__content-header .ui-tabs { margin-bottom: 0; } }
+
+/* ── Fixed-size text boxes: no drag-to-resize anywhere ────────────── */
+textarea { resize: none !important; }
+.app-shell .ui-search, .app-shell .ui-toolbar .ui-search { max-width: 360px; }
+
+/* ── One select style: square, 40px, single chevron ───────────────── */
+.app-shell select:not([multiple]) { appearance: none !important; -webkit-appearance: none !important; min-height: 40px; padding-right: 36px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b655c' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 10px 6px !important; border-radius: 0 !important; }
+[data-theme="onyx"] .app-shell select:not([multiple]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a8a096' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+.plan-select__arrow, .biz-analytics__select::after, .ui-select__chev { display: none !important; }
+.app-shell .plan-select { min-width: 120px; padding-left: 12px !important; font-family: inherit !important; font-size: 15px !important; border: 1px solid var(--line) !important; background-color: var(--card) !important; color: var(--ink) !important; }
+.app-shell .plan-select option { font-family: inherit !important; }
+.app-shell .plan-select:disabled { opacity: 0.5; }
+
+/* ── Report detail modal on the kit ───────────────────────────────── */
+.rmodal { background: var(--card) !important; border-radius: 0 !important; border: 1px solid var(--line-soft); box-shadow: 0 24px 64px rgba(20, 18, 16, 0.18) !important; }
+.rmodal__cat { font-family: inherit !important; font-size: 13px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink-3) !important; }
+.rmodal__title { font-family: inherit !important; font-size: 24px !important; font-weight: 600 !important; letter-spacing: -0.01em; color: var(--ink) !important; text-wrap: balance; }
+.rmodal__desc { font-size: 15px !important; line-height: 1.6 !important; color: var(--ink-2) !important; }
+.rmodal__meta-label { font-family: inherit !important; font-size: 13px !important; color: var(--ink-3) !important; min-width: 96px !important; }
+.rmodal__meta-val { font-size: 14px !important; color: var(--ink) !important; }
+.rmodal__meta-link { color: var(--ink) !important; text-decoration: underline !important; text-underline-offset: 3px; font-weight: 600; font-size: 14px !important; }
+.rmodal__resolved-badge { display: inline-flex !important; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px !important; background: var(--ink) !important; color: var(--surface) !important; border: 0 !important; border-radius: 0 !important; font-size: 14px !important; font-weight: 600 !important; font-family: inherit !important; }
+[data-theme="onyx"] .rmodal__resolved-badge { color: #141210 !important; }
+.rmodal__resolved-row { display: flex; align-items: center; gap: 12px; }
+.rmodal .btn { min-height: 40px !important; font-size: 14px !important; padding: 0 18px !important; }
+.rmodal__compose-input, .rmodal__compose-body { border-radius: 0 !important; font-size: 15px !important; border: 1px solid var(--line) !important; background: var(--card) !important; }
+.app-shell .ui-switch:not(.is-on) { background: #D9D2C5 !important; }
+[data-theme="onyx"] .app-shell .ui-switch:not(.is-on) { background: #3A352E !important; }
+.ui-check { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.ui-check input { width: 18px; height: 18px; accent-color: var(--ink); }

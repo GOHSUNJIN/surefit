@@ -11,17 +11,16 @@ const STATUS_NEXT = {
   pending:   ['confirmed', 'cancelled'],
   confirmed: ['shipped',   'cancelled'],
   shipped:   ['delivered', 'cancelled'],
-  delivered: ['returned'],
+  delivered: [],
   returned:  [],
   cancelled: [],
 }
 
+// One step back as an undo. Cancelled and returned are final (see api/_orderRules.js).
 const STATUS_PREV = {
   confirmed: 'pending',
   shipped:   'confirmed',
   delivered: 'shipped',
-  cancelled: 'pending',
-  returned:  'delivered',
 }
 
 const STATUS_STYLE = {
@@ -293,6 +292,7 @@ const ARCHIVEABLE = new Set(['delivered', 'returned', 'cancelled'])
 
 /* ── Main component ─────────────────────────────────────── */
 export default function OrdersView({ plan, userId }) {
+  const [actionError, setActionError] = useState(null)
   const [orders,        setOrders]        = useState([])
   const [loading,       setLoading]       = useState(true)
   const [error,         setError]         = useState(null)
@@ -427,6 +427,10 @@ export default function OrdersView({ plan, userId }) {
       setOrders(prev => prev.map(o => (o.group_id || o.id) === groupId ? { ...o, ...upd } : o))
       if (selectedGroup?.groupId === groupId) setSelectedGroup(prev => prev ? { ...prev, status: newStatus, orders: prev.orders.map(o => ({ ...o, ...upd })) } : prev)
       if (receiptGroup?.groupId === groupId) setReceiptGroup(prev => prev ? { ...prev, status: newStatus } : prev)
+      setActionError(null)
+    } else {
+      const j = await res.json().catch(() => ({}))
+      setActionError(j.error || 'Could not update this order. Refresh and try again.')
     }
     setUpdating(null)
     setShipInputId(null)
@@ -556,6 +560,8 @@ export default function OrdersView({ plan, userId }) {
           </button>
         )}
       </div>
+
+      {actionError && <p className="ui-note ui-note--error" role="alert">{actionError}</p>}
 
       {/* ── Status filter tabs ── */}
       <div className="om-filters">

@@ -181,7 +181,7 @@ export function AdminDiscountCodesView() {
   const [codes, setCodes] = useState([])
   const [businesses, setBusinesses] = useState([])
   const [loading, setLoading] = useState(true)
-  const [form, setForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
+  const [form, setForm] = useState({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '', once_per_user: false })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [bizSearch, setBizSearch] = useState('')
@@ -223,7 +223,7 @@ export function AdminDiscountCodesView() {
     setSaving(false)
     if (json.error) { setError(json.error); return }
     logActivity('admin.discount_code.created', 'discount_code', json.code?.id || form.code, form.code, { scope: form.scope, discount_type: form.discount_type, discount_value: form.discount_value })
-    setForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '' })
+    setForm({ code: '', discount_type: 'percent', discount_value: '', max_uses: '', expires_at: '', scope: 'global', target_owner_id: '', once_per_user: false })
     setBizSearch('')
     fetchAll()
   }
@@ -301,6 +301,7 @@ export function AdminDiscountCodesView() {
           <Field label="Max Uses" optional><input type="number" min="1" value={form.max_uses} placeholder="No limit" onChange={e => setForm(f => ({ ...f, max_uses: e.target.value }))} /></Field>
           <Field label="Ends On" optional><input type="date" value={form.expires_at} onChange={e => setForm(f => ({ ...f, expires_at: e.target.value }))} /></Field>
         </div>
+        <label className="ui-check"><input type="checkbox" checked={!!form.once_per_user} onChange={e => setForm(f => ({ ...f, once_per_user: e.target.checked }))} /> Once per shopper</label>
       </Section>
 
       <Section title="Codes" description={loading ? 'Loading codes…' : `${codes.length} code${codes.length !== 1 ? 's' : ''}`}>
@@ -309,7 +310,7 @@ export function AdminDiscountCodesView() {
           <List label="Discount codes" className="ui-list--flush">
             {codes.map(dc => {
               const biz = dc.scope === 'business' || dc.scope === 'brand' ? businesses.find(b => b.user_id === dc.owner_id) : null
-              const used = `${dc.used_count || 0} of ${dc.max_uses ?? 'unlimited'} used`
+              const used = `${dc.used_count || 0} of ${dc.max_uses ?? 'unlimited'} used${dc.once_per_user ? ', once per shopper' : ''}`
               return (
                 <ListRow key={dc.id} muted={!dc.active}
                   eyebrow={dc.scope === 'global' || dc.scope === 'platform' ? 'Whole shop' : (biz?.label || 'One seller')}

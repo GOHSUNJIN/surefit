@@ -1,10 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
-import { deleteUserData } from './_deleteUser.js'
-
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-)
+import { deleteUserData, openOrdersFor } from './_deleteUser.js'
+import { supabaseAdmin } from './_lib.js'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end()
@@ -16,6 +11,12 @@ export default async function handler(req, res) {
   if (authError || !user) return res.status(401).json({ error: 'Unauthorized' })
 
   const { data: sub } = await supabaseAdmin.from('subscriptions').select('plan').eq('user_id', user.id).single()
+  if (sub?.plan === 'master') {
+    const { count } = await supabaseAdmin.from('subscriptions').select('user_id', { count: 'exact', head: true }).eq('plan', 'master')
+    if ((count || 0) <= 1) return res.status(409).json({ error: 'You are the only master account. Make someone else master before deleting yours.' })
+  }
+  const open = await openOrdersFor(user.id, supabaseAdmin)
+  if (open > 0) return res.status(409).json({ error: `You have ${open} open order${open !== 1 ? 's' : ''}. Cancel or finish ${open !== 1 ? 'them' : 'it'} before deleting your account.` })
 
   try {
     await deleteUserData(user.id, supabaseAdmin)
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
       target_id: user.id,
       target_name: user.email,
       metadata: { self_delete: true },
-    }).catch(() => {})
+    }).then(() => {}, () => {})
 
     res.status(200).json({ success: true })
   } catch (err) {
