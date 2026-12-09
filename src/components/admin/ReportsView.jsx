@@ -1,10 +1,10 @@
-import { EmptyState } from '../ui/index.jsx'
+import { EmptyState, Tabs, Chip, List, ListRow, StatusBadge, Pager, Toolbar } from '../ui/index.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase, logActivity } from '../../lib/supabase.js'
 
-const CAT_COLOR = { bug: 'var(--accent)', feature: '#2a7a4a', other: 'var(--ink-3)' }
-const CAT_LABEL = { bug: 'Bug', feature: 'Feature request', other: 'Other' }
+const CAT_COLOR = { bug: 'var(--ink-2)', feature: 'var(--ink-2)', feedback: 'var(--ink-2)', other: 'var(--ink-2)' }
+const CAT_LABEL = { bug: 'Bug', feature: 'Feature Request', feedback: 'Feedback', other: 'Other' }
 
 function timeAgoReport(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -168,7 +168,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               Email Reporter
             </button>
             {sendResult?.ok && (
-              <span style={{ color: '#2a7a4a', fontFamily: 'var(--mono)', fontSize: 11 }}>Email Sent</span>
+              <span style={{ color: 'var(--ink)', fontSize: 13, fontWeight: 600 }}>Email Sent</span>
             )}
           </div>
         ))}
@@ -180,7 +180,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               onClick={() => onResolve(report.id)}
               disabled={resolving === report.id}
             >
-              {resolving === report.id ? 'Saving…' : 'Mark resolved'}
+              {resolving === report.id ? 'Saving…' : 'Mark Resolved'}
               
             </button>
           ) : (
@@ -260,74 +260,41 @@ export default function ReportsView({ currentUser }) {
 
   return (
     <div>
-      {/* Header strip */}
-      <div className="rpt-header">
-        <div className="rpt-header__tabs">
-          <button className={'rpt-tab' + (tab === 'open' ? ' is-active' : '')} onClick={() => { setTab('open'); setCatFilter('all') }}>
-            Open
-            {openCount > 0 && <span className="rpt-tab__count">{openCount}</span>}
-          </button>
-          <button className={'rpt-tab' + (tab === 'resolved' ? ' is-active' : '')} onClick={() => { setTab('resolved'); setCatFilter('all') }}>
-            Resolved
-            {resolvedCount > 0 && <span className="rpt-tab__count rpt-tab__count--dim">{resolvedCount}</span>}
-          </button>
-        </div>
-        {tab === 'open' && (
-          <div className="rpt-header__cats">
-            {[['all', 'All'], ['bug', 'Bugs'], ['feature', 'Features'], ['other', 'Other']].map(([val, lbl]) => (
-              <button
-                key={val}
-                className={'rpt-cat-chip' + (catFilter === val ? ' is-active' : '')}
-                onClick={() => setCatFilter(val)}
-                style={catFilter === val && val !== 'all' ? { color: CAT_COLOR[val], borderColor: CAT_COLOR[val] } : {}}
-              >
-                {lbl}
-              </button>
+      <Tabs label="Report status" value={tab} onChange={k => { setTab(k); setCatFilter('all') }}
+        items={[{ key: 'open', label: 'Open', count: openCount || null }, { key: 'resolved', label: 'Resolved', count: resolvedCount || null }]} />
+      {tab === 'open' && openCount > 0 && (
+        <Toolbar>
+          <div className="ui-chips" role="group" aria-label="Type">
+            {[['all', 'All'], ['bug', 'Bugs'], ['feature', 'Features'], ['feedback', 'Feedback'], ['other', 'Other']].map(([val, lbl]) => (
+              <Chip key={val} on={catFilter === val} onClick={() => setCatFilter(val)}
+                count={val === 'all' ? null : reports.filter(r => r.status === 'open' && r.category === val).length || null}>{lbl}</Chip>
             ))}
           </div>
-        )}
-      </div>
+        </Toolbar>
+      )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
-          Loading…
-        </div>
+        <p className="ui-loading">Loading reports…</p>
       ) : filtered.length === 0 ? (
         <EmptyState icon={<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 4h16v11h-8l-4 3v-3H3z" /></svg>}
           title={tab === 'open' ? 'No Open Reports' : 'No Resolved Reports'}
           body={tab === 'open' ? 'Bug reports and feedback from users show up here.' : 'Reports you resolve are kept here.'} />
       ) : (
         <>
-          <div className="rpt-list">
+          <List label="Reports">
             {paginated.map(r => (
-              <button key={r.id} className={'rpt-row' + (r.status === 'resolved' ? ' rpt-row--resolved' : '')} onClick={() => setSelected(r)}>
-                <div className="rpt-row__left">
-                  <span className="rpt-row__cat" style={{ color: CAT_COLOR[r.category] }}>
-                    {CAT_LABEL[r.category] || r.category}
-                  </span>
-                  <span className="rpt-row__title">{r.title}</span>
-                  <span className="rpt-row__preview">{r.description}</span>
-                </div>
-                <div className="rpt-row__right">
-                  <span className="rpt-row__user">{r.user_name}</span>
-                  <span className="rpt-row__date">{timeAgoReport(r.created_at)}</span>
-                  <span className="rpt-row__dot" data-status={r.status} />
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="rpt-row__arr">
-                    <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </div>
-              </button>
+              <ListRow key={r.id} muted={r.status === 'resolved'} onClick={() => setSelected(r)}
+                eyebrow={CAT_LABEL[r.category] || r.category}
+                title={r.title}
+                body={r.description}
+                aside={<>
+                  <span>{r.user_name}, {timeAgoReport(r.created_at)}</span>
+                  <StatusBadge status={r.status === 'open' ? 'open' : 'done'}>{r.status === 'open' ? 'Open' : 'Resolved'}</StatusBadge>
+                </>}
+                actions={<button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setSelected(r)}>View</button>} />
             ))}
-          </div>
-          {pageCount > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 28 }}>
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>Previous</button>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>{page} / {pageCount}</span>
-              <button onClick={() => setPage(p => Math.min(pageCount, p + 1))} disabled={page === pageCount}
-                style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '6px 14px', border: '1px solid var(--hairline)', background: 'none', cursor: page === pageCount ? 'default' : 'pointer', opacity: page === pageCount ? 0.4 : 1 }}>Next</button>
-            </div>
-          )}
+          </List>
+          <Pager page={page} pages={pageCount} onChange={setPage} />
         </>
       )}
 

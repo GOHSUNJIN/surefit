@@ -1,5 +1,5 @@
 import TodoList from '../components/ui/TodoList.jsx'
-import { Stat, Panel, BarList, Tabs, StatusBadge, SearchInput, Toolbar, EmptyState } from '../components/ui/index.jsx'
+import { Stat, Panel, BarList, Tabs, StatusBadge, SearchInput, Toolbar, EmptyState, Section, Field, List, ListRow, Pager } from '../components/ui/index.jsx'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -1086,6 +1086,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="portal__header">
                 <div className="portal__header-eyebrow"><span lang="ko">판매자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">What needs your attention in your shop today.</p>
               </div>
 
               {/* ── Onboarding banner ── */}
@@ -1419,7 +1420,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div>
                   <div className="portal__content-ko" lang="ko">분석</div>
                   <div className="portal__content-title">Analytics</div>
-                  <div className="portal__content-sub">Sales, returns and fit for {rangeLabel.toLowerCase()}</div>
+                  <div className="portal__content-sub">Sales, returns and fit for {rangeLabel.toLowerCase()}.</div>
                 </div>
                 <Tabs label="Date range" value={aPeriod} onChange={setAPeriod}
                   items={[{ key: '7d', label: '7 Days' }, { key: '30d', label: '30 Days' }, { key: 'all', label: 'All Time' }]} />
@@ -1428,7 +1429,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div className="ui-stats" style={{ marginBottom: 16 }}>
                 <Stat label="Revenue" value={`S$${periodRevenueTotal.toFixed(0)}`} sub={rangeLabel} />
                 <Stat label="Orders" value={periodGroups} sub={(() => { const u = liveOrders.reduce((t, o) => t + (o.quantity || 1), 0); return `${u} unit${u !== 1 ? 's' : ''}` })()} />
-                <Stat label="Return Rate" value={deliveredGroups >= 5 ? `${returnRate}%` : '–'} sub={deliveredGroups >= 5 ? `${periodReturnGroups} of ${deliveredGroups} delivered orders` : `Too few deliveries to judge (${deliveredGroups})`} tone={deliveredGroups >= 5 && returnRate > 20 ? 'accent' : undefined} />
+                <Stat label="Return Rate" value={deliveredGroups >= 5 ? `${returnRate}%` : '–'} sub={deliveredGroups >= 5 ? `${periodReturnGroups} of ${deliveredGroups} delivered orders` : `Shows after 5 deliveries, ${deliveredGroups} so far`} tone={deliveredGroups >= 5 && returnRate > 20 ? 'accent' : undefined} />
                 <Stat label="True to Size" value={trueToSize == null ? '–' : `${trueToSize}%`} sub={fb.length ? `From ${fb.length} fit rating${fb.length !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={trueToSize != null && trueToSize >= 80 ? 'accent' : undefined} />
               </div>
 
@@ -1527,24 +1528,20 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div>
                 <div className="portal__content-ko" lang="ko">설정</div>
                 <div className="portal__content-title">Settings</div>
-                <div className="portal__content-sub">Manage your brand preferences and store settings</div>
+                <div className="portal__content-sub">Your size guide, delivery fee and social links.</div>
               </div>
             </div>
 
-            <div className="biz-orders-tabs">
-              {plan === 'business' && <button className={'biz-orders-tab' + (settingsTab === 'sizing' ? ' is-active' : '')} onClick={() => setSettingsTab('sizing')}>Size Guide</button>}
-              <button className={'biz-orders-tab' + (settingsTab === 'store' ? ' is-active' : '')} onClick={() => setSettingsTab('store')}>Store</button>
-              <button className={'biz-orders-tab' + (settingsTab === 'social' ? ' is-active' : '')} onClick={() => setSettingsTab('social')}>Social</button>
-            </div>
+            <Tabs label="Settings" value={settingsTab} onChange={setSettingsTab}
+              items={[...(plan === 'business' ? [{ key: 'sizing', label: 'Size Guide' }] : []), { key: 'store', label: 'Store' }, { key: 'social', label: 'Social Links' }]} />
 
             {settingsTab === 'social' && (<>
-            <div className="portal__section-title">Social Links</div>
 
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Social Media Presence</div>
+                <div className="settings-card__kicker">Social Links</div>
                 <div className="settings-card__hint">
-                  Links appear on your public brand profile. Use full URLs (e.g. https://instagram.com/yourbrand).
+                  Shown on your public brand page. Paste the full address, starting with https://.
                 </div>
               </div>
               <div className="settings-card__body--padded">
@@ -1577,10 +1574,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       </svg>
                     )},
                   ].map(({ key, placeholder, icon }) => (
-                    <div key={key} className="social-link-row">
+                    <div key={key} className="social-link-row social-link-row--stacked">
+                      <label className="social-link-name" htmlFor={`social-${key}`}>{({ instagram: 'Instagram', tiktok: 'TikTok', twitter: 'X', facebook: 'Facebook', website: 'Website' })[key]}</label>
                       <div className="social-link-icon">{icon}</div>
                       <div className="social-link-input-wrap">
                         <input
+                          id={`social-${key}`}
                           className="social-link-input"
                           type="url"
                           value={socialLinks[key] || ''}
@@ -1607,7 +1606,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     disabled={socialSaving}
                     style={{ fontSize: 12, padding: '9px 22px' }}
                   >
-                    {socialSaving ? 'Saving…' : 'Save'}
+                    {socialSaving ? 'Saving…' : 'Save Settings'}
                   </button>
                   {socialSaveMsg && <span className="settings-footer__feedback">{socialSaveMsg}</span>}
                 </div>
@@ -1627,7 +1626,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div>
                     <div className="settings-card__kicker">Default Measurements</div>
                     <div className="settings-card__hint">
-                      Used for every product set to Brand Default. Enter the body measurement each size is cut for, in centimetres. Fit scores compare these with each shopper's body. Leave a row blank to hide it.
+                      Body measurements in centimetres for each size, used by every product set to Brand Default. Leave a row blank to hide it.
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -1729,7 +1728,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       disabled={brandSaving}
                       style={{ fontSize: 12, padding: '9px 22px' }}
                     >
-                      {brandSaving ? 'Saving…' : 'Save'}
+                      {brandSaving ? 'Saving…' : 'Save Settings'}
                     </button>
                     {sizeGuideEditing && (
                       <button
@@ -1760,179 +1759,63 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             })()}
 
             {settingsTab === 'store' && (<>
-            <div className="portal__section-title" style={{ marginTop: 0 }}>Delivery</div>
-            <div className="settings-card" style={{ marginBottom: 32 }}>
-              <div className="settings-card__head">
-                <div className="settings-card__kicker">Delivery Fee</div>
-                <div className="settings-card__hint">Charged once per order from your store, regardless of item count.</div>
-              </div>
-              <div className="settings-card__body--padded">
-                <div className="biz-form__field" style={{ maxWidth: 180 }}>
-                  <label className="biz-form__label">Fee (S$)</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-2)' }}>S$</span>
-                    <input
-                      className="biz-form__input"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={deliveryFee}
-                      onChange={e => setDeliveryFee(e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                  </div>
-                </div>
-                <div className="settings-footer">
-                  <button type="button" className="btn btn--solid" onClick={handleSaveDelivery} disabled={deliverySaving} style={{ fontSize: 12, padding: '9px 22px' }}>
-                    {deliverySaving ? 'Saving…' : 'Save'}
+            <div className="ui-sections">
+              <Section title="Store Settings" description="How your shop charges delivery, warns you about stock and tracks your goal."
+                footer={<>
+                  <button type="button" className="ui-btn ui-btn--primary" disabled={deliverySaving || lowStockSaving}
+                    onClick={async () => { await handleSaveDelivery(); await handleSaveLowStockThreshold(); handleSaveRevenueGoal(revenueGoal) }}>
+                    {deliverySaving || lowStockSaving ? 'Saving…' : 'Save Settings'}
                   </button>
-                  {deliverySaveMsg && <span className="settings-footer__feedback">{deliverySaveMsg}</span>}
+                  {(deliverySaveMsg || lowStockSaveMsg) && <span className="ui-savebar__ok">Saved</span>}
+                </>}>
+                <div className="ui-fields">
+                  <Field label="Delivery Fee" hint="Charged once per order, however many pieces.">
+                    <div className="ui-addon"><span>S$</span><input type="number" min="0" step="0.01" value={deliveryFee} onChange={e => setDeliveryFee(e.target.value)} /></div>
+                  </Field>
+                  <Field label="Low-Stock Alert" hint="Alert me when a size drops to this many. Use 0 to turn alerts off.">
+                    <div className="ui-addon"><input type="number" min="0" max="99" step="1" value={lowStockThreshold} onChange={e => setLowStockThreshold(e.target.value)} /><span>left</span></div>
+                  </Field>
+                  <Field label="Monthly Revenue Goal" optional hint="Shows a progress bar on your dashboard.">
+                    <div className="ui-addon"><span>S$</span><input type="number" min="0" step="100" value={revenueGoal} placeholder="5000" onChange={e => setRevenueGoal(e.target.value)} /></div>
+                  </Field>
                 </div>
-              </div>
-            </div>
+              </Section>
 
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory Alerts</div>
-            <div className="settings-card" style={{ marginBottom: 32 }}>
-              <div className="settings-card__head">
-                <div className="settings-card__kicker">Low-Stock Threshold</div>
-                <div className="settings-card__hint">You'll receive an in-app notification when a size drops to or below this quantity. Set to 0 to disable alerts.</div>
-              </div>
-              <div className="settings-card__body--padded">
-                <div className="biz-form__field" style={{ maxWidth: 140 }}>
-                  <label className="biz-form__label">Units Remaining</label>
-                  <input
-                    className="biz-form__input"
-                    type="number"
-                    min="0"
-                    max="99"
-                    step="1"
-                    value={lowStockThreshold}
-                    onChange={e => setLowStockThreshold(e.target.value)}
-                    style={{ flex: 1 }}
-                  />
-                </div>
-                <div className="settings-footer">
-                  <button type="button" className="btn btn--solid" onClick={handleSaveLowStockThreshold} disabled={lowStockSaving} style={{ fontSize: 12, padding: '9px 22px' }}>
-                    {lowStockSaving ? 'Saving…' : 'Save'}
-                  </button>
-                  {lowStockSaveMsg && <span className="settings-footer__feedback">{lowStockSaveMsg}</span>}
-                </div>
-              </div>
-            </div>
-
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Revenue Goal</div>
-            <div className="settings-card" style={{ marginBottom: 32 }}>
-              <div className="settings-card__head">
-                <div className="settings-card__kicker">Monthly Target</div>
-                <div className="settings-card__hint">Set a revenue target. A progress bar appears on your overview dashboard.</div>
-              </div>
-              <div className="settings-card__body--padded">
-                <div className="biz-form__field" style={{ maxWidth: 200 }}>
-                  <label className="biz-form__label">Target (S$)</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--ink-2)' }}>S$</span>
-                    <input
-                      className="biz-form__input"
-                      type="number" min="0" step="100"
-                      value={revenueGoal}
-                      onChange={e => setRevenueGoal(e.target.value)}
-                      placeholder="e.g. 5000"
-                      style={{ flex: 1 }}
-                    />
-                  </div>
-                </div>
-                <div className="settings-footer">
-                  <button type="button" className="btn btn--solid" onClick={() => handleSaveRevenueGoal(revenueGoal)} style={{ fontSize: 12, padding: '9px 22px' }}>
-                    Save
-                  </button>
-                  {revenueGoal && (
-                    <button type="button" className="btn btn--ghost" onClick={() => handleSaveRevenueGoal('')} style={{ fontSize: 12, padding: '9px 22px' }}>
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Discount codes section */}
-            <div className="portal__section-title" style={{ marginTop: 40 }}>Discount Codes</div>
-            <div className="settings-card" style={{ marginBottom: 32 }}>
-              <div className="settings-card__head">
-                <div className="settings-card__kicker">Promo and Discount Codes</div>
-                <div className="settings-card__hint">Create codes buyers can enter at checkout for a discount.</div>
-              </div>
-              <div className="settings-card__body--padded">
-                {dcError && <div style={{ marginBottom: 12, padding: '8px 12px', background: '#fdf0f0', border: '1px solid #e8b4b4', fontFamily: 'var(--mono)', fontSize: 11, color: '#b83232' }}>{dcError}</div>}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
-                  <div className="biz-form__field" style={{ margin: 0 }}>
-                    <label className="biz-form__label">Code</label>
-                    <input className="biz-form__input" value={dcForm.code} onChange={e => setDcForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="SUMMER20" style={{ textTransform: 'uppercase', fontFamily: 'var(--mono)' }} />
-                  </div>
-                  <div className="biz-form__field" style={{ margin: 0 }}>
-                    <label className="biz-form__label">Type</label>
-                    <select className="biz-form__input" aria-label="Discount type" value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
-                      <option value="percent">Percent (%)</option>
-                      <option value="fixed">Fixed (S$)</option>
+              <Section title="Discount Codes" description="Codes shoppers enter at checkout to get money off your pieces."
+                action={discountCodes.length > 0 ? <button type="button" className="ui-link" onClick={exportDiscountCodesCSV}>Export CSV</button> : null}
+                footer={<button type="button" className="ui-btn ui-btn--outline" onClick={handleCreateCode} disabled={dcSaving || !dcForm.code.trim() || !dcForm.discount_value}>{dcSaving ? 'Creating…' : 'Create Code'}</button>}>
+                {dcError && <p className="ui-note ui-note--error">{dcError}</p>}
+                <div className="ui-fields" style={{ paddingTop: 12 }}>
+                  <Field label="Code"><input value={dcForm.code} placeholder="NEWYEAR15" style={{ textTransform: 'uppercase' }} onChange={e => setDcForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} /></Field>
+                  <Field label="Type">
+                    <select value={dcForm.discount_type} onChange={e => setDcForm(f => ({ ...f, discount_type: e.target.value }))}>
+                      <option value="percent">Percent Off</option>
+                      <option value="fixed">Amount Off (S$)</option>
                     </select>
-                  </div>
-                  <div className="biz-form__field" style={{ margin: 0 }}>
-                    <label className="biz-form__label">Value</label>
-                    <input className="biz-form__input" type="number" min="0" value={dcForm.discount_value} onChange={e => setDcForm(f => ({ ...f, discount_value: e.target.value }))} placeholder={dcForm.discount_type === 'percent' ? '20' : '10'} />
-                  </div>
-                  <div className="biz-form__field" style={{ margin: 0 }}>
-                    <label className="biz-form__label">Max Uses</label>
-                    <input className="biz-form__input" type="number" min="1" value={dcForm.max_uses} onChange={e => setDcForm(f => ({ ...f, max_uses: e.target.value }))} placeholder="Unlimited" />
-                  </div>
-                  <div className="biz-form__field" style={{ margin: 0 }}>
-                    <label className="biz-form__label">Expires</label>
-                    <input className="biz-form__input" type="date" value={dcForm.expires_at} onChange={e => setDcForm(f => ({ ...f, expires_at: e.target.value }))} />
-                  </div>
+                  </Field>
+                  <Field label="Value"><input type="number" min="0" value={dcForm.discount_value} placeholder={dcForm.discount_type === 'percent' ? '15' : '10'} onChange={e => setDcForm(f => ({ ...f, discount_value: e.target.value }))} /></Field>
+                  <Field label="Max Uses" optional><input type="number" min="1" value={dcForm.max_uses} placeholder="No limit" onChange={e => setDcForm(f => ({ ...f, max_uses: e.target.value }))} /></Field>
+                  <Field label="Ends On" optional><input type="date" value={dcForm.expires_at} onChange={e => setDcForm(f => ({ ...f, expires_at: e.target.value }))} /></Field>
                 </div>
-                <button type="button" className="btn btn--solid" onClick={handleCreateCode} disabled={dcSaving || !dcForm.code.trim() || !dcForm.discount_value} style={{ fontSize: 12, padding: '8px 20px' }}>
-                  {dcSaving ? 'Creating…' : 'Create Code'}
-                </button>
-
                 {discountCodes.length > 0 && (
-                  <div style={{ marginTop: 20 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <div className="biz-form__label">Active Codes</div>
-                      <button className="btn btn--ghost" style={{ fontSize: 11, padding: '5px 14px' }} onClick={exportDiscountCodesCSV}>Export CSV</button>
-                    </div>
-                    <div className="biz-table-wrap">
-                      <table className="biz-table" style={{ fontSize: 12 }}>
-                        <thead><tr><th>Code</th><th>Scope</th><th>Discount</th><th>Used</th><th>Limit</th><th>Revenue</th><th>Expires</th><th></th></tr></thead>
-                        <tbody>
-                          {dcLoading ? (
-                            <tr><td colSpan={8} style={{ textAlign: 'center', padding: '16px 0', color: 'var(--ink-3)' }}>Loading…</td></tr>
-                          ) : discountCodes.slice((dcPage - 1) * DC_PAGE_SIZE, dcPage * DC_PAGE_SIZE).map(dc => {
-                            const dcOrders = rawOrders.filter(o => o.discount_code?.toUpperCase() === dc.code?.toUpperCase() && o.status !== 'cancelled')
-                            const dcRevenue = dcOrders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
-                            return (
-                              <tr key={dc.id} style={{ opacity: dc.active ? 1 : 0.45 }}>
-                                <td style={{ fontFamily: 'var(--mono)', fontWeight: 600 }}>{dc.code}</td>
-                                <td><span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: dc.scope === 'global' ? '#1a5c9e' : '#7a4a1a' }}>{dc.scope || 'business'}</span></td>
-                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
-                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
-                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
-                                <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '–'}</td>
-                                <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete Code">×</button></td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                    {Math.ceil(discountCodes.length / DC_PAGE_SIZE) > 1 && (
-                      <div className="pagination" style={{ marginTop: 16 }}>
-                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.max(1, p - 1))} disabled={dcPage === 1}>Previous</button>
-                        <span className="pagination__info">{dcPage} / {Math.ceil(discountCodes.length / DC_PAGE_SIZE)}</span>
-                        <button className="pagination__btn" onClick={() => setDcPage(p => Math.min(Math.ceil(discountCodes.length / DC_PAGE_SIZE), p + 1))} disabled={dcPage === Math.ceil(discountCodes.length / DC_PAGE_SIZE)}>Next</button>
-                      </div>
-                    )}
-                  </div>
+                  <List label="Your discount codes" className="ui-list--inset">
+                    {discountCodes.slice((dcPage - 1) * DC_PAGE_SIZE, dcPage * DC_PAGE_SIZE).map(dc => {
+                      const dcOrders = rawOrders.filter(o => o.discount_code?.toUpperCase() === dc.code?.toUpperCase() && o.status !== 'cancelled')
+                      const dcRevenue = dcOrders.reduce((t, o) => t + parseFloat(o.total_price || 0), 0)
+                      const ends = dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'no end date'
+                      return (
+                        <ListRow key={dc.id} muted={!dc.active}
+                          eyebrow={dc.scope === 'global' || dc.scope === 'platform' ? 'Whole shop' : 'Your pieces'}
+                          title={<span className="ui-code">{dc.code}</span>}
+                          meta={`${dc.discount_type === 'percent' ? `${dc.discount_value}% off` : `S$${dc.discount_value} off`}, ${dc.used_count || 0} of ${dc.max_uses ?? 'unlimited'} used, ${dcRevenue > 0 ? `S$${Math.round(dcRevenue)} in sales, ` : ''}ends ${ends}`}
+                          aside={<StatusBadge status={dc.active ? 'live' : 'off'}>{dc.active ? 'Active' : 'Ended'}</StatusBadge>}
+                          actions={<button type="button" className="ui-link ui-link--danger" onClick={() => handleDeleteCode(dc.id)}>Delete</button>} />
+                      )
+                    })}
+                  </List>
                 )}
-              </div>
+                <Pager page={dcPage} pages={Math.ceil(discountCodes.length / DC_PAGE_SIZE)} onChange={setDcPage} />
+              </Section>
             </div>
             </>)}
           </div>
@@ -1945,7 +1828,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               <div>
                 <div className="portal__content-ko" lang="ko">주문 관리</div>
                 <div className="portal__content-title">Orders</div>
-                <div className="portal__content-sub">Track and manage orders for your products</div>
+                <div className="portal__content-sub">Confirm, ship and track orders for your pieces.</div>
               </div>
               {ordersSubview === 'orders' && rawOrders.length > 0 && (
                 <button className="btn btn--ghost" style={{ fontSize: 11, padding: '7px 16px' }} onClick={exportOrdersCSV}>
@@ -2125,7 +2008,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                 <div className="portal__content-ko" lang="ko">상품 관리</div>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
-                  {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live
+                  {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live.
                 </div>
               </div>
               {mode === null && (
@@ -2214,7 +2097,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                 ) : (
                   <>
-                    <div className="biz-section__title">Editing: {mode.edit.name}</div>
+                    <h2 className="pf-edit-title">Edit {mode.edit.name}</h2>
                     <ProductForm key={mode.edit.id} initial={mode.edit} onSave={handleSave} onCancel={() => { setMode(null); setSaveResult(null) }} onDelete={() => handleDelete(mode.edit.id)} saving={saving} brandName={displayName} isBusiness={plan === 'business'} brandRawGuide={mode.edit?.owner_id ? editBrandGuide : brandRawGuide} businesses={businesses} onEditBrandGuide={() => { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setBrandGuideModalOpen(true) }} />
                   </>
                 )}
@@ -2228,7 +2111,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <input
                       className="catalog-page__search prod-toolbar__search"
                       type="search"
-                      placeholder="Search by name, brand, category…"
+                      placeholder="Search products"
                       value={search}
                       onChange={e => { setSearch(e.target.value); setPage(1) }}
                     />

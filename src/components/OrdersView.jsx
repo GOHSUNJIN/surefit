@@ -629,7 +629,7 @@ export default function OrdersView({ plan, userId }) {
 
                 {/* Price + status */}
                 <div className="om-row__right">
-                  <span className="om-row__price">S${group.total.toFixed(2)}</span>
+                  <span className="om-row__price">S${Number.isInteger(group.total) ? group.total : group.total.toFixed(2)}</span>
                   <StatusBadge status={group.status} />
                 </div>
 

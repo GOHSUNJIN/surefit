@@ -175,7 +175,7 @@ export default function ProductModal({ product, isSaved, onToggleSave, onClose, 
 
           {(product.featured || product.is_new || (product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()))) && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-              {product.featured && <span className="pmodal__badge pmodal__badge--featured" style={{ position: 'static' }}>★ Featured</span>}
+              {product.featured && <span className="pmodal__badge pmodal__badge--featured" style={{ position: "static" }}>Featured</span>}
               {product.is_new && <span className="pmodal__badge pmodal__badge--new" style={{ position: 'static' }}>New</span>}
               {product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date()) && (
                 <span className="pmodal__badge" style={{ position: 'static', background: '#A23A2A', color: '#fff' }}>Sale</span>

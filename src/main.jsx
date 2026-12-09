@@ -8,6 +8,7 @@ import './styles.css'
 import './styles/redesign.css'
 import './styles/seoul.css'
 import './styles/polish.css'
+import './styles/kit.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 

@@ -15,6 +15,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
       <header className="profile__head">
         <p className="page-han" lang="ko">내 정보</p>
         <h1 className="profile__title">Profile</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">Your account, body twin and activity.</p>
       </header>
 
       <div className="profile__grid">
@@ -68,7 +69,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
             <Link to="/orders">My Orders</Link>
             <Link to="/saved">Saved Pieces</Link>
             <Link to="/fit-history">Fit History</Link>
-            <Link to="/history">Recently Viewed</Link>
+            <Link to="/history">History</Link>
           </nav>
           <div className="pcard__actions">
             <button className="pcard__signout" onClick={onSignOut}>Sign Out</button>

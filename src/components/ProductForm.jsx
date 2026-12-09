@@ -408,7 +408,7 @@ export function SizeGuideEditor({ guide = {}, onChange, readOnly = false, syncOn
         <thead>
           <tr>
             <th>{schema.noFitScore ? 'EU' : 'Size'}</th>
-            {fields.map(f => <th key={f}>{unit === 'in' ? labels[f].replace('(cm)', '(in)') : labels[f]}{(schema.optionalFields || []).includes(f) && <span className="pf-guide-opt"> (optional)</span>}</th>)}
+            {fields.map(f => <th key={f}>{unit === 'in' ? labels[f].replace('(cm)', '(in)') : labels[f]}{(schema.optionalFields || []).includes(f) && <span className="pf-guide-opt"> (Optional)</span>}</th>)}
             {!readOnly && <th style={{ width: 28 }}></th>}
           </tr>
         </thead>
@@ -606,7 +606,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
 
       {/* ── Mobile header (full-screen sheet) ── */}
       <div className="pf__mobile-head">
-        <span className="pf__mobile-head-title">{form.name || 'New product'}</span>
+        <span className="pf__mobile-head-title">{form.name || 'New Product'}</span>
         <button type="button" className="pf__mobile-close" onClick={onCancel} aria-label="Close">×</button>
       </div>
 
@@ -647,6 +647,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             className={'pf__tab' + (tab === s.tab ? ' is-on' : '') + (s.tab === 'details' && detailsIncomplete ? ' has-error' : '') + (s.tab === 'guide' && guideIncomplete ? ' has-error' : '')}
             onClick={() => setTab(s.tab)}
           >
+            {stepDone[STEPS.indexOf(s)] && <span className="pf__tab-done" aria-label="Done">✓</span>}
             {s.label}
             {s.tab === 'colours' && form.variants.length > 0 && (
               <span className="pf__tab-count">{form.variants.length}</span>
@@ -713,11 +714,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               {priceError && <p className="pf__field-error">Price is required</p>}
             </div>
             <div className="pf__field">
-              <label className="pf__label">Sale Price <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
+              <label className="pf__label">Sale Price <span className="ui-field__opt">(Optional)</span></label>
               <div className={`pf__input-prefix-wrap${form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) ? ' pf__input-prefix-wrap--error' : ''}`}>
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.sale_price || ''}
-                  onChange={e => { set('sale_price', e.target.value); setPriceError(false) }} placeholder="Leave blank for no sale" />
+                  onChange={e => { set('sale_price', e.target.value); setPriceError(false) }} placeholder="No sale" />
               </div>
               {form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) && (
                 <p className="pf__field-error">Sale price must be lower than the regular price</p>
@@ -725,7 +726,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             {!!form.sale_price && (
             <div className="pf__field">
-              <label className="pf__label">Sale Ends <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 10 }}>(optional)</span></label>
+              <label className="pf__label">Sale Ends <span className="ui-field__opt">(Optional)</span></label>
               <input className="pf__input" type="datetime-local" value={form.sale_ends_at || ''}
                 onChange={e => set('sale_ends_at', e.target.value)} />
             </div>
@@ -761,18 +762,19 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             </div>
             {form.category !== 'Shoes' && (
             <div className="pf__field">
-              <label className="pf__label">Fabric Type <span style={{ fontWeight: 400, color: 'var(--ink-3)', fontSize: 11 }}>affects fit scoring</span></label>
+              <label className="pf__label">Fabric Type</label>
               <select key={form.category} className="pf__input" value={form.fabric_type || 'woven'} onChange={e => set('fabric_type', e.target.value)}>
-                <option value="woven">Woven (cotton, denim, linen)</option>
-                <option value="stretch">Stretch (jersey, spandex, modal)</option>
-                <option value="knit">Knit (knitwear, ribbed)</option>
+                <option value="woven">Woven (cotton, denim)</option>
+                <option value="stretch">Stretch (jersey)</option>
+                <option value="knit">Knit (knitwear)</option>
               </select>
+              <p className="ui-field__hint">Changes how strict the fit score is.</p>
             </div>
             )}
             <div className="pf__field">
               <label className="pf__label">Gender</label>
               <select className="pf__input" value={form.gender} onChange={e => set('gender', e.target.value)}>
-                {GENDERS.map(g => <option key={g}>{g}</option>)}
+                {GENDERS.map(g => <option key={g} value={g}>{g[0].toUpperCase() + g.slice(1)}</option>)}
               </select>
             </div>
             <div className="pf__field pf__field--full">
@@ -965,16 +967,16 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
         )}
         {onDelete && confirmDelete && (
           <div className="pf__delete-confirm">
-            <span className="pf__delete-confirm__label">Delete This Product?</span>
+            <span className="pf__delete-confirm__label">Delete this product? This can't be undone.</span>
             <button type="button" className="pf__delete-confirm__no"
-              onClick={() => setConfirmDelete(false)}>No</button>
-            <button type="button" className="pf__delete-final" onClick={onDelete}>Yes, delete</button>
+              onClick={() => setConfirmDelete(false)}>Keep It</button>
+            <button type="button" className="pf__delete-final" onClick={onDelete}>Delete Product</button>
           </div>
         )}
         <div className="pf__actions-right">
           <button type="button" onClick={onCancel} className="pf__actions-cancel" disabled={saving}>Cancel</button>
           <button type="submit" className="pf__actions-save" disabled={saving}>
-            {saving ? 'Saving…' : 'Save product'}
+            {saving ? 'Saving…' : 'Save Product'}
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { EmptyState, Toolbar, SearchInput } from '../ui/index.jsx'
+import { EmptyState, Toolbar, SearchInput, Tabs, List, ListRow, StatusBadge, Pager } from '../ui/index.jsx'
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, logActivity } from '../../lib/supabase.js'
@@ -108,26 +108,12 @@ export default function ProductFlagsView() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const mono = { fontFamily: 'var(--mono)' }
 
   return (
     <div>
-      {/* Tab bar + refresh */}
-      <div className="rpt-header" style={{ marginBottom: 16 }}>
-        <div className="rpt-header__tabs">
-          {[['open', 'Open', openCount], ['dismissed', 'Dismissed', null]].map(([v, l, count]) => (
-            <button key={v} className={'rpt-tab' + (tab === v ? ' is-active' : '')} onClick={() => setTab(v)}>
-              {l}
-              {count > 0 && <span className="rpt-tab__count">{count}</span>}
-            </button>
-          ))}
-        </div>
-        <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={fetchFlags} disabled={loading}>
-          {loading ? 'Refreshing…' : 'Refresh'}
-        </button>
-      </div>
+      <Tabs label="Flag status" value={tab} onChange={setTab}
+        items={[{ key: 'open', label: 'Open', count: openCount || null }, { key: 'dismissed', label: 'Dismissed' }]} />
 
-      {/* Search + sort */}
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} placeholder="Search flags" label="Search product, brand, reporter or reason" />
         <label className="biz-analytics__select"><span className="sr-only">Sort</span>
@@ -136,10 +122,11 @@ export default function ProductFlagsView() {
             <option value="oldest">Oldest First</option>
           </select>
         </label>
+        <button type="button" className="ui-link ui-toolbar__end" onClick={fetchFlags} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
       </Toolbar>
 
       {loading ? (
-        <div style={{ padding: '60px 0', textAlign: 'center', ...mono, fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>
+        <p className="ui-loading">Loading flags…</p>
       ) : filtered.length === 0 ? (
         <EmptyState icon={<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M5 19V3M5 4h11l-2.5 4L16 12H5" /></svg>}
           title={search ? 'No Matching Flags' : tab === 'open' ? 'No Open Flags' : 'No Dismissed Flags'}
@@ -147,103 +134,27 @@ export default function ProductFlagsView() {
           action={search ? <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setSearch('')}>Clear Search</button> : null} />
       ) : (
         <>
-          {/* Result count */}
-          <div style={{ ...mono, fontSize: 10, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
-            {filtered.length} {filtered.length === 1 ? 'flag' : 'flags'}
-            {totalPages > 1 && `, page ${page} of ${totalPages}`}
-          </div>
-
-          {/* Flag list */}
-          <div>
+          <p className="ui-pagebar__count ui-count">{filtered.length} {filtered.length === 1 ? 'flag' : 'flags'}</p>
+          <List label="Flagged listings">
             {paginated.map(f => {
               const prod = f.products
               const profile = f.profile
               const reporterName = profile?.display_name || profile?.full_name || 'Unknown user'
               return (
-                <div key={f.id} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--hairline)', alignItems: 'flex-start' }}>
-                  {prod?.garment_image_url ? (
-                    <img src={prod.garment_image_url} alt="" style={{ width: 48, height: 48, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--hairline)' }} />
-                  ) : (
-                    <div style={{ width: 48, height: 48, flexShrink: 0, background: 'var(--surface-2)', border: '1px solid var(--hairline)' }} />
-                  )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-                      {prod ? (
-                        <Link to={`/product/${prod.id}`} style={{ fontWeight: 500, fontSize: 14, color: 'var(--ink)', textDecoration: 'none', borderBottom: '1px solid var(--hairline)' }}>
-                          {prod.name}
-                        </Link>
-                      ) : <span style={{ fontSize: 14, color: 'var(--ink-3)' }}>Deleted product</span>}
-                      {prod?.brand && <span style={{ ...mono, fontSize: 10, color: 'var(--ink-3)' }}>{prod.brand}</span>}
-                    </div>
-                    {f.reason && (
-                      <div style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 6, lineHeight: 1.5 }}>"{f.reason}"</div>
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      {profile?.avatar_url ? (
-                        <img src={profile.avatar_url} alt="" style={{ width: 16, height: 16, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
-                      ) : (
-                        <div style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 600, flexShrink: 0, color: 'var(--ink-3)' }}>
-                          {reporterName[0]?.toUpperCase()}
-                        </div>
-                      )}
-                      <span style={{ ...mono, fontSize: 10, color: 'var(--ink-3)' }}>{reporterName}, {timeAgo(f.created_at)}</span>
-                    </div>
-                  </div>
-                  <div style={{ flexShrink: 0 }}>
-                    {f.status === 'open' ? (
-                      <button onClick={() => handleDismiss(f.id)} disabled={updating === f.id}
-                        style={{ ...mono, fontSize: 10, padding: '5px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}>
-                        {updating === f.id ? '…' : 'Dismiss'}
-                      </button>
-                    ) : (
-                      <button onClick={() => handleReopen(f.id)} disabled={updating === f.id}
-                        style={{ ...mono, fontSize: 10, padding: '5px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}>
-                        {updating === f.id ? '…' : 'Reopen'}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <ListRow key={f.id} muted={f.status !== 'open'}
+                  media={prod?.garment_image_url ? <img src={prod.garment_image_url} alt="" /> : <span aria-hidden="true">{(prod?.name || '?')[0]}</span>}
+                  eyebrow={prod?.brand || 'Listing removed'}
+                  title={prod ? <Link to={`/product/${prod.id}`} className="ui-row__titlelink">{prod.name}</Link> : 'Deleted Product'}
+                  body={f.reason ? `“${f.reason}”` : 'No reason given.'}
+                  meta={`Reported by ${reporterName}, ${timeAgo(f.created_at)}`}
+                  aside={<StatusBadge status={f.status === 'open' ? 'open' : 'off'}>{f.status === 'open' ? 'Open' : 'Dismissed'}</StatusBadge>}
+                  actions={f.status === 'open'
+                    ? <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => handleDismiss(f.id)} disabled={updating === f.id}>{updating === f.id ? 'Saving…' : 'Dismiss'}</button>
+                    : <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => handleReopen(f.id)} disabled={updating === f.id}>{updating === f.id ? 'Saving…' : 'Reopen'}</button>} />
               )
             })}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 24 }}>
-              <button onClick={() => setPage(1)} disabled={page === 1}
-                style={{ ...mono, fontSize: 10, padding: '5px 10px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', color: page === 1 ? 'var(--ink-3)' : 'var(--ink)', opacity: page === 1 ? 0.4 : 1 }}>
-                «
-              </button>
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                style={{ ...mono, fontSize: 10, padding: '5px 10px', border: '1px solid var(--hairline)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', color: page === 1 ? 'var(--ink-3)' : 'var(--ink)', opacity: page === 1 ? 0.4 : 1 }}>
-                ‹ Prev
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter(p => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                .reduce((acc, p, i, arr) => {
-                  if (i > 0 && p - arr[i - 1] > 1) acc.push('…')
-                  acc.push(p)
-                  return acc
-                }, [])
-                .map((p, i) => p === '…' ? (
-                  <span key={`ellipsis-${i}`} style={{ ...mono, fontSize: 10, color: 'var(--ink-3)', padding: '0 4px' }}>…</span>
-                ) : (
-                  <button key={p} onClick={() => setPage(p)}
-                    style={{ ...mono, fontSize: 10, padding: '5px 10px', border: '1px solid', cursor: 'pointer', borderColor: p === page ? 'var(--ink)' : 'var(--hairline)', background: p === page ? 'var(--ink)' : 'none', color: p === page ? 'var(--surface)' : 'var(--ink)' }}>
-                    {p}
-                  </button>
-                ))
-              }
-              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                style={{ ...mono, fontSize: 10, padding: '5px 10px', border: '1px solid var(--hairline)', background: 'none', cursor: page === totalPages ? 'default' : 'pointer', color: page === totalPages ? 'var(--ink-3)' : 'var(--ink)', opacity: page === totalPages ? 0.4 : 1 }}>
-                Next ›
-              </button>
-              <button onClick={() => setPage(totalPages)} disabled={page === totalPages}
-                style={{ ...mono, fontSize: 10, padding: '5px 10px', border: '1px solid var(--hairline)', background: 'none', cursor: page === totalPages ? 'default' : 'pointer', color: page === totalPages ? 'var(--ink-3)' : 'var(--ink)', opacity: page === totalPages ? 0.4 : 1 }}>
-                »
-              </button>
-            </div>
-          )}
+          </List>
+          <Pager page={page} pages={totalPages} onChange={setPage} />
         </>
       )}
     </div>

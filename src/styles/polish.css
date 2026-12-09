@@ -294,11 +294,9 @@
 /* ============================================================
    Dark theme leaks
    ============================================================ */
-[data-theme="onyx"] :is(.fit-history__chip.is-active, .ui-chip.is-on, .rpt-tab.is-active, .prod-filter-chip.is-active, .om-filter-tab.is-active, .biz-orders-tab.is-active) { background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #FFFFFF !important; }
 [data-theme="onyx"] .shdr__search, [data-theme="onyx"] .shdr__search-btn { background: var(--surface-2) !important; box-shadow: inset 0 0 0 1px var(--line); }
 [data-theme="onyx"] .prod-card__stock-pill { background: var(--surface-2) !important; color: var(--ink-2) !important; }
 [data-theme="onyx"] [style*="background: var(--ink)"] { background: var(--accent-btn) !important; color: #FFFFFF !important; }
-[data-theme="onyx"] .dtwin__unit span.is-on { background: var(--accent-btn); color: #FFFFFF; }
 .portal__kpi-row:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 @media (max-width: 900px) { .portal__kpi-row:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr !important; } }
 .dash { max-width: var(--sf-max) !important; padding-left: var(--sf-pad) !important; padding-right: var(--sf-pad) !important; box-sizing: border-box; }
@@ -327,7 +325,6 @@
 .toast--error { background: #A23A2A !important; }
 @media (max-width: 760px) {
   .users-toolbar, .om-filters, .biz-orders-tabs { flex-wrap: wrap !important; min-width: 0; }
-  .om-filters { overflow-x: auto; flex-wrap: nowrap !important; scrollbar-width: none; }
   .app-shell:not(.is-store) .portal-main :is(.portal__content, .biz-analytics) > div { max-width: 100%; }
   .app-shell:not(.is-store) .portal-main div:has(> button + button + button) { flex-wrap: wrap; }
 }
@@ -408,7 +405,6 @@
 [data-theme="onyx"] .dfit__legend i[style*="0.22"] { opacity: 0.45 !important; }
 [data-theme="onyx"] :is(.biz-status-chip.is-live, .prod-card__live-chip.is-live) { background: var(--ink) !important; color: #141210 !important; }
 [data-theme="onyx"] :is(.order-timeline__dot.is-done, .order-timeline__line.is-done) { background: var(--ink) !important; border-color: var(--ink) !important; }
-[data-theme="onyx"] .dtwin__unit span.is-on, .dtwin__unit span.is-on { background: var(--accent-btn) !important; color: #FFFFFF !important; }
 [data-theme="onyx"] .fit-history__attr > span:first-child, [data-theme="onyx"] .prod-card__swatch-tog { box-shadow: 0 0 0 1px #6B6458 !important; }
 
 /* ============================================================

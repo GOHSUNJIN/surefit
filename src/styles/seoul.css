@@ -359,7 +359,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .product-page__label, .pmodal__size-label { font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
 .pp-link-btn { font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--accent-text) !important; text-decoration: underline; text-underline-offset: 3px; }
 .pmodal__size { border-radius: 0 !important; border: 0 !important; background: var(--surface) !important; color: var(--ink) !important; font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; min-width: 56px; height: 52px !important; }
-.pmodal__size.is-on, .pmodal__size[aria-pressed="true"] { background: var(--accent-btn) !important; color: #FFFFFF !important; }
+.pmodal__size.is-on, .pmodal__size[aria-pressed="true"] { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--surface) !important; }
 .pp-size-score { font-family: inherit !important; }
 .pp-share-btn { border-radius: 0 !important; border: 0 !important; background: var(--surface) !important; font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; }
 .pp-new-inline-badge, .pp-featured-inline-badge, .pp-sale-inline-badge { border-radius: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
@@ -802,12 +802,12 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .om-btn--danger { border-color: var(--line) !important; color: var(--ink-2) !important; }
 .om-btn--danger:hover { background: #A23A2A !important; border-color: #A23A2A !important; color: #fff !important; }
 
-/* Chips, tabs and filters: square, orange when on */
+/* Chips, tabs and filters: square, ink when on */
 .app-shell:not(.is-store) .portal-main :is(.biz-orders-tabs button, .users-toolbar button, .rpt-tab, .prod-toolbar button, .aom-filters button, .om-chip, .om-filter, .chip, .biz-chip, .admin-logs__chip, .users-filter, .pf-tab, .settings-tab, .portal__tab, .portal__range button, .biz-range button) {
   border-radius: 0 !important; font-size: 14px !important; font-weight: 500;
 }
 .app-shell:not(.is-store) .portal-main :is(.is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):is(button, .chip, .rpt-tab) {
-  background: var(--accent-btn) !important; border-color: var(--accent-btn) !important; color: #fff !important;
+  background: var(--ink) !important; border-color: var(--ink) !important; color: var(--surface) !important;
 }
 .app-shell:not(.is-store) .portal-main :is(input[type="search"], input[type="text"], input[type="email"], input[type="number"], input[type="url"], select, textarea) {
   border-radius: 0 !important; font-size: 15px; border-color: var(--line) !important; background-color: var(--card) !important;
@@ -989,7 +989,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 
   /* Chip rows scroll sideways instead of stacking into tall blocks */
   .app-shell:not(.is-store) .portal-main :is(.om-filters, .prod-filters, .prod-toolbar__chips, .users-toolbar__filters, .aom-filters__group, .portal__range) {
-    display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px;
+    display: flex !important; flex-wrap: wrap !important; overflow: visible; gap: 6px;
   }
   .app-shell:not(.is-store) .portal-main :is(.om-filters, .prod-filters, .prod-toolbar__chips, .users-toolbar__filters, .aom-filters__group) > * { flex: 0 0 auto; }
 

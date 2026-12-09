@@ -144,6 +144,7 @@ export function Dashboard({ user, plan, onUpgrade, onManageTwins, onEditTwin, bo
           <div>
             <p className="dash__han" lang="ko">마이 페이지</p>
             <h1 className="dash__greeting">{greeting()}, {displayName || 'there'}</h1>
+            <p className="ui-pagehead__sub ui-pagehead__sub--inline">Your fit, saved pieces and orders in one place.</p>
           </div>
           <Link to="/plans" className={'dash__plan' + (isMember ? ' is-member' : '')}>
             <span className="dash__plan-name">{isMember ? 'Member' : 'Free Plan'}</span>

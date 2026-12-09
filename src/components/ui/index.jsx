@@ -89,7 +89,7 @@ const STATUS = {
   live: 'ink', done: 'ink', delivered: 'ink', active: 'ink',
   confirmed: 'progress', shipped: 'progress', processing: 'progress',
   pending: 'action', action: 'action', low: 'action', open: 'action', review: 'action',
-  featured: 'promo', promo: 'promo', new: 'promo',
+  featured: 'tag', new: 'tag', promo: 'promo', sale: 'promo',
   draft: 'off', off: 'off', closed: 'off', archived: 'off', neutral: 'off',
   cancelled: 'danger', danger: 'danger', out: 'danger',
 }
@@ -162,5 +162,89 @@ export function Panel({ title, ko, action, children, className }) {
       </div>
       {children}
     </section>
+  )
+}
+
+// A list of rows inside one card. Every list in the portals uses this.
+export function List({ children, className, label }) {
+  return <ul className={cx('ui-list', className)} aria-label={label}>{children}</ul>
+}
+
+// One row: optional picture, title with a small label above, a line of detail, a meta line,
+// and a right side for status and actions. Clickable rows get a button for the title.
+export function ListRow({ media, eyebrow, title, body, meta, aside, actions, onClick, muted, className }) {
+  return (
+    <li className={cx('ui-row', muted && 'is-muted', onClick && 'is-link', className)}>
+      {media && <div className="ui-row__media">{media}</div>}
+      <div className="ui-row__main">
+        {eyebrow && <p className="ui-row__eyebrow">{eyebrow}</p>}
+        {onClick
+          ? <button type="button" className="ui-row__title" onClick={onClick}>{title}</button>
+          : <p className="ui-row__title">{title}</p>}
+        {body && <p className="ui-row__body">{body}</p>}
+        {meta && <p className="ui-row__meta">{meta}</p>}
+      </div>
+      {aside && <div className="ui-row__aside">{aside}</div>}
+      {actions && <div className="ui-row__actions">{actions}</div>}
+    </li>
+  )
+}
+
+// A card section for forms and settings: title, one line of help, then the fields.
+export function Section({ title, description, action, children, footer, className }) {
+  return (
+    <section className={cx('ui-section', className)} aria-label={title}>
+      {(title || action) && (
+        <header className="ui-section__head">
+          <div>
+            {title && <h3 className="ui-section__title">{title}</h3>}
+            {description && <p className="ui-section__desc">{description}</p>}
+          </div>
+          {action}
+        </header>
+      )}
+      <div className="ui-section__body">{children}</div>
+      {footer && <footer className="ui-section__foot">{footer}</footer>}
+    </section>
+  )
+}
+
+// A labelled form field. The label is Title Case; help text sits under the control.
+export function Field({ label, hint, optional, required, children, className, htmlFor }) {
+  return (
+    <div className={cx('ui-field', className)}>
+      {label && (
+        <label className="ui-field__label" htmlFor={htmlFor}>
+          {label}{required && <span aria-hidden="true"> *</span>}{optional && <span className="ui-field__opt"> (Optional)</span>}
+        </label>
+      )}
+      {children}
+      {hint && <p className="ui-field__hint">{hint}</p>}
+    </div>
+  )
+}
+
+// A settings row: what it does on the left, the control on the right.
+export function SettingRow({ title, description, children }) {
+  return (
+    <div className="ui-setting">
+      <div className="ui-setting__text">
+        <p className="ui-setting__title">{title}</p>
+        {description && <p className="ui-setting__desc">{description}</p>}
+      </div>
+      <div className="ui-setting__control">{children}</div>
+    </div>
+  )
+}
+
+// Previous / Next paging under a list.
+export function Pager({ page, pages, onChange }) {
+  if (!pages || pages <= 1) return null
+  return (
+    <nav className="ui-pager" aria-label="Pages">
+      <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => onChange(page - 1)} disabled={page <= 1}>Previous</button>
+      <span className="ui-pager__info">Page {page} of {pages}</span>
+      <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => onChange(page + 1)} disabled={page >= pages}>Next</button>
+    </nav>
   )
 }

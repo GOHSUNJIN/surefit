@@ -15,7 +15,7 @@ import { getSizeStock } from '../lib/inventory.js'
 import { getSchema, getSizes, visibleFields } from '../lib/guideSchema.js'
 import { fmtGuide, fmtGuideIn } from '../lib/units.js'
 import { STORAGE_KEYS, storageGet, storageSet } from '../lib/storage.js'
-import { FitRing } from '../components/ui/index.jsx'
+import { FitRing, EmptyState } from '../components/ui/index.jsx'
 
 const FALLBACK_SIZE_GUIDE = {
   XS: { chest: '78–83', waist: '60–65', hip: '84–89' },
@@ -107,9 +107,9 @@ function RecCard({ product, onClick }) {
           ? <img src={product.garment_image_url} alt={product.name} className="pp-rec-card__img" loading="lazy" />
           : <GarmentSilhouette type={product.category} />
         }
-        {product.is_new && <span className="cproduct__badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, right: 8 }}>New</span>}
-        {product.featured && <span className="cproduct__featured-badge" style={{ fontSize: 8, padding: '2px 6px', top: 8, left: 8 }}>★</span>}
-        {isActiveSale && !product.featured && <span className="cproduct__sale-badge" style={{ top: 8, left: 8, fontSize: 8, padding: '2px 6px' }}>Sale</span>}
+        {(isActiveSale || product.featured || product.is_new) && (
+          <span className={'pp-rec-card__badge' + (isActiveSale ? ' is-sale' : '')}>{isActiveSale ? 'Sale' : product.featured ? 'Featured' : 'New'}</span>
+        )}
       </div>
       <div className="pp-rec-card__meta">
         <div className="pp-rec-card__brand">{product.brand}</div>
@@ -117,7 +117,7 @@ function RecCard({ product, onClick }) {
         {isActiveSale ? (
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
             <span className="pp-rec-card__price" style={{ color: 'var(--accent-text)' }}>S${product.sale_price}</span>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textDecoration: 'line-through' }}>S${product.price}</span>
+            <span className="pp-rec-card__was">S${product.price}</span>
           </div>
         ) : (
           <div className="pp-rec-card__price">S${product.price}</div>
@@ -778,7 +778,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             {(product.is_new || product.featured || isActiveSale) && (
               <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
                 {product.is_new && <span className="pp-new-inline-badge">New</span>}
-                {product.featured && <span className="pp-featured-inline-badge">★ Featured</span>}
+                {product.featured && <span className="pp-featured-inline-badge">Featured</span>}
                 {isActiveSale && <span className="pp-sale-inline-badge">Sale</span>}
               </div>
             )}
@@ -802,7 +802,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {avgRating && (
                 <div className="product-page__rating-inline">
                   <Stars rating={Math.round(avgRating)} size="sm" />
-                  <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
+                  <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>
                     {avgRating} ({reviews.length})
                   </span>
                 </div>
@@ -976,19 +976,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && (
                 <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--surface-2)', border: '1px solid var(--hairline)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: fitFeedbackStats.topNotes.length ? 8 : 0 }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 13, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
                       {fitFeedbackStats.total} buyer{fitFeedbackStats.total !== 1 ? 's' : ''} rated fit
                     </span>
                     <div style={{ flex: 1, height: 4, background: 'var(--hairline)', position: 'relative', minWidth: 40, borderRadius: 2 }}>
                       <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: 'var(--ink)' }} />
                     </div>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink)', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
+                    <span style={{ fontSize: 13, color: 'var(--ink)', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
+                    <span style={{ fontSize: 13, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
                   </div>
                   {fitFeedbackStats.topNotes.length > 0 && (
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                       {fitFeedbackStats.topNotes.map(({ note, count }) => (
-                        <span key={note} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-2)', padding: '2px 8px', border: '1px solid var(--hairline)', background: 'var(--surface)' }}>
+                        <span key={note} style={{ fontSize: 13, color: 'var(--ink-2)', padding: '2px 8px', border: '1px solid var(--hairline)', background: 'var(--surface)' }}>
                           {note}{count > 1 ? ` ×${count}` : ''}
                         </span>
                       ))}
@@ -1109,7 +1109,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {sizeGuideOpen && (
                 <div className="product-page__size-guide">
                   {sizeGuide === null ? (
-                    <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', padding: '8px 0', letterSpacing: '0.04em' }}>
+                    <div style={{ fontSize: 13, color: 'var(--ink-3)', padding: '8px 0' }}>
                       No size guide available for this product.
                     </div>
                   ) : (
@@ -1171,7 +1171,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                         </table>
                         </>)
                       })()}
-                      <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                      <div style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-3)' }}>
                         {getSchema(product?.category).noFitScore ? 'Size conversion chart.' : `Measurements in ${guideUnit}. When between sizes, size up.`}
                       </div>
                     </>
@@ -1255,7 +1255,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && hasPurchased && (
                 <div style={{ marginTop: 12 }}>
                   {flagDone ? (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 13, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       Report submitted ✓
                       <button
                         disabled={flagRevoking}
@@ -1265,12 +1265,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           setFlagDone(false)
                           setFlagRevoking(false)
                         }}
-                        style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: flagRevoking ? 'default' : 'pointer', padding: 0, textDecoration: 'underline' }}
+                        style={{ fontSize: 13, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: flagRevoking ? 'default' : 'pointer', padding: 0, textDecoration: 'underline' }}
                       >{flagRevoking ? 'Withdrawing…' : '· Withdraw'}</button>
                     </span>
                   ) : flagOpen ? (
                     <div style={{ padding: '12px', border: '1px solid var(--hairline)', background: 'var(--surface-2)' }}>
-                      <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 8 }}>REPORT PRODUCT</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', marginBottom: 8 }}>Report This Product</div>
                       <textarea
                         style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--hairline)', padding: '8px', fontSize: 12, fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none' }}
                         rows={3}
@@ -1301,7 +1301,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   ) : (
                     <button
                       onClick={() => setFlagOpen(true)}
-                      style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em', textDecoration: 'underline' }}
+                      className="ui-link" style={{ fontSize: 13 }}
                     >Report Product</button>
                   )}
                 </div>
@@ -1387,13 +1387,6 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               </div>
             </div>
 
-            {product.tags?.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 16 }}>
-                {product.tags.map(t => (
-                  <span key={t} className="biz-badge" style={{ fontSize: 10 }}>{t}</span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -1420,11 +1413,11 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <button className="btn btn--ghost" onClick={() => setShowReviewForm(true)}>Write a Review</button>
             )}
             {canReview && myReview && !editingMyReview && (
-              <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit your review</button>
+              <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit Your Review</button>
             )}
             {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
-                Buy This Piece to Review It
+              <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>
+                Buy this piece to leave a review.
               </span>
             )}
           </div>
@@ -1435,7 +1428,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <div className="product-page__rating-big">
               <div style={{ fontFamily: 'var(--display)', fontSize: 64, fontWeight: 200, lineHeight: 1, color: 'var(--ink)' }}>{avgRating}</div>
               <Stars rating={Math.round(avgRating)} />
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', marginTop: 8 }}>
+              <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 8 }}>
                 {reviews.length} Review{reviews.length !== 1 ? 's' : ''}
               </div>
             </div>
@@ -1469,12 +1462,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
         )}
 
         {!reviewsLoading && reviews.length === 0 && !showReviewForm && (
-          <div className="product-page__empty-reviews">
-            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true" style={{ opacity: 0.25, marginBottom: 12 }}>
-              <path d="M16 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L16 17l-5.6 3 1.1-6.2L7 9.5l6.2-.9z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
-            </svg>
-            <p style={{ margin: 0 }}>No reviews yet.{canReview ? ' Be the first.' : ''}</p>
-          </div>
+          <EmptyState title="No Reviews Yet"
+            body={canReview ? 'You bought this piece. Tell other shoppers how it fits.' : 'Reviews from shoppers who bought this piece show up here.'} />
         )}
 
         {sortedReviews.some(r => !r.body?.trim()) && (
@@ -1571,8 +1560,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recommendations */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recs.length > 0 && (
         <div className="product-page__recs">
-          <p lang="ko" className="sf-ko">함께 보면 좋은 상품</p>
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>You May Also Like</h2>
+          <div className="product-page__section-head">
+            <div><p lang="ko" className="sf-ko">함께 보면 좋은 상품</p><h2 className="product-page__section-title">You May Also Like</h2></div>
+          </div>
           <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recs.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />
@@ -1584,8 +1574,8 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* More from this brand */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && moreBrand.length > 0 && (
         <div className="product-page__recs">
-          <div className="product-page__section-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20 }}>
-            <h2 className="product-page__section-title">More from {product.brand}</h2>
+          <div className="product-page__section-head">
+            <div><p lang="ko" className="sf-ko">같은 브랜드</p><h2 className="product-page__section-title">More from {product.brand}</h2></div>
             <Link to={`/brand/${product.owner_id}`} className="pp-link-btn">View Label</Link>
           </div>
           <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
@@ -1599,7 +1589,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
       {/* Recently viewed */}
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && recentlyViewed.length > 0 && (
         <div className="product-page__recs">
-          <h2 className="product-page__section-title" style={{ marginBottom: 20 }}>Recently Viewed</h2>
+          <div className="product-page__section-head">
+            <div><p lang="ko" className="sf-ko">최근 본 상품</p><h2 className="product-page__section-title">Recently Viewed</h2></div>
+          </div>
           <div className="pp-recs-row" tabIndex={0} role="region" aria-label="More pieces, scroll sideways">
             {recentlyViewed.map(p => (
               <RecCard key={p.id} product={p} onClick={() => navigate(`/product/${p.id}`, { state: { from: backLabel, backTo } })} />

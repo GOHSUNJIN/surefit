@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase, logActivity } from '../../lib/supabase.js'
+import { List, ListRow, StatusBadge, Pager, EmptyState } from '../ui/index.jsx'
 
 const slugify = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -12,25 +13,25 @@ const Spinner = () => (
 )
 
 const Field = ({ label, hint, children }) => (
-  <div style={{ marginBottom: 20 }}>
-    <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 6, textTransform: 'uppercase' }}>{label}</label>
+  <div className="ui-field" style={{ marginBottom: 20 }}>
+    <label className="ui-field__label">{label}</label>
     {children}
-    {hint && <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 4 }}>{hint}</div>}
+    {hint && <p className="ui-field__hint">{hint}</p>}
   </div>
 )
 
 const inputStyle = {
   width: '100%', boxSizing: 'border-box',
-  border: '1px solid var(--hairline)', borderRadius: 4,
-  padding: '9px 12px', fontSize: 13, fontFamily: 'inherit',
-  background: 'var(--surface)', color: 'var(--ink)',
+  border: '1px solid var(--line)', borderRadius: 0, minHeight: 40,
+  padding: '9px 12px', fontSize: 15, fontFamily: 'inherit',
+  background: 'var(--card)', color: 'var(--ink)',
   outline: 'none',
 }
 
 const toolbarBtnStyle = {
-  padding: '4px 9px', fontSize: 12, fontFamily: 'var(--mono)',
-  background: 'var(--surface)', border: '1px solid var(--hairline)',
-  borderRadius: 4, cursor: 'pointer', color: 'var(--ink-2)',
+  minHeight: 32, padding: '0 10px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+  background: 'var(--card)', border: '1px solid var(--line)',
+  borderRadius: 0, cursor: 'pointer', color: 'var(--ink-2)',
   display: 'inline-flex', alignItems: 'center', gap: 4,
   lineHeight: 1,
 }
@@ -261,24 +262,12 @@ export default function BlogView() {
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 32, paddingBottom: 20, borderBottom: '1px solid var(--hairline)' }}>
-          <button className="btn btn--ghost" style={{ padding: '6px 14px', fontSize: 13 }} onClick={() => setView('list')}>Back</button>
-          <span style={{ fontFamily: 'var(--display)', fontWeight: 300, fontSize: 20 }}>{editing ? 'Edit Post' : 'New post'}</span>
+          <button type="button" className="ui-link" onClick={() => setView('list')}>Back to Posts</button>
+          <span style={{ fontSize: 20, fontWeight: 600 }}>{editing ? 'Edit Post' : 'New Post'}</span>
           {/* Edit / Preview tabs */}
-          <div style={{ marginLeft: 'auto', display: 'flex', border: '1px solid var(--hairline)', borderRadius: 4, overflow: 'hidden' }}>
-            <button
-              onClick={() => setPreviewMode(false)}
-              style={{ padding: '5px 14px', fontSize: 12, fontFamily: 'var(--mono)', border: 'none', cursor: 'pointer',
-                background: !previewMode ? 'var(--ink)' : 'transparent',
-                color: !previewMode ? 'var(--surface)' : 'var(--ink-3)' }}>
-              Edit
-            </button>
-            <button
-              onClick={() => setPreviewMode(true)}
-              style={{ padding: '5px 14px', fontSize: 12, fontFamily: 'var(--mono)', border: 'none', cursor: 'pointer',
-                background: previewMode ? 'var(--ink)' : 'transparent',
-                color: previewMode ? 'var(--surface)' : 'var(--ink-3)' }}>
-              Preview
-            </button>
+          <div className="ui-seg" style={{ marginLeft: 'auto' }} role="group" aria-label="Mode">
+            <button type="button" className={!previewMode ? 'is-on' : ''} aria-pressed={!previewMode} onClick={() => setPreviewMode(false)}>Edit</button>
+            <button type="button" className={previewMode ? 'is-on' : ''} aria-pressed={previewMode} onClick={() => setPreviewMode(true)}>Preview</button>
           </div>
         </div>
 
@@ -291,12 +280,12 @@ export default function BlogView() {
 
             {previewMode ? (
               <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 6, textTransform: 'uppercase' }}>Preview</label>
+                <label className="ui-field__label" style={{ display: 'block', marginBottom: 6 }}>Preview</label>
                 <ContentPreview content={form.content} excerpt={form.excerpt} coverUrl={form.cover_image_url} />
               </div>
             ) : (
               <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 6, textTransform: 'uppercase' }}>Content</label>
+                <label className="ui-field__label" style={{ display: 'block', marginBottom: 6 }}>Content</label>
 
                 {/* Toolbar */}
                 <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
@@ -316,7 +305,7 @@ export default function BlogView() {
                     disabled={inlineUploading}
                     title="Insert image"
                   >
-                    {inlineUploading ? <><Spinner /> Uploading…</> : '+ image'}
+                    {inlineUploading ? <><Spinner /> Uploading…</> : 'Image'}
                   </button>
                   <input ref={inlineImageRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleInlineImageUpload} />
                 </div>
@@ -403,7 +392,7 @@ export default function BlogView() {
               <div style={{ padding: '0 16px 16px' }}>
                 <button className="btn btn--solid btn--full" onClick={handleSave} disabled={saving}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  {saving ? <><Spinner /> Saving…</> : editing ? 'Save Changes' : 'Publish post'}
+                  {saving ? <><Spinner /> Saving…</> : editing ? 'Save Changes' : 'Publish Post'}
                 </button>
               </div>
             </div>
@@ -414,78 +403,46 @@ export default function BlogView() {
   }
 
   /* ── List ── */
+  const fmt = d => new Date(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ /g, '\u00a0')
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <div style={{ fontSize: 13, color: 'var(--ink-3)' }}>{loading ? '–' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}</div>
-        <button className="btn btn--solid" style={{ fontSize: 13, padding: '8px 18px' }} onClick={openNew}>New Post</button>
+      <div className="ui-pagebar">
+        <span className="ui-pagebar__count">{loading ? 'Loading…' : `${posts.length} post${posts.length !== 1 ? 's' : ''}`}</span>
+        <button type="button" className="ui-btn ui-btn--primary" onClick={openNew}>New Post</button>
       </div>
 
       {loading ? (
-        <div style={{ color: 'var(--ink-3)', fontSize: 13 }}><Spinner /> Loading…</div>
+        <p className="ui-loading"><Spinner /> Loading posts…</p>
       ) : posts.length === 0 ? (
-        <div style={{ color: 'var(--ink-3)', fontSize: 13, padding: '40px 0' }}>No posts yet. Create your first one.</div>
+        <EmptyState title="No Posts Yet" body="Journal posts you write show up on the public Journal page."
+          action={<button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={openNew}>Write the First Post</button>} />
       ) : (
-        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <table style={{ width: '100%', minWidth: 580, borderCollapse: 'collapse', fontSize: 13 }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--hairline)' }}>
-              {['Title', 'Slug', 'Status', 'Author', 'Published', 'Last edited', ''].map(h => (
-                <th key={h} style={{ textAlign: 'left', padding: '8px 12px 8px 0', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.06em', color: 'var(--ink-3)', fontWeight: 500 }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
+        <>
+          <List label="Journal posts">
             {posts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(post => (
-              <tr key={post.id} style={{ borderBottom: '1px solid var(--hairline)' }}>
-                <td style={{ padding: '12px 12px 12px 0', fontWeight: 500, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{post.title}</td>
-                <td style={{ padding: '12px 12px 12px 0', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{post.slug}</td>
-                <td style={{ padding: '12px 12px 12px 0' }}>
-                  {post.published
-                    ? <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent-text)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', padding: '2px 8px', borderRadius: 4 }}>Published</span>
-                    : <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ink-3)', background: 'var(--hairline)', padding: '2px 8px', borderRadius: 4 }}>Draft</span>
-                  }
-                </td>
-                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 11, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {post.author || '–'}
-                </td>
-                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
-                  {new Date(post.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </td>
-                <td style={{ padding: '12px 12px 12px 0', color: 'var(--ink-3)', whiteSpace: 'nowrap', fontFamily: 'var(--mono)', fontSize: 11 }}>
-                  {post.updated_at && post.updated_at !== post.created_at
-                    ? new Date(post.updated_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })
-                    : '–'}
-                </td>
-                <td style={{ padding: '12px 0', whiteSpace: 'nowrap', textAlign: 'right' }}>
-                  {post.published && (
-                    <a href={`/blog/${post.slug}`}
-                      style={{ fontSize: 12, color: 'var(--accent-text)', background: 'none', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6, textDecoration: 'none' }}>
-                      View ↗
-                    </a>
-                  )}
-                  <button onClick={() => openEdit(post)} style={{ fontSize: 12, color: 'var(--ink-2)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 6 }}>Edit</button>
-                  {confirmDelete === post.id ? (
-                    <>
-                      <button onClick={() => handleDelete(post.id)} style={{ fontSize: 12, color: '#fff', background: '#A23A2A', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer', marginRight: 4 }}>Confirm</button>
-                      <button onClick={() => setConfirmDelete(null)} style={{ fontSize: 12, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Cancel</button>
-                    </>
-                  ) : (
-                    <button onClick={() => setConfirmDelete(post.id)} style={{ fontSize: 12, color: '#A23A2A', background: 'none', border: '1px solid #fca5a5', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Delete</button>
-                  )}
-                </td>
-              </tr>
+              <ListRow key={post.id} muted={!post.published}
+                media={post.cover_image_url ? <img src={post.cover_image_url} alt="" /> : <span aria-hidden="true">{(post.title || '?')[0]}</span>}
+                eyebrow={`/blog/${post.slug}`}
+                title={post.title || 'Untitled Post'}
+                body={post.excerpt}
+                meta={`${post.author || 'No author'}, created ${fmt(post.created_at)}${post.updated_at && post.updated_at !== post.created_at ? `, edited ${fmt(post.updated_at)}` : ''}`}
+                aside={<StatusBadge status={post.published ? 'live' : 'draft'}>{post.published ? 'Published' : 'Draft'}</StatusBadge>}
+                actions={confirmDelete === post.id ? (
+                  <>
+                    <button type="button" className="ui-btn ui-btn--danger ui-btn--sm" onClick={() => handleDelete(post.id)}>Confirm Delete</button>
+                    <button type="button" className="ui-link" onClick={() => setConfirmDelete(null)}>Cancel</button>
+                  </>
+                ) : (
+                  <>
+                    {post.published && <a className="ui-link" href={`/blog/${post.slug}`}>View</a>}
+                    <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => openEdit(post)}>Edit</button>
+                    <button type="button" className="ui-link ui-link--danger" onClick={() => setConfirmDelete(post.id)}>Delete</button>
+                  </>
+                )} />
             ))}
-          </tbody>
-        </table>
-        {Math.ceil(posts.length / PAGE_SIZE) > 1 && (
-          <div className="pagination" style={{ marginTop: 20 }}>
-            <button className="pagination__btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</button>
-            <span className="pagination__info">{page} / {Math.ceil(posts.length / PAGE_SIZE)}</span>
-            <button className="pagination__btn" onClick={() => setPage(p => Math.min(Math.ceil(posts.length / PAGE_SIZE), p + 1))} disabled={page === Math.ceil(posts.length / PAGE_SIZE)}>Next</button>
-          </div>
-        )}
-        </div>
+          </List>
+          <Pager page={page} pages={Math.ceil(posts.length / PAGE_SIZE)} onChange={setPage} />
+        </>
       )}
     </div>
   )

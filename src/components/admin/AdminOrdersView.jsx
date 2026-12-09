@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
 import { AdminReceiptModal } from '../OrdersView.jsx'
+import { Stat, Chip, Toolbar, SearchInput, EmptyState } from '../ui/index.jsx'
 
 /* ── BizStatsModal ──────────────────────────────────────── */
 const STATUS_COLORS = {
@@ -376,13 +377,6 @@ export default function AdminOrdersView({ plan }) {
   const stuckCount  = orders.filter(isStuck).length
   const totalRev    = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + parseFloat(o.total_price) || 0, 0)
 
-  const chip = (active) => ({
-    fontSize: 14, fontWeight: 500,
-    padding: '6px 12px', border: '1.5px solid', cursor: 'pointer', transition: 'all 100ms',
-    borderColor: active ? 'var(--accent-btn)' : 'var(--line)',
-    background: active ? 'var(--accent-btn)' : 'var(--card)',
-    color: active ? '#fff' : 'var(--ink-2)',
-  })
 
   const hasActiveFilter = statusFilter !== 'all' || healthFilter !== 'all' || q
   const activeFilterCount = (statusFilter !== 'all' ? 1 : 0) + (healthFilter !== 'all' ? 1 : 0) + (q ? 1 : 0)
@@ -392,100 +386,56 @@ export default function AdminOrdersView({ plan }) {
   return (
     <div>
       {/* KPI strip */}
-      <div className="aom-kpi">
-        <div className="aom-kpi__cell">
-          <div className="aom-kpi__num">{orders.length}</div>
-          <div className="aom-kpi__lbl">Total Orders</div>
-        </div>
-        <div className="aom-kpi__cell" style={{ cursor: 'pointer' }} onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}>
-          <div className="aom-kpi__num">{pendingCount}</div>
-          <div className="aom-kpi__lbl">Pending</div>
-        </div>
-        <div className={'aom-kpi__cell' + (stuckCount > 0 ? ' is-warn' : '')} style={{ cursor: 'pointer' }} onClick={() => setHealthFilter(healthFilter === 'critical' ? 'all' : 'critical')}>
-          <div className="aom-kpi__num">{stuckCount}</div>
-          <div className="aom-kpi__lbl">Stuck &gt;48h</div>
-        </div>
-        <div className="aom-kpi__cell">
-          <div className="aom-kpi__num">S${totalRev.toFixed(0)}</div>
-          <div className="aom-kpi__lbl">Revenue</div>
-        </div>
-        <div className="aom-kpi__cell">
-          <div className="aom-kpi__num">{allGroups.length}</div>
-          <div className="aom-kpi__lbl">Businesses</div>
-        </div>
+      <div className="ui-stats">
+        <Stat label="Orders" value={orders.length} sub={`${allGroups.length} seller${allGroups.length !== 1 ? 's' : ''}`} />
+        <Stat label="Pending" value={pendingCount} sub="Waiting for a seller" tone={pendingCount ? 'accent' : undefined}
+          onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')} />
+        <Stat label="Waiting 48h+" value={stuckCount} sub={stuckCount ? 'Remind these sellers' : 'None stuck'} tone={stuckCount ? 'accent' : undefined}
+          onClick={() => setHealthFilter(healthFilter === 'critical' ? 'all' : 'critical')} />
+        <Stat label="Sales" value={`S$${totalRev.toFixed(0)}`} sub="All orders shown" />
       </div>
 
-      {/* Filters */}
-      <div className="aom-filters">
-        <input
-          className="biz-form__input aom-filters__search"
-          type="search"
-          placeholder="Search by seller, product, or buyer…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-
-        <div className="aom-filters__row">
-          <div className="aom-filters__group">
-            <span className="aom-filters__label">Status</span>
-            {AOM_STATUSES.map(s => (
-              <button key={s} onClick={() => setStatusFilter(s)} style={chip(statusFilter === s)}>
-                {s === 'all' ? 'All' : s ? s[0].toUpperCase() + s.slice(1) : ''}
-              </button>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search orders" label="Search by seller, product or buyer" />
+        <label className="biz-analytics__select"><span className="sr-only">Sort sellers</span>
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
+            {AOM_SORTS.map(x => <option key={x.v} value={x.v}>{x.l}</option>)}
+          </select>
+        </label>
+      </Toolbar>
+      <div className="ui-filterrows">
+        <div className="ui-filterrow">
+          <span className="ui-filterrow__label">Status</span>
+          <div className="ui-chips" role="group" aria-label="Status">
+            {AOM_STATUSES.map(x => (
+              <Chip key={x} on={statusFilter === x} onClick={() => setStatusFilter(x)}
+                count={x === 'all' ? null : orders.filter(o => o.status === x).length || null}>
+                {x === 'all' ? 'All' : x[0].toUpperCase() + x.slice(1)}
+              </Chip>
             ))}
           </div>
         </div>
-
-        <div className="aom-filters__row">
-          <div className="aom-filters__group">
-            <span className="aom-filters__label">Health</span>
+        <div className="ui-filterrow">
+          <span className="ui-filterrow__label">Health</span>
+          <div className="ui-chips" role="group" aria-label="Health">
             {AOM_HEALTH.map(h => (
-              <button key={h} onClick={() => setHealthFilter(h)} style={chip(healthFilter === h)}>
-                {h === 'all' ? 'All' : h === 'ok' ? 'OK' : h ? h[0].toUpperCase() + h.slice(1) : ''}
-              </button>
+              <Chip key={h} on={healthFilter === h} onClick={() => setHealthFilter(h)}>
+                {h === 'all' ? 'All' : h === 'ok' ? 'On Track' : h === 'critical' ? 'Stuck' : 'Slow'}
+              </Chip>
             ))}
-          </div>
-          <div className="aom-filters__group" style={{ marginLeft: 'auto' }}>
-            <span className="aom-filters__label">Sort</span>
-            <select
-              className="aom-sort-select"
-              aria-label="Sort sellers"
-              style={{ fontFamily: 'var(--mono)', fontSize: 11, padding: '4px 8px', border: '1px solid var(--hairline)', background: 'transparent', cursor: 'pointer', color: 'var(--ink)' }}
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value)}
-            >
-              {AOM_SORTS.map(s => <option key={s.v} value={s.v}>{s.l}</option>)}
-            </select>
-          </div>
-        </div>
-
-        {hasActiveFilter && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)' }}>
-              {groups.length} group{groups.length !== 1 ? 's' : ''}, {activeFilterCount} filter{activeFilterCount !== 1 ? 's' : ''} active
-            </span>
-            <button
-              onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
-              style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '2px 8px', cursor: 'pointer' }}
-            >
-              Clear All
-            </button>
-          </div>
-        )}
-      </div>
-
-      {groups.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '80px 0' }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            {hasActiveFilter ? 'No orders match these filters' : 'No orders on the platform yet'}
           </div>
           {hasActiveFilter && (
-            <button onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}
-              style={{ marginTop: 12, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', background: 'none', border: '1px solid var(--hairline)', padding: '6px 16px', cursor: 'pointer' }}>
+            <button type="button" className="ui-link ui-toolbar__end" onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}>
               Clear Filters
             </button>
           )}
         </div>
+      </div>
+
+      {groups.length === 0 ? (
+        <EmptyState title={hasActiveFilter ? 'No Matching Orders' : 'No Orders Yet'}
+          body={hasActiveFilter ? 'Try clearing a filter.' : 'Orders from every seller show up here.'}
+          action={hasActiveFilter ? <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setStatusFilter('all'); setHealthFilter('all'); setSearch('') }}>Clear Filters</button> : null} />
       ) : (
         <div className="aom-list">
           {pagedGroups.map(g => {
