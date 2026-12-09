@@ -1036,13 +1036,11 @@ export default function App() {
         <Route path="/demo" element={
           <main className="page-main">
             <div className="demo-page">
-              <div className="demo-page__head">
-                <div className="demo-page__head-left">
-                  <span className="demo-page__tag" lang="ko">라이브 데모</span>
-                  <h1 className="demo-page__title">Try the Fit Engine</h1>
-                </div>
-                <p className="demo-page__sub">Switch garments and sizes, then watch the score change for your body twin.</p>
-              </div>
+              <header className="ui-pagehead">
+                <p className="sf-ko" lang="ko">라이브 데모</p>
+                <h1 className="ui-pagehead__title">Try the Fit Engine</h1>
+                <p className="ui-pagehead__sub">Switch garments and sizes, then watch the score change for your body twin.</p>
+              </header>
               <div className="demo-page__widget">
                 <TryOn onSignUp={openSignUp} bodyTwin={bodyTwin} />
               </div>

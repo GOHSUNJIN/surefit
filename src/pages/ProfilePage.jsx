@@ -68,7 +68,7 @@ export default function ProfilePage({ user, plan, displayName, avatarUrl, bodyTw
             <Link to="/orders">My Orders</Link>
             <Link to="/saved">Saved Pieces</Link>
             <Link to="/fit-history">Fit History</Link>
-            <Link to="/history">Recently Viewed</Link>
+            <Link to="/history">History</Link>
           </nav>
           <div className="pcard__actions">
             <button className="pcard__signout" onClick={onSignOut}>Sign Out</button>

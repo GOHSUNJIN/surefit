@@ -57,8 +57,8 @@ export default function ReportPage({ user, displayName }) {
               <path d="M11 18l5 5 9-9" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </div>
-          <div className="section__kicker" style={{ justifyContent: 'center', marginBottom: 12 }}><span>Submitted</span></div>
-          <h2 className="report-page__success-title">Report received.</h2>
+          <p className="sf-ko" lang="ko">접수 완료</p>
+          <h2 className="report-page__success-title">Thanks, We Got It</h2>
           <p className="report-page__success-sub">
             We've got your report and will review it shortly.<br/>
             If we need to follow up, we'll reach you at<br/>
@@ -94,15 +94,11 @@ export default function ReportPage({ user, displayName }) {
           <span>Report</span>
         </div>
 
-        <div className="report-page__hero">
-          <div>
-            <h1 className="report-page__title">Tell Us What You Think</h1>
-          </div>
-          <p className="report-page__sub">
-            Spotted a bug, have an idea, or just want to say something?<br/>
-            We read every submission.
-          </p>
-        </div>
+        <header className="ui-pagehead">
+          <p className="sf-ko" lang="ko">의견 보내기</p>
+          <h1 className="ui-pagehead__title">Tell Us What You Think</h1>
+          <p className="ui-pagehead__sub">Found a bug, have an idea or just want to say something? We read every message.</p>
+        </header>
       </div>
 
       <div className="report-page__body">

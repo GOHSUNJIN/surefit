@@ -260,7 +260,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
             <div className="tryon2__prod-cat">{g.cat}</div>
             <div className="tryon2__prod-name">{g.name}</div>
           </div>
-          <div className="tryon2__prod-price">${g.price}</div>
+          <div className="tryon2__prod-price">S${g.price}</div>
         </div>
 
         {/* ★ Size recommendation — the hero sell */}

@@ -718,7 +718,7 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
               <div className={`pf__input-prefix-wrap${form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) ? ' pf__input-prefix-wrap--error' : ''}`}>
                 <span className="pf__input-prefix">S$</span>
                 <input className="pf__input pf__input--prefixed" type="number" min="1" value={form.sale_price || ''}
-                  onChange={e => { set('sale_price', e.target.value); setPriceError(false) }} placeholder="Leave blank for no sale" />
+                  onChange={e => { set('sale_price', e.target.value); setPriceError(false) }} placeholder="No sale" />
               </div>
               {form.sale_price && form.price && parseInt(form.sale_price, 10) >= parseInt(form.price, 10) && (
                 <p className="pf__field-error">Sale price must be lower than the regular price</p>
@@ -764,11 +764,11 @@ export default function ProductForm({ initial = EMPTY_FORM, onSave, onCancel, on
             <div className="pf__field">
               <label className="pf__label">Fabric Type</label>
               <select key={form.category} className="pf__input" value={form.fabric_type || 'woven'} onChange={e => set('fabric_type', e.target.value)}>
-                <option value="woven">Woven (cotton, denim, linen)</option>
-                <option value="stretch">Stretch (jersey, spandex, modal)</option>
-                <option value="knit">Knit (knitwear, ribbed)</option>
+                <option value="woven">Woven</option>
+                <option value="stretch">Stretch</option>
+                <option value="knit">Knit</option>
               </select>
-              <p className="ui-field__hint">Changes how strict the fit score is.</p>
+              <p className="ui-field__hint">Woven: cotton, denim, linen. Stretch: jersey, modal. Knit: knitwear. Changes how strict the fit score is.</p>
             </div>
             )}
             <div className="pf__field">

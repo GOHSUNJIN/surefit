@@ -407,3 +407,94 @@ button.ui-row__title:hover { text-decoration: underline; text-underline-offset: 
   .admin-logs__td--actor, .admin-logs__td--target, .admin-logs__td--details { grid-column: 1 / -1; }
   .admin-logs__actor { flex-direction: row !important; align-items: center !important; flex-wrap: wrap; }
 }
+
+/* ── Phone overflow fixes ─────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .prod-toolbar__row1, .prod-toolbar__row2 { display: grid !important; grid-template-columns: 1fr !important; gap: 8px !important; width: 100% !important; }
+  .prod-toolbar__row1 > *, .prod-toolbar__row2 > * { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+  .prod-toolbar__filters { display: flex !important; flex-wrap: wrap !important; gap: 6px; }
+  .om-filter-tabs, .om-filters, .om-filter-row { flex-wrap: wrap !important; }
+  .fit-history__filter-group { flex-wrap: wrap !important; }
+  .pf-guide-table { display: block !important; overflow-x: auto; max-width: 100%; }
+  .brand-page .catalog-page__grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px 12px !important; }
+  .brand-page .cproduct, .brand-page .cproduct__visual { min-width: 0 !important; width: auto !important; }
+  .brand-page__owner-bar { flex-wrap: wrap; }
+}
+.cproduct__img, .cproduct__visual, .dshelf__img, .dshelf img, .catalog-page__sort-wrap, .catalog-page__sort { border-radius: 0 !important; }
+
+/* ── Seller orders: one card, white header, outline row actions ───── */
+.om-table, .om-list, .om-rows { background: var(--card); border: 1px solid var(--line-soft); }
+.om-header { background: var(--card) !important; border-bottom: 1px solid var(--line-soft) !important; }
+.om-header__cell { font-size: 13px !important; font-weight: 600 !important; color: var(--ink-3) !important; text-transform: none !important; letter-spacing: 0 !important; font-family: inherit !important; }
+.app-shell:not(.is-store) .portal-main .om-btn--main { background: var(--card) !important; color: var(--accent-text) !important; border: 1.5px solid var(--accent-btn) !important; }
+.app-shell:not(.is-store) .portal-main .om-btn--main:hover { background: var(--accent-btn) !important; color: #fff !important; }
+.app-shell:not(.is-store) .portal-main .om-btn { min-height: 36px; }
+.app-shell:not(.is-store) .portal-main .om-btn--receipt { background: var(--card) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; }
+.om-search-bar :is(input, select, button) { min-height: 40px !important; }
+
+/* ── Shopper page header (Live Demo, Feedback, Plans) ─────────────── */
+.ui-pagehead { margin: 0 0 32px; max-width: 760px; }
+.ui-pagehead .sf-ko { margin: 0 0 8px; }
+.ui-pagehead__title { margin: 0; font-size: clamp(40px, 5vw, 56px); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
+.ui-pagehead__sub { margin: 12px 0 0; font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 60ch; }
+
+/* ── Live Demo widget follows the theme ───────────────────────────── */
+.tryon2 { border-radius: 0 !important; box-shadow: none !important; border: 1px solid var(--line-soft) !important; }
+.tryon2__panel { background: var(--card) !important; color: var(--ink) !important; border-radius: 0 !important; box-shadow: none !important; }
+.tryon2__rec-block, .tryon2__section { background: none !important; border-color: var(--line-soft) !important; }
+.tryon2__size { min-width: 40px; min-height: 40px; border-radius: 0 !important; font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important; background: var(--card) !important; color: var(--ink) !important; border: 1px solid var(--line) !important; }
+.tryon2__size.is-on { background: var(--ink) !important; color: var(--surface) !important; border-color: var(--ink) !important; }
+.tryon2__cta { min-height: 44px; padding: 0 22px !important; background: var(--accent-btn) !important; color: #fff !important; border: 0 !important; border-radius: 0 !important; font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+.report-form__cat { overflow-wrap: anywhere; min-width: 0; }
+.report-form__cats { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; gap: 8px !important; }
+.report-form__input { min-height: 40px !important; height: 40px; }
+.report-form__textarea { min-height: 140px !important; height: auto; }
+.report-form :is(input, textarea):focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-tint) !important; outline: none !important; }
+.report-form { max-width: 760px; }
+.pcard__twin.is-on { background: var(--ink) !important; color: var(--surface) !important; border-color: var(--ink) !important; }
+[data-theme="onyx"] .pcard__twin.is-on { color: #141210 !important; }
+.pcard__twin { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; font-size: 14px; font-weight: 500; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 0 !important; }
+[data-theme="onyx"] .pmodal__size.is-on { color: #141210 !important; }
+.pmodal__size.is-on .pp-size-score { color: inherit !important; }
+@media (max-width: 760px) { .plans-trust { flex-wrap: wrap; gap: 6px 14px !important; } .plans-trust__sep { display: none !important; } }
+
+/* ── Tag badge (Featured, New): neutral, like plan badges ─────────── */
+.ui-status--tag { background: var(--surface-2) !important; color: var(--ink) !important; box-shadow: none !important; border: 0 !important; }
+.ui-status--promo { background: var(--card) !important; color: var(--accent-text) !important; box-shadow: inset 0 0 0 1.5px var(--accent-btn) !important; }
+.ui-plan, .ui-plan.is-staff { background: var(--surface-2); box-shadow: none; color: var(--ink-2); }
+.ui-plan.is-staff { color: var(--ink); }
+[data-theme="onyx"] .ui-plan { background: #34302A; color: var(--ink); }
+
+/* ── Line breaks everywhere ───────────────────────────────────────── */
+body { text-wrap: pretty; }
+time, .ui-row__aside, .ui-row__meta time, .admin-logs__time, .om-row__date, .fit-history__date { white-space: nowrap; }
+.ui-stats { margin-bottom: 24px; }
+.app-shell .aom-biz__profile-link { font-size: 14px !important; }
+.aom-biz__head button[aria-label^="Remind"] { min-width: 36px; min-height: 36px; }
+
+/* Shopper Orders: Active / Archived are underline tabs */
+.orders-page__tabs { display: flex !important; gap: 4px; border-bottom: 1px solid var(--line-soft); }
+.app-shell .orders-page__tab { min-height: 44px !important; padding: 0 12px !important; border: 0 !important; background: none !important; color: var(--ink-3) !important; font-weight: 600 !important; font-size: 15px !important; }
+.app-shell .orders-page__tab:is(.is-on, .is-active, [aria-selected="true"]) { background: none !important; color: var(--ink) !important; box-shadow: inset 0 -2px 0 var(--accent-btn) !important; }
+
+/* Fit History: score badge pinned right */
+.fit-history__row { display: grid !important; grid-template-columns: 56px minmax(0, 1fr) auto !important; align-items: start; gap: 16px !important; max-width: none !important; }
+.fit-history__row > .fit-history__badge, .fit-history__row > :last-child { justify-self: end; }
+
+/* Product page section head on phone */
+@media (max-width: 760px) { .product-page__section-head { flex-direction: column !important; align-items: flex-start !important; } }
+
+/* Catalog card names wrap to two lines; Edit stays inline */
+.cproduct__name { white-space: normal !important; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-overflow: clip !important; }
+
+/* Seller onboarding steps wrap on phone */
+.biz-onboarding__step-body { min-width: 0; flex: 1; white-space: normal !important; }
+.biz-onboarding__step-body * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+@media (max-width: 760px) { .app-shell .om-filters { flex-wrap: wrap !important; overflow: visible !important; gap: 6px !important; } }
+.tryon2__panel :is(.tryon2__prod-name, .tryon2__prod-price, .tryon2__rec-size, .tryon2__rec-verdict, .tryon2__comp-name, .tryon2__switch-name, .tryon2__fit-row, .tryon2__fit-row *) { color: var(--ink) !important; }
+.tryon2__panel :is(.tryon2__fit-zone) { color: var(--ink-2) !important; }
+.tryon2__switcher button, .tryon2__switcher > * { background: none !important; color: var(--ink) !important; }
+.tryon2__switcher .is-on, .tryon2__switcher [aria-pressed="true"] { background: var(--surface-2) !important; }
+.demo-page { padding-top: 48px !important; }
+.report-form__cat-desc { white-space: normal !important; }
+.tryon2__fit-zone { font-family: inherit !important; font-size: 13px !important; font-weight: 600; }

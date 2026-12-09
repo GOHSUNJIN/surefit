@@ -58,16 +58,11 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
   return (
     <div className="plans-page">
 
-      <div className="plans-page__head">
-        <div>
-          <p className="page-han" lang="ko">멤버십</p>
-          <h1 className="plans-page__title">Know Your Fit Before You Buy</h1>
-        </div>
-        <p className="plans-page__sub">
-          Start free. Upgrade when you're ready.<br/>
-          No commitment, cancel anytime.
-        </p>
-      </div>
+      <header className="ui-pagehead">
+        <p className="sf-ko" lang="ko">멤버십</p>
+        <h1 className="ui-pagehead__title">Know Your Fit Before You Buy</h1>
+        <p className="ui-pagehead__sub">Start free and upgrade when you're ready. No commitment, cancel any time.</p>
+      </header>
 
       <div className="plans-grid">
 
@@ -138,17 +133,17 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
       <div className="plans-trust">
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          No Card Needed
+          No card needed
         </div>
         <div className="plans-trust__sep" />
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          Cancel Anytime
+          Cancel any time
         </div>
         <div className="plans-trust__sep" />
         <div className="plans-trust__item">
           <span className="plans-trust__dot" />
-          Nothing Is Charged in the App Yet
+          Nothing is charged in the app yet
         </div>
       </div>
 

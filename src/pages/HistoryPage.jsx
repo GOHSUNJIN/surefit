@@ -76,7 +76,7 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
         <div className="history-page__hero">
           <div>
             <p className="page-han" lang="ko">최근 본 상품</p>
-            <h1 className="history-page__title">Recently Viewed</h1>
+            <h1 className="history-page__title">History</h1>
           </div>
           {historyItems.length > 0 && (
             <div className="history-page__hero-right">
@@ -90,16 +90,13 @@ export default function HistoryPage({ historyItems = [], onToggleSave, savedItem
 
       {historyItems.length === 0 ? (
         <div className="saved-page__empty">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <circle cx="32" cy="32" r="28" stroke="var(--hairline)" strokeWidth="1"/>
-            <circle cx="32" cy="32" r="16" stroke="var(--ink-3)" strokeWidth="1.5"/>
-            <path d="M32 20v13l8 5" stroke="var(--ink-3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M14 32a18 18 0 013-10" stroke="var(--hairline)" strokeWidth="1.2" strokeLinecap="round"/>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
           </svg>
           <div className="saved-page__empty-title">No History Yet</div>
-          <div className="saved-page__empty-sub">Items you view will appear here.</div>
+          <div className="saved-page__empty-sub">Pieces you open show up here so you can find them again.</div>
           <Link to="/catalog" className="btn btn--solid" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            Browse Catalog
+            Browse the Catalog
           </Link>
         </div>
       ) : (

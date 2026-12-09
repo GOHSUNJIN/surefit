@@ -2218,7 +2218,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     <input
                       className="catalog-page__search prod-toolbar__search"
                       type="search"
-                      placeholder="Search by name, brand, category…"
+                      placeholder="Search products"
                       value={search}
                       onChange={e => { setSearch(e.target.value); setPage(1) }}
                     />

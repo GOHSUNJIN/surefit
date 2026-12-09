@@ -89,7 +89,7 @@ const STATUS = {
   live: 'ink', done: 'ink', delivered: 'ink', active: 'ink',
   confirmed: 'progress', shipped: 'progress', processing: 'progress',
   pending: 'action', action: 'action', low: 'action', open: 'action', review: 'action',
-  featured: 'promo', promo: 'promo', new: 'promo',
+  featured: 'tag', new: 'tag', promo: 'promo', sale: 'promo',
   draft: 'off', off: 'off', closed: 'off', archived: 'off', neutral: 'off',
   cancelled: 'danger', danger: 'danger', out: 'danger',
 }

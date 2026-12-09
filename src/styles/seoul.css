@@ -359,7 +359,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 .product-page__label, .pmodal__size-label { font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
 .pp-link-btn { font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--accent-text) !important; text-decoration: underline; text-underline-offset: 3px; }
 .pmodal__size { border-radius: 0 !important; border: 0 !important; background: var(--surface) !important; color: var(--ink) !important; font-family: inherit !important; font-size: 15px !important; font-weight: 600 !important; min-width: 56px; height: 52px !important; }
-.pmodal__size.is-on, .pmodal__size[aria-pressed="true"] { background: var(--accent-btn) !important; color: #FFFFFF !important; }
+.pmodal__size.is-on, .pmodal__size[aria-pressed="true"] { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--surface) !important; }
 .pp-size-score { font-family: inherit !important; }
 .pp-share-btn { border-radius: 0 !important; border: 0 !important; background: var(--surface) !important; font-family: inherit !important; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; }
 .pp-new-inline-badge, .pp-featured-inline-badge, .pp-sale-inline-badge { border-radius: 0 !important; font-family: inherit !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }

@@ -91,6 +91,14 @@ function dateRangeFrom(key) {
   return null
 }
 
+const humanAction = (key = '') => {
+  const parts = key.split('.').slice(1)
+  if (!parts.length) return key
+  const verb = parts[parts.length - 1].replace(/_/g, ' ')
+  const noun = parts.slice(0, -1).join(' ').replace(/_/g, ' ')
+  const t = `${verb} ${noun}`.trim()
+  return t.replace(/\b\w/g, c => c.toUpperCase())
+}
 const PLAN_WORD = { free: 'Free', member: 'Member', business: 'Seller', admin: 'Admin', master: 'Master' }
 function PlanBadgeInline({ plan }) {
   return <span className={'ui-plan' + (plan === 'admin' || plan === 'master' ? ' is-staff' : '')}>{PLAN_WORD[plan] || 'Free'}</span>
@@ -281,7 +289,7 @@ export default function ActivityLogsView({ user, plan }) {
                       </div>
                     </td>
                     <td className="admin-logs__td admin-logs__td--action">
-                      <span className="admin-logs__action-label">{ACTION_LABELS[log.action] || log.action}</span>
+                      <span className="admin-logs__action-label">{ACTION_LABELS[log.action] || humanAction(log.action)}</span>
                       <span className="admin-logs__action-key" title={log.action}>{log.action}</span>
                     </td>
                     <td className="admin-logs__td admin-logs__td--target">
