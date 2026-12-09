@@ -105,7 +105,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               <span className="rmodal__meta-label">Resolved</span>
               <span className="rmodal__meta-val">
                 {new Date(report.resolved_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}
-                {resolverName && <span style={{ color: 'var(--ink-3)', marginLeft: 6 }}>· by {resolverName}</span>}
+                {resolverName && <span style={{ color: 'var(--ink-3)', marginLeft: 6 }}>by {resolverName}</span>}
               </span>
             </div>
           )}
