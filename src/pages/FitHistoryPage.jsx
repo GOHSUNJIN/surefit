@@ -9,22 +9,22 @@ import { parseGuide } from '../lib/parseGuide.js'
 
 const FIT_FILTERS = [
   { key: 'all',   label: 'All' },
-  { key: 'good',  label: 'Good Fit' },
-  { key: 'fair',  label: 'Fair Fit' },
-  { key: 'poor',  label: 'Poor Fit' },
+  { key: 'good',  label: 'Great' },
+  { key: 'fair',  label: 'Decent' },
+  { key: 'poor',  label: 'Risky' },
   { key: 'none',  label: 'No Score' },
 ]
 
 const SCORE_LABELS = {
-  good: 'Good fit',
-  ok:   'Fair fit',
-  poor: 'Poor fit',
+  good: 'Great fit',
+  ok:   'Decent fit',
+  poor: 'Risky fit',
 }
 
 const SCORE_COLORS = {
-  good: '#33663D',
-  ok:   '#7D541D',
-  poor: '#A23A2A',
+  good: 'var(--ink)',
+  ok:   'var(--ink-2)',
+  poor: 'var(--accent-text)',
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -45,9 +45,9 @@ function scoreColorHex(score) {
 
 function scoreLabelText(score) {
   if (score == null) return null
-  if (score >= 85)   return 'Good fit'
-  if (score >= 68)   return 'Fair fit'
-  return 'Poor fit'
+  if (score >= 85)   return 'Great fit'
+  if (score >= 68)   return 'Decent fit'
+  return 'Risky fit'
 }
 
 function computeItemScore(order, productGuideMap, bodyTwin) {
@@ -67,7 +67,27 @@ function buildVerdict(score, order, productGuideMap, bodyTwin) {
   const guide = parseGuide(prod.size_guide)
   if (!guide || !guide[order.size]) return null
   const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
-  return result?.verdict ?? null
+  // Point to a better size rather than repeating the best size's verdict.
+  if (!result?.recommendedSize || result.recommendedSize === order.size) return null
+  const next = stepToward(order.size, result.recommendedSize)
+  return `size ${next} would fit better`
+}
+
+const SIZE_STEPS = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+// Point one size towards the best fit, never jump two
+function stepToward(from, to) {
+  const a = SIZE_STEPS.indexOf(from), b = SIZE_STEPS.indexOf(to)
+  if (a === -1 || b === -1 || a === b) return to
+  return SIZE_STEPS[a + (b > a ? 1 : -1)]
+}
+
+function betterSize(order, productGuideMap, bodyTwin) {
+  if (!bodyTwin || !order.size || !order.product_id) return null
+  const prod = productGuideMap[order.product_id]
+  const guide = prod && parseGuide(prod.size_guide)
+  if (!guide || !guide[order.size]) return null
+  const result = fitScore(bodyTwin, guide, prod.category, prod.fabric_type || 'woven', bodyTwin.fit_preference || 'regular')
+  return result?.recommendedSize && result.recommendedSize !== order.size ? stepToward(order.size, result.recommendedSize) : null
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -78,13 +98,11 @@ function FitScoreBadge({ score }) {
       <span className="fit-history__badge fit-history__badge--none">–</span>
     )
   }
-  const color = scoreColorHex(score)
+  const tone = score >= 85 ? 'good' : score >= 68 ? 'ok' : 'poor'
+  const word = tone === 'good' ? 'Great' : tone === 'ok' ? 'Decent' : 'Risky'
   return (
-    <span
-      className="fit-history__badge"
-      style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
-    >
-      {score}
+    <span className={`fit-history__badge fit-history__badge--${tone}`} aria-label={`Fit score ${score}, ${word.toLowerCase()} fit`}>
+      {score}<small>{word}</small>
     </span>
   )
 }
@@ -92,23 +110,23 @@ function FitScoreBadge({ score }) {
 function FeedbackIcon({ feedback }) {
   if (feedback === 'up') {
     return (
-      <span className="fit-history__feedback fit-history__feedback--up" title="Felt true / good">
+      <span className="fit-history__feedback fit-history__feedback--up" title="You said it fits as scored">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M10 14H4.5A1.5 1.5 0 013 12.5V8a1.5 1.5 0 011.5-1.5H6L8 2l.5.5c.5.5.5 1.5.5 2.5v1.5H13a1 1 0 011 1l-1 5a1 1 0 01-1 .5H10z"
             stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="none"/>
         </svg>
-        True Fit
+        Fits as Scored
       </span>
     )
   }
   if (feedback === 'down') {
     return (
-      <span className="fit-history__feedback fit-history__feedback--down" title="Off fit">
+      <span className="fit-history__feedback fit-history__feedback--down" title="You said it didn't fit">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M6 2H11.5A1.5 1.5 0 0113 3.5V8a1.5 1.5 0 01-1.5 1.5H10L8 14l-.5-.5C7 13 7 12 7 11V9.5H3a1 1 0 01-1-1l1-5a1 1 0 011-.5H6z"
             stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" fill="none"/>
         </svg>
-        Off Fit
+        Didn't Fit
       </span>
     )
   }
@@ -204,14 +222,14 @@ export default function FitHistoryPage({ user, bodyTwin }) {
   }, [orders, productGuideMap])
 
   // ── Summary stats ─────────────────────────────────────────────────────────
-  const { totalOrders, goodFitPct } = useMemo(() => {
+  const { totalOrders, goodFitPct, greatCount } = useMemo(() => {
     const total = orderGroups.length
-    if (!total) return { totalOrders: 0, goodFitPct: 0 }
+    if (!total) return { totalOrders: 0, goodFitPct: 0, greatCount: 0 }
     const scoredOrders = orderGroups.filter(g => {
       const scores = g.orders.map(o => scoreMap[o.id]).filter(s => s != null)
       return scores.length > 0 && scores.some(s => s >= 85)
     })
-    return { totalOrders: total, goodFitPct: Math.round((scoredOrders.length / total) * 100) }
+    return { totalOrders: total, goodFitPct: Math.round((scoredOrders.length / total) * 100), greatCount: scoredOrders.length }
   }, [orderGroups, scoreMap])
 
   // ── Filtered groups ───────────────────────────────────────────────────────
@@ -261,12 +279,12 @@ export default function FitHistoryPage({ user, bodyTwin }) {
         <div className="fit-history__hero">
           <div>
             <p className="page-han" lang="ko">핏 기록</p>
-            <h1 className="fit-history__title">My Fit Record</h1>
+            <h1 className="fit-history__title">Fit History</h1>
           </div>
           {!loading && totalOrders > 0 && (
             <div className="fit-history__hero-right">
               <div className="fit-history__big-num">{totalOrders}</div>
-              <div className="fit-history__num-label">{totalOrders === 1 ? 'order' : 'orders'}</div>
+              <div className="fit-history__num-label">{totalOrders === 1 ? 'Order' : 'Orders'}</div>
             </div>
           )}
         </div>
@@ -282,7 +300,7 @@ export default function FitHistoryPage({ user, bodyTwin }) {
             <>
               <span className="fit-history__stats-sep">·</span>
               <span className="fit-history__stats-text">
-                <strong style={{ color: SCORE_COLORS.good }}>{goodFitPct}%</strong> good fit
+                <strong>{greatCount} of {totalOrders}</strong> Great
               </span>
             </>
           )}
@@ -413,13 +431,13 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                         {order.size && (
                           <span className="fit-history__attr">Size {order.size}</span>
                         )}
-                        {order.color && (
+                        {order.color && !/^#|^rgb/i.test(order.color) && (
                           <span className="fit-history__attr" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <span style={{
-                              width: 8, height: 8, borderRadius: '50%',
+                              width: 10, height: 10, borderRadius: 0,
                               background: order.color, border: '1px solid var(--hairline)', flexShrink: 0,
                             }} />
-                            {order.color}
+                            {/^#|^rgb/i.test(order.color) ? <span className="sr-only">Colour</span> : order.color}
                           </span>
                         )}
                         {category && (
@@ -437,6 +455,11 @@ export default function FitHistoryPage({ user, bodyTwin }) {
                             : null
                           }
                         </div>
+                      )}
+                      {bodyTwin && (bucket === 'ok' || bucket === 'poor') && betterSize(order, productGuideMap, bodyTwin) && (
+                        <Link to={`/product/${order.product_id}?size=${betterSize(order, productGuideMap, bodyTwin)}`} className="fit-history__shop">
+                          Shop Size {betterSize(order, productGuideMap, bodyTwin)}
+                        </Link>
                       )}
                     </div>
 

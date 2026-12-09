@@ -1,4 +1,5 @@
 import TodoList from '../components/ui/TodoList.jsx'
+import { Stat, Panel, BarList, Tabs, StatusBadge, SearchInput, Toolbar, EmptyState } from '../components/ui/index.jsx'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import { useState, useEffect, useRef, useMemo } from 'react'
@@ -53,6 +54,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [ratingData, setRatingData] = useState({})
   const [search, setSearch] = useState('')
   const [prodFilter, setProdFilter] = useState('all')
+  const [prodView, setProdView] = useState(() => { try { return localStorage.getItem('sf_prod_view') || 'table' } catch { return 'table' } })
+  const changeProdView = (v) => { setProdView(v); try { localStorage.setItem('sf_prod_view', v) } catch { /* storage unavailable */ } }
   const [prodCategory, setProdCategory] = useState('all')
   const [prodSort, setProdSort] = useState('featured')
   const [page, setPage] = useState(1)
@@ -89,7 +92,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [bizAnalyticsCat, setBizAnalyticsCat] = useState('All')
   const [bizAnalyticsStatus, setBizAnalyticsStatus] = useState('all')
   const [bizAnalyticsTopN, setBizAnalyticsTopN] = useState(10)
-  const [bizAnalyticsPeriod, setBizAnalyticsPeriod] = useState('all')
+  const [bizAnalyticsPeriod, setBizAnalyticsPeriod] = useState('30d')
   const [analyticsReturns, setAnalyticsReturns] = useState([])
   const [newBadgeDays, setNewBadgeDays] = useState(30)
   const [quickStockId, setQuickStockId] = useState(null)
@@ -115,7 +118,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
   const [lowStockThreshold, setLowStockThreshold] = useState('3')
   const [lowStockSaving, setLowStockSaving] = useState(false)
   const [lowStockSaveMsg, setLowStockSaveMsg] = useState(null)
-  const [settingsTab, setSettingsTab] = useState('social')
+  const [settingsTab, setSettingsTab] = useState(plan === 'business' ? 'sizing' : 'store')
   const [settingsGuideUnit, setSettingsGuideUnit] = useState(() =>
     storageGet(STORAGE_KEYS.unit(user?.id)) === 'imperial' ? 'in' : 'cm'
   )
@@ -1076,13 +1079,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               .reduce((s, o) => s + parseFloat(o.total_price || 0), 0)
           })
           const maxSpark = Math.max(...sparkData, 1)
-          const sparkPoints = sparkData.map((v, i) => `${(i / 6) * 100},${28 - (v / maxSpark) * 24}`).join(' ')
-          const hasSparkData = rawOrders.length > 0
+                    const hasSparkData = rawOrders.length > 0
 
           return (
             <>
               <div className="portal__header">
-                <div className="portal__header-eyebrow">{dateStr}</div>
+                <div className="portal__header-eyebrow"><span lang="ko">판매자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
               </div>
 
@@ -1092,7 +1094,15 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <div className="biz-onboarding__head">
                     <div>
                       <div className="biz-onboarding__title">Get Set Up, {shortName}</div>
-                      <div className="biz-onboarding__sub">3 steps to go live and start selling.</div>
+                      {(() => {
+                        const done = [brandProfileDone, hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide), !loading && products.length > 0].filter(Boolean).length
+                        return (
+                          <div className="biz-onboarding__progress">
+                            <span className="biz-onboarding__sub">{done} of 3 Done</span>
+                            <span className="biz-onboarding__bar" aria-hidden="true"><i style={{ width: `${(done / 3) * 100}%` }} /></span>
+                          </div>
+                        )
+                      })()}
                     </div>
                     <button className="biz-onboarding__dismiss" onClick={dismissOnboarding} aria-label="Dismiss setup guide">
                       Dismiss
@@ -1124,11 +1134,11 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       {
                         num: 3,
                         label: 'Add Your First Product',
-                        sub: 'List a piece. It goes live once all three steps are done.',
+                        sub: 'List a piece so shoppers can find it and see their fit score.',
                         done: !loading && products.length > 0,
                         action: navProducts,
                       },
-                    ].map(step => (
+                    ].sort((x, y) => Number(x.done) - Number(y.done)).map(step => (
                       <button key={step.num} className={`biz-onboarding__step${step.done ? ' is-done' : ''}`} onClick={step.action}>
                         <div className="biz-onboarding__step-num">
                           {step.done
@@ -1144,6 +1154,12 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       </button>
                     ))}
                   </div>
+                  <div className="biz-onboarding__foot">
+                    <button type="button" className="ui-btn ui-btn--outline ui-btn--sm"
+                      onClick={!brandProfileDone ? navProfile : !(hasFilledGuide(brandSizeGuide) && hasFilledGuide(brandPantsGuide)) ? navSizeGuide : navProducts}>
+                      Continue Setup
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -1157,57 +1173,43 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   <TodoList
                     loading={loading}
                     items={[
-                      { key: 'confirm', count: groupsBy('pending'), label: 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
-                      { key: 'ship', count: groupsBy('confirmed'), label: 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
-                      { key: 'returns', count: pendingReturns, label: 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
-                      { key: 'stock', count: lowStock, label: 'Pieces Low or Out of Stock', action: 'Update Stock', onClick: navProducts },
-                      { key: 'draft', count: notLive, label: 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
-                    ]}
-                    links={[
-                      { label: 'Add Product', onClick: () => { setView('products'); setMode('add') } },
-                      { label: 'Brand Profile', onClick: navProfile },
-                      { label: 'Analytics', onClick: navAnalytics },
-                      { label: 'Settings', onClick: navSettings },
+                      { key: 'confirm', count: groupsBy('pending'), label: groupsBy('pending') === 1 ? 'Order to Confirm' : 'Orders to Confirm', hint: 'Buyers are waiting for you to accept these.', action: 'Review Orders', onClick: navOrders, urgent: true },
+                      { key: 'ship', count: groupsBy('confirmed'), label: groupsBy('confirmed') === 1 ? 'Order to Ship' : 'Orders to Ship', hint: 'Add a tracking link when you send them.', action: 'Ship Orders', onClick: navOrders },
+                      { key: 'returns', count: pendingReturns, label: pendingReturns === 1 ? 'Return Request' : 'Return Requests', hint: 'Approve or decline within 3 days.', action: 'View Returns', onClick: () => { navOrders(); setOrdersSubview('returns') } },
+                      { key: 'stock', count: lowStock, label: lowStock === 1 ? 'Piece Low or Out of Stock' : 'Pieces Low or Out of Stock', hint: 'A size has 3 or fewer left. Restock so shoppers can still buy it.', action: 'Update Stock', onClick: navProducts },
+                      { key: 'draft', count: notLive, label: notLive === 1 ? 'Piece Not Live Yet' : 'Pieces Not Live Yet', hint: 'They need colours and a size chart before buyers can see them.', action: 'Finish Listings', onClick: navProducts },
                     ]}
                   />
                 )
               })()}
 
-              {/* ── KPI row ── */}
-              <div className="portal__kpi-row">
-                <div className="portal__kpi">
-                  <div className="portal__kpi__label">Projected Revenue</div>
-                  <div className="portal__kpi__num">S${totalProjectedRevenue.toFixed(2)}</div>
-                  <div className="portal__kpi__sub">S${totalCurrentRevenue.toFixed(2)} confirmed (delivered)</div>
+              {/* ── Numbers ── */}
+              <div className="biz-home-body">
+                <div className="ui-stats">
+                  <Stat label="Revenue" value={`S$${totalProjectedRevenue.toFixed(0)}`} sub={totalProjectedRevenue > totalCurrentRevenue ? `S$${totalCurrentRevenue.toFixed(0)} delivered, S$${(totalProjectedRevenue - totalCurrentRevenue).toFixed(0)} in progress` : 'All delivered'} />
+                  <Stat label="Units Sold" value={totalUnits} sub={`${totalOrders} order${totalOrders !== 1 ? 's' : ''}`} onClick={navOrders} />
+                  <Stat label="Live Products" value={loading ? '–' : liveCount} sub={products.length - liveCount ? `${products.length - liveCount} in draft` : 'All listings live'} onClick={navProducts} />
+                  <Stat label="Views" value={totalViews.toLocaleString()} sub={`${totalSaves} save${totalSaves !== 1 ? 's' : ''}`} onClick={navAnalytics} />
                 </div>
-                <div className="portal__kpi">
-                  <div className="portal__kpi__label">Units Sold</div>
-                  <div className="portal__kpi__num">{totalUnits}</div>
-                  <div className="portal__kpi__sub">{totalOrders} order{totalOrders !== 1 ? 's' : ''}</div>
-                </div>
-                <div className="portal__kpi portal__kpi--clickable" onClick={navProducts}>
-                  <div className="portal__kpi__label">Products</div>
-                  <div className="portal__kpi__num">{loading ? '–' : products.length}</div>
-                  <div className="portal__kpi__sub">{liveCount} live</div>
-                </div>
+                <Panel title="Revenue, Last 7 Days" ko="최근 7일 매출" className="biz-chart7"
+                  action={<span className="biz-chart7__head"><span className="biz-chart7__total">S${sparkData.reduce((a, b) => a + b, 0).toFixed(0)}</span>{!revenueGoal && !goalEditing && <button type="button" className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => { setGoalDraft(''); setGoalEditing(true) }}>Set Monthly Goal</button>}</span>}>
+                  {hasSparkData ? (
+                    <div className="biz-chart7__plot" role="img" aria-label={`Revenue by day: ${sparkDays.map((d, i) => `${d.toLocaleDateString('en-SG', { weekday: 'short' })} S$${sparkData[i].toFixed(0)}`).join(', ')}`}>
+                      <div className="biz-chart7__axis" aria-hidden="true"><span>S${maxSpark.toFixed(0)}</span><span>S$0</span></div>
+                      <div className="biz-chart7__bars">
+                        {sparkDays.map((d, i) => (
+                          <div key={i} className={'biz-chart7__col' + (i === 6 ? ' is-today' : '')} title={`S$${sparkData[i].toFixed(2)}`}>
+                            <span className="biz-chart7__bar" style={{ height: `${Math.max(sparkData[i] > 0 ? 4 : 0, (sparkData[i] / maxSpark) * 100)}%` }} />
+                            <span className="biz-chart7__day">{i === 6 ? 'Today' : d.toLocaleDateString('en-SG', { weekday: 'short' })}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="ui-barlist__empty">Sales show here once your first order comes in.</p>
+                  )}
+                </Panel>
               </div>
-
-              {/* ── Revenue sparkline ── */}
-              {hasSparkData && (
-                <div className="portal__sparkline">
-                  <div className="portal__sparkline__label">Revenue, Last 7 Days</div>
-                  <svg width="100%" height="32" viewBox="0 0 100 32" preserveAspectRatio="none" className="portal__sparkline__svg">
-                    <polyline points={sparkPoints} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-                  </svg>
-                  <div className="portal__sparkline__days">
-                    {sparkDays.map((d, i) => (
-                      <span key={i} title={`S$${sparkData[i].toFixed(2)}`}>
-                        {d.toLocaleDateString('en-SG', { weekday: 'short' })}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               {/* ── Revenue goal ── */}
               {revenueGoal ? (() => {
@@ -1286,31 +1288,8 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       <button type="button" className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 14px' }} onClick={() => setGoalEditing(false)}>Cancel</button>
                     </form>
                   </div>
-                ) : (
-                  <button
-                    className="portal__goal"
-                    onClick={() => { setGoalDraft(''); setGoalEditing(true) }}
-                    style={{ width: '100%', textAlign: 'left', cursor: 'pointer', border: '1px dashed var(--hairline)', background: 'none' }}
-                  >
-                    <span className="portal__goal__label">Set Monthly Goal</span>
-                  </button>
-                )
+                ) : null
               )}
-
-              {/* ── Engagement strip ── */}
-              <div className="portal__meta-strip">
-                {[
-                  { num: totalViews.toLocaleString(), label: 'Views' },
-                  { num: totalSaves,                  label: 'Saves' },
-                  { num: liveCount,                   label: 'Live' },
-                  { num: loading ? '–' : products.filter(p => !isProductLive(p)).length, label: 'Draft' },
-                ].map(({ num, label }) => (
-                  <div key={label} className="portal__meta-item">
-                    <span className="portal__meta-num">{num}</span>
-                    <span className="portal__meta-label">{label}</span>
-                  </div>
-                ))}
-              </div>
 
             </>
           )
@@ -1334,7 +1313,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           const now = new Date()
           const monthlyRevenue = Array.from({ length: 6 }, (_, i) => {
             const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1)
-            const label = d.toLocaleDateString('en-SG', { month: 'short' })
+            const label = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]
             const total = periodOrders
               .filter(o => o.status !== 'cancelled' && o.created_at)
               .filter(o => {
@@ -1412,185 +1391,130 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             })
             .slice(0, aTopN)
 
-          const chip = (active) => ({
-            fontSize: 14, fontWeight: 500,
-            padding: '6px 12px', border: '1.5px solid', cursor: 'pointer', transition: 'all 120ms',
-            borderColor: active ? 'var(--accent-btn)' : 'var(--line)',
-            background: active ? 'var(--accent-btn)' : 'var(--card)',
-            color: active ? '#fff' : 'var(--ink-2)',
+          const rangeLabel = aPeriod === '7d' ? 'Last 7 Days' : aPeriod === '30d' ? 'Last 30 Days' : 'All Time'
+          const liveOrders = periodOrders.filter(o => o.status !== 'cancelled')
+          const periodRevenueTotal = liveOrders.reduce((t, o) => t + parseFloat(o.total_price || 0), 0)
+          const periodGroups = new Set(liveOrders.map(o => o.group_id || o.id)).size
+          const periodReturnGroups = analyticsReturns.filter(rr => !periodCutoff || (rr.created_at && new Date(rr.created_at) >= periodCutoff)).length
+          const deliveredGroups = new Set(liveOrders.filter(o => o.status === 'delivered').map(o => o.group_id || o.id)).size
+          const returnRate = deliveredGroups ? Math.round((periodReturnGroups / deliveredGroups) * 100) : null
+          const fb = liveOrders.filter(o => o.fit_feedback)
+          const trueToSize = fb.length ? Math.round((fb.filter(o => o.fit_feedback === 'up').length / fb.length) * 100) : null
+          const returnsBySize = {}
+          analyticsReturns.forEach(rr => {
+            rawOrders.filter(o => o.group_id === rr.group_id && o.size).forEach(o => { returnsBySize[o.size] = (returnsBySize[o.size] || 0) + 1 })
           })
+          const sizeRank = (a, b) => { const ai = sizeOrder.indexOf(a), bi = sizeOrder.indexOf(b); return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) }
+          const fitByProduct = {}
+          liveOrders.filter(o => o.fit_feedback && o.product_id).forEach(o => {
+            const f = fitByProduct[o.product_id] || (fitByProduct[o.product_id] = { up: 0, n: 0 })
+            f.n++; if (o.fit_feedback === 'up') f.up++
+          })
+          const shortDate = (d) => d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })
+          const allZero = filtered.every(p => !(p.view_count || 0) && !p.saves && !p.periodOrders)
 
           return (
-            <div className="portal__content" style={{ paddingTop: 48 }}>
+            <div className="portal__content biz-analytics" style={{ paddingTop: 40 }}>
               <div className="portal__content-header">
                 <div>
+                  <div className="portal__content-ko" lang="ko">분석</div>
                   <div className="portal__content-title">Analytics</div>
-                  <div className="portal__content-sub">Views and saves across your catalog</div>
+                  <div className="portal__content-sub">Sales, returns and fit for {rangeLabel.toLowerCase()}</div>
                 </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {[{ v: '7d', l: '7d' }, { v: '30d', l: '30d' }, { v: 'all', l: 'All Time' }].map(({ v, l }) => (
-                    <button key={v} onClick={() => setAPeriod(v)} style={chip(aPeriod === v)}>{l}</button>
-                  ))}
-                </div>
+                <Tabs label="Date range" value={aPeriod} onChange={setAPeriod}
+                  items={[{ key: '7d', label: '7 Days' }, { key: '30d', label: '30 Days' }, { key: 'all', label: 'All Time' }]} />
               </div>
 
-              <div className="portal__stats" style={{ margin: '0 0 32px' }}>
-                {[
-                  { label: 'Total Views',  value: totalViews.toLocaleString() },
-                  { label: 'Total Saves',  value: totalSaves },
-                  { label: 'Most Viewed',  value: mostViewed },
-                  { label: 'Most Saved',   value: mostSaved },
-                ].map(({ label, value }) => (
-                  <div key={label} className="portal__stat">
-                    <div className="portal__stat__num" style={{ fontSize: String(value).length > 10 ? 16 : 28 }}>{value}</div>
-                    <div className="portal__stat__label">{label}</div>
-                  </div>
-                ))}
+              <div className="ui-stats" style={{ marginBottom: 16 }}>
+                <Stat label="Revenue" value={`S$${periodRevenueTotal.toFixed(0)}`} sub={rangeLabel} />
+                <Stat label="Orders" value={periodGroups} sub={(() => { const u = liveOrders.reduce((t, o) => t + (o.quantity || 1), 0); return `${u} unit${u !== 1 ? 's' : ''}` })()} />
+                <Stat label="Return Rate" value={deliveredGroups >= 5 ? `${returnRate}%` : '–'} sub={deliveredGroups >= 5 ? `${periodReturnGroups} of ${deliveredGroups} delivered orders` : `Too few deliveries to judge (${deliveredGroups})`} tone={deliveredGroups >= 5 && returnRate > 20 ? 'accent' : undefined} />
+                <Stat label="True to Size" value={trueToSize == null ? '–' : `${trueToSize}%`} sub={fb.length ? `From ${fb.length} fit rating${fb.length !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={trueToSize != null && trueToSize >= 80 ? 'accent' : undefined} />
               </div>
 
-              {/* Daily orders chart */}
-              <div className="biz-rev-chart" style={{ marginBottom: 20 }}>
-                <div className="biz-rev-chart__title">Daily Orders, Last 30 Days</div>
-                <svg viewBox="0 0 360 56" style={{ width: '100%', height: 56, display: 'block', margin: '12px 0 4px' }} preserveAspectRatio="none">
-                  {dailyOrders.map((d, i) => {
-                    const h = maxDailyCount > 0 ? Math.max((d.count / maxDailyCount) * 48, d.count > 0 ? 3 : 0) : 0
-                    return (
-                      <rect key={d.key} x={i * 12 + 1} y={52 - h} width={10} height={h}
-                        fill={d.isToday ? 'var(--accent)' : d.count > 0 ? 'var(--accent)' : 'var(--line)'}
-                        opacity={d.isToday ? 1 : 0.45}
-                      />
-                    )
-                  })}
-                </svg>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 9, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>
-                  <span>{dailyOrders[0]?.label}</span>
-                  <span>{dailyOrders[14]?.label}</span>
-                  <span style={{ color: 'var(--accent-text)' }}>Today</span>
-                </div>
-              </div>
-
-              {/* Units by size */}
-              {sizeUnits.length > 0 && (
-                <div className="biz-rev-chart" style={{ marginBottom: 20 }}>
-                  <div className="biz-rev-chart__title">Units Sold by Size</div>
-                  <div style={{ marginTop: 12 }}>
-                    {sizeUnits.map(([size, count]) => {
-                      const pct = Math.round((count / maxSizeCount) * 100)
-                      return (
-                        <div key={size} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                          <div style={{ width: 28, fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', textAlign: 'right', flexShrink: 0, letterSpacing: '0.06em' }}>{size}</div>
-                          <div style={{ flex: 1, height: 8, background: 'var(--hairline)', borderRadius: 4, overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 0, transition: 'width 400ms ease' }} />
-                          </div>
-                          <div style={{ width: 28, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', textAlign: 'right' }}>{count}</div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Monthly revenue chart */}
-              <div className="biz-rev-chart">
-                <div className="biz-rev-chart__title">Monthly Revenue in SGD, Last 6 Months</div>
-                <div className="biz-rev-chart__bars">
-                  {monthlyRevenue.map(({ label, total }) => (
-                    <div key={label} className="biz-rev-chart__col">
-                      <div className="biz-rev-chart__val">{total > 0 ? `S$${total.toFixed(0)}` : ''}</div>
-                      <div className="biz-rev-chart__bar-wrap">
-                        <div className="biz-rev-chart__bar" style={{ height: `${Math.round((total / maxRev) * 100)}%` }} />
+              <div className="ui-panels" style={{ marginBottom: 16 }}>
+                <Panel title={`Daily Orders, ${aPeriod === '7d' ? 'Last 7 Days' : 'Last 30 Days'}`} ko="일별 주문">
+                  {dailyOrders.some(d => d.count > 0) ? (
+                    <>
+                      <div className="biz-days" role="img" aria-label="Orders per day">
+                        {(aPeriod === '7d' ? dailyOrders.slice(-7) : dailyOrders).map(d => (
+                          <span key={d.key} className={'biz-days__bar' + (d.isToday ? ' is-today' : '')} title={`${d.label}: ${d.count}`}
+                            style={{ height: `${maxDailyCount ? Math.max(d.count ? 6 : 0, (d.count / maxDailyCount) * 100) : 0}%` }} />
+                        ))}
                       </div>
-                      <div className="biz-rev-chart__lbl">{label}</div>
-                    </div>
-                  ))}
-                </div>
+                      <div className="biz-days__axis"><span>{shortDate(new Date(Date.now() - (aPeriod === '7d' ? 6 : 29) * 864e5))}</span><span>Today</span></div>
+                    </>
+                  ) : <p className="ui-barlist__empty">No orders in this range yet.</p>}
+                </Panel>
+                <Panel title="Monthly Revenue" ko="월별 매출">
+                  <BarList rows={monthlyRevenue.map(m => ({ label: m.label, value: m.total }))} format={v => `S$${v.toFixed(0)}`} empty="Revenue shows here after your first sale." />
+                </Panel>
+                <Panel title="Units Sold by Size" ko="사이즈별 판매">
+                  <BarList rows={sizeUnits.map(([k, v]) => ({ label: k, value: v }))} empty="No units sold in this range yet." />
+                </Panel>
+                <Panel title="Returns by Size" ko="사이즈별 반품">
+                  <BarList rows={Object.entries(returnsBySize).sort((a, b) => sizeRank(a[0], b[0])).map(([k, v]) => ({ label: k, value: v }))} empty="No returns yet. A size that comes back often may run small or large." />
+                </Panel>
               </div>
 
-              {/* Filters */}
-              <div className="portal__analytics-filters" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sort</span>
-                  {[{ v: 'views', l: 'Views' }, { v: 'saves', l: 'Saves' }, { v: 'orders', l: 'Orders' }, { v: 'revenue', l: 'Revenue' }, { v: 'returns', l: 'Returns' }].map(({ v, l }) => (
-                    <button key={v} onClick={() => setASortBy(v)} style={chip(aSortBy === v)}>{l}</button>
-                  ))}
+              <Panel title="Products" ko="상품별 성과" action={
+                <div className="biz-analytics__filters">
+                  <label className="biz-analytics__select"><span className="sr-only">Sort by</span>
+                    <select value={aSortBy} onChange={e => setASortBy(e.target.value)}>
+                      <option value="views">Most Views</option><option value="saves">Most Saves</option><option value="orders">Most Orders</option><option value="revenue">Most Revenue</option><option value="returns">Most Returns</option>
+                    </select>
+                  </label>
+                  <label className="biz-analytics__select"><span className="sr-only">Category</span>
+                    <select value={aCatFilter} onChange={e => setACatFilter(e.target.value)}>
+                      {cats.map(c => <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>)}
+                    </select>
+                  </label>
+                  <label className="biz-analytics__select"><span className="sr-only">Status</span>
+                    <select value={aStatusFilter} onChange={e => setAStatusFilter(e.target.value)}>
+                      <option value="all">All Statuses</option><option value="live">Live</option><option value="draft">Draft</option>
+                    </select>
+                  </label>
+                  <label className="biz-analytics__select"><span className="sr-only">Show</span>
+                    <select value={aTopN} onChange={e => setATopN(Number(e.target.value))}>
+                      {[5, 10, 20, 50].map(n => <option key={n} value={n}>Top {n}</option>)}
+                    </select>
+                  </label>
                 </div>
-                <div className="portal__analytics-sep" style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Category</span>
-                  {cats.map(c => <button key={c} onClick={() => setACatFilter(c)} style={chip(aCatFilter === c)}>{c}</button>)}
-                </div>
-                <div className="portal__analytics-sep" style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Status</span>
-                  {[{ v: 'all', l: 'All' }, { v: 'live', l: 'Live' }, { v: 'draft', l: 'Draft' }].map(({ v, l }) => (
-                    <button key={v} onClick={() => setAStatusFilter(v)} style={chip(aStatusFilter === v)}>{l}</button>
-                  ))}
-                </div>
-                <div className="portal__analytics-sep" style={{ width: 1, height: 20, background: 'var(--hairline)' }} />
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Show</span>
-                  {[5, 10, 20, 50].map(n => (
-                    <button key={n} onClick={() => setATopN(n)} style={chip(aTopN === n)}>Top {n}</button>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', marginBottom: 12, letterSpacing: '0.04em' }}>
-                Showing {filtered.length} product{filtered.length !== 1 ? 's' : ''}
-                {aCatFilter !== 'All' && ` in ${aCatFilter}`}
-                {aStatusFilter !== 'all' && `, ${aStatusFilter}`}
-                {', '}ranked by {aSortBy}
-              </div>
-
-              <div className="biz-table-wrap">
-                <table className="biz-table biz-table--analytics">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Product</th>
-                      <th>Category</th>
-                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('views')}>Views {aSortBy === 'views' && '↓'}</th>
-                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('saves')}>Saves {aSortBy === 'saves' && '↓'}</th>
-                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('orders')}>Orders {aSortBy === 'orders' && '↓'}</th>
-                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('revenue')}>Revenue {aSortBy === 'revenue' && '↓'}</th>
-                      <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setASortBy('returns')}>Returns {aSortBy === 'returns' && '↓'}</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.length === 0 ? (
-                      <tr><td colSpan={9} style={{ textAlign: 'center', padding: '32px 0', color: 'var(--ink-3)' }}>No products match the current filters.</td></tr>
-                    ) : filtered.map((p, i) => (
-                      <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/analytics' } })}>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', width: 32 }}>{i + 1}</td>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            {p.garment_image_url
-                              ? <img src={p.garment_image_url} alt="" className="biz-table__thumb" />
-                              : <div className="biz-table__thumb biz-table__thumb--empty" />
-                            }
-                            <div>
-                              <div style={{ fontWeight: 500, fontSize: 13 }}>{p.name}</div>
-                              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)' }}>{p.brand}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td><span className="biz-badge">{p.category}</span></td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'views' ? 600 : 400 }}>{(p.view_count || 0).toLocaleString()}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'saves' ? 600 : 400 }}>{p.saves}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'orders' ? 600 : 400, color: p.periodOrders > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{p.periodOrders || '–'}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'revenue' ? 600 : 400, color: p.periodRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{p.periodRevenue > 0 ? `S$${p.periodRevenue.toFixed(0)}` : '–'}</td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: aSortBy === 'returns' ? 600 : 400, color: p.periodReturns > 0 ? '#A23A2A' : 'var(--ink-3)' }}>{p.periodReturns || '–'}</td>
-                        <td>
-                          <span className={`biz-status-chip${isProductLive(p) ? ' is-live' : ''}`}>
-                            {isProductLive(p) ? 'Live' : 'Draft'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              }>
+                {filtered.length === 0 ? (
+                  <p className="ui-barlist__empty">No products match these filters.</p>
+                ) : allZero ? (
+                  <p className="ui-barlist__empty">No views, saves or orders in this range yet. Rankings appear once shoppers find your pieces.</p>
+                ) : (
+                  <div className="ptable-wrap">
+                    <table className="ptable ptable--cards ptable--biz-an">
+                      <thead><tr><th>Product</th><th className="ptable__num">Views</th><th className="ptable__num">Saves</th><th className="ptable__num">Orders</th><th className="ptable__num">Revenue</th><th className="ptable__num">Returns</th><th className="ptable__num">True to Size</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {filtered.map(p => {
+                          const f = fitByProduct[p.id]
+                          return (
+                            <tr key={p.id}>
+                              <td>
+                                <button type="button" className="ptable__prod" onClick={() => bizNavigate(`/product/${p.id}`, { state: { from: 'analytics', backTo: '/analytics' } })}>
+                                  <span className="ptable__thumb">{p.garment_image_url ? <img src={p.garment_image_url} alt="" loading="lazy" /> : <span lang="ko">{p.han || p.category?.[0]}</span>}</span>
+                                  <span className="ptable__name"><span>{p.name}</span><small>{p.category}</small></span>
+                                </button>
+                              </td>
+                              <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
+                              <td className="ptable__num">{p.saves || 0}</td>
+                              <td className="ptable__num">{p.periodOrders || 0}</td>
+                              <td className="ptable__num">S${(p.periodRevenue || 0).toFixed(0)}</td>
+                              <td className="ptable__num">{p.periodReturns || 0}</td>
+                              <td className="ptable__num">{f ? `${Math.round((f.up / f.n) * 100)}%` : '–'}</td>
+                              <td><StatusBadge status={isProductLive(p) ? 'live' : 'draft'}>{isProductLive(p) ? 'Live' : 'Draft'}</StatusBadge></td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Panel>
             </div>
           )
         })()}
@@ -1601,15 +1525,16 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">설정</div>
                 <div className="portal__content-title">Settings</div>
                 <div className="portal__content-sub">Manage your brand preferences and store settings</div>
               </div>
             </div>
 
             <div className="biz-orders-tabs">
-              <button className={'biz-orders-tab' + (settingsTab === 'social' ? ' is-active' : '')} onClick={() => setSettingsTab('social')}>Social</button>
               {plan === 'business' && <button className={'biz-orders-tab' + (settingsTab === 'sizing' ? ' is-active' : '')} onClick={() => setSettingsTab('sizing')}>Size Guide</button>}
               <button className={'biz-orders-tab' + (settingsTab === 'store' ? ' is-active' : '')} onClick={() => setSettingsTab('store')}>Store</button>
+              <button className={'biz-orders-tab' + (settingsTab === 'social' ? ' is-active' : '')} onClick={() => setSettingsTab('social')}>Social</button>
             </div>
 
             {settingsTab === 'social' && (<>
@@ -1696,13 +1621,13 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
               return (<>
             <div className="portal__section-title" id="size-guide">Size Guide</div>
 
-            <div className="settings-card">
+            <div className="settings-card settings-card--guide">
               <div className="settings-card__head">
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                   <div>
                     <div className="settings-card__kicker">Default Measurements</div>
                     <div className="settings-card__hint">
-                      Applied to products set to "Brand default". Apparel covers tops, dresses, outerwear and knitwear; Bottoms covers trousers, shorts and denim; Shoes apply to all shoe products.
+                      Used for every product set to Brand Default. Enter the body measurement each size is cut for, in centimetres. Fit scores compare these with each shopper's body. Leave a row blank to hide it.
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
@@ -1769,19 +1694,19 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     )}
                   </>)
                 })() : (<>
-                  <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 8, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Apparel</div>
+                  <div className="sge-title">Apparel<small>Tops, dresses, outerwear and knitwear</small></div>
                   <SizeGuideEditor
                     guide={brandSizeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandSizeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad category="Outerwear" unit="cm"
                   />
-                  <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Bottoms</div>
+                  <div className="sge-title">Bottoms<small>Trousers, shorts and denim</small></div>
                   <SizeGuideEditor
                     guide={brandPantsGuide}
                     onChange={v => { setBrandSizeError(null); setBrandPantsGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
                     syncOnLoad category="Denim" unit="cm"
                   />
-                  <div style={{ fontWeight: 600, fontSize: 12, margin: '24px 0 8px', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Shoes</div>
+                  <div className="sge-title">Shoes (Optional)<small>Only needed if you sell shoes</small></div>
                   <SizeGuideEditor
                     guide={brandShoeGuide}
                     onChange={v => { setBrandSizeError(null); setBrandShoeGuide(v); if (!sizeGuideEditing) { brandGuideSnapshotRef.current = { apparel: brandSizeGuide, pants: brandPantsGuide, shoes: brandShoeGuide }; setSizeGuideEditing(true) } }}
@@ -1796,7 +1721,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </p>
                 )}
                 {(sizeGuideEditing || !anyFilled) && (
-                  <div className="settings-footer">
+                  <div className="settings-footer settings-footer--guide">
                     <button
                       type="button"
                       className="btn btn--solid"
@@ -1869,7 +1794,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__section-title" style={{ marginTop: 40 }}>Inventory Alerts</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Low-stock threshold</div>
+                <div className="settings-card__kicker">Low-Stock Threshold</div>
                 <div className="settings-card__hint">You'll receive an in-app notification when a size drops to or below this quantity. Set to 0 to disable alerts.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1933,7 +1858,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
             <div className="portal__section-title" style={{ marginTop: 40 }}>Discount Codes</div>
             <div className="settings-card" style={{ marginBottom: 32 }}>
               <div className="settings-card__head">
-                <div className="settings-card__kicker">Promo & discount codes</div>
+                <div className="settings-card__kicker">Promo and Discount Codes</div>
                 <div className="settings-card__hint">Create codes buyers can enter at checkout for a discount.</div>
               </div>
               <div className="settings-card__body--padded">
@@ -1964,7 +1889,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   </div>
                 </div>
                 <button type="button" className="btn btn--solid" onClick={handleCreateCode} disabled={dcSaving || !dcForm.code.trim() || !dcForm.discount_value} style={{ fontSize: 12, padding: '8px 20px' }}>
-                  {dcSaving ? 'Creating…' : '+ Create code'}
+                  {dcSaving ? 'Creating…' : 'Create Code'}
                 </button>
 
                 {discountCodes.length > 0 && (
@@ -1989,7 +1914,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.discount_type === 'percent' ? `${dc.discount_value}%` : `S$${dc.discount_value}`}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.used_count || 0}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.max_uses ?? '∞'}</td>
-                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? '#33663D' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
+                                <td style={{ fontFamily: 'var(--mono)', color: dcRevenue > 0 ? 'var(--ink)' : 'var(--ink-3)' }}>{dcRevenue > 0 ? `S$${dcRevenue.toFixed(2)}` : '–'}</td>
                                 <td style={{ fontFamily: 'var(--mono)' }}>{dc.expires_at ? new Date(dc.expires_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: '2-digit' }) : '–'}</td>
                                 <td><button onClick={() => handleDeleteCode(dc.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 16, padding: '0 4px' }} aria-label="Delete Code">×</button></td>
                               </tr>
@@ -2018,6 +1943,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">주문 관리</div>
                 <div className="portal__content-title">Orders</div>
                 <div className="portal__content-sub">Track and manage orders for your products</div>
               </div>
@@ -2085,7 +2011,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                     return (<>
                     {pagedReturns.map(rr => {
                     const REASON_LABELS = { wrong_size: 'Wrong size', defective: 'Defective / damaged', changed_mind: 'Changed mind', not_as_described: 'Not as described', other: 'Other' }
-                    const STATUS_COLORS = { pending: '#7D541D', approved: '#33663D', rejected: '#A23A2A' }
+                    const STATUS_COLORS = { pending: 'var(--accent-text)', approved: 'var(--ink)', rejected: '#A23A2A' }
                     const ref = rr.group_id?.slice(-8).toUpperCase() || '–'
                     return (
                       <div key={rr.id} className="biz-return-card">
@@ -2196,6 +2122,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">상품 관리</div>
                 <div className="portal__content-title">Products</div>
                 <div className="portal__content-sub">
                   {products.length} listing{products.length !== 1 ? 's' : ''}, {products.filter(p => isProductLive(p)).length} live
@@ -2328,6 +2255,10 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                       disabled={!filtered.length}
                       title="Export current view to CSV"
                     >Export CSV</button>
+                    <div className="prod-viewtoggle" role="group" aria-label="Layout">
+                      <button type="button" className={prodView === 'table' ? 'is-on' : ''} aria-pressed={prodView === 'table'} onClick={() => changeProdView('table')}>Table</button>
+                      <button type="button" className={prodView === 'cards' ? 'is-on' : ''} aria-pressed={prodView === 'cards'} onClick={() => changeProdView('cards')}>Cards</button>
+                    </div>
                   </div>
                   <div className="prod-toolbar__row2">
                     <div className="prod-toolbar__filters">
@@ -2382,8 +2313,83 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                   Loading products…
                 </div>
               ) : filtered.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
-                  No products found.
+                <EmptyState
+                  title={products.length ? 'No Matching Products' : 'No Products Yet'}
+                  body={products.length ? 'Try another filter or clear the search.' : 'Add your first piece. It goes live once it has colours and a size chart.'}
+                  action={!products.length ? <button className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => setMode('add')}>Add Product</button> : null} />
+              ) : prodView === 'table' ? (
+                <div className="ptable-wrap">
+                  <table className="ptable">
+                    <thead>
+                      <tr>
+                        <th className="ptable__sel"><span className="sr-only">Select</span></th>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Stock by Size</th>
+                        <th>Status</th>
+                        <th className="ptable__num">Views</th>
+                        <th className="ptable__num">Orders</th>
+                        <th className="ptable__act"><span className="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginated.map(p => {
+                        const oc = orderCounts[p.id]
+                        const live = isProductLive(p)
+                        const stock = {}
+                        for (const v of (p.variants?.length ? p.variants : [{ size_stock: p.size_stock }])) {
+                          for (const [sz, q] of Object.entries(v.size_stock || {})) stock[sz] = (stock[sz] || 0) + (Number(q) || 0)
+                        }
+                        const sizes = (p.sizes?.length ? p.sizes : Object.keys(stock)).filter(sz => sz in stock)
+                        return (
+                          <tr key={p.id} className={mode?.edit?.id === p.id ? 'is-editing' : ''}>
+                            <td className="ptable__sel">
+                              <input type="checkbox" aria-label={`Select ${p.name}`} checked={bulkSelected.has(p.id)}
+                                onChange={e => setBulkSelected(prev => { const next = new Set(prev); e.target.checked ? next.add(p.id) : next.delete(p.id); return next })} />
+                            </td>
+                            <td>
+                              <button type="button" className="ptable__prod" onClick={() => bizNavigate(`/product/${p.id}`)}>
+                                <span className="ptable__thumb">
+                                  {p.garment_image_url ? <img src={p.garment_image_url} alt="" loading="lazy" /> : <span lang="ko">{p.han || p.category?.[0]}</span>}
+                                </span>
+                                <span className="ptable__name">
+                                  <span>{p.name}</span>
+                                  <small>{p.category}{p.featured && <StatusBadge status="featured" className="ptable__feat">Featured</StatusBadge>}</small>
+                                </span>
+                              </button>
+                            </td>
+                            <td className="ptable__price">{p.sale_price ? <><s>S${p.price}</s> S${p.sale_price}</> : `S$${p.price}`}</td>
+                            <td>
+                              <span className="ptable__stock">
+                                {sizes.length ? sizes.map(sz => (
+                                  <span key={sz} className={'ptable__sz' + (stock[sz] === 0 ? ' is-out' : stock[sz] <= 3 ? ' is-low' : '')} title={`${sz}: ${stock[sz]} left`}>{sz} <b>{stock[sz]}</b></span>
+                                )) : <span className="ptable__muted">Not set</span>}
+                              </span>
+                            </td>
+                            <td>
+                              <button type="button" className="ptable__status" onClick={() => handleTogglePublished(p)}
+                                title={live ? 'Unpublish' : !hasColours(p) ? 'Add colour variations before publishing' : !hasSizeChart(p, brandRawGuide) ? 'Add a size chart before publishing' : 'Publish'}>
+                                <StatusBadge status={live ? 'live' : 'draft'}>{live ? 'Live' : 'Draft'}</StatusBadge>
+                              </button>
+                            </td>
+                            <td className="ptable__num">{(p.view_count || 0).toLocaleString()}</td>
+                            <td className="ptable__num">{oc?.orders || 0}</td>
+                            <td className="ptable__act">
+                              <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setMode({ edit: p }); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }}>Edit</button>
+                              <details className="ptable__more">
+                                <summary aria-label={`More actions for ${p.name}`}>More</summary>
+                                <div className="ptable__menu">
+                                  <a href={`/product/${p.id}`} target="_blank" rel="noreferrer">View Listing</a>
+                                  <button type="button" onClick={() => handleDuplicate(p)}>Clone as Draft</button>
+                                  <button type="button" className="is-danger" onClick={() => handleDelete(p.id)}>{deleting === p.id ? 'Confirm Delete' : 'Delete'}</button>
+                                </div>
+                              </details>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
                 <div className="prod-grid">
@@ -2533,7 +2539,7 @@ export default function BusinessPage({ user, plan, displayName, onShowToast }) {
                             rel="noreferrer"
                             className="prod-card__action"
                             title="View listing"
-                          >↗</a>
+                          >View</a>
                           <button
                             className="prod-card__action"
                             onClick={() => {

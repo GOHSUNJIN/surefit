@@ -46,6 +46,7 @@ import ShippingModal from './components/ShippingModal.jsx'
 import AccountModal from './components/AccountModal.jsx'
 const CatalogPage = lazy(() => import('./pages/CatalogPage.jsx'))
 const BrandPage = lazy(() => import('./pages/BrandPage.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
 import CartDrawer from './components/CartDrawer.jsx'
 const SavedPage = lazy(() => import('./pages/SavedPage.jsx'))
 const HistoryPage = lazy(() => import('./pages/HistoryPage.jsx'))
@@ -683,16 +684,11 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(t => ({ ...t, visible: false })), 2500)
   }
 
-  const handleUpgrade = async () => {
+  // Member payments are not open yet: send people to Plans, and say so plainly there.
+  const handleUpgrade = () => {
     if (!user) { openSignUp(); return }
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id, email: user.email }),
-    })
-    const { url, error } = await res.json()
-    if (url) window.location.href = url
-    else console.error('Checkout error:', error)
+    if (location.pathname !== '/plans') { navigate('/plans'); return }
+    showToast('Member payments open soon. Nothing is charged in the app yet.')
   }
 
   const handleSignOut = () => {
@@ -835,7 +831,7 @@ export default function App() {
       )}
       <Toast message={toast.message} visible={toast.visible} type={toast.type} />
       <div className={'app-shell' + (user ? ' is-authed' : ' is-guest') + (plan === 'business' || plan === 'admin' || plan === 'master' ? '' : ' is-store')}>
-      {!isBusinessGate && <Nav theme={theme} onThemeChange={setTheme} onOpenSearch={() => setCmdkOpen(true)} onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
+      {!isBusinessGate && <Nav freeSignupsOpen={freeSignupsOpen} theme={theme} onThemeChange={setTheme} onOpenSearch={() => setCmdkOpen(true)} onSignIn={openSignIn} onSignUp={openSignUp} user={user} onSignOut={handleSignOut} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} onOpenAccount={() => setAccountOpen(true)} plan={plan} displayName={displayName} avatarUrl={avatarUrl} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCartOpen={() => setCartOpen(true)} pendingOrders={pendingOrders} pendingOrdersList={pendingOrdersList} onNotificationsRead={handleNotificationsRead} onDismissNotification={handleDismissNotification} onNotificationClick={() => navigate(plan === 'business' ? '/orders' : '/reports')} cart={cart} cartExpiresAt={cartExpiresAt} />}
       <div className="portal-main">
       {user && ['business', 'admin', 'master'].includes(plan) && !isBusinessGate && <Topbar plan={plan} />}
       {showTwinBanner && (
@@ -961,7 +957,14 @@ export default function App() {
         <Route path="/profile" element={
           !authReady ? <main className="page-main" aria-busy="true" /> :
           !user ? <Navigate to="/" replace /> :
-          <Navigate to={`/brand/${user.id}`} replace />
+          (plan === 'business' || plan === 'admin' || plan === 'master') ? <Navigate to={`/brand/${user.id}`} replace /> :
+          <main className="page-main">
+              <ProfilePage user={user} plan={plan} displayName={displayName} avatarUrl={avatarUrl} bodyTwin={bodyTwin} bodyTwins={bodyTwins}
+                onManageTwins={() => { setTwinUser(user); setTwinOpenId(null); setTwinOpen(true) }}
+                onOpenAccount={() => setAccountOpen(true)}
+                onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }}
+                onSignOut={handleSignOut} />
+          </main>
         } />
         <Route path="/admin" element={
           !authReady ? <main className="page-main" aria-busy="true" /> :
@@ -1035,10 +1038,10 @@ export default function App() {
             <div className="demo-page">
               <div className="demo-page__head">
                 <div className="demo-page__head-left">
-                  <span className="demo-page__tag">LIVE DEMO</span>
-                  <h1 className="demo-page__title">Try it before we launch</h1>
+                  <span className="demo-page__tag" lang="ko">라이브 데모</span>
+                  <h1 className="demo-page__title">Try the Fit Engine</h1>
                 </div>
-                <p className="demo-page__sub">Interact with the fit engine — switch garments, change sizes, see how the score shifts with your body twin.</p>
+                <p className="demo-page__sub">Switch garments and sizes, then watch the score change for your body twin.</p>
               </div>
               <div className="demo-page__widget">
                 <TryOn onSignUp={openSignUp} bodyTwin={bodyTwin} />
@@ -1051,7 +1054,7 @@ export default function App() {
             plan === 'business' ? <Navigate to="/business" replace /> :
             (plan === 'admin' || plan === 'master') ? <Navigate to="/admin" replace /> :
             <main className="page-main">
-              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} bodyTwins={bodyTwins} onSwitchTwin={(twin) => { setBodyTwin(twin); setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id }))); supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {}); supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {}) }} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} onUpdateTwin={(updates) => {
+              <Dashboard user={user} plan={plan} onUpgrade={handleUpgrade} onManageTwins={() => { setTwinUser(user); setTwinOpenId(null); setTwinOpen(true) }} onEditTwin={() => { setTwinUser(user); setTwinOpenId(bodyTwin?.id || null); setTwinOpen(true) }} bodyTwin={bodyTwin} bodyTwins={bodyTwins} onSwitchTwin={(twin) => { setBodyTwin(twin); setBodyTwins(prev => prev.map(t => ({ ...t, is_active: t.id === twin.id }))); supabase.from('body_twins').update({ is_active: false }).eq('user_id', user.id).then(() => {}); supabase.from('body_twins').update({ is_active: true }).eq('id', twin.id).then(() => {}) }} onOpenAccount={() => setAccountOpen(true)} displayName={displayName} onUpdateTwin={(updates) => {
                 setBodyTwin(prev => ({ ...prev, ...updates }))
                 setBodyTwins(prev => prev.map(t => t.id === bodyTwin?.id ? { ...t, ...updates } : t))
               }} />

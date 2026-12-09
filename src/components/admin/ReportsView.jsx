@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/index.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase, logActivity } from '../../lib/supabase.js'
@@ -292,11 +293,9 @@ export default function ReportsView({ currentUser }) {
           Loading…
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '80px 0' }}>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            {tab === 'open' ? 'No open reports' : 'No resolved reports'}
-          </div>
-        </div>
+        <EmptyState icon={<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 4h16v11h-8l-4 3v-3H3z" /></svg>}
+          title={tab === 'open' ? 'No Open Reports' : 'No Resolved Reports'}
+          body={tab === 'open' ? 'Bug reports and feedback from users show up here.' : 'Reports you resolve are kept here.'} />
       ) : (
         <>
           <div className="rpt-list">

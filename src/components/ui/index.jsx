@@ -52,3 +52,115 @@ export function FitRing({ score, size = 44, label, animate = false, className })
     </span>
   )
 }
+
+// One empty state for every list: square icon tile, short title, one sentence, optional action.
+export function EmptyState({ title, body, action, icon }) {
+  return (
+    <div className="ui-empty">
+      <span className="ui-empty__icon" aria-hidden="true">
+        {icon || <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="4" y="3" width="14" height="16" /><path d="M7.5 8h7M7.5 11.5h7M7.5 15h4" /></svg>}
+      </span>
+      <p className="ui-empty__title">{title}</p>
+      {body && <p className="ui-empty__body">{body}</p>}
+      {action}
+    </div>
+  )
+}
+
+// Underline tabs: one style for every page that switches between views.
+// items: [{ key, label, count }]
+export function Tabs({ items, value, onChange, label = 'Views', className }) {
+  return (
+    <div role="tablist" aria-label={label} className={cx('ui-tabs', className)}>
+      {items.map(t => (
+        <button key={t.key} type="button" role="tab" aria-selected={t.key === value}
+          className={cx('ui-tab', t.key === value && 'is-on')} onClick={() => onChange(t.key)}>
+          {t.label}
+          {t.count != null && <span className="ui-tab__count">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// One status badge with fixed meanings across the app.
+// live / done = ink, action = orange outline, promo = solid orange, off / draft = neutral, danger = red text
+const STATUS = {
+  live: 'ink', done: 'ink', delivered: 'ink', active: 'ink',
+  confirmed: 'progress', shipped: 'progress', processing: 'progress',
+  pending: 'action', action: 'action', low: 'action', open: 'action', review: 'action',
+  featured: 'promo', promo: 'promo', new: 'promo',
+  draft: 'off', off: 'off', closed: 'off', archived: 'off', neutral: 'off',
+  cancelled: 'danger', danger: 'danger', out: 'danger',
+}
+export function StatusBadge({ status = 'neutral', children, className }) {
+  const tone = STATUS[String(status).toLowerCase()] || 'off'
+  return <span className={cx('ui-status', `ui-status--${tone}`, className)}>{children}</span>
+}
+
+// Toolbar: search on the left, filters in the middle, actions on the right.
+export function Toolbar({ children, className }) {
+  return <div className={cx('ui-toolbar', className)}>{children}</div>
+}
+export function SearchInput({ value, onChange, placeholder = 'Search', label = 'Search', className }) {
+  return (
+    <label className={cx('ui-search', className)}>
+      <span className="sr-only">{label}</span>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="M11 11l3.5 3.5" /></svg>
+      <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
+    </label>
+  )
+}
+
+// Switch: an on/off control that looks like one.
+export function Switch({ on, onChange, label, disabled }) {
+  return (
+    <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled}
+      className={cx('ui-switch', on && 'is-on')} onClick={() => onChange(!on)}>
+      <span className="ui-switch__knob" aria-hidden="true" />
+    </button>
+  )
+}
+
+// Stat tile used by every dashboard.
+export function Stat({ label, value, sub, onClick, tone }) {
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag type={onClick ? 'button' : undefined} className={cx('ui-stat', onClick && 'is-link', tone && `ui-stat--${tone}`)} onClick={onClick}>
+      <span className="ui-stat__label">{label}</span>
+      <span className="ui-stat__value">{value}</span>
+      {sub && <span className="ui-stat__sub">{sub}</span>}
+    </Tag>
+  )
+}
+
+// Bar list: label, bar scaled to the largest value, value. For small distributions.
+export function BarList({ rows, format = v => v, empty = 'No data yet.', scale = 'max' }) {
+  const top = Math.max(0, ...rows.map(r => r.value))
+  const max = scale === 'total' ? rows.reduce((t, r) => t + r.value, 0) : top
+  if (!rows.length || top === 0) return <p className="ui-barlist__empty">{empty}</p>
+  return (
+    <ul className="ui-barlist">
+      {rows.map(r => (
+        <li key={r.label}>
+          <span className="ui-barlist__k">{r.label}</span>
+          <span className="ui-barlist__bar" aria-hidden="true">{r.value > 0 && <i style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%` }} />}</span>
+          <span className="ui-barlist__v">{format(r.value)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Panel: a titled card with an optional Korean label and action.
+export function Panel({ title, ko, action, children, className }) {
+  return (
+    <section className={cx('ui-panel', className)} aria-label={title}>
+      <div className="ui-panel__head">
+        <p className="ui-panel__title">{ko && <span lang="ko">{ko}</span>}{title}</p>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}

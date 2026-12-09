@@ -230,7 +230,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
   useEffect(() => {
     if (!product) return
     try {
-      const saved = localStorage.getItem(`sf_size_${product.id}`)
+      // A size in the link (from Fit Insights or Fit History) wins over the remembered one
+      const fromLink = new URLSearchParams(location.search).get('size')
+      const saved = fromLink || localStorage.getItem(`sf_size_${product.id}`)
       if (!saved) return
       const allSizes = product.variants?.length
         ? [...new Set(product.variants.flatMap(v => v.sizes || []))]
@@ -978,9 +980,9 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                       {fitFeedbackStats.total} buyer{fitFeedbackStats.total !== 1 ? 's' : ''} rated fit
                     </span>
                     <div style={{ flex: 1, height: 4, background: 'var(--hairline)', position: 'relative', minWidth: 40, borderRadius: 2 }}>
-                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: '#33663D' }} />
+                      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: 'var(--ink)' }} />
                     </div>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#33663D', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink)', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
                   </div>
                   {fitFeedbackStats.topNotes.length > 0 && (

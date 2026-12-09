@@ -1,8 +1,8 @@
+import { EmptyState } from '../ui/index.jsx'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
 import { PLANS } from '../../lib/planUtils.js'
-import { PLAN_COLORS } from '../../constants/plans.js'
 import PlanBadge from './PlanBadge.jsx'
 import CreateUserModal from './CreateUserModal.jsx'
 import { IcoPlus } from '../Icons.jsx'
@@ -14,6 +14,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
   const [saving, setSaving] = useState(null)
   const [search, setSearch] = useState('')
   const [planFilter, setPlanFilter] = useState('all')
+  const [pendingPlan, setPendingPlan] = useState(null)
   const [showCreate, setShowCreate] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [copiedEmail, setCopiedEmail] = useState(null)
@@ -97,7 +98,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
     const matchSearch = !search.trim() ||
       u.email?.toLowerCase().includes(search.toLowerCase()) ||
       u.display_name?.toLowerCase().includes(search.toLowerCase())
-    const matchPlan = planFilter === 'all' || u.plan === planFilter
+    const matchPlan = planFilter === 'all' || u.plan === planFilter || (planFilter === 'staff' && (u.plan === 'admin' || u.plan === 'master'))
     return matchSearch && matchPlan
   })
   const pageCount = Math.ceil(filtered.length / PAGE_SIZE)
@@ -133,25 +134,12 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           onChange={e => setSearch(e.target.value)}
           style={{ maxWidth: 260 }}
         />
-        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          {['all', ...PLANS].map(p => {
-            const s = PLAN_COLORS[p] || { bg: 'var(--surface-2)', color: 'var(--ink-3)' }
-            const active = planFilter === p
-            return (
-              <button
-                key={p}
-                onClick={() => setPlanFilter(p)}
-                style={{
-                  fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase',
-                  padding: '4px 10px', border: '1px solid',
-                  borderColor: active ? 'transparent' : 'var(--hairline)',
-                  background: active ? s.bg : 'transparent',
-                  color: active ? s.color : 'var(--ink-3)',
-                  cursor: 'pointer', transition: 'all 120ms',
-                }}
-              >{p ? p[0].toUpperCase() + p.slice(1) : ''}</button>
-            )
-          })}
+        <div className="users-chips" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          {['all', 'free', 'member', 'business', 'staff'].map(p => (
+            <button key={p} type="button" className={'ui-chip ui-chip--sm' + (planFilter === p ? ' is-on' : '')} aria-pressed={planFilter === p} onClick={() => setPlanFilter(p)}>
+              {p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}
+            </button>
+          ))}
         </div>
         <span className="users-count" style={{ whiteSpace: 'nowrap' }}>
           {filtered.length} user{filtered.length !== 1 ? 's' : ''}
@@ -167,8 +155,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           <span />
           <span>User</span>
           <span>Plan</span>
-          <span>Change Plan</span>
-          <span>Actions</span>
+          <span className="users-list__actions">Actions</span>
         </div>
 
         {paginated.map(u => {
@@ -177,7 +164,6 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           const isTargetAdmin = u.plan === 'admin'
           const locked = isTargetMaster && !isMaster
           const canDelete = !isSelf && !locked && (!isTargetAdmin || isMaster)
-          const pc = PLAN_COLORS[u.plan] || PLAN_COLORS.free
           const initial = (u.display_name || u.email || '?')[0].toUpperCase()
           const creator = u.created_by ? sortedUsers.find(x => x.id === u.created_by) : null
           const creatorLabel = creator
@@ -186,7 +172,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
           return (
             <div key={u.id} className={'users-row' + (isSelf ? ' users-row--self' : '') + (locked ? ' users-row--locked' : '')}>
               <div>
-                <div className="users-avatar" style={u.avatar_url ? { overflow: 'hidden' } : { background: pc.bg, color: pc.color }}>
+                <div className={'users-avatar' + (u.avatar_url ? '' : ' is-initial')}>
                   {u.avatar_url
                     ? <img src={u.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     : initial
@@ -197,7 +183,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
               <div>
                 <div className="users-name">
                   {u.plan === 'business' && u.display_name
-                    ? <Link to={`/brand/${u.id}`} state={{ from: 'users' }} style={{ color: 'inherit', textDecoration: 'none', borderBottom: '1px solid var(--hairline)' }}>{u.display_name}</Link>
+                    ? <Link to={`/brand/${u.id}`} state={{ from: 'users' }} className="users-name__link">{u.display_name}</Link>
                     : (u.display_name || <span style={{ color: 'var(--ink-3)', fontWeight: 400 }}>No name</span>)
                   }
                   {isSelf && <span className="users-self-tag">You</span>}
@@ -221,34 +207,40 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                     )
                   })()}
                 </div>
+                {u.created_at && <div className="users-created">Joined {new Date(u.created_at).toLocaleDateString('en-SG', { month: 'short', year: 'numeric' })}</div>}
                 {creatorLabel && (
-                  <div style={{ fontSize: 10, color: 'var(--ink-3)', fontFamily: 'var(--mono)', marginTop: 2, letterSpacing: '0.04em' }}>
-                    created by {creatorLabel}
+                  <div className="users-created">
+                    Created by {creatorLabel}
                   </div>
                 )}
               </div>
 
-              <div><PlanBadge plan={u.plan} /></div>
-
               <div>
                 {isTargetMaster ? (
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>–</span>
+                  <PlanBadge plan={u.plan} />
                 ) : (
                   <div className="plan-select-wrap">
                     <select
                       className="plan-select"
                       aria-label={`Plan for ${u.display_name || u.email}`}
                       value={u.plan}
-                      onChange={e => handlePlanChange(u.id, e.target.value)}
+                      onChange={e => setPendingPlan({ id: u.id, plan: e.target.value })}
                       disabled={saving === u.id || isSelf}
                       style={{ '--plan-bg': 'var(--surface)', '--plan-color': 'var(--ink)', opacity: isSelf ? 0.4 : 1 }}
                     >
-                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p ? p[0].toUpperCase() + p.slice(1) : ''}</option>)}
+                      {PLANS.filter(p => p !== 'master').map(p => <option key={p} value={p}>{p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1)}</option>)}
                     </select>
                     {saving === u.id
                       ? <span className="plan-select__spinner">…</span>
                       : <svg className="plan-select__arrow" width="8" height="8" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     }
+                  </div>
+                )}
+                {pendingPlan?.id === u.id && pendingPlan.plan !== u.plan && (
+                  <div className="users-confirm" role="group" aria-label="Confirm plan change">
+                    <span>Change to {pendingPlan.plan === 'business' ? 'Seller' : pendingPlan.plan[0].toUpperCase() + pendingPlan.plan.slice(1)}?</span>
+                    <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => { handlePlanChange(u.id, pendingPlan.plan); setPendingPlan(null) }}>Confirm</button>
+                    <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setPendingPlan(null)}>Cancel</button>
                   </div>
                 )}
               </div>
@@ -257,11 +249,11 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
                 {canDelete && (
                   confirmDelete === u.id ? (
                     <>
-                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Confirm?</button>
-                      <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>×</button>
+                      <button className="biz-btn-delete is-confirm" onClick={() => handleDelete(u.id)} >Confirm Delete</button>
+                      <button className="biz-btn-cancel" onClick={() => setConfirmDelete(null)}>Cancel</button>
                     </>
                   ) : (
-                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)} style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}>Delete</button>
+                    <button className="biz-btn-delete" onClick={() => setConfirmDelete(u.id)}>Delete</button>
                   )
                 )}
               </div>
@@ -270,9 +262,7 @@ export default function UsersView({ adminUser, adminPlan, onLog }) {
         })}
 
         {filtered.length === 0 && (
-          <div style={{ padding: '48px 0', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-            No Users Found
-          </div>
+          <EmptyState title="No Users Found" body="Try another name, email or plan." />
         )}
       </div>
 

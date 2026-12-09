@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
+import { EmptyState, StatusBadge as SharedStatus } from './ui/index.jsx'
 
 const STATUSES = ['all', 'pending', 'confirmed', 'shipped', 'delivered', 'returned', 'cancelled']
 
@@ -28,7 +29,7 @@ const STATUS_STYLE = {
   pending:   { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
   confirmed: { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
   shipped:   { bg: '#F6E3D6', color: '#A3501F', border: '#F6E3D6' },
-  delivered: { bg: '#E3EEE5', color: '#33663D', border: '#E3EEE5' },
+  delivered: { bg: 'var(--surface-2)', color: 'var(--ink)', border: 'var(--surface-2)' },
   returned:  { bg: '#EAE4D8', color: '#5E574D', border: '#EAE4D8' },
   cancelled: { bg: '#F7E6E2', color: '#A23A2A', border: '#F7E6E2' },
 }
@@ -38,14 +39,7 @@ const ACTION_LABEL = {
 }
 
 function StatusBadge({ status }) {
-  const s = STATUS_STYLE[status] || STATUS_STYLE.pending
-  return (
-    <span style={{
-      fontSize: 12, fontWeight: 600, padding: '3px 9px',
-      background: s.bg, color: s.color, border: `1px solid ${s.border}`,
-      display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0,
-    }}>{status ? status[0].toUpperCase() + status.slice(1) : ''}</span>
-  )
+  return <SharedStatus status={status}>{status ? status[0].toUpperCase() + status.slice(1) : ''}</SharedStatus>
 }
 
 /* ── Receipt modal (admin view. Same visual as buyer receipt + buyer info) ── */
@@ -524,19 +518,6 @@ export default function OrdersView({ plan, userId }) {
   return (
     <>
       {/* ── Search + filters bar ── */}
-      {!showArchived && groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-          <button
-            className="btn btn--solid"
-            style={{ fontSize: 11, padding: '7px 16px' }}
-            onClick={handleBulkConfirm}
-            disabled={bulkConfirming}
-            title="Confirm all pending orders at once"
-          >
-            {bulkConfirming ? 'Confirming…' : `Confirm All Pending (${groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length})`}
-          </button>
-        </div>
-      )}
       <div className="om-search-bar">
         <div className="om-search-bar__left">
           <div className="om-search-wrap">
@@ -547,7 +528,7 @@ export default function OrdersView({ plan, userId }) {
             <input
               className="om-search-input"
               type="search"
-              placeholder="Search order ID, buyer, or product…"
+              placeholder="Search orders"
               value={search}
               onChange={e => { setSearch(e.target.value); resetPage() }}
             />
@@ -557,7 +538,7 @@ export default function OrdersView({ plan, userId }) {
             <option value="all">All Time</option>
             <option value="7d">Last 7 Days</option>
             <option value="30d">Last 30 Days</option>
-            <option value="90d">Last 90 days</option>
+            <option value="90d">Last 90 Days</option>
           </select>
         </div>
         <button
@@ -569,6 +550,11 @@ export default function OrdersView({ plan, userId }) {
           </svg>
           {showArchived ? 'Active Orders' : `Archived${archivedCount > 0 ? ` ${archivedCount}` : ''}`}
         </button>
+        {!showArchived && groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length > 0 && (
+          <button className="ui-btn ui-btn--primary ui-btn--sm om-confirm-all" onClick={handleBulkConfirm} disabled={bulkConfirming} title="Confirm all pending orders at once">
+            {bulkConfirming ? 'Confirming…' : `Confirm All Pending (${groups.filter(g => !archived.has(g.groupId) && g.status === 'pending').length})`}
+          </button>
+        )}
       </div>
 
       {/* ── Status filter tabs ── */}
@@ -577,13 +563,11 @@ export default function OrdersView({ plan, userId }) {
           const src    = showArchived ? groups.filter(g => archived.has(g.groupId)) : activeGroups
           const count  = s === 'all' ? src.length : src.filter(g => g.status === s).length
           const isActive = statusFilter === s
-          const style    = STATUS_STYLE[s]
           return (
             <button
               key={s}
               onClick={() => { setStatusFilter(s); resetPage() }}
               className={'om-filter-tab' + (isActive ? ' is-active' : '')}
-              style={isActive && style ? { color: style.color, borderColor: style.border, background: style.bg } : {}}
             >
               {s[0].toUpperCase() + s.slice(1)}{count > 0 && <span className="om-filter-tab__count">{count}</span>}
             </button>
@@ -593,20 +577,11 @@ export default function OrdersView({ plan, userId }) {
 
       {/* ── Empty states ── */}
       {orders.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '80px 0' }}>
-          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true" style={{ marginBottom: 16, opacity: 0.25 }}>
-            <rect x="4" y="12" width="32" height="24" rx="1" stroke="currentColor" strokeWidth="1.5"/>
-            <path d="M13 12v-3a7 7 0 0114 0v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="13" y1="21" x2="27" y2="21" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="13" y1="27" x2="21" y2="27" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-          </svg>
-          <div style={{ fontFamily: 'var(--display)', fontSize: 17, fontWeight: 300, color: 'var(--ink)', marginBottom: 6 }}>No Orders Yet</div>
-          <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>Orders will appear here when customers complete purchases.</div>
-        </div>
+        <EmptyState title="No Orders Yet" body="Orders show here when buyers send a request to buy." />
       ) : filtered.length === 0 ? (
-        <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--ink-3)', fontFamily: 'var(--mono)', fontSize: 12 }}>
-          {search || dateFilter !== 'all' ? 'No orders match your search' : showArchived ? 'No archived orders' : `No ${statusFilter === 'all' ? '' : statusFilter + ' '}orders`}
-        </div>
+        <EmptyState
+          title={search || dateFilter !== 'all' ? 'No Matching Orders' : showArchived ? 'No Archived Orders' : `No ${statusFilter === 'all' ? '' : statusFilter[0].toUpperCase() + statusFilter.slice(1) + ' '}Orders`}
+          body={search || dateFilter !== 'all' ? 'Try another search or date range.' : 'Orders move here as their status changes.'} />
       ) : (
         <div className="om-list">
           <div className="om-header">
@@ -680,7 +655,7 @@ export default function OrdersView({ plan, userId }) {
                   ) : (
                     next.map(s => (
                       <button key={s}
-                        className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
+                        className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger om-btn--quiet' : ' om-btn--main')}
                         onClick={() => s === 'shipped' ? (setShipInputId(group.groupId), setShipUrl('')) : handleStatusChange(group.groupId, s)}
                         disabled={updating === group.groupId}
                       >{ACTION_LABEL[s]}</button>
@@ -695,20 +670,14 @@ export default function OrdersView({ plan, userId }) {
                   )}
                   {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
                     contactSent.has(group.groupId) ? (
-                      <span style={{ fontSize: 13, fontWeight: 600, color: '#33663D', padding: '4px 8px' }}>Sent</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', padding: '4px 8px' }}>Sent</span>
                     ) : (
                       <button className="om-btn om-btn--ghost" onClick={() => setContactOrder({ id: group.orders[0]?.id, groupId: group.groupId, name: group.orders[0]?.product_brand || group.orders[0]?.product_name })} title="Contact seller">
                         Contact Seller
                       </button>
                     )
                   )}
-                  <button className="om-btn om-btn--icon" onClick={() => openReceipt(group)} title="View receipt" aria-label="View receipt">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M2 2h12v12l-2-1.5L10 14l-2-1.5L6 14l-2-1.5L2 14z"/>
-                      <line x1="5" y1="6" x2="11" y2="6"/>
-                      <line x1="5" y1="9" x2="9" y2="9"/>
-                    </svg>
-                  </button>
+                  <button className="om-btn om-btn--ghost om-btn--receipt" onClick={() => openReceipt(group)}>Receipt</button>
                   {showArchived ? (
                     <button className="om-btn om-btn--ghost" onClick={() => handleUnarchive(group.groupId)} title="Restore">Restore</button>
                   ) : ARCHIVEABLE.has(group.status) ? (
@@ -817,7 +786,7 @@ export default function OrdersView({ plan, userId }) {
               <div className="orders-modal__foot">
                 {STATUS_NEXT[selectedGroup.status]?.map(s => (
                   <button key={s}
-                    className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger' : '')}
+                    className={'om-btn' + (s === 'cancelled' ? ' om-btn--danger om-btn--quiet' : ' om-btn--main')}
                     onClick={() => handleStatusChange(selectedGroup.groupId, s)}
                     disabled={updating === selectedGroup.groupId}
                   >{ACTION_LABEL[s]}</button>

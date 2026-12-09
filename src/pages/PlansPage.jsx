@@ -8,6 +8,7 @@ const COMPARE = [
   { label: 'Body Twin Profile',   free: true,       member: true },
   { label: 'Saved Pieces',        free: 'Up to 10', member: 'Unlimited' },
   { label: 'Fit Score',           free: 'Basic',    member: 'Advanced' },
+  { label: 'Fit Insights',        free: false,      member: true },
   { label: 'AI Try-On',           free: false,      member: 'Soon' },
   { label: 'Priority New Drops',  free: false,      member: true },
   { label: 'Early Access',        free: false,      member: true },
@@ -107,8 +108,11 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
                 className="btn btn--inverted btn--full btn--lg"
                 onClick={user ? onUpgrade : onSignUp}
               >
-                {user ? 'Upgrade to Member' : 'Get started'}
+                {user ? 'Upgrade to Member' : 'Get Started'}
               </button>
+            )}
+            {plan !== 'member' && user && (
+              <p className="plans-card__soon">Payments open soon. Nothing is charged yet.</p>
             )}
           </div>
         </div>
@@ -159,15 +163,17 @@ export default function PlansPage({ user, plan, onSignUp, onUpgrade, businessSig
       {plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
         <div className="plans-biz">
           <div className="plans-biz__left">
-            <div className="section__kicker"><span>Sell on SureFit</span></div>
+            <p className="sf-ko" lang="ko">입점 안내</p>
             <h2 className="plans-biz__title">Bring Your Brand to Market</h2>
             <p className="plans-biz__sub">List products, manage inventory, and reach shoppers who already know their size.</p>
           </div>
           <div className="plans-biz__right">
             {!businessSignupsOpen ? (
               <div className="plans-biz__closed">
-                <span className="plans-biz__closed-dot" />
-                Applications currently closed. Check back soon.
+                <p className="plans-biz__closed-ko" lang="ko">입점 신청</p>
+                <p className="plans-biz__closed-t">Applications Are Closed for Now</p>
+                <p className="plans-biz__closed-b">We're getting ready for our first labels. Check back soon, or read the Journal for updates.</p>
+                <Link to="/blog" className="sf-btn sf-btn--line plans-biz__closed-btn">Read the Journal</Link>
               </div>
             ) : applyDone ? (
               <div className="plans-biz__done">

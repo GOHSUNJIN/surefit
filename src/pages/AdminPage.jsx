@@ -1,7 +1,8 @@
+import { Stat, Switch, StatusBadge, BarList } from '../components/ui/index.jsx'
 import TodoList from '../components/ui/TodoList.jsx'
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams, useLocation, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase.js'
+import { supabase, logActivity } from '../lib/supabase.js'
 
 import UsersView      from '../components/admin/UsersView.jsx'
 import { SettingsView } from '../components/admin/SettingsView.jsx'
@@ -105,6 +106,23 @@ export default function AdminPage({ user, plan, displayName }) {
   const [loading, setLoading] = useState(true)
   const [activityLog, setActivityLog] = useState([])
 
+  const [armed, setArmed] = useState(null)
+  const [savingKey, setSavingKey] = useState(null)
+  const [settingError, setSettingError] = useState(null)
+  const toggleSetting = async (key, statKey, value) => {
+    setArmed(null); setSavingKey(key); setSettingError(null)
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch('/api/admin-settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ [key]: value }),
+    }).catch(() => null)
+    setSavingKey(null)
+    if (!res || !res.ok) { setSettingError('Could not save that change. Try again from Settings.'); return }
+    setStats(prev => ({ ...prev, [statKey]: value }))
+    logActivity('admin.settings.saved', 'settings', 1, 'platform', { [key]: value })
+  }
+
   const addLog = (action, detail = '') => {
     setActivityLog(prev => [{ action, detail, time: new Date() }, ...prev].slice(0, 50))
   }
@@ -126,14 +144,16 @@ export default function AdminPage({ user, plan, displayName }) {
   useEffect(() => {
     const load = async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      const [prodsRes, subsRes, settingsRes, ordersRes, reportsRes, flagsRes] = await Promise.all([
+      const [prodsRes, subsRes, settingsRes, ordersRes, reportsRes, flagsRes, returnsRes] = await Promise.all([
         supabase.from('products').select('id, is_new, published'),
         supabase.from('subscriptions').select('plan'),
-        supabase.from('settings').select('maintenance_mode, business_signups_open').eq('id', 1).single(),
+        supabase.from('settings').select('maintenance_mode, business_signups_open, free_signups_open').eq('id', 1).single(),
         fetch('/api/orders', { headers: { Authorization: `Bearer ${session?.access_token}` } })
           .then(r => r.json()).catch(() => ({ orders: [] })),
         supabase.from('reports').select('id').eq('status', 'open'),
         supabase.from('product_flags').select('id').eq('status', 'open'),
+        fetch('/api/orders?type=returns', { headers: { Authorization: `Bearer ${session?.access_token}` } })
+          .then(r => r.json()).catch(() => ({ returnRequests: [] })),
       ])
       const planCounts = {}
       subsRes.data?.forEach(s => { planCounts[s.plan] = (planCounts[s.plan] || 0) + 1 })
@@ -152,6 +172,14 @@ export default function AdminPage({ user, plan, displayName }) {
         openFlags: flagsRes.data?.length || 0,
         maintenanceMode: settingsRes.data?.maintenance_mode || false,
         businessSignupsOpen: settingsRes.data?.business_signups_open ?? true,
+        freeSignupsOpen: settingsRes.data?.free_signups_open ?? true,
+        gmv: orders.filter(o => o.status !== 'cancelled').reduce((t, o) => t + parseFloat(o.total_price || 0), 0),
+        orderGroups: new Set(orders.filter(o => o.status !== 'cancelled').map(o => o.group_id || o.id)).size,
+        returns: (returnsRes.returnRequests || []).length,
+        deliveredGroups: new Set(orders.filter(o => o.status === 'delivered').map(o => o.group_id || o.id)).size,
+        fitRatings: orders.filter(o => o.fit_feedback).length,
+        trueToSize: (() => { const f = orders.filter(o => o.fit_feedback); return f.length ? Math.round(f.filter(o => o.fit_feedback === 'up').length / f.length * 100) : null })(),
+        recentOrders: [...orders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 5),
       })
       setLoading(false)
     }
@@ -206,10 +234,6 @@ export default function AdminPage({ user, plan, displayName }) {
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><path d="M2 2h12v10H9l-3 3v-3H2z"/></svg>
           <span>Reports</span>
         </button>
-        <button className={`portal__mobile-nav-item${view === 'flags' ? ' is-active' : ''}`} onClick={() => nav('flags')}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true"><path d="M3 2v12M3 2l9 4-9 4"/></svg>
-          <span>Flags</span>
-        </button>
         <button className={`portal__mobile-nav-item${view === 'users' ? ' is-active' : ''}`} onClick={() => nav('users')}>
           <IcoUsers /><span>Users</span>
         </button>
@@ -222,7 +246,7 @@ export default function AdminPage({ user, plan, displayName }) {
         {view === 'home' && !isUsersRoute && !isSettingsRoute && !isProductsRoute && !isReportsRoute && !isFlagsRoute && !isOrdersRoute && !isBlogRoute && (
           <>
             <div className="portal__header">
-              <div className="portal__header-eyebrow">{dateStr}</div>
+              <div className="portal__header-eyebrow"><span lang="ko">관리자 대시보드</span></div>
                 <h1 className="portal__header-title">{greeting}, {shortName}</h1>
             </div>
 
@@ -230,61 +254,86 @@ export default function AdminPage({ user, plan, displayName }) {
               <TodoList
                 loading={loading}
                 items={[
-                  { key: 'stuck', count: stats.stuckOrders || 0, label: 'Orders Waiting Over 48 Hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
-                  { key: 'reports', count: stats.openReports || 0, label: 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
-                  { key: 'flags', count: stats.openFlags || 0, label: 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
-                  { key: 'pending', count: stats.pendingOrders || 0, label: 'Orders Pending Confirmation', action: 'View Orders', onClick: () => nav('orders') },
-                ]}
-                links={[
-                  { label: 'Users', onClick: () => nav('users') },
-                  { label: 'Products', onClick: () => nav('products') },
-                  { label: 'Analytics', onClick: () => nav('analytics') },
-                  { label: 'Blog', onClick: () => nav('blog') },
-                  { label: 'Broadcast', onClick: () => nav('broadcast') },
-                  { label: 'Activity Logs', onClick: () => nav('logs') },
-                  { label: 'Settings', onClick: () => nav('settings') },
+                  { key: 'stuck', count: stats.stuckOrders || 0, label: stats.stuckOrders === 1 ? 'Order Waiting Over 48 Hours' : 'Orders Waiting Over 48 Hours', hint: 'A seller has not confirmed these yet.', action: 'Open Order Monitor', onClick: () => nav('orders'), urgent: true },
+                  { key: 'reports', count: stats.openReports || 0, label: stats.openReports === 1 ? 'Open Report' : 'Open Reports', hint: 'Bugs and feedback from users.', action: 'View Reports', onClick: () => nav('reports') },
+                  { key: 'flags', count: stats.openFlags || 0, label: stats.openFlags === 1 ? 'Flagged Product' : 'Flagged Products', hint: 'Shoppers reported a problem with these listings.', action: 'Review Flags', onClick: () => nav('flags') },
+                  { key: 'pending', count: stats.pendingOrders || 0, label: stats.pendingOrders === 1 ? 'Order Waiting for a Seller' : 'Orders Waiting for Sellers', hint: 'Sellers confirm these before they ship.', action: 'View Orders', onClick: () => nav('orders'), urgent: true },
                 ]}
               />
-            <div className="portal__kpi-row">
-              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('users')}>
-                <div className="portal__kpi__label">Total Users</div>
-                <div className="portal__kpi__num">{loading ? '–' : stats.users}</div>
-                <div className="portal__kpi__sub">{!loading && `${stats.members} member${stats.members !== 1 ? 's' : ''}`}</div>
+            <div className="admin-home-body">
+              <div className="ui-stats">
+                <Stat label="Sales" value={loading ? '–' : `S$${(stats.gmv || 0).toFixed(0)}`} sub={`${stats.orderGroups || 0} order${stats.orderGroups !== 1 ? 's' : ''}, ${stats.pendingOrders || 0} pending`} onClick={() => nav('orders')} />
+                <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups >= 5 ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups >= 5 ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered orders` : `Too few deliveries to judge (${stats.deliveredGroups || 0})`} tone={stats.deliveredGroups >= 5 && (stats.returns / stats.deliveredGroups) > 0.2 ? 'accent' : undefined} onClick={() => nav('orders')} />
+                <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}${stats.trueToSize < 70 ? ', below the 70% target' : ''}` : 'No fit ratings yet'} tone={stats.trueToSize != null && stats.trueToSize < 70 ? 'accent' : undefined} />
+                <Stat label="Accounts" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.planCounts?.free || 0} free, ${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
               </div>
-              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('products')}>
-                <div className="portal__kpi__label">Catalog</div>
-                <div className="portal__kpi__num">{loading ? '–' : stats.products}</div>
-                <div className="portal__kpi__sub">{!loading && `${stats.liveProducts} live, ${stats.newProducts} new`}</div>
-              </div>
-              <div className="portal__kpi portal__kpi--clickable" onClick={() => nav('orders')}>
-                <div className="portal__kpi__label">Orders</div>
-                <div className="portal__kpi__num">{loading ? '–' : stats.orders}</div>
-                <div className="portal__kpi__sub">{!loading && (stats.pendingOrders > 0 ? `${stats.pendingOrders} pending` : 'All clear')}</div>
+              <div className="ui-stats ui-stats--quiet">
+                <Stat label="Live Products" value={loading ? '–' : stats.liveProducts} sub={`${stats.products} total, ${stats.newProducts} new`} onClick={() => nav('products')} />
+                <Stat label="Open Reports" value={loading ? '–' : stats.openReports || 0} onClick={() => nav('reports')} />
+                <Stat label="Flagged Listings" value={loading ? '–' : stats.openFlags || 0} onClick={() => nav('flags')} />
+                <Stat label="Orders Waiting 48h+" value={loading ? '–' : stats.stuckOrders || 0} onClick={() => nav('orders')} />
               </div>
             </div>
 
-            {/* ── Plan distribution + platform status strip ── */}
-            <div className="portal__meta-strip">
-              {['free', 'member', 'business', 'admin', 'master'].map(p => (
-                <div key={p} className="portal__meta-item">
-                  <span className="portal__meta-num">{loading ? '–' : (stats.planCounts?.[p] || 0)}</span>
-                  <span className="portal__meta-label">{p ? p[0].toUpperCase() + p.slice(1) : ''}</span>
+            {/* ── Plans and platform switches ── */}
+            <div className="admin-panels">
+              <section className="admin-panel" aria-label="Users by Plan">
+                <div className="admin-panel__head">
+                  <p className="admin-panel__title">Customers by Plan<span lang="ko">플랜별 회원</span></p>
+                  <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => nav('users')}>Manage Users</button>
                 </div>
-              ))}
-              <div className="portal__meta-item" style={{ marginLeft: 'auto' }}>
-                <span className="portal__meta-label">Maintenance</span>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
-                  color: stats.maintenanceMode ? '#d63031' : 'var(--ink-3)' }}>
-                  {loading ? '–' : stats.maintenanceMode ? 'On' : 'Off'}
-                </span>
-              </div>
-              <div className="portal__meta-item">
-                <span className="portal__meta-label">Business Sign-Ups</span>
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 500, marginLeft: 6,
-                  color: stats.businessSignupsOpen ? 'var(--accent-text)' : 'var(--ink-3)' }}>
-                  {loading ? '–' : stats.businessSignupsOpen ? 'Open' : 'Closed'}
-                </span>
-              </div>
+                <BarList scale="total" rows={['free', 'member', 'business'].map(p => ({ label: p === 'business' ? 'Seller' : p[0].toUpperCase() + p.slice(1), value: stats.planCounts?.[p] || 0 }))}
+                  format={v => `${v}`} empty="No customers yet." />
+                <p className="admin-panel__note">Staff accounts: {(stats.planCounts?.admin || 0) + (stats.planCounts?.master || 0)}, not counted above.</p>
+              </section>
+              <section className="admin-panel" aria-label="Platform">
+                <div className="admin-panel__head">
+                  <p className="admin-panel__title">Platform<span lang="ko">플랫폼</span></p>
+                  <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => nav('settings')}>All Settings</button>
+                </div>
+                <dl className="admin-switches">
+                  {[
+                    { key: 'free_signups_open', stat: 'freeSignupsOpen', label: 'Shopper Sign-Ups', hint: 'Lets new shoppers create a free account.' },
+                    { key: 'business_signups_open', stat: 'businessSignupsOpen', label: 'Seller Applications', hint: 'Lets new labels apply to sell.' },
+                    { key: 'maintenance_mode', stat: 'maintenanceMode', label: 'Maintenance Mode', hint: 'Shows a holding page to everyone except staff.', danger: true },
+                  ].map(sw => (
+                    <div key={sw.key}>
+                      <dt>{sw.label}<small>{armed === sw.key ? 'This takes the shop offline for shoppers. Turn it on?' : sw.hint}</small></dt>
+                      <dd>
+                        {armed === sw.key ? (
+                          <span className="admin-switches__confirm">
+                            <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => toggleSetting(sw.key, sw.stat, true)}>Turn On</button>
+                            <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setArmed(null)}>Cancel</button>
+                          </span>
+                        ) : (
+                          <Switch on={!!stats[sw.stat]} label={sw.label} disabled={loading || savingKey === sw.key}
+                            onChange={(v) => (sw.danger && v ? setArmed(sw.key) : toggleSetting(sw.key, sw.stat, v))} />
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {settingError && <p className="admin-switches__error" role="alert">{settingError}</p>}
+              </section>
+              <section className="admin-panel admin-panel--wide" aria-label="Latest Orders">
+                <div className="admin-panel__head">
+                  <p className="admin-panel__title">Latest Orders<span lang="ko">최근 주문</span></p>
+                  <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => nav('orders')}>Open Order Monitor</button>
+                </div>
+                {(stats.recentOrders || []).length ? (
+                  <ul className="admin-recent">
+                    {stats.recentOrders.map(o => (
+                      <li key={o.id}>
+                        <span className="admin-recent__name">{o.product_name || 'Order'}{o.size ? `, size ${o.size}` : ''}</span>
+                        <span className="admin-recent__brand">{o.product_brand || ''}</span>
+                        <span className="admin-recent__date">{new Date(o.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })}</span>
+                        <StatusBadge status={o.status}>{o.status ? o.status[0].toUpperCase() + o.status.slice(1) : 'Pending'}</StatusBadge>
+                        <span className="admin-recent__amt">S${parseFloat(o.total_price || 0).toFixed(0)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="ui-barlist__empty">Orders show here as they come in.</p>}
+              </section>
             </div>
 
             {/* ── To do ── */}
@@ -297,7 +346,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div style={{ paddingTop: 40 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <div className="portal__section-title" style={{ marginBottom: 0 }}>Session Activity</div>
-                  <button className="btn btn--ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => nav('logs')}>Full Logs</button>
+                  <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => nav('logs')}>Full Logs</button>
                 </div>
                 <div>
                   {activityLog.slice(0, SHOW_INIT).map((entry, i) => (
@@ -315,7 +364,7 @@ export default function AdminPage({ user, plan, displayName }) {
                   ))}
                   {!showAll && (
                     <div style={{ paddingTop: 10, fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
-                      +{activityLog.length - SHOW_INIT} more. <button className="btn btn--ghost" style={{ fontSize: 11, padding: '2px 8px', display: 'inline' }} onClick={() => nav('logs')}>view in logs</button>
+                      +{activityLog.length - SHOW_INIT} more. <button className="ui-btn ui-btn--quiet ui-btn--sm" onClick={() => nav('logs')}>View in Logs</button>
                     </div>
                   )}
                 </div>
@@ -330,6 +379,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">회원 관리</div>
                 <div className="portal__content-title">Users</div>
                 <div className="portal__content-sub">Manage plans and account access</div>
               </div>
@@ -343,6 +393,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">플랫폼 설정</div>
                 <div className="portal__content-title">Platform Settings</div>
                 <div className="portal__content-sub">Catalog and Access Controls</div>
               </div>
@@ -354,13 +405,13 @@ export default function AdminPage({ user, plan, displayName }) {
         {/* ── Analytics ── */}
         {(view === 'analytics' || isAnalyticsRoute) && (
           <div className="portal__content" style={{ paddingTop: 40 }}>
-            <div className="portal__content-header">
+            <AnalyticsView header={
               <div>
+                <div className="portal__content-ko" lang="ko">분석</div>
                 <div className="portal__content-title">Analytics</div>
-                <div className="portal__content-sub">Platform-wide product and user statistics</div>
+                <div className="portal__content-sub">Sales, fit and shopper activity across the platform</div>
               </div>
-            </div>
-            <AnalyticsView />
+            } />
           </div>
         )}
 
@@ -369,6 +420,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">주문 모니터</div>
                 <div className="portal__content-title">Order Monitor</div>
                 <div className="portal__content-sub">Read-only view of every business order, grouped by seller and sorted by health.</div>
               </div>
@@ -382,6 +434,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">신고 내역</div>
                 <div className="portal__content-title">Reports</div>
                 <div className="portal__content-sub">User-submitted bugs and feedback</div>
               </div>
@@ -395,6 +448,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">상품 신고</div>
                 <div className="portal__content-title">Product Flags</div>
                 <div className="portal__content-sub">User-reported product issues</div>
               </div>
@@ -408,6 +462,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">공지</div>
                 <div className="portal__content-title">Broadcast</div>
                 <div className="portal__content-sub">Send a mass email to a segment of your users</div>
               </div>
@@ -421,6 +476,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">블로그</div>
                 <div className="portal__content-title">Blog</div>
                 <div className="portal__content-sub">Create and manage public blog posts</div>
               </div>
@@ -434,6 +490,7 @@ export default function AdminPage({ user, plan, displayName }) {
           <div className="portal__content" style={{ paddingTop: 40 }}>
             <div className="portal__content-header">
               <div>
+                <div className="portal__content-ko" lang="ko">활동 기록</div>
                 <div className="portal__content-title">Activity Logs</div>
                 <div className="portal__content-sub">Track actions by businesses and admins</div>
               </div>

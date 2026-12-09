@@ -1,3 +1,4 @@
+import { EmptyState, Toolbar, SearchInput } from '../ui/index.jsx'
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, logActivity } from '../../lib/supabase.js'
@@ -112,58 +113,38 @@ export default function ProductFlagsView() {
   return (
     <div>
       {/* Tab bar + refresh */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, borderBottom: '1px solid var(--hairline)' }}>
-        <div style={{ display: 'flex' }}>
+      <div className="rpt-header" style={{ marginBottom: 16 }}>
+        <div className="rpt-header__tabs">
           {[['open', 'Open', openCount], ['dismissed', 'Dismissed', null]].map(([v, l, count]) => (
-            <button key={v} onClick={() => setTab(v)} style={{
-              ...mono, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
-              padding: '8px 18px', background: 'none', border: 'none', cursor: 'pointer',
-              color: tab === v ? 'var(--ink)' : 'var(--ink-3)',
-              borderBottom: tab === v ? '2px solid var(--ink)' : '2px solid transparent',
-              marginBottom: -1, display: 'flex', alignItems: 'center', gap: 6,
-            }}>
+            <button key={v} className={'rpt-tab' + (tab === v ? ' is-active' : '')} onClick={() => setTab(v)}>
               {l}
-              {count > 0 && <span style={{ ...mono, fontSize: 9, background: '#b45309', color: '#fff', borderRadius: 8, padding: '1px 5px' }}>{count}</span>}
+              {count > 0 && <span className="rpt-tab__count">{count}</span>}
             </button>
           ))}
         </div>
-        <button
-          onClick={fetchFlags} disabled={loading}
-          style={{ ...mono, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '5px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: loading ? 'default' : 'pointer', color: 'var(--ink-3)', marginBottom: 1 }}
-        >
-          {loading ? '…' : 'Refresh'}
+        <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={fetchFlags} disabled={loading}>
+          {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
 
       {/* Search + sort */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search product, brand, reporter, reason…"
-          style={{ flex: 1, ...mono, fontSize: 11, padding: '7px 10px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', outline: 'none' }}
-        />
-        {search && (
-          <button onClick={() => setSearch('')} style={{ ...mono, fontSize: 10, padding: '7px 12px', border: '1px solid var(--hairline)', background: 'none', cursor: 'pointer', color: 'var(--ink-3)' }}>
-            × Clear
-          </button>
-        )}
-        <select
-          value={sortBy}
-          onChange={e => setSortBy(e.target.value)}
-          style={{ ...mono, fontSize: 11, padding: '7px 10px', border: '1px solid var(--hairline)', background: 'var(--surface)', color: 'var(--ink)', cursor: 'pointer' }}
-        >
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-        </select>
-      </div>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search flags" label="Search product, brand, reporter or reason" />
+        <label className="biz-analytics__select"><span className="sr-only">Sort</span>
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+        </label>
+      </Toolbar>
 
       {loading ? (
         <div style={{ padding: '60px 0', textAlign: 'center', ...mono, fontSize: 12, color: 'var(--ink-3)' }}>Loading…</div>
       ) : filtered.length === 0 ? (
-        <div style={{ padding: '80px 0', textAlign: 'center', ...mono, fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.08em' }}>
-          {search ? `No ${tab} flags matching "${search}"` : `No ${tab} flags`}
-        </div>
+        <EmptyState icon={<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M5 19V3M5 4h11l-2.5 4L16 12H5" /></svg>}
+          title={search ? 'No Matching Flags' : tab === 'open' ? 'No Open Flags' : 'No Dismissed Flags'}
+          body={search ? `Nothing matches "${search}".` : tab === 'open' ? 'Listings shoppers report as wrong show up here.' : 'Flags you dismiss are kept here.'}
+          action={search ? <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => setSearch('')}>Clear Search</button> : null} />
       ) : (
         <>
           {/* Result count */}

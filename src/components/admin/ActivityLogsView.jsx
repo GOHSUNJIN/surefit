@@ -1,3 +1,4 @@
+import { EmptyState, Toolbar, SearchInput, Tabs } from '../ui/index.jsx'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase.js'
 
@@ -48,14 +49,14 @@ const PLAN_BADGE_COLORS = {
   admin:    '#7c3aed',
   master:   '#A23A2A',
   business: '#1d4ed8',
-  member:   '#33663D',
+  member:   'var(--ink)',
   free:     '#6b7280',
 }
 
 const DATE_RANGE_OPTIONS = [
-  { key: '24h', label: 'Last 24h' },
-  { key: '7d',  label: 'Last 7 Days' },
-  { key: '30d', label: 'Last 30 Days' },
+  { key: '24h', label: '24 Hours' },
+  { key: '7d',  label: '7 Days' },
+  { key: '30d', label: '30 Days' },
   { key: 'all', label: 'All Time' },
 ]
 
@@ -147,7 +148,7 @@ function Pagination({ page, totalPages, onPage }) {
       {pages.map((p, i) =>
         p === '...'
           ? <span key={`e${i}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', padding: '0 4px' }}>…</span>
-          : <button key={p} style={btnStyle(p === page)} onClick={() => onPage(p)}>{p}</button>
+          : <button key={p} className={'ui-chip ui-chip--sm ui-chip--page' + (p === page ? ' is-on' : '')} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}>{p}</button>
       )}
       <button style={{ ...btnStyle(false), opacity: page === totalPages ? 0.35 : 1 }}
         disabled={page === totalPages} onClick={() => onPage(page + 1)}>Next</button>
@@ -164,7 +165,7 @@ export default function ActivityLogsView({ user, plan }) {
 
   const [actionType, setActionType] = useState('all')
   const [search, setSearch]         = useState('')
-  const [dateRange, setDateRange]   = useState('7d')
+  const [dateRange, setDateRange]   = useState('all')
   const [sortAsc, setSortAsc]       = useState(false)
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -217,59 +218,27 @@ export default function ActivityLogsView({ user, plan }) {
     <div className="admin-logs">
 
       {/* Toolbar */}
-      <div className="admin-logs__toolbar">
-
-        <div className="admin-logs__search-wrap">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="admin-logs__search-icon">
-            <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.4"/>
-            <path d="M10.5 10.5l4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-          </svg>
-          <input className="admin-logs__search" type="search" placeholder="Search actor or target…"
-            value={search} onChange={e => setSearch(e.target.value)} />
-          {search && (
-            <button className="admin-logs__search-clear" onClick={() => setSearch('')} aria-label="Clear Search">×</button>
-          )}
-        </div>
-
-        <div className="admin-logs__toolbar-divider" />
-
-        <div className="admin-logs__filter-row">
-          <span className="admin-logs__filter-label">Type</span>
+      <div className="admin-logs__bar">
+        <Toolbar>
+          <SearchInput value={search} onChange={setSearch} placeholder="Search logs" label="Search actor or target" />
+          <div className="ui-toolbar__end">
+            <label className="biz-analytics__select"><span className="sr-only">Order</span>
+              <select value={sortAsc ? 'asc' : 'desc'} onChange={e => setSortAsc(e.target.value === 'asc')}>
+                <option value="desc">Newest First</option>
+                <option value="asc">Oldest First</option>
+              </select>
+            </label>
+            <button type="button" className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading}>Refresh</button>
+          </div>
+        </Toolbar>
+        <div className="admin-logs__chips" role="group" aria-label="Type">
           {ACTION_TYPE_OPTIONS.map(opt => (
-            <button key={opt.key} style={chipStyle(actionType === opt.key)} onClick={() => setActionType(opt.key)}>
+            <button key={opt.key} className={'ui-chip ui-chip--sm' + ((actionType === opt.key) ? ' is-on' : '')} aria-pressed={actionType === opt.key} onClick={() => setActionType(opt.key)}>
               {opt.label}
             </button>
           ))}
         </div>
-
-        <div className="admin-logs__toolbar-divider" />
-
-        <div className="admin-logs__filter-row">
-          <span className="admin-logs__filter-label">Period</span>
-          {DATE_RANGE_OPTIONS.map(opt => (
-            <button key={opt.key} style={chipStyle(dateRange === opt.key)} onClick={() => setDateRange(opt.key)}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="admin-logs__toolbar-divider" />
-
-        <button className="admin-logs__sort-btn" onClick={() => setSortAsc(v => !v)} title={sortAsc ? 'Oldest First' : 'Newest First'}>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2 4l4-3 4 3M2 8l4 3 4-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          {sortAsc ? 'Oldest First' : 'Newest First'}
-        </button>
-
-        <button className="admin-logs__sort-btn" onClick={() => { setPage(1); fetchLogs(1) }} disabled={loading} title="Refresh logs">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M2 8a6 6 0 1 0 1.2-3.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-            <path d="M3.2 1v3.4H6.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          Refresh
-        </button>
-
+        <Tabs label="Period" value={dateRange} onChange={setDateRange} className="admin-logs__period" items={DATE_RANGE_OPTIONS.map(o => ({ key: o.key, label: o.label }))} />
       </div>
 
       {/* Content */}
@@ -291,24 +260,12 @@ export default function ActivityLogsView({ user, plan }) {
           <button className="btn btn--ghost" style={{ fontSize: 12, marginTop: 12 }} onClick={() => fetchLogs(page)}>Retry</button>
         </div>
       ) : logs.length === 0 ? (
-        <div className="admin-logs__empty">
-          <div className="admin-logs__empty-icon">
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect x="5" y="4" width="22" height="24" rx="2" stroke="var(--ink-3)" strokeWidth="1.4"/>
-              <path d="M10 10h12M10 15h12M10 20h7" stroke="var(--ink-3)" strokeWidth="1.3" strokeLinecap="round"/>
-            </svg>
-          </div>
-          <div className="admin-logs__empty-title">No Activity Logs</div>
-          <div className="admin-logs__empty-sub">
-            {search ? `No results for "${search}"` : 'No actions recorded for the selected filters.'}
-          </div>
-          {(search || actionType !== 'all' || dateRange !== 'all') && (
-            <button className="btn btn--ghost" style={{ fontSize: 12, marginTop: 16 }}
-              onClick={() => { setSearch(''); setActionType('all'); setDateRange('7d') }}>
-              Clear Filters
-            </button>
-          )}
-        </div>
+        <EmptyState
+          title={search ? 'No Matching Logs' : 'No Activity Logs'}
+          body={search ? `Nothing matches "${search}".` : (actionType !== 'all' || dateRange !== 'all') ? 'Nothing logged for these filters.' : 'Staff and seller actions appear here as they happen, starting from when logging was switched on.'}
+          action={(search || actionType !== 'all' || dateRange !== 'all') ? (
+            <button className="ui-btn ui-btn--outline ui-btn--sm" onClick={() => { setSearch(''); setActionType('all'); setDateRange('all') }}>Clear Filters</button>
+          ) : null} />
       ) : (
         <>
           <div className="admin-logs__count">

@@ -557,7 +557,7 @@ export function AdminDiscountCodesView() {
           <button type="button" className="btn btn--solid" onClick={handleCreate}
             disabled={saving || !form.code.trim() || !form.discount_value || (form.scope === 'business' && !form.target_owner_id)}
             style={{ fontSize: 12, padding: '8px 20px' }}>
-            {saving ? 'Creating…' : '+ Create code'}
+            {saving ? 'Creating…' : 'Create Code'}
           </button>
 
           {loading ? (

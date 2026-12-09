@@ -139,7 +139,7 @@ const STEP_COLORS = {
   pending:   '#A3501F',
   confirmed: '#A3501F',
   shipped:   '#A3501F',
-  delivered: '#33663D',
+  delivered: 'var(--ink)',
 }
 
 const STATUS_LABEL = {
@@ -644,12 +644,6 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
             <p className="orders-page__han" lang="ko">주문 내역</p>
             <h1 className="orders-page__title">My Orders</h1>
           </div>
-          {!loading && orderGroups.length > 0 && (
-            <div className="orders-page__hero-right">
-              <div className="orders-page__big-num">{active.filter(g => g.status !== 'delivered').length}</div>
-              <div className="orders-page__num-label">{active.filter(g => g.status !== 'delivered').length === 1 ? 'Order in Progress' : 'Orders in Progress'}</div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -781,10 +775,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   <button className="order-card__ref order-card__ref--copy" onClick={() => copyRef(group.groupId, ref)} title="Copy order number">
                     {copiedRef === group.groupId ? 'Copied' : `#${ref}`}
                   </button>
-                  <span className="order-card__status-badge" style={{ color: statusMeta.color }}>
-                    <span className="order-card__status-dot" style={{ background: statusMeta.color }} />
-                    {statusMeta.label}
-                  </span>
+                  <span className={`order-card__status-badge is-${group.status}`}>{statusMeta.label}</span>
                   <span className="order-card__date">
                     {new Date(group.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </span>
@@ -844,8 +835,11 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                         </button>
                       )
                     )}
+                    {group.status === 'delivered' && !returnRequests[group.groupId] && (
+                      <button className={'order-card__btn' + (group.orders.some(o => fitFeedback[o.id]?.rating === 'down' || o.fit_feedback === 'down') ? ' order-card__btn--filled' : '')} onClick={() => setReturnModal(group.groupId)}>Request a Return</button>
+                    )}
                     {['delivered', 'returned', 'cancelled'].includes(group.status) && onAddToCart && (
-                      <button className="order-card__btn order-card__btn--filled" onClick={() => handleReorder(group)}>
+                      <button className={'order-card__btn' + (group.orders.some(o => fitFeedback[o.id]?.rating === 'down' || o.fit_feedback === 'down') ? '' : ' order-card__btn--filled')} onClick={() => handleReorder(group)}>
                         Reorder
                       </button>
                     )}
@@ -856,7 +850,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   if (rr) {
                     const RR_STATUS = {
                       pending:  { label: 'Return under review', color: '#A3501F' },
-                      approved: { label: 'Return approved', color: '#33663D' },
+                      approved: { label: 'Return approved', color: 'var(--ink)' },
                       rejected: { label: 'Return declined', color: '#A23A2A' },
                     }
                     const s = RR_STATUS[rr.status] || RR_STATUS.pending
@@ -869,13 +863,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                       </div>
                     )
                   }
-                  return (
-                    <div className="order-card__return-section">
-                      <button className="order-card__btn order-card__btn--danger" onClick={() => setReturnModal(group.groupId)}>
-                        Request a Return
-                      </button>
-                    </div>
-                  )
+                  return null
                 })()}
                 {group.status === 'delivered' && group.orders.map(o => {
                   const fb = fitFeedback[o.id]
@@ -884,8 +872,8 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                     <div key={o.id} className="order-card__fit-section">
                       {fb && !isOpen ? (
                         <div className="order-row__fit-fb-done">
-                          <span style={{ color: fb.rating === 'up' ? '#33663D' : '#A23A2A' }}>
-                            {fb.rating === 'up' ? 'You said it fits well' : "You said it doesn't fit"}
+                          <span style={{ color: fb.rating === 'up' ? 'var(--ink)' : '#A23A2A' }}>
+                            {fb.rating === 'up' ? 'You said it fits as scored' : "You said it didn't fit"}
                           </span>
                           <button
                             className="order-row__fit-fb-edit"

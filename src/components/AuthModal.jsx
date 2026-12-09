@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { useScrollLock } from '../lib/useScrollLock.js'
@@ -144,6 +145,7 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
         <button className="modal__x" onClick={onClose} aria-label="Close">×</button>
 
         <aside className="modal__aside">
+          <img className="modal__aside-img" src="/img/home/man.jpg" alt="" aria-hidden="true" width="800" height="1000" />
           <div className="modal__aside-mark">
             <svg width="17" height="17" viewBox="0 0 22 22" aria-hidden="true">
               <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -151,27 +153,14 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
             </svg>
             <span>SureFit</span>
           </div>
-
           <div className="modal__aside-body">
-            <div className="modal__aside-quote">
-              <span className="modal__aside-italic">Know your fit before you buy.</span>
-              <span className="modal__aside-by">Four measurements. Every piece scored.</span>
-            </div>
-          </div>
-
-          <div className="modal__aside-meta">
-            <div>
-              <div className="modal__aside-meta-num">4</div>
-              <div className="modal__aside-meta-lbl">measurements</div>
-            </div>
-            <div>
-              <div className="modal__aside-meta-num">1</div>
-              <div className="modal__aside-meta-lbl">free twin</div>
-            </div>
-            <div>
-              <div className="modal__aside-meta-num">3</div>
-              <div className="modal__aside-meta-lbl">twins on Member</div>
-            </div>
+            <p className="modal__aside-ko" lang="ko">사이즈 고민은 이제 그만</p>
+            <p className="modal__aside-title">Know Your Fit Before You Buy</p>
+            <ul className="modal__aside-list">
+              <li>Save four measurements once</li>
+              <li>Every size scored out of 100</li>
+              <li>Free to start, no card needed</li>
+            </ul>
           </div>
         </aside>
 
@@ -395,20 +384,20 @@ export default function AuthModal({ open, mode, onClose, onSwitch, freeSignupsOp
                 {error && <div className="modal__error">{error}</div>}
 
                 <button type="submit" className="btn btn--solid btn--full btn--lg" disabled={loading}>
-                  {loading ? 'One moment…' : (isSignup ? 'Create account' : 'Sign in')}
+                  {loading ? 'One moment…' : (isSignup ? 'Create Account' : 'Sign In')}
                 </button>
               </form>
 
               <div className="modal__switch">
                 {isSignup ? 'Already with us?' : 'First time here?'}{' '}
                 <button onClick={onSwitch} className="modal__switch-btn">
-                  {isSignup ? 'Sign in' : 'Create an account'}
+                  {isSignup ? 'Sign In' : 'Create an Account'}
                 </button>
               </div>
 
               {isSignup && (
                 <div className="modal__legal">
-                  By creating an account you agree to our <a href="#">Terms</a> and <a href="#">Privacy</a> policy.
+                  By creating an account you agree to our <Link to="/terms" onClick={onClose}>Terms</Link> and <Link to="/privacy" onClick={onClose}>Privacy</Link> policy.
                 </div>
               )}
             </>

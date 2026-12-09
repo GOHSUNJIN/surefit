@@ -25,17 +25,15 @@ const ICONS = {
   Studio: <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
   Saved: <path d="M8 14L2 8a3.2 3.2 0 014.5-4.5L8 5l1.5-1.5A3.2 3.2 0 0114 8z" />,
   History: <><circle cx="8" cy="8" r="6" /><path d="M8 5v3l2 1.5" /></>,
-  'Fit history': <polyline points="1 13 5 7 8 10 11 5 15 2" />,
+  'Fit History': <polyline points="1 13 5 7 8 10 11 5 15 2" />,
   Orders: <><rect x="1" y="4" width="14" height="11" rx="0.5" /><path d="M5 4V3a3 3 0 016 0v1" /></>,
   Plans: <path d="M8 2l1.8 3.8 4.2.6-3 3 .7 4.2L8 11.6 4.3 13.6l.7-4.2-3-3 4.2-.6z" />,
   Feedback: <path d="M2 2h12v10H9l-3 3v-3H2z" />,
   More: <><circle cx="3" cy="8" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="13" cy="8" r="1" /></>,
   Menu: <><line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" /></>,
-  'Live demo': <><rect x="1.5" y="3" width="13" height="10" rx="1" /><path d="M6.5 6v4l3.5-2z" /></>,
-  'Fit history': <polyline points="1 12 5 8 8 10 14 4" />,
+  'Live Demo': <><rect x="1.5" y="3" width="13" height="10" rx="1" /><path d="M6.5 6v4l3.5-2z" /></>,
   Journal: <><rect x="1" y="2" width="14" height="12" rx="1" /><line x1="4" y1="6" x2="12" y2="6" /><line x1="4" y1="9" x2="10" y2="9" /></>,
-  'Live demo': <path d="M5.5 2L3 4l1.5 2L5 5.5V14h6V5.5l.5.5L13 4l-2.5-2a2.5 2.5 0 01-5 0z" />,
-  'How it works': <><circle cx="3" cy="4" r="1.4" /><line x1="7" y1="4" x2="14" y2="4" /><circle cx="3" cy="8" r="1.4" /><line x1="7" y1="8" x2="14" y2="8" /><circle cx="3" cy="12" r="1.4" /><line x1="7" y1="12" x2="14" y2="12" /></>,
+  'How It Works': <><circle cx="3" cy="4" r="1.4" /><line x1="7" y1="4" x2="14" y2="4" /><circle cx="3" cy="8" r="1.4" /><line x1="7" y1="8" x2="14" y2="8" /><circle cx="3" cy="12" r="1.4" /><line x1="7" y1="12" x2="14" y2="12" /></>,
   Listings: <><line x1="3" y1="4" x2="13" y2="4" /><line x1="3" y1="8" x2="13" y2="8" /><line x1="3" y1="12" x2="9" y2="12" /></>,
   Products: <><line x1="3" y1="4" x2="13" y2="4" /><line x1="3" y1="8" x2="13" y2="8" /><line x1="3" y1="12" x2="9" y2="12" /></>,
   Analytics: <polyline points="1 13 5 7 8 10 11 5 15 2" />,
@@ -73,8 +71,8 @@ export function navItemsFor(plan, user) {
     { label: 'Catalog', to: '/catalog' },
     { label: 'Plans', to: '/plans' },
     { label: 'Journal', to: '/blog' },
-    { label: 'Live demo', to: '/demo' },
-    { label: 'How it works', hash: 'how' },
+    { label: 'Live Demo', to: '/demo' },
+    { label: 'How It Works', hash: 'how' },
   ]
   if (plan === 'business') return [
     { label: 'Dashboard', to: '/business' },
@@ -87,17 +85,17 @@ export function navItemsFor(plan, user) {
   ]
   if (plan === 'admin' || plan === 'master') return [
     { label: 'Overview', icon: 'Dashboard', to: '/admin' },
-    { label: 'Users', to: '/users' },
-    { label: 'Orders', to: '/orders' },
-    { label: 'Reports', to: '/reports' },
-    { label: 'Flags', to: '/flags' },
+    { label: 'Orders', to: '/orders', group: 'Operate' },
     { label: 'Products', to: '/products' },
-    { label: 'Analytics', to: '/analytics' },
-    { label: 'Blog', to: '/blog' },
+    { label: 'Users', to: '/users' },
+    { label: 'Reports', to: '/reports', group: 'Moderate' },
+    { label: 'Product Flags', icon: 'Flags', to: '/flags' },
+    { label: 'Blog', to: '/blog', group: 'Publish' },
     { label: 'Broadcast', to: '/broadcast' },
-    { label: 'Logs', to: '/logs' },
+    { label: 'Analytics', to: '/analytics', group: 'System' },
+    { label: 'Activity Logs', icon: 'Logs', to: '/logs' },
     { label: 'Settings', to: '/settings' },
-    { label: 'Catalog', to: '/catalog' },
+    { label: 'View Shop', icon: 'Catalog', to: '/catalog' },
   ]
   return [
     { label: 'Dashboard', to: '/' },
@@ -105,7 +103,7 @@ export function navItemsFor(plan, user) {
     { label: 'Studio', to: '/demo' },
     { label: 'Saved', to: '/saved' },
     { label: 'History', to: '/history' },
-    { label: 'Fit history', to: '/fit-history' },
+    { label: 'Fit History', to: '/fit-history' },
     { label: 'Orders', to: '/orders' },
     { label: 'Plans', to: '/plans' },
     { label: 'Feedback', to: '/report' },
@@ -128,7 +126,7 @@ const STORE_CATS = [
 ]
 
 // Phone bottom bar: four primary destinations, the rest go in the More sheet.
-const BOTTOM_GUEST = ['Home', 'Catalog', 'Plans', 'Live demo']
+const BOTTOM_GUEST = ['Home', 'Catalog', 'Plans', 'Live Demo']
 const BOTTOM_SHOPPER = ['Dashboard', 'Catalog', 'Saved', 'Orders']
 
 // The phone layout below 860 px swaps the sidebar for a top bar and a bottom bar.
@@ -195,7 +193,7 @@ function Popover({ anchorRef, open, onClose, children, label, wide }) {
   )
 }
 
-export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt, theme = 'light', onThemeChange, onOpenSearch }) {
+export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAccount, plan, displayName, avatarUrl, cartCount = 0, onCartOpen, pendingOrders = 0, pendingOrdersList = [], onNotificationsRead, onDismissNotification, onNotificationClick, cart = [], cartExpiresAt, theme = 'light', onThemeChange, onOpenSearch, freeSignupsOpen = true }) {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('sf_sb') === '1' } catch { return false } })
@@ -346,8 +344,14 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
   useEffect(() => { setMoreOpen(false) }, [pathname])
 
   const goHash = (hash) => {
-    if (pathname === '/') document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' })
-    else { navigate('/'); setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' }), 300) }
+    // Signed-in home has no "how it works" section, so fall back to the live demo.
+    const scrollOrDemo = () => {
+      const el = document.getElementById(hash)
+      if (el) el.scrollIntoView({ behavior: 'smooth' })
+      else navigate('/demo')
+    }
+    if (pathname === '/') scrollOrDemo()
+    else { navigate('/'); setTimeout(scrollOrDemo, 300) }
   }
 
   return (
@@ -375,7 +379,9 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           <button className="psidebar__item psidebar__search" onClick={onOpenSearch} title="Search">
             <span className="psidebar__ico">{SEARCH}</span><span className="psidebar__lbl">Search</span><kbd className="psidebar__kbd">⌘K</kbd>
           </button>
-          {items.map(item => item.hash ? (
+          {items.flatMap(item => [
+            item.group ? <p key={`g-${item.group}`} className="psidebar__group">{item.group}</p> : null,
+            item.hash ? (
             <button key={item.label} className="psidebar__item" onClick={() => goHash(item.hash)} title={item.label}>
               <span className="psidebar__ico"><Ico name={item.icon || item.label} /></span><span className="psidebar__lbl">{item.label}</span>
             </button>
@@ -383,7 +389,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             <Link key={item.label} to={item.to} className={'psidebar__item' + (isActive(item, pathname) ? ' is-on' : '')} title={item.label} aria-current={isActive(item, pathname) ? 'page' : undefined}>
               <span className="psidebar__ico"><Ico name={item.icon || item.label} /></span><span className="psidebar__lbl">{item.label}</span>
             </Link>
-          ))}
+          )])}
         </nav>
 
         <div className="psidebar__theme" role="group" aria-label="Theme">
@@ -435,7 +441,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
               ) : (
                 <>
                   <button className="shdr__link" onClick={onSignIn}>Sign In</button>
-                  <button className="shdr__link shdr__link--strong" onClick={onSignUp}>Try It Free</button>
+                  {freeSignupsOpen && <button className="shdr__link shdr__link--strong" onClick={onSignUp}>Try It Free</button>}
                 </>
               )}
               <button className="shdr__link" onClick={onCartOpen} aria-label={`Bag${cartCount ? `, ${cartCount} items` : ''}`}>
@@ -491,7 +497,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           {bottomItems.map(item => (
             <Link key={item.label} to={item.to} className={'bnav__tab' + (isActive(item, pathname) ? ' is-on' : '')} aria-current={isActive(item, pathname) ? 'page' : undefined}>
               <Ico name={item.icon || item.label} />
-              <span>{item.label === 'Dashboard' ? 'Home' : item.label === 'Live demo' ? 'Demo' : item.label}</span>
+              <span>{item.label === 'Dashboard' ? 'Home' : item.label === 'Live Demo' ? 'Demo' : item.label}</span>
             </Link>
           ))}
           <button className={'bnav__tab' + (moreOpen ? ' is-on' : '')} onClick={() => setMoreOpen(true)} aria-haspopup="dialog" aria-expanded={moreOpen}>
@@ -526,7 +532,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
             </div>
             {!user && (
               <div className="msheet__auth">
-                <button className="btn btn--solid btn--full" onClick={() => { setMoreOpen(false); onSignUp() }}>Try It Free</button>
+                {freeSignupsOpen && <button className="btn btn--solid btn--full" onClick={() => { setMoreOpen(false); onSignUp() }}>Try It Free</button>}
                 <button className="btn btn--ghost btn--full" onClick={() => { setMoreOpen(false); onSignIn() }}>Sign In</button>
               </div>
             )}
@@ -570,7 +576,7 @@ export function Nav({ onSignIn, onSignUp, user, onSignOut, onEditTwin, onOpenAcc
           ) : notifEntries.slice(0, 8).map(n => (
             <div key={n.key} className="npop__row">
               <button className="npop__item npop__item--link" onClick={n.onClick}>
-                <span className="npop__dot" style={n.tone === 'warn' ? { background: '#7D541D' } : undefined} />
+                <span className="npop__dot" style={n.tone === 'warn' ? { background: 'var(--accent-text)' } : undefined} />
                 <span className="npop__txt">
                   <span className="npop__t">{n.title}</span>
                   {n.sub && <span className="npop__sub">{n.sub}</span>}
