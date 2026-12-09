@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useMetaTags } from '../lib/useMetaTags.js'
 import { supabase } from '../lib/supabase.js'
+import { fitFeedbackFor } from '../lib/orderStats.js'
 import { TONE_MAP } from '../lib/products.js'
 import { GarmentSilhouette } from '../components/GarmentSilhouette.jsx'
 import ProductModal from '../components/ProductModal.jsx'
@@ -144,9 +145,9 @@ export default function BrandPage({ user, plan, savedItems = [], onToggleSave, o
       if (!viewerCanEdit) setProducts(list)
       if (list.length > 0) {
         const ids = list.map(p => p.id)
-        const [{ data: reviews }, { data: feedbacks }] = await Promise.all([
+        const [{ data: reviews }, feedbacks] = await Promise.all([
           supabase.from('reviews').select('rating').in('product_id', ids),
-          supabase.from('orders').select('fit_feedback').in('product_id', ids).not('fit_feedback', 'is', null),
+          fitFeedbackFor(ids),
         ])
         if (reviews?.length) {
           setReviewCount(reviews.length)

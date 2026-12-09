@@ -11,6 +11,12 @@
 --   6. Delivery fees can't go below 0. Low-stock alerts stay between 0 and 99.
 --   7. Discount codes: a "once per shopper" option, a way to give a use back
 --      if an order fails, and no writes from the browser.
+--   8. Row rules that were wide open today:
+--      orders "portal access" let anyone, even signed out, read and change
+--      every order (with buyer emails); products let any signed-in person
+--      edit or delete any product; reports and discount codes could be read
+--      by anyone. These are replaced with owner-or-staff rules. Product pages
+--      get fit ratings and verified buyers through two read-only functions.
 -- Rollback: file 9 removes everything this adds.
 -- ═══════════════════════════════════════════════════════════════════════
 
@@ -147,6 +153,56 @@ language sql as $$
 $$;
 revoke execute on function public.release_discount_code(uuid) from public, anon, authenticated;
 grant execute on function public.release_discount_code(uuid) to service_role;
+
+-- 8. Row rules ─────────────────────────────────────────────────
+-- Orders: people read and rate their own; sellers and staff use the server.
+drop policy if exists "portal access" on public.orders;
+drop policy if exists "sf_orders_rate_own" on public.orders;
+create policy "sf_orders_rate_own" on public.orders for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Fit ratings and verified buyers for product pages, without exposing orders.
+create or replace function public.product_fit_feedback(p_ids text[])
+returns table (product_id text, fit_feedback text, fit_note text)
+language sql stable security definer set search_path = public as $$
+  select o.product_id::text, o.fit_feedback::text, o.fit_note::text from public.orders o
+  where o.product_id::text = any(p_ids) and o.fit_feedback is not null
+$$;
+create or replace function public.product_verified_buyers(p_id text)
+returns table (user_id uuid)
+language sql stable security definer set search_path = public as $$
+  select distinct o.user_id from public.orders o where o.product_id::text = p_id and o.status = 'delivered'
+$$;
+grant execute on function public.product_fit_feedback(text[]) to anon, authenticated;
+grant execute on function public.product_verified_buyers(text) to anon, authenticated;
+
+-- Products: sellers change their own, staff change any.
+drop policy if exists "Authenticated insert" on public.products;
+drop policy if exists "Authenticated update" on public.products;
+drop policy if exists "Authenticated delete" on public.products;
+drop policy if exists "sf_products_insert" on public.products;
+drop policy if exists "sf_products_update" on public.products;
+drop policy if exists "sf_products_delete" on public.products;
+create policy "sf_products_insert" on public.products for insert to authenticated
+  with check (public.sf_is_seller());
+create policy "sf_products_update" on public.products for update to authenticated
+  using (owner_id = auth.uid() or public.sf_is_staff()) with check (owner_id = auth.uid() or public.sf_is_staff());
+create policy "sf_products_delete" on public.products for delete to authenticated
+  using (owner_id = auth.uid() or public.sf_is_staff());
+
+-- Reports: people see their own, staff see and close all.
+drop policy if exists "Admins can read all reports" on public.reports;
+drop policy if exists "Admins can update reports" on public.reports;
+drop policy if exists "sf_reports_read" on public.reports;
+drop policy if exists "sf_reports_update" on public.reports;
+create policy "sf_reports_read" on public.reports for select
+  using (user_id = auth.uid() or public.sf_is_staff());
+create policy "sf_reports_update" on public.reports for update to authenticated
+  using (public.sf_is_staff()) with check (public.sf_is_staff());
+
+-- Discount codes: only the server reads and writes them, so codes stay secret.
+drop policy if exists "Public read active" on public.discount_codes;
+drop policy if exists "Owner write" on public.discount_codes;
 
 commit;
 
