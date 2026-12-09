@@ -105,7 +105,7 @@ export default function AnalyticsView({ header = null } = {}) {
       <div className="ui-stats" style={{ marginBottom: 16 }}>
         <Stat label="Sales" value={`S$${view.gmv.toFixed(0)}`} sub={rangeLabel} />
         <Stat label="Orders" value={view.groups} sub={`${view.units} unit${view.units !== 1 ? 's' : ''}`} />
-        <Stat label="Return Rate" value={view.delivered >= 5 ? `${view.returnRate}%` : '–'} sub={view.delivered >= 5 ? `${view.returns} of ${view.delivered} delivered orders` : `Too few deliveries to judge (${view.delivered})`} tone={view.delivered >= 5 && view.returnRate > 20 ? 'accent' : undefined} />
+        <Stat label="Return Rate" value={view.delivered >= 5 ? `${view.returnRate}%` : '–'} sub={view.delivered >= 5 ? `${view.returns} of ${view.delivered} delivered orders` : `Shows after 5 deliveries, ${view.delivered} so far`} tone={view.delivered >= 5 && view.returnRate > 20 ? 'accent' : undefined} />
         <Stat label="True to Size" value={view.trueToSize == null ? '–' : `${view.trueToSize}%`} sub={view.fitRatings ? `From ${view.fitRatings} fit rating${view.fitRatings !== 1 ? 's' : ''}` : 'No fit ratings yet'} tone={view.trueToSize != null && view.trueToSize < 70 ? 'accent' : undefined} />
       </div>
 

@@ -989,7 +989,7 @@ input[type="text"], input[type="email"], input[type="search"], input[type="passw
 
   /* Chip rows scroll sideways instead of stacking into tall blocks */
   .app-shell:not(.is-store) .portal-main :is(.om-filters, .prod-filters, .prod-toolbar__chips, .users-toolbar__filters, .aom-filters__group, .portal__range) {
-    display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px;
+    display: flex !important; flex-wrap: wrap !important; overflow: visible; gap: 6px;
   }
   .app-shell:not(.is-store) .portal-main :is(.om-filters, .prod-filters, .prod-toolbar__chips, .users-toolbar__filters, .aom-filters__group) > * { flex: 0 0 auto; }
 

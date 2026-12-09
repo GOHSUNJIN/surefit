@@ -263,7 +263,7 @@ export default function AdminPage({ user, plan, displayName }) {
             <div className="admin-home-body">
               <div className="ui-stats">
                 <Stat label="Sales" value={loading ? '–' : `S$${(stats.gmv || 0).toFixed(0)}`} sub={`${stats.orderGroups || 0} order${stats.orderGroups !== 1 ? 's' : ''}, ${stats.pendingOrders || 0} pending`} onClick={() => nav('orders')} />
-                <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups >= 5 ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups >= 5 ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered orders` : `Too few deliveries to judge (${stats.deliveredGroups || 0})`} tone={stats.deliveredGroups >= 5 && (stats.returns / stats.deliveredGroups) > 0.2 ? 'accent' : undefined} onClick={() => nav('orders')} />
+                <Stat label="Return Rate" value={loading ? '–' : stats.deliveredGroups >= 5 ? `${Math.round((stats.returns || 0) / stats.deliveredGroups * 100)}%` : '–'} sub={stats.deliveredGroups >= 5 ? `${stats.returns || 0} of ${stats.deliveredGroups} delivered orders` : `Shows after 5 deliveries, ${stats.deliveredGroups || 0} so far`} tone={stats.deliveredGroups >= 5 && (stats.returns / stats.deliveredGroups) > 0.2 ? 'accent' : undefined} onClick={() => nav('orders')} />
                 <Stat label="True to Size" value={loading ? '–' : stats.trueToSize == null ? '–' : `${stats.trueToSize}%`} sub={stats.fitRatings ? `From ${stats.fitRatings} fit rating${stats.fitRatings !== 1 ? 's' : ''}${stats.trueToSize < 70 ? ', below the 70% target' : ''}` : 'No fit ratings yet'} tone={stats.trueToSize != null && stats.trueToSize < 70 ? 'accent' : undefined} />
                 <Stat label="Accounts" value={loading ? '–' : (stats.planCounts?.free || 0) + (stats.planCounts?.member || 0) + (stats.planCounts?.business || 0)} sub={`${stats.planCounts?.free || 0} free, ${stats.members} member${stats.members !== 1 ? 's' : ''}, ${stats.planCounts?.business || 0} seller${(stats.planCounts?.business || 0) !== 1 ? 's' : ''}`} onClick={() => nav('users')} />
               </div>
@@ -381,7 +381,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">회원 관리</div>
                 <div className="portal__content-title">Users</div>
-                <div className="portal__content-sub">Manage plans and account access</div>
+                <div className="portal__content-sub">Change plans and manage who can sign in.</div>
               </div>
             </div>
             <UsersView adminUser={user} adminPlan={plan} onLog={addLog} />
@@ -395,7 +395,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">플랫폼 설정</div>
                 <div className="portal__content-title">Platform Settings</div>
-                <div className="portal__content-sub">Catalog and Access Controls</div>
+                <div className="portal__content-sub">Access, catalog and discount settings for the whole shop.</div>
               </div>
             </div>
             <SettingsView />
@@ -409,7 +409,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">분석</div>
                 <div className="portal__content-title">Analytics</div>
-                <div className="portal__content-sub">Sales, fit and shopper activity across the platform</div>
+                <div className="portal__content-sub">Sales, fit and shopper activity across the shop.</div>
               </div>
             } />
           </div>
@@ -422,7 +422,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">주문 모니터</div>
                 <div className="portal__content-title">Order Monitor</div>
-                <div className="portal__content-sub">Read-only view of every business order, grouped by seller and sorted by health.</div>
+                <div className="portal__content-sub">Every seller's orders, with the slowest sellers first.</div>
               </div>
             </div>
             <AdminOrdersView plan={plan} />
@@ -436,7 +436,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">신고 내역</div>
                 <div className="portal__content-title">Reports</div>
-                <div className="portal__content-sub">User-submitted bugs and feedback</div>
+                <div className="portal__content-sub">Bugs and ideas sent in by shoppers and sellers.</div>
               </div>
             </div>
             <ReportsView currentUser={user} />
@@ -450,7 +450,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">상품 신고</div>
                 <div className="portal__content-title">Product Flags</div>
-                <div className="portal__content-sub">User-reported product issues</div>
+                <div className="portal__content-sub">Listings shoppers say are wrong.</div>
               </div>
             </div>
             <ProductFlagsView />
@@ -464,7 +464,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">공지</div>
                 <div className="portal__content-title">Broadcast</div>
-                <div className="portal__content-sub">Send a mass email to a segment of your users</div>
+                <div className="portal__content-sub">Email a group of shoppers or sellers.</div>
               </div>
             </div>
             <BroadcastView onLog={addLog} />
@@ -478,7 +478,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">블로그</div>
                 <div className="portal__content-title">Blog</div>
-                <div className="portal__content-sub">Create and manage public blog posts</div>
+                <div className="portal__content-sub">Write and publish posts for the public Journal.</div>
               </div>
             </div>
             <BlogView />
@@ -492,7 +492,7 @@ export default function AdminPage({ user, plan, displayName }) {
               <div>
                 <div className="portal__content-ko" lang="ko">활동 기록</div>
                 <div className="portal__content-title">Activity Logs</div>
-                <div className="portal__content-sub">Track actions by businesses and admins</div>
+                <div className="portal__content-sub">Every change made by shoppers, sellers and staff.</div>
               </div>
             </div>
             <ActivityLogsView user={user} plan={plan} />

@@ -498,3 +498,53 @@ time, .ui-row__aside, .ui-row__meta time, .admin-logs__time, .om-row__date, .fit
 .demo-page { padding-top: 48px !important; }
 .report-form__cat-desc { white-space: normal !important; }
 .tryon2__fit-zone { font-family: inherit !important; font-size: 13px !important; font-weight: 600; }
+
+/* ── Input with a unit (S$, left) ─────────────────────────────────── */
+.ui-addon { display: flex; align-items: stretch; max-width: 220px; border: 1px solid var(--line); background: var(--card); }
+.ui-addon:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.ui-addon > span { display: grid; place-items: center; padding: 0 12px; font-size: 14px; color: var(--ink-3); background: var(--surface); }
+.ui-field .ui-addon input { border: 0 !important; box-shadow: none !important; min-width: 0; }
+.ui-list--inset { margin-top: 24px; }
+.social-link-row { grid-template-columns: 96px 40px 1fr !important; align-items: center; }
+.social-link-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+.social-link-input { font-size: 15px !important; }
+@media (max-width: 760px) { .social-link-row { grid-template-columns: 40px 1fr !important; } .social-link-name { grid-column: 1 / -1; } }
+.pf-guide-table input::placeholder, .pf-guide-table input { font-style: normal !important; }
+.pf-guide-table input::placeholder { opacity: 0.4 !important; color: var(--ink-3) !important; }
+
+/* ── Storefront: banner and cover share the content column; catalog card look ── */
+.brand-page__owner-bar, .brand-page__cover { margin-left: 48px !important; margin-right: 48px !important; }
+@media (max-width: 900px) { .brand-page__owner-bar, .brand-page__cover { margin-left: 24px !important; margin-right: 24px !important; } }
+@media (max-width: 600px) { .brand-page__owner-bar, .brand-page__cover { margin-left: 16px !important; margin-right: 16px !important; } }
+[data-theme="onyx"] .brand-page__owner-bar { background: #2A2621 !important; color: var(--ink) !important; }
+.brand-page .catalog-page__count { display: none !important; }
+.brand-page .cproduct, .saved-page .cproduct, .history-page .cproduct { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+.brand-page .cproduct__meta, .saved-page .cproduct__meta, .history-page .cproduct__meta { padding: 12px 0 0 !important; }
+.app-shell :is(.brand-page, .saved-page, .history-page) .cproduct__brand { font-size: 15px !important; font-weight: 600 !important; color: var(--ink) !important; font-family: inherit !important; text-transform: none !important; letter-spacing: 0 !important; }
+.app-shell :is(.brand-page, .saved-page, .history-page) .cproduct__name { font-size: 14px !important; color: var(--ink-2) !important; font-family: inherit !important; }
+.app-shell :is(.brand-page, .saved-page, .history-page) .cproduct__price { font-size: 15px !important; font-weight: 600 !important; color: var(--ink) !important; font-family: inherit !important; }
+@media (max-width: 760px) { .brand-page__toolbar-right { width: 100%; } .brand-page .catalog-page__sort-wrap { display: flex !important; flex: 1; } }
+
+/* ── Quiet links are ink everywhere (Dismiss, Browse All, Set Goal, Delete) ── */
+.biz-onboarding__dismiss, .dshelf__all, .dash__shelf-link, .biz-chart7__head .ui-btn--quiet, .pf__delete-btn { color: var(--ink-2) !important; text-decoration: underline !important; text-underline-offset: 3px; font-weight: 600 !important; background: none !important; border: 0 !important; }
+.biz-onboarding__dismiss:hover, .dshelf__all:hover, .dash__shelf-link:hover { color: var(--ink) !important; }
+
+/* ── Dark theme: badges and swatches stay visible ─────────────────── */
+[data-theme="onyx"] .ui-status--off, [data-theme="onyx"] .ui-status--tag { background: #3A352E !important; color: var(--ink) !important; }
+[data-theme="onyx"] :is(.cproduct__swatch, .cproduct__dot, .pp-swatch, .pmodal__swatch, .cproduct__color) { box-shadow: 0 0 0 1px rgba(243, 240, 233, 0.35) !important; }
+.app-shell .om-archive-toggle { background: var(--card) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; }
+.app-shell .om-archive-toggle.is-on, .app-shell .om-archive-toggle.is-active { background: var(--ink) !important; color: var(--surface) !important; }
+.app-shell:not(.is-store) .portal-main .om-btn--receipt { border: 0 !important; background: none !important; color: var(--ink-2) !important; text-decoration: underline; text-underline-offset: 3px; padding: 0 6px !important; }
+
+/* ── Shopper orders and Fit History: one list card, 13px meta ─────── */
+.orders-page .order-card, .fit-history-page .fit-history__group { margin: 0 !important; border: 0 !important; border-top: 1px solid var(--line-soft) !important; box-shadow: none !important; }
+.orders-page .order-card:first-of-type, .fit-history-page .fit-history__group:first-of-type { border-top: 0 !important; }
+.orders-page__list, .fit-history__list { background: var(--card); border: 1px solid var(--line-soft); display: block !important; gap: 0 !important; }
+.order-card__date, .fit-history__date { font-size: 13px !important; color: var(--ink-3) !important; }
+.ui-stat__sub { overflow-wrap: anywhere; text-wrap: balance; }
+.ui-setting__desc, .ui-section__desc, .ui-field__hint, .settings-card__hint, .ui-pagehead__sub, .portal__content-sub { text-wrap: balance; }
+.ui-row__meta { text-wrap: balance; }
+.tryon2__live, .tryon2__stage-top, .tryon2__twin-label { font-family: inherit !important; letter-spacing: 0 !important; text-transform: none !important; }
+.tryon2__cta-block { background: var(--card) !important; border-top: 1px solid var(--line-soft) !important; }
+.product-page__rating-summary { background: var(--card) !important; border: 1px solid var(--line-soft) !important; }
+.product-page__reviews :is([class*="avatar"]) { border-radius: 0 !important; background: var(--surface-2) !important; color: var(--ink) !important; }

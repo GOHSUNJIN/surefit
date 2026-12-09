@@ -802,7 +802,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {avgRating && (
                 <div className="product-page__rating-inline">
                   <Stars rating={Math.round(avgRating)} size="sm" />
-                  <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
+                  <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>
                     {avgRating} ({reviews.length})
                   </span>
                 </div>
@@ -976,19 +976,19 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {fitFeedbackStats && fitFeedbackStats.total >= 3 && plan !== 'business' && (
                 <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--surface-2)', border: '1px solid var(--hairline)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: fitFeedbackStats.topNotes.length ? 8 : 0 }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 13, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
                       {fitFeedbackStats.total} buyer{fitFeedbackStats.total !== 1 ? 's' : ''} rated fit
                     </span>
                     <div style={{ flex: 1, height: 4, background: 'var(--hairline)', position: 'relative', minWidth: 40, borderRadius: 2 }}>
                       <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, width: `${Math.round(fitFeedbackStats.up / fitFeedbackStats.total * 100)}%`, background: 'var(--ink)' }} />
                     </div>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink)', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
+                    <span style={{ fontSize: 13, color: 'var(--ink)', whiteSpace: 'nowrap' }}>↑ {fitFeedbackStats.up}</span>
+                    <span style={{ fontSize: 13, color: '#A23A2A', whiteSpace: 'nowrap' }}>↓ {fitFeedbackStats.down}</span>
                   </div>
                   {fitFeedbackStats.topNotes.length > 0 && (
                     <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                       {fitFeedbackStats.topNotes.map(({ note, count }) => (
-                        <span key={note} style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-2)', padding: '2px 8px', border: '1px solid var(--hairline)', background: 'var(--surface)' }}>
+                        <span key={note} style={{ fontSize: 13, color: 'var(--ink-2)', padding: '2px 8px', border: '1px solid var(--hairline)', background: 'var(--surface)' }}>
                           {note}{count > 1 ? ` ×${count}` : ''}
                         </span>
                       ))}
@@ -1109,7 +1109,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {sizeGuideOpen && (
                 <div className="product-page__size-guide">
                   {sizeGuide === null ? (
-                    <div style={{ fontSize: 12, color: 'var(--ink-3)', fontFamily: 'var(--mono)', padding: '8px 0', letterSpacing: '0.04em' }}>
+                    <div style={{ fontSize: 13, color: 'var(--ink-3)', padding: '8px 0' }}>
                       No size guide available for this product.
                     </div>
                   ) : (
@@ -1171,7 +1171,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                         </table>
                         </>)
                       })()}
-                      <div style={{ marginTop: 10, fontSize: 11, color: 'var(--ink-3)', fontFamily: 'var(--mono)' }}>
+                      <div style={{ marginTop: 10, fontSize: 13, color: 'var(--ink-3)' }}>
                         {getSchema(product?.category).noFitScore ? 'Size conversion chart.' : `Measurements in ${guideUnit}. When between sizes, size up.`}
                       </div>
                     </>
@@ -1255,7 +1255,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               {user && plan !== 'admin' && plan !== 'master' && plan !== 'business' && !canEdit && hasPurchased && (
                 <div style={{ marginTop: 12 }}>
                   {flagDone ? (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: '#2a7a4a', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 13, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       Report submitted ✓
                       <button
                         disabled={flagRevoking}
@@ -1265,12 +1265,12 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                           setFlagDone(false)
                           setFlagRevoking(false)
                         }}
-                        style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: flagRevoking ? 'default' : 'pointer', padding: 0, textDecoration: 'underline' }}
+                        style={{ fontSize: 13, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: flagRevoking ? 'default' : 'pointer', padding: 0, textDecoration: 'underline' }}
                       >{flagRevoking ? 'Withdrawing…' : '· Withdraw'}</button>
                     </span>
                   ) : flagOpen ? (
                     <div style={{ padding: '12px', border: '1px solid var(--hairline)', background: 'var(--surface-2)' }}>
-                      <div style={{ fontFamily: 'var(--mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--ink-3)', marginBottom: 8 }}>REPORT PRODUCT</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', marginBottom: 8 }}>Report This Product</div>
                       <textarea
                         style={{ width: '100%', boxSizing: 'border-box', border: '1px solid var(--hairline)', padding: '8px', fontSize: 12, fontFamily: 'inherit', background: 'var(--surface)', color: 'var(--ink)', resize: 'none', outline: 'none' }}
                         rows={3}
@@ -1301,7 +1301,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
                   ) : (
                     <button
                       onClick={() => setFlagOpen(true)}
-                      style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, letterSpacing: '0.04em', textDecoration: 'underline' }}
+                      className="ui-link" style={{ fontSize: 13 }}
                     >Report Product</button>
                   )}
                 </div>
@@ -1416,7 +1416,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
               <button className="btn btn--ghost" onClick={() => setEditingMyReview(true)}>Edit your review</button>
             )}
             {user && !hasDeliveredOrder && plan !== 'business' && plan !== 'admin' && plan !== 'master' && (
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ink-3)', letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>
                 Buy This Piece to Review It
               </span>
             )}
@@ -1428,7 +1428,7 @@ export default function ProductPage({ user, plan, savedItems = [], onToggleSave,
             <div className="product-page__rating-big">
               <div style={{ fontFamily: 'var(--display)', fontSize: 64, fontWeight: 200, lineHeight: 1, color: 'var(--ink)' }}>{avgRating}</div>
               <Stars rating={Math.round(avgRating)} />
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--ink-3)', letterSpacing: '0.08em', marginTop: 8 }}>
+              <div style={{ fontSize: 13, color: 'var(--ink-3)', marginTop: 8 }}>
                 {reviews.length} Review{reviews.length !== 1 ? 's' : ''}
               </div>
             </div>

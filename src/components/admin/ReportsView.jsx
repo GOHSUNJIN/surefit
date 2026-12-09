@@ -168,7 +168,7 @@ function ReportDetailModal({ report, onClose, onResolve, onReopen, resolving }) 
               Email Reporter
             </button>
             {sendResult?.ok && (
-              <span style={{ color: '#2a7a4a', fontFamily: 'var(--mono)', fontSize: 11 }}>Email Sent</span>
+              <span style={{ color: 'var(--ink)', fontSize: 13, fontWeight: 600 }}>Email Sent</span>
             )}
           </div>
         ))}

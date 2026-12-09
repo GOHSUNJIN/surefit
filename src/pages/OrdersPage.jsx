@@ -816,7 +816,7 @@ export default function OrdersPage({ user, onAddToCart, bodyTwin }) {
                   )}
                 </div>
                 <div className="order-card__footer">
-                  <span className="order-card__price">S${grandTotal.toFixed(2)}</span>
+                  <span className="order-card__price">S${Number.isInteger(grandTotal) ? grandTotal : grandTotal.toFixed(2)}</span>
                   <div className="order-card__actions">
                     <button className="order-card__btn" onClick={() => setReceipt(group)}>Order Summary</button>
                     {group.status === 'pending' && (

@@ -50,13 +50,8 @@ const DEMO_CATS = { g01:'Outerwear', g02:'Knitwear', g03:'Dresses', g04:'Shirtin
 const DEMO_FABRICS = { g01:'woven', g02:'knit', g03:'woven', g04:'woven', g05:'woven', g06:'woven' }
 
 function formatTwinLabel(twin) {
-  const totalIn = Math.round((twin.height_cm || 170) / 2.54)
-  const ft = Math.floor(totalIn / 12)
-  const inches = totalIn % 12
-  const c = Math.round((twin.chest_cm || 88) / 2.54)
-  const w = Math.round((twin.waist_cm || 70) / 2.54)
-  const h = Math.round((twin.hip_cm || 94) / 2.54)
-  return `${ft}'${inches}", ${c}C, ${w}W, ${h}H`
+  const r = v => Math.round(v)
+  return `${r(twin.height_cm || 170)} cm tall, chest ${r(twin.chest_cm || 88)}, waist ${r(twin.waist_cm || 70)}, hip ${r(twin.hip_cm || 94)}`
 }
 
 function getVerdict(score, sel, rec) {
@@ -265,7 +260,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
 
         {/* ★ Size recommendation — the hero sell */}
         <div className="tryon2__rec-block">
-          <div className="tryon2__rec-eyebrow">Recommended size for your twin</div>
+          <div className="tryon2__rec-eyebrow">Recommended Size for Your Twin</div>
           <div className="tryon2__rec-size">{rec}</div>
           <div className="tryon2__rec-verdict">{verdict}</div>
         </div>
@@ -323,7 +318,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
 
         {/* Complements */}
         <div className="tryon2__section tryon2__section--comps">
-          <div className="tryon2__section-label">Complements this piece</div>
+          <div className="tryon2__section-label">Pairs Well With</div>
           <div className="tryon2__comps">
             {complements.map(cg => {
               const cs = liveResults
@@ -344,7 +339,7 @@ export default function TryOn({ onSignUp, bodyTwin }) {
 
         {/* Garment switcher */}
         <div className="tryon2__section">
-          <div className="tryon2__section-label">Browse collection</div>
+          <div className="tryon2__section-label">More to Try</div>
           <div className="tryon2__switcher">
             {GARMENTS.map((sg, i) => (
               <button

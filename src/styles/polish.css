@@ -325,7 +325,6 @@
 .toast--error { background: #A23A2A !important; }
 @media (max-width: 760px) {
   .users-toolbar, .om-filters, .biz-orders-tabs { flex-wrap: wrap !important; min-width: 0; }
-  .om-filters { overflow-x: auto; flex-wrap: nowrap !important; scrollbar-width: none; }
   .app-shell:not(.is-store) .portal-main :is(.portal__content, .biz-analytics) > div { max-width: 100%; }
   .app-shell:not(.is-store) .portal-main div:has(> button + button + button) { flex-wrap: wrap; }
 }
