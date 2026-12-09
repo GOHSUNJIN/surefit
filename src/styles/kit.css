@@ -667,3 +667,12 @@ textarea { resize: none !important; }
 [data-theme="onyx"] .app-shell .ui-switch:not(.is-on) { background: #3A352E !important; }
 .ui-check { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
 .ui-check input { width: 18px; height: 18px; accent-color: var(--ink); }
+
+/* Selected chip keeps its count box: a tint of the chip's own text colour,
+   so it reads on ink (light theme) and on the light chip (dark theme). */
+.app-shell :is(.ui-chip.is-on, .om-filter-tab.is-active, .orders-page__status-chip.is-active, .orders-page__tab.is-active, .fit-history__chip.is-active, [aria-pressed="true"]) > :is(.ui-chip__count, .om-filter-tab__count, .orders-page__tab-count),
+.app-shell:not(.is-store) .portal-main :is(.ui-chip.is-on, .om-filter-tab.is-active) :is(.ui-chip__count, .om-filter-tab__count) {
+  background: color-mix(in srgb, currentColor 20%, transparent) !important;
+  color: inherit !important;
+  opacity: 1;
+}
