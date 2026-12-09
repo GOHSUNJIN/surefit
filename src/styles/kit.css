@@ -548,3 +548,6 @@ time, .ui-row__aside, .ui-row__meta time, .admin-logs__time, .om-row__date, .fit
 .tryon2__cta-block { background: var(--card) !important; border-top: 1px solid var(--line-soft) !important; }
 .product-page__rating-summary { background: var(--card) !important; border: 1px solid var(--line-soft) !important; }
 .product-page__reviews :is([class*="avatar"]) { border-radius: 0 !important; background: var(--surface-2) !important; color: var(--ink) !important; }
+.app-shell .brand-page > .brand-page__owner-bar, .app-shell .brand-page > .brand-page__cover { width: auto !important; max-width: none !important; margin-left: 48px !important; margin-right: 48px !important; box-sizing: border-box; }
+@media (max-width: 900px) { .app-shell .brand-page > .brand-page__owner-bar, .app-shell .brand-page > .brand-page__cover { margin-left: 24px !important; margin-right: 24px !important; } }
+@media (max-width: 600px) { .app-shell .brand-page > .brand-page__owner-bar, .app-shell .brand-page > .brand-page__cover { margin-left: 16px !important; margin-right: 16px !important; } }
